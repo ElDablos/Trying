@@ -457,8 +457,9 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         // Today at a glance: the next shift (and whether its alarms are on), the next payslip, reminders.
         val zone = ZoneId.systemDefault()
         val ms = System.currentTimeMillis()
-        val next = Shifts.next(Shifts.all(this), ms, zone)
-        val shiftCell = next?.let { (d, sh) ->
+        val next = Shifts.next(com.eldablos.crimson.core.Holiday.working(this), ms, zone)
+        val away = com.eldablos.crimson.core.Holiday.on(this)
+        val shiftCell = away?.let { Triple("On holiday", "Back ${it.back.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))}", "work alarms off" to Ui.GOOD) } ?: next?.let { (d, sh) ->
             val start = sh.begin(d, zone)
             val covered = com.eldablos.crimson.alarm.Alarms.forShift(this, d).isNotEmpty()
             Triple("Next shift", "${if (d == LocalDate.now()) "Today" else d.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))} ${sh.start}", if (covered) "alarms set" to Ui.GOOD else "alarms not set" to Ui.WARN)

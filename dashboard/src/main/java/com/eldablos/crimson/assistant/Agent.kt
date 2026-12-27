@@ -144,7 +144,7 @@ class Agent(private val activity: android.content.Context, private val tools: To
     }
 
     private val labels = mapOf(
-        "get_shifts" to "Checking your shifts", "set_shifts" to "Saving shifts", "remove_shifts" to "Removing shifts", "clock" to "Work clock", "get_pay" to "Working out pay",
+        "get_shifts" to "Checking your shifts", "set_shifts" to "Saving shifts", "set_holiday" to "Setting your holiday", "remove_shifts" to "Removing shifts", "clock" to "Work clock", "get_pay" to "Working out pay",
         "set_work_alarms" to "Setting work alarms", "skip_work_alarms" to "Changing work alarms", "list_alarms" to "Checking your alarms", "cancel_alarm" to "Switching an alarm off", "set_alarm" to "Setting an alarm", "set_timer" to "Starting a timer", "show_alarms" to "Opening alarms",
         "add_reminder" to "Setting a reminder", "list_reminders" to "Checking reminders", "cancel_reminder" to "Cancelling a reminder", "get_calendar" to "Checking your calendar",
         "add_calendar_event" to "Adding to your calendar", "notes" to "Notes", "habits" to "Habits", "countdowns" to "Countdowns", "spending" to "Spending",
@@ -156,7 +156,7 @@ class Agent(private val activity: android.content.Context, private val tools: To
 
     /** Tools whose own words and card are the whole answer: no need to ask Gemini how to put it. */
     private val selfSpoken = setOf("set_work_alarms", "skip_work_alarms", "cancel_alarm", "set_alarm", "set_timer", "show_alarms", "add_reminder", "cancel_reminder", "set_shifts", "remove_shifts", "clock",
-        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "save_payslip", "set_balance", "set_clocked_times", "organise_folder")
+        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "set_clocked_times", "organise_folder")
 
     companion object {
         fun assistantName(context: Context): String = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).getString("name", null) ?: "Jarvis"
@@ -180,6 +180,7 @@ How to work:
 - Act first, ask later. Use your tools straight away with sensible defaults instead of asking questions: if something is unclear, do the most likely thing and say what you assumed, so $user can correct you.
 - Alarms are Crimson's own alarm clock (not the phone's Clock app): work alarms follow $user's shifts by themselves once on. "Set my alarms" / "alarms for work": call set_work_alarms at once with no date. Never ask which day. "No alarms Saturday": skip_work_alarms. "Wake me at 7", "alarm at 3 to take my meds", "alarm Friday 9am for the dentist": set_alarm with a short label (and date for a particular day). Several alarms ("three alarms from 9:05 every 5 minutes"): one set_alarm call with count and every_minutes. "Remind me…" is a silent notification (add_reminder) unless $user says alarm, loud or ring: then it's set_alarm.
 - When $user tells you shifts ("I'm working Saturday 7 till 6"), call set_shifts straight away. Work times like "7 till 6" mean 07:00 to 18:00.
+- "I'm on holiday from the 28th to the 10th", "I'm away till Sunday", "back at work on Monday": set_holiday (it switches work alarms and work reminders off for those days). "I'm back" or "cancel my holiday": set_holiday with end=true. A single "day off" is remove_shifts, not a holiday.
 - A rota screenshot (Nory Team and the like: a week heading such as "09 - 15 Nov", one row per day): call set_shifts once with every shift on it. The big time on the right is the scheduled shift; a smaller grey time beside a green tick under it is when $user really clocked in and out (worked_start/worked_end). "Day off" rows go in days_off. Work out each date from the week heading and the day names.
 - A payslip (PDF or photo): call save_payslip straight away with this period's figures (not the year-to-date column). Adjustments like an advance, pension and student loan are positive amounts.
 - "I've got £300 left till payday": set_balance.
@@ -398,7 +399,7 @@ How to work:
 
     // --- On the phone ---
 
-    private val localTools = listOf("get_shifts", "set_shifts", "remove_shifts", "clock", "get_pay", "set_work_alarms", "set_alarm", "set_timer", "add_reminder", "list_reminders",
+    private val localTools = listOf("get_shifts", "set_shifts", "set_holiday", "remove_shifts", "clock", "get_pay", "set_work_alarms", "set_alarm", "set_timer", "add_reminder", "list_reminders",
         "notes", "habits", "spending", "weather", "remember", "set_routine", "search_files")
 
     /** The model on the phone picks one tool (or just answers), knowing the conversation so far; the tool's own words are the reply. */

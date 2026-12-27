@@ -65,6 +65,8 @@ object Memory {
     fun summary(context: Context): String = buildString {
         append("- Wakes ${alarmLead(context)} minutes before a shift starts, with ${alarmCount(context)} alarms ${alarmGap(context)} minutes apart.\n")
         append("- The journey to work takes about ${commuteMinutes(context)} minutes.\n")
+        val today = java.time.LocalDate.now()
+        Holiday.all(context).filter { !it.to.isBefore(today) }.forEach { append("- On holiday ${it.from} to ${it.to} (both days off; work alarms and work reminders are off until ${it.back}).\n") }
         facts(context).take(60).forEach { append("- ${it.key}: ${it.value}\n") }
     }
 }

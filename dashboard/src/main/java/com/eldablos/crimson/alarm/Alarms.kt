@@ -289,7 +289,8 @@ object Alarms {
             val skip = skipped(c)
             val want = wanted(c)
             val auto = auto(c)
-            val shifts = try { Shifts.all(c) } catch (e: Exception) { return arm(c) }  // locked after a restart: keep what's set
+            // Days on holiday get none.
+            val shifts = try { com.eldablos.crimson.core.Holiday.working(c) } catch (e: Exception) { return arm(c) }  // locked after a restart: keep what's set
             val planned = planWork(all(c), shifts, LocalDateTime.now(), lead, count, gap, { d -> d !in skip && (auto || d in want) }) { newId(c) }
             // What the alarm screen shows about the morning, worked out now (it can't be after a restart before unlock).
             val briefs = planned.mapNotNull { it.shift }.distinct().associateWith { d ->

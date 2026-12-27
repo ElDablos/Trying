@@ -232,7 +232,7 @@ class AlarmsActivity : Activity() {
 
         // --- How they ring ---
         card("HOW THEY RING").apply {
-            line("Work alarms set by Jarvis", if (Alarms.auto(c)) "On" else "Off") { Alarms.set(c, "auto", !Alarms.auto(c)); Alarms.syncWork(c); render() }
+            line("Work alarms set by Jarvis", com.eldablos.crimson.core.Holiday.on(c)?.takeIf { Alarms.auto(c) }?.let { "On holiday · back on ${com.eldablos.crimson.core.Holiday.day(it.back)}" } ?: if (Alarms.auto(c)) "On" else "Off") { Alarms.set(c, "auto", !Alarms.auto(c)); Alarms.syncWork(c); render() }
             line("First alarm before a shift", com.eldablos.crimson.core.Work.hours(lead.toLong())) { number("Minutes before the shift starts", lead) { v -> Memory.setAlarmRoutine(c, v, null, null) } }
             line("How many", "$count") { number("How many alarms", count) { v -> Memory.setAlarmRoutine(c, null, v, null) } }
             line("Minutes apart", "$gap") { number("Minutes between alarms", gap) { v -> Memory.setAlarmRoutine(c, null, null, v) } }

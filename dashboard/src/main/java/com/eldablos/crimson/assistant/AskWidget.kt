@@ -85,11 +85,12 @@ class AskWidget : AppWidgetProvider() {
             val zone = java.time.ZoneId.systemDefault()
             val today = java.time.LocalDate.now()
             val bits = ArrayList<String>()
-            val shifts = com.eldablos.crimson.core.Shifts.all(context)
+            val shifts = com.eldablos.crimson.core.Holiday.working(context)
             val now = System.currentTimeMillis()
+            com.eldablos.crimson.core.Holiday.on(context)?.let { val left = it.back.toEpochDay() - today.toEpochDay(); return if (left == 1L) "Last day off" else "$left days off left" }
             com.eldablos.crimson.core.Shifts.current(shifts, now, zone)?.let { (_, s) -> bits += "On shift till ${s.end}" }
                 ?: com.eldablos.crimson.core.Shifts.next(shifts, now, zone)?.let { (d, s) ->
-                    val day = when (d) { today -> "Today"; today.plusDays(1) -> "Tomorrow"; else -> d.format(java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale.UK)) }
+                    val day = when (d) { today -> "Today"; today.plusDays(1) -> "Tomorrow"; else -> d.format(java.time.format.DateTimeFormatter.ofPattern(if (d.isAfter(today.plusDays(6))) "EEE d MMM" else "EEE", java.util.Locale.UK)) }
                     bits += "$day ${com.eldablos.crimson.core.Work.short(s)}"
                 }
             runCatching {
@@ -105,7 +106,7 @@ class AskWidget : AppWidgetProvider() {
         /** The bar is the top 100% (short) or 56% (tall); the tap areas in the layouts use the same split. */
         private fun draw(context: Context, c: Canvas, w: Float, h: Float, u: Float, tall: Boolean) {
             val K = com.eldablos.crimson.core.HudKit
-            K.frame(c, w, h, u, glowX = 30 * u, glowY = h * .4f, notch = false)
+            K.frame(c, w, h, u, glowX = 30 * u, glowY = h * .4f, corner = K.corner(context))
             val barH = if (tall) h * .56f else h
             val k = (barH / (64 * u)).coerceIn(.6f, 1.15f)
             val cy = barH / 2

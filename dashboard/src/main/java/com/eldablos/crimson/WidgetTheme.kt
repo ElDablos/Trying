@@ -64,7 +64,7 @@ object WidgetTheme {
     /** Puts the console panel behind a widget, already in the theme's colours, so any tint from before is taken off. */
     fun panel(context: Context, views: RemoteViews, id: Int, size: Pair<Float, Float>) {
         Theme.load(context)
-        views.setImageViewBitmap(id, com.eldablos.crimson.core.HudKit.panel(context, size.first, size.second, notch = false))
+        views.setImageViewBitmap(id, com.eldablos.crimson.core.HudKit.panel(context, size.first, size.second))
         views.setColorStateList(id, "setImageTintList", null as ColorStateList?)
     }
 

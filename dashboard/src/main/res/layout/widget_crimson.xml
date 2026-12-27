@@ -12,6 +12,14 @@
         android:scaleType="fitXY"
         android:src="@drawable/widget_background" />
 
+    <!-- A soft shadow behind the calendar only, so its numbers read over a busy wallpaper. -->
+    <ImageView
+        android:id="@+id/calendar_shade"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"

@@ -87,7 +87,7 @@ object Nudges {
         try {
             val am = context.getSystemService(AlarmManager::class.java) ?: return
             val pi = fire(context)
-            val next = plan(Shifts.all(context), LocalDateTime.now(), headsAt(context), headsOn(context), clockOn(context), done(context)).firstOrNull()
+            val next = plan(com.eldablos.crimson.core.Holiday.working(context), LocalDateTime.now(), headsAt(context), headsOn(context), clockOn(context), done(context)).firstOrNull()
             if (next == null) { am.cancel(pi); return }
             prefs(context).edit().putString("next", next.key).putLong("next_at", next.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()).apply()
             val at = next.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -104,7 +104,7 @@ object Nudges {
     /** The alarm went off: show whatever's due (within the last half hour), then set the next one. */
     fun due(context: Context) {
         val now = LocalDateTime.now()
-        val list = plan(Shifts.all(context), now.minusMinutes(30), headsAt(context), headsOn(context), clockOn(context), done(context)).filter { !it.at.isAfter(now.plusMinutes(1)) }
+        val list = plan(com.eldablos.crimson.core.Holiday.working(context), now.minusMinutes(30), headsAt(context), headsOn(context), clockOn(context), done(context)).filter { !it.at.isAfter(now.plusMinutes(1)) }
         // Only the latest of each kind: a phone that was off doesn't get a pile.
         list.groupBy { it.kind }.values.map { it.last() }.forEach { e ->
             markDone(context, e)
@@ -186,7 +186,7 @@ class NudgeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
             when (intent.action) {
-                FIRE -> { Nudges.due(context); com.eldablos.crimson.NowWidget.refresh(context) }
+                FIRE -> { Nudges.due(context); com.eldablos.crimson.money.MoneyWidget.refresh(context) }
                 CLOCK_IN, CLOCK_OUT -> {
                     context.getSystemService(NotificationManager::class.java)?.cancel(intent.getIntExtra("n", 0))
                     val r = if (intent.action == CLOCK_IN) Work.clockIn(context) else Work.clockOut(context)

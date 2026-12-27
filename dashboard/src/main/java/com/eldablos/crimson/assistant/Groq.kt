@@ -126,6 +126,7 @@ object Groq {
     private val CORE = setOf("get_shifts", "set_shifts", "get_pay", "set_alarm", "set_work_alarms", "add_reminder", "remember")
     private val GROUPS = listOf(
         Regex("alarm|wake|snooze|ring") to setOf("set_alarm", "set_work_alarms", "skip_work_alarms", "list_alarms", "cancel_alarm", "show_alarms", "set_timer", "set_routine"),
+        Regex("holiday|annual leave|vacation|time off|days off|\\baway\\b|back (at|to) work|i'?m back") to setOf("set_holiday", "get_shifts"),
         Regex("timer|countdown|minutes") to setOf("set_timer", "countdowns"),
         Regex("shift|rota|work|off|clock|day off|nory|forgot|late|left at|finished") to setOf("get_shifts", "set_shifts", "remove_shifts", "clock", "set_clocked_times", "set_work_alarms"),
         Regex("pay|payslip|money|tronc|tax|earn|wage|£|salary") to setOf("get_pay", "save_payslip", "get_payslips", "set_balance"),

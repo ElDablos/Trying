@@ -53,12 +53,12 @@ Packages (dashboard/src/main/java/com/eldablos/crimson):
 - root — the old widgets, MainActivity (widget settings), RefreshJob (15-min refresh: weather, steps, Shifts/Uni
   calendar sync, weekly Backup, MoneyWidget.refresh, Reminders.arm), MusicListener (music row only now).
 - `core/` — Shifts, Pay (`nextPaid`, `slipFor`, `span`, `slip`), Uni, Work (set shift + calendar sync, clock
-  in/out, usual shifts, copy fortnight), Memory (routine: set:lead / set:alarm_count / set:alarm_gap /
+  in/out, usual shifts), Memory (routine: set:lead / set:alarm_count / set:alarm_gap /
   set:commute / set:rate in prefs "jarvis"; facts "fact:<key>"), Lists (notes/habits/countdowns in prefs
   "deck"), Files, DocText, Documents, Travel (TfL), Spending, Backup, SysLog, Theme, Hud, Ui (code-built views).
 - `money/` — MoneyWidget (ONE bitmap drawn in code + see-through tap areas whose layout weights must match
   `MoneyWidget.Size`; layouts widget_money{,_medium,_small}.xml), DayActivity (sheet over home: usual shifts,
-  custom, day off, clocked times; also the copy-fortnight confirm).
+  custom, day off, clocked times).
 - `assistant/` — Gemini (REST, key in prefs "assistant", asks Google for the model list once a day and ranks
   Flash > Flash-Lite, rests a model on 429), Agent (tool loop ≤10 steps, raw model turns kept so thought
   signatures survive, `flatten` on a 400, history in files/assistant_chat.json), Tools (≈30 tools; every sum is
@@ -72,16 +72,24 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 2.7 (code 96) — folders ask about new apps, misclick fix, faster Arcade, buds gone, one look, Now bar
+### 2.7 (code 96) — folders ask about new apps, misclick fix, faster Arcade, buds gone, one look, holidays
 - **Owner's process**: plan first, wait for their go, then previews, and only push on "build it".
-- **Now bar** (`NowWidget.kt`, pure `moment()`): one widget for whatever matters now (leave countdown, shift start, at work +
-  earned, tomorrow, payday, next shift). Redrawn from `MoneyWidget.refresh`, nudges, and an exact alarm when its countdown ends.
+- **No new widgets**: the owner's home screen is full and must keep its layout. Put new things inside widgets they have
+  (clock, folders, Arcade, Money, Jarvis bar; they don't use Glance).
+- **Money**: the "now" panel (`money/Now.kt`, pure `moment()`, real views in `part_now.xml` so countdowns tick) replaced the payslip
+  bars; header says which fortnight the payday is for; buttons are Clock in/out (the only one), Send rota
+  and Alarms. The owner never repeats a fortnight, so copying one is gone, and the Jarvis bar is right below.
+- **Holiday** (`core/Holiday.kt`, prefs "holiday"; tool `set_holiday`, Quick, day sheet): work alarms, nudges and countdowns use
+  `Holiday.working()` (the rota minus days off). Rota and the owner's own alarms are never touched. Holiday pay isn't estimated.
+- **Rounded frames**: Samsung clips every widget to a rounded corner, so `HudKit.frame` draws that radius (`corner()`); cut corners
+  are only for in-app screens. Folder strips keep their old look. Clock has a soft shade behind the calendar only.
+- The clock's music row always opens Spotify when nothing plays: the owner uses it as the Spotify button. Leave it.
 - **Instant commands** (`assistant/Quick.kt`, `Agent.quick`): clocking, alarms, timers, "in N minutes" reminders, open app, next
   payslip with no AI. Only unambiguous wordings ("7:30" without am/pm goes to the AI). An error falls through to the AI.
 - **Typing suggestions** (`Suggest`): your earlier requests first, then `COMMON`; "…" marks a gap to fill in.
 - **Settings** is a hub of groups (`EXTRA_PAGE` opens one); `Page.kt` is the shared HUD page. `MemoryActivity` holds the facts.
 - **Phone check-up** (`core/Checkup.kt`, `CheckupActivity`): read-only; the owner reads the report and shares it themselves.
-- **One look**: clock, glance and folders use `HudKit.panel` (via `WidgetTheme.panel`, drawn in theme colours, so not tinted);
+- **One look**: clock and glance use `HudKit.panel` (via `WidgetTheme.panel`, drawn in theme colours, so not tinted);
   `Ui.button` and the folder sheet use `HudDrawable`. The Arcade keeps its own Spotlight look (owner's choice).
 - Previews: render with Robolectric (native graphics) in a scratch copy of the project, not in the repo.
 - **Buds feature removed** entirely (service, Bluetooth permission, both widgets' rows, settings): the owner uses Samsung's.

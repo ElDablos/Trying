@@ -22,6 +22,7 @@ import android.widget.RemoteViews
 import android.widget.Toast
 import com.eldablos.crimson.R
 import com.eldablos.crimson.core.Hud
+import com.eldablos.crimson.core.Holiday
 import com.eldablos.crimson.core.HudKit
 import com.eldablos.crimson.core.Spending
 import com.eldablos.crimson.core.Pay
@@ -37,8 +38,8 @@ import java.util.Locale
 
 /**
  * The Money & Shifts widget: the next payday and what it comes to, how far through the pay period you are,
- * the fortnight as fourteen days you can tap to set, the payslip's lines, your recent payslips, and buttons
- * to clock in, copy the last fortnight and ask the assistant. Made to fill a page of the home screen; smaller
+ * the fortnight as fourteen days you can tap to set, the payslip's lines, what matters right now ([Now]), and
+ * buttons to clock in, send Jarvis a rota screenshot and open your alarms. Made to fill a page of the home screen; smaller
  * sizes show the top of it.
  *
  * It's one picture, drawn here, with see-through tap areas laid over it in the same proportions (so they line
@@ -66,6 +67,7 @@ class MoneyWidget : AppWidgetProvider() {
         when (intent.action) {
             ACTION_PREV -> shift(context, id, -1)
             ACTION_NEXT -> shift(context, id, 1)
+            ACTION_TURN -> refresh(context)
             ACTION_HOME -> { prefs(context).edit().remove("offset:$id").apply(); refresh(context) }
             ACTION_CLOCK -> {
                 val r = if (Shifts.clockedIn(context) != null) Work.clockOut(context) else Work.clockIn(context)
@@ -86,6 +88,8 @@ class MoneyWidget : AppWidgetProvider() {
         const val ACTION_PREV = "com.eldablos.crimson.money.PREV"
         const val ACTION_NEXT = "com.eldablos.crimson.money.NEXT"
         const val ACTION_HOME = "com.eldablos.crimson.money.HOME"
+        /** The "now" panel's countdown has ended: on to the next thing. */
+        const val ACTION_TURN = "com.eldablos.crimson.money.TURN"
         const val ACTION_CLOCK = "com.eldablos.crimson.money.CLOCK"
 
         private val DAYS = intArrayOf(
@@ -102,8 +106,6 @@ class MoneyWidget : AppWidgetProvider() {
 
         /** Redraws every Money widget on the home screen. Cheap when there are none. */
         fun refresh(context: Context) {
-            // The Now bar shows the same things: always redrawn together.
-            com.eldablos.crimson.NowWidget.refresh(context)
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = try {
                 manager.getAppWidgetIds(ComponentName(context, MoneyWidget::class.java))
@@ -114,8 +116,8 @@ class MoneyWidget : AppWidgetProvider() {
         }
 
         /** The sections of each size, top to bottom, as parts of a thousand: the same as the layouts' weights. */
-        private enum class Size(val layout: Int, val header: Int, val nav: Int, val row: Int, val slip: Int, val history: Int, val buttons: Int) {
-            FULL(R.layout.widget_money, 215, 60, 130, 220, 140, 105),
+        private enum class Size(val layout: Int, val header: Int, val nav: Int, val row: Int, val slip: Int, val now: Int, val buttons: Int) {
+            FULL(R.layout.widget_money, 195, 60, 130, 215, 165, 105),
             MEDIUM(R.layout.widget_money_medium, 330, 100, 185, 0, 0, 200),
             SMALL(R.layout.widget_money_small, 560, 0, 0, 0, 0, 440),
         }
@@ -151,8 +153,10 @@ class MoneyWidget : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.money_header, assistant())
                 views.setOnClickPendingIntent(R.id.money_b0, broadcast(ACTION_CLOCK))
                 views.setOnClickPendingIntent(R.id.money_b1, PendingIntent.getActivity(context, 8000 + id,
-                    Intent(context, DayActivity::class.java).putExtra(DayActivity.EXTRA_COPY, start.toString()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK), flags))
-                views.setOnClickPendingIntent(R.id.money_b2, assistant())
+                    Intent(context, com.eldablos.crimson.assistant.AssistantActivity::class.java).setData(android.net.Uri.parse("crimson://money/rota"))
+                        .putExtra(com.eldablos.crimson.assistant.AssistantActivity.EXTRA_ROTA, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
+                views.setOnClickPendingIntent(R.id.money_b2, PendingIntent.getActivity(context, 9500 + id, Intent(context, com.eldablos.crimson.alarm.AlarmsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
+                if (size.now > 0) Now.fill(context, views)
                 if (size != Size.SMALL) {
                     views.setOnClickPendingIntent(R.id.money_prev, broadcast(ACTION_PREV))
                     views.setOnClickPendingIntent(R.id.money_next, broadcast(ACTION_NEXT))
@@ -199,12 +203,13 @@ class MoneyWidget : AppWidgetProvider() {
             val actual = Shifts.actual(context)
             val worked = planned + actual
             val alarmed = runCatching { com.eldablos.crimson.alarm.Alarms.all(context).filter { it.kind == "work" && it.enabled }.mapNotNull { it.shift }.toSet() }.getOrDefault(emptySet())
+            val holidays = Holiday.all(context)
             val K = HudKit
             val dm = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
             fun caps(d: LocalDate, f: String) = d.format(DateTimeFormatter.ofPattern(f, Locale.UK)).uppercase(Locale.UK)
 
             // The console frame, glowing behind the take-home figure.
-            K.frame(c, w, h, u, glowX = w * .22f, glowY = h * (if (size == Size.FULL) .1f else .25f))
+            K.frame(c, w, h, u, glowX = w * .22f, glowY = h * (if (size == Size.FULL) .1f else .25f), corner = K.corner(context))
 
             val px = 16 * u
             var y = 0f
@@ -217,10 +222,10 @@ class MoneyWidget : AppWidgetProvider() {
                 val slip = runCatching { Pay.period(context, na, nb, setup) }.getOrNull()
                 val payday = Pay.payday(nb)
                 val daysTo = ChronoUnit.DAYS.between(today, payday)
-                val k = (head.height() / (150 * u)).coerceIn(.55f, 1.15f)
+                val k = (head.height() / (126 * u)).coerceIn(.55f, 1.15f)
                 val top = head.top + 14 * u * k
                 val small = 8.5f * u * k.coerceAtLeast(.85f)
-                K.label(c, head.left, top + 12 * u * k, "PAYDAY", if (slip?.actual == true) "FROM YOUR PAYSLIP" else "NEXT TAKE-HOME", small)
+                K.label(c, head.left, top + 12 * u * k, "PAYDAY", if (slip?.actual == true) "FROM YOUR PAYSLIP" else "FOR " + Pay.range(na, nb).uppercase(Locale.UK), small)
                 c.drawText(when (daysTo) { 0L -> "TODAY"; 1L -> "T–1 DAY"; else -> "T–$daysTo DAYS" }, head.right, top + 12 * u * k, K.mono(small, GOOD, bold = true, align = Paint.Align.RIGHT))
 
                 // Nothing logged for that fortnight yet: say so, rather than a payday of £0.
@@ -234,7 +239,7 @@ class MoneyWidget : AppWidgetProvider() {
                 // Beside the figure: what it is, and what's left a day if you've said.
                 val sx = head.left + ap.measureText(amount) + 10 * u
                 val left = Spending.left(context, Pay.payday(Pay.periodOf(na.minusDays(1), setup).second).takeIf { !it.isAfter(today) })
-                c.drawText(if (slip?.actual == true) "✓ REAL" else if (empty) "NO SHIFTS YET" else "TAKE-HOME", sx, base - (if (left != null) 15 * u * k else 2 * u), K.mono(small, K.DUST, bold = true))
+                c.drawText(if (slip?.actual == true) "✓ REAL" else if (empty) (if (holidays.any { it.meets(na, nb) }) "HOLIDAY" else "NO SHIFTS") else "TAKE-HOME", sx, base - (if (left != null) 15 * u * k else 2 * u), K.mono(small, K.DUST, bold = true))
                 if (left != null) {
                     val per = Spending.perDay(left, today, payday)
                     c.drawText("${Pay.money(Math.round(per).toDouble())}/DAY LEFT", sx, base - 2 * u, K.fit("£00/DAY LEFT", K.mono(small, K.GOLD, bold = true), head.right - rightW - sx))
@@ -267,9 +272,9 @@ class MoneyWidget : AppWidgetProvider() {
                     val ly = bar.bottom + 16 * u * k.coerceAtLeast(.85f)
                     if (ly < head.bottom + 2 * u) {
                         val lp = K.mono(8.5f * u * k.coerceAtLeast(.85f), K.DUST, spacing = .12f)
-                        c.drawText(Pay.range(pa, pb).uppercase(Locale.UK), head.left, ly, lp)
-                        val right = "${hrs(done)}/${hrs(total)}H · ${Pay.money(Math.round(done * setup.hourly).toDouble())} EARNED"
-                        c.drawText(right, head.right, ly, K.fit(right, K.mono(8.5f * u * k.coerceAtLeast(.85f), K.BONE, bold = true, spacing = .12f, align = Paint.Align.RIGHT), head.width() * .64f))
+                        c.drawText((if (offset == 0) "NOW · " else "") + Pay.range(pa, pb).uppercase(Locale.UK), head.left, ly, lp)
+                        val right = if (total == 0.0) (if (holidays.any { it.meets(pa, pb) }) "ON HOLIDAY" else "NO SHIFTS YET") else "${hrs(done)}/${hrs(total)}H · ${Pay.money(Math.round(done * setup.hourly).toDouble())} EARNED"
+                        c.drawText(right, head.right, ly, K.fit(right, K.mono(8.5f * u * k.coerceAtLeast(.85f), K.BONE, bold = true, spacing = .12f, align = Paint.Align.RIGHT), head.width() * .54f))
                     }
                 }
             }
@@ -342,8 +347,8 @@ class MoneyWidget : AppWidgetProvider() {
                             c.drawText(a, cx, y1, tp)
                             c.drawText(b, cx, y1 + line, tp.apply { color = 0xFFF0E4E6.toInt() })
                         } else {
-                            val label = when { uni != null -> "UNI"; past -> "OFF"; else -> "+" }
-                            val lc = when (label) { "+" -> K.HOT; "OFF" -> FAINT; else -> UNI }
+                            val label = when { holidays.any { d in it } -> "HOL"; uni != null -> "UNI"; past -> "OFF"; else -> "+" }
+                            val lc = when (label) { "+" -> K.HOT; "OFF" -> FAINT; "HOL" -> K.GOLD; else -> UNI }
                             val lp = if (label == "+") K.sans(22 * u * kk, lc, Hud.LIGHT, Paint.Align.CENTER) else K.mono(9.5f * u * kk, lc, bold = true, spacing = .12f, align = Paint.Align.CENTER)
                             c.drawText(label, cx, (bodyTop + cell.bottom) / 2 + lp.textSize * .36f, lp)
                         }
@@ -362,8 +367,9 @@ class MoneyWidget : AppWidgetProvider() {
                 val nothing = slip == null || (!slip.actual && slip.hours <= 0)
                 if (nothing) {
                     val mid = (box.top + 22 * u + box.bottom) / 2
-                    c.drawText("No shifts in this fortnight yet", box.centerX(), mid - 2 * u, K.sans(14 * u, Color.WHITE, Hud.MEDIUM, Paint.Align.CENTER))
-                    c.drawText("Tap a day above, or send your rota to Jarvis", box.centerX(), mid + 17 * u, K.sans(12 * u, MUTED, Hud.SANS, Paint.Align.CENTER))
+                    val off = holidays.firstOrNull { it.meets(pa, pb) }
+                    c.drawText(if (off != null) "On holiday ${Pay.range(off.from, off.to)}" else "No shifts in this fortnight yet", box.centerX(), mid - 2 * u, K.sans(14 * u, Color.WHITE, Hud.MEDIUM, Paint.Align.CENTER))
+                    c.drawText(if (off != null) "Your pay shows here again once you're back" else "Tap a day above, or Send rota below", box.centerX(), mid + 17 * u, K.sans(12 * u, MUTED, Hud.SANS, Paint.Align.CENTER))
                 }
                 val rows = if (nothing) emptyList() else listOf(slip!!).flatMap { slip -> listOf(
                     Triple("Basic · ${"%.1f".format(Locale.ROOT, slip.hours).removeSuffix(".0")}h" + if (slip.bonus > 0) " + bonus" else "", Pay.money(slip.basic + slip.bonus), MUTED),
@@ -372,7 +378,7 @@ class MoneyWidget : AppWidgetProvider() {
                     Triple("Take-home", Pay.money(slip.net), Color.WHITE),
                 ) }
                 val rh = (box.height() - head) / 4
-                val k = (rh / (34 * u)).coerceIn(.6f, 1.15f)
+                val k = (rh / (27 * u)).coerceIn(.6f, 1.15f)
                 rows.forEachIndexed { i, (name, value, color) ->
                     val ry = box.top + head + rh * i
                     val by = ry + rh / 2 + 5 * u * k
@@ -385,42 +391,10 @@ class MoneyWidget : AppWidgetProvider() {
                 }
             }
 
-            // --- Recent payslips: real ones solid, estimates outlined; none shown where there's nothing ---
-            if (size.history > 0) {
-                val r = band(size.history)
-                val box = RectF(r.left, r.top + 8 * u, r.right, r.bottom - 4 * u)
-                K.box(c, K.cornerPath(box, 10 * u), Color.argb(70, 0, 0, 0), K.a(K.CRIMSON, .35f), u)
-                val k = (box.height() / (120 * u)).coerceIn(.6f, 1.15f)
-                K.label(c, box.left + 12 * u, box.top + 15 * u, "PAYSLIPS", "TAKE-HOME", 7.5f * u)
-                val periods = (-3..0).map { n -> pa.plusDays(n * len) }
-                val slips = periods.map { a -> a to runCatching { Pay.period(context, a, a.plusDays(len - 1), setup) }.getOrNull()?.takeIf { it.actual || it.hours > 0 } }
-                    .filter { it.second != null }
-                if (slips.isEmpty()) {
-                    c.drawText("Share a payslip PDF with Jarvis to see it here", box.centerX(), box.centerY() + 8 * u, K.sans(12 * u * k, MUTED, Hud.SANS, Paint.Align.CENTER))
-                } else {
-                    val hi = slips.maxOf { it.second!!.net }.takeIf { it > 0 } ?: 1.0
-                    val gap = 10 * u
-                    val bw = (box.width() - 24 * u - 3 * gap) / 4
-                    val base = box.bottom - 22 * u * k
-                    val room = (base - (box.top + 46 * u * k)).coerceAtLeast(8 * u)
-                    slips.forEachIndexed { i, (a, slip) ->
-                        slip!!
-                        // Right-aligned, so the latest is always in the same place.
-                        val x = box.left + 12 * u + (4 - slips.size + i) * (bw + gap)
-                        val bh = (room * (slip.net / hi)).toFloat().coerceAtLeast(6 * u)
-                        val bar = RectF(x, base - bh, x + bw, base)
-                        val current = a == pa
-                        // Segmented, like a level meter.
-                        val seg = 5 * u
-                        var sy = bar.bottom
-                        val fill = Paint().apply { color = if (slip.actual) (if (current) K.HOT else K.CRIMSON) else K.a(K.CRIMSON, .28f); if (current) setShadowLayer(5 * u, 0f, 0f, K.HOT) }
-                        while (sy - seg > bar.top - .5f) { c.drawRect(bar.left, sy - seg + 1.2f * u, bar.right, sy, fill); sy -= seg }
-                        if (!slip.actual) c.drawRect(bar, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = .8f * u; color = K.a(K.HOT, .55f); pathEffect = android.graphics.DashPathEffect(floatArrayOf(3 * u, 2 * u), 0f) })
-                        c.drawText(Pay.money(Math.round(slip.net).toDouble()), bar.centerX(), bar.top - 5 * u, K.sans(11.5f * u * k, if (current) Color.WHITE else 0xFFDADDE3.toInt(), Hud.MEDIUM, Paint.Align.CENTER))
-                        val tag = (if (slip.actual) "✓ " else "~ ") + Pay.payday(a.plusDays(len - 1)).format(dm).uppercase(Locale.UK)
-                        c.drawText(tag, bar.centerX(), box.bottom - 7 * u * k, K.fit(tag, K.mono(7.5f * u * k, if (slip.actual) K.BONE else K.DUST, bold = slip.actual, spacing = .1f, align = Paint.Align.CENTER), bw + 6 * u))
-                    }
-                }
+            // --- What matters right now: only its frame; the words are real text over it, so a countdown can tick (Now) ---
+            if (size.now > 0) {
+                val r = band(size.now)
+                K.box(c, K.cornerPath(RectF(r.left, r.top + 6 * u, r.right, r.bottom - 4 * u), 10 * u), Color.argb(90, 0, 0, 0), K.a(K.HOT, .45f), u)
             }
 
             // --- Buttons: clock in as the launch button, the rest outlined ---
@@ -434,8 +408,8 @@ class MoneyWidget : AppWidgetProvider() {
                     val b = RectF(r.left + i * (bw + gap), r.top + 9 * u * k, r.left + i * (bw + gap) + bw, r.bottom - 11 * u * k)
                     when (i) {
                         0 -> K.launch(c, b, if (clocked != null) "CLOCK OUT" else "CLOCK IN", u, clocked?.let { "SINCE " + it.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")) })
-                        1 -> K.ghost(c, b, "COPY LAST FORTNIGHT", u)
-                        else -> K.ghost(c, b, "ASK " + com.eldablos.crimson.assistant.Agent.assistantName(context).uppercase(Locale.UK), u)
+                        1 -> K.ghost(c, b, "SEND ROTA", u)
+                        else -> K.ghost(c, b, "ALARMS", u)
                     }
                 }
             }

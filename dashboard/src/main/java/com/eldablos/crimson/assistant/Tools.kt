@@ -20,6 +20,7 @@ import com.eldablos.crimson.alarm.Alarms
 import com.eldablos.crimson.core.DocText
 import com.eldablos.crimson.core.Documents
 import com.eldablos.crimson.core.Files
+import com.eldablos.crimson.core.Holiday
 import com.eldablos.crimson.core.Lists
 import com.eldablos.crimson.core.Memory
 import com.eldablos.crimson.core.Pay
@@ -259,6 +260,41 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             Out(ok("removed" to days.size), Card("Removed", null, days.map { Card.Row(it.format(dayFmt), "day off") }), "Removed ${days.size}.")
         },
 
+        Tool("set_holiday", "Records that the user is on holiday (away from work) for a stretch of days: work alarms and work reminders go off for those days and come back by themselves. Their rota and their own alarms aren't touched. New dates replace a holiday they overlap, so use it to extend, shorten or correct one too. end=true: they're back, or it's cancelled.",
+            obj("from" to str("First day off, YYYY-MM-DD; omit for today (or to keep the start of the holiday they're on)"), "to" to str("Last day off, YYYY-MM-DD"),
+                "back" to str("First day back at work, YYYY-MM-DD, if that's what they gave instead of the last day"), "end" to bool("true to end or cancel it"))) { a ->
+            val today = LocalDate.now()
+            val before = Holiday.all(activity)
+            val current = before.firstOrNull { today in it }
+            fun undo() = undoable { Holiday.save(activity, before); "Put your holiday back as it was." }
+            if (a.optBoolean("end")) {
+                val f = date(a.s("from"))
+                val gone = (if (f != null) before.firstOrNull { f in it } else current ?: before.firstOrNull { it.from.isAfter(today) }) ?: return@Tool fail("There's no holiday set.")
+                Holiday.save(activity, Holiday.without(before, if (today in gone) today else gone.from, gone.to))
+                val said = (if (today in gone) "Welcome back. " else "Holiday cancelled. ") + "Work alarms and reminders follow your shifts again."
+                return@Tool Out(ok("ended" to true, "result" to said), Card("✓ Holiday ended", null, listOf(Card.Row("Was", "${Holiday.day(gone.from)} – ${Holiday.day(gone.to)}")), listOf(undo()), good = true), said)
+            }
+            val to = date(a.s("to")) ?: date(a.s("back"))?.minusDays(1) ?: return@Tool fail("Ask them for the last day off.")
+            val from = date(a.s("from")) ?: current?.from ?: today
+            if (to.isBefore(from)) return@Tool fail("The last day ($to) is before the first ($from). Check the dates.")
+            val span = Holiday.Span(from, to)
+            if (span.days > 120 || to.isBefore(today)) return@Tool fail("$from to $to doesn't look right for a holiday. Check the dates, and the year.")
+            Holiday.save(activity, Holiday.with(before, span))
+            val inRota = Shifts.all(activity).keys.count { it in span && !it.isBefore(today) }
+            val ringing = Alarms.all(activity).count { it.enabled && it.kind != "work" && (it.days.isNotEmpty() || it.at.toLocalDate() in span) }
+            val rows = listOfNotNull(
+                Card.Row("First day off", Holiday.day(from)), Card.Row("Last day off", Holiday.day(to)), Card.Row("Back to normal", Holiday.day(span.back)),
+                Card.Row("Still in your rota", "$inRota shift${if (inRota == 1) "" else "s"}").takeIf { inRota > 0 },
+                Card.Row("Your own alarms still on", "$ringing", Act("Alarms", "alarms")).takeIf { ringing > 0 },
+            )
+            val acts = listOfNotNull(Act("Clear those shifts", "say", "Remove my shifts from $from to $to").takeIf { inRota > 0 }, undo())
+            val said = "Enjoy it. Work alarms and reminders are off through ${Holiday.day(to)}, and back on from ${Holiday.day(span.back)}." +
+                (if (inRota > 0) " There ${if (inRota == 1) "is still a shift" else "are still $inRota shifts"} in your rota then." else "") +
+                (if (ringing > 0) " Alarms you set yourself will still ring." else "")
+            Out(ok("on_holiday_from" to from.toString(), "last_day_off" to to.toString(), "back_on" to span.back.toString(), "work_alarms" to "off for those days", "shifts_still_in_rota" to inRota, "own_alarms_still_on" to ringing),
+                Card("✓ Holiday set", "${span.days} day${if (span.days == 1L) "" else "s"}", rows, acts, good = true), said)
+        },
+
         Tool("clock", "Clocks the user in or out of work (the real times worked, used for pay).",
             obj("action" to choice("in or out", "in", "out"), "time" to str("HH:MM if they gave a time; omit for now"), required = listOf("action"))) { a ->
             val at = time(a.s("time"))?.let { LocalDate.now().atTime(it) } ?: LocalDateTime.now()
@@ -383,11 +419,12 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val asked = date(a.s("date"))
             if (asked != null) {
                 if (planned[asked] == null) return@Tool fail("There's no shift on ${asked.format(dayFmt)}.")
+                Holiday.on(activity, asked)?.let { return@Tool fail("They're on holiday on ${asked.format(dayFmt)} (until ${Holiday.day(it.to)}), so its work alarms are off. End or shorten the holiday with set_holiday, or set an ordinary alarm.") }
                 Alarms.want(activity, asked)
                 if (asked in Alarms.skipped(activity)) Alarms.setSkipped(activity, asked, false)
             } else Alarms.set(activity, "auto", true)
             Alarms.syncWork(activity)
-            val d = asked ?: Shifts.next(planned, System.currentTimeMillis(), zone)?.first ?: return@Tool fail("There are no shifts coming up to set alarms for.")
+            val d = asked ?: Shifts.next(Holiday.working(activity), System.currentTimeMillis(), zone)?.first ?: return@Tool fail("There are no shifts coming up to set alarms for.")
             val shift = planned[d] ?: return@Tool fail("There's no shift on ${d.format(dayFmt)}.")
             val set = Alarms.forShift(activity, d)
             if (set.isEmpty()) return@Tool fail("The alarms for ${d.format(dayFmt)}'s shift would already have gone off.")

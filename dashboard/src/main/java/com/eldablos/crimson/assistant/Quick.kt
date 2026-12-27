@@ -1,6 +1,7 @@
 package com.eldablos.crimson.assistant
 
 import org.json.JSONObject
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -30,6 +31,18 @@ object Quick {
             val time = clear(at) ?: (if (way == "in") loose(at)?.takeIf { it.hour in 4..11 } else null) ?: return null
             if (time.isAfter(now.toLocalTime())) return null
             return call("set_clocked_times", "clock_$way" to hm(time))
+        }
+
+        // Time off, when both dates can only mean one thing.
+        if (!said.trim().endsWith("?")) {
+            val off = "(?:holiday|holidays|annual leave|vacation)"
+            if (Regex("(?:cancel|end) my $off|(?:i'?m|i am) back from (?:my )?$off").matches(t)) return call("set_holiday", "end" to true)
+            Regex("(?:(?:i'?m|i am|i'll be|i will be) (?:going )?|put me |set me )?(?:on )?(?:my )?$off(?: from (.+?))? (?:to|till|til|until|-) (.+)").matchEntire(t)?.let { m ->
+                val today = now.toLocalDate()
+                val from = m.groupValues[1].takeIf { it.isNotEmpty() }?.let { day(it, today, today.minusDays(31)) ?: return null }
+                val to = day(m.groupValues[2], from ?: today, from ?: today) ?: return null
+                return if (from == null) call("set_holiday", "to" to to.toString()) else call("set_holiday", "from" to from.toString(), "to" to to.toString())
+            }
         }
 
         // Timers.
@@ -72,6 +85,32 @@ object Quick {
             else -> Regex("open (?:up )?(?:the )?([\\w .&+'-]{2,24}?)(?: app)?").matchEntire(t)?.groupValues?.get(1)
                 ?.takeIf { a -> listOf(" and ", " then ", " file", "document", " in ", " my ").none { it in " $a " } && !a.startsWith("my ") }?.let { call("open_app", "name" to it) }
         }
+    }
+
+    private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+    private val WEEK = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+    /**
+     * A day in words: "today", "friday", "the 3rd", "28 dec", "january 10th", "3/1" (day first). One with no year is
+     * the first to come round from [earliest]; a weekday or a bare "the 3rd" the first from [from]. Null if it isn't clear.
+     */
+    fun day(s: String, from: LocalDate, earliest: LocalDate): LocalDate? {
+        val x = s.trim().replace(Regex("^(and including|including) "), "")
+        if (x == "today") return from
+        if (x == "tomorrow") return from.plusDays(1)
+        val week = "(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?"
+        if (Regex(week).matches(x)) return (0L..6L).map { from.plusDays(it) }.first { it.dayOfWeek.value == WEEK.indexOf(x.take(3)) + 1 }
+        val y = x.replace(Regex("^$week,? (?:the )?(?=\\d)"), "").removePrefix("the ").replace(" of ", " ")
+        Regex("(\\d{1,2})(?:st|nd|rd|th)").matchEntire(y)?.let { m ->
+            return (0L..62L).map { from.plusDays(it) }.firstOrNull { it.dayOfMonth == m.groupValues[1].toInt() }
+        }
+        val name = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+        val (d, m, yr) = Regex("(\\d{1,2})(?:st|nd|rd|th)? $name(?: (\\d{4}))?").matchEntire(y)?.let { Triple(it.groupValues[1], MONTHS.indexOf(it.groupValues[2].take(3)) + 1, it.groupValues[3]) }
+            ?: Regex("$name (\\d{1,2})(?:st|nd|rd|th)?(?: (\\d{4}))?").matchEntire(y)?.let { Triple(it.groupValues[2], MONTHS.indexOf(it.groupValues[1].take(3)) + 1, it.groupValues[3]) }
+            ?: Regex("(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}))?").matchEntire(y)?.let { Triple(it.groupValues[1], it.groupValues[2].toInt(), it.groupValues[3]) } ?: return null
+        fun on(year: Int) = runCatching { LocalDate.of(year, m, d.toInt()) }.getOrNull()
+        if (yr.isNotEmpty()) return on(yr.toInt())
+        return listOfNotNull(on(earliest.year), on(earliest.year + 1)).firstOrNull { !it.isBefore(earliest) }
     }
 
     private fun hm(t: LocalTime) = "%02d:%02d".format(java.util.Locale.ROOT, t.hour, t.minute)
@@ -119,7 +158,7 @@ object Suggest {
         "Set an alarm for …", "Set 3 alarms from 6am every 5 minutes", "Wake me up at …", "What alarms have I got?", "Skip my work alarms tomorrow",
         "Remind me to …", "Remind me in 30 minutes to …", "What reminders have I got?", "Set a 10 minute timer",
         "What's my next payslip?", "What if I pick up 8 more hours?", "Show all my payslips", "I've got £… left till payday",
-        "What's on this week?", "When do I work next?", "Show my shifts this fortnight", "I'm working Saturday …", "I'm off on …",
+        "What's on this week?", "When do I work next?", "Show my shifts this fortnight", "I'm working Saturday …", "I'm off on …", "I'm on holiday from … to …", "I'm back from holiday",
         "How's the tube tomorrow?", "Do I need a coat today?", "What's the weather at the weekend?",
         "Put … in a folder", "What's in my folders?", "Open …", "Add to my calendar: …", "Take a note: …", "What do you know about me?", "Remember that …", "Find my payslip file", "Write a letter to …",
     )

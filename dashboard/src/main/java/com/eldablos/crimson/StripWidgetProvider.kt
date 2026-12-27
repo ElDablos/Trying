@@ -34,8 +34,7 @@ class StripWidgetProvider : AppWidgetProvider() {
     companion object {
         fun update(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_strip)
-            WidgetTheme.apply(context, views, images = intArrayOf(R.id.strip_name_bg))
-            WidgetTheme.panel(context, views, R.id.strip_bg, sizeDp(manager, widgetId).let { it.first to (it.second - nameDropDp(StripStore.name(context, widgetId))) })
+            WidgetTheme.apply(context, views, images = intArrayOf(R.id.strip_bg, R.id.strip_name_bg))
             views.setTextColor(R.id.strip_empty, WidgetTheme.text(context, R.color.crimson))
             views.setTextColor(R.id.strip_name_text, WidgetTheme.text(context, R.color.crimson))
             val adapter = Intent(context, StripService::class.java)
@@ -53,7 +52,7 @@ class StripWidgetProvider : AppWidgetProvider() {
             // The name sits on the card's top edge, so the card drops down a little to make room for it.
             val name = StripStore.name(context, widgetId)
             views.setViewVisibility(R.id.strip_name, if (name.isEmpty()) View.GONE else View.VISIBLE)
-            views.setTextViewText(R.id.strip_name_text, "◆ $name")
+            views.setTextViewText(R.id.strip_name_text, name)
             views.setInt(R.id.strip_name_bg, "setImageAlpha", alpha.coerceAtLeast(MIN_TAG_ALPHA))
             val drop = nameDropDp(name)
             for (id in intArrayOf(R.id.strip_bg, R.id.strip_list, R.id.strip_empty)) {

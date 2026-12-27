@@ -31,7 +31,7 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
     override fun onDisabled(context: Context) {
         // Only when no other widget still needs the refresh (Money, Glance and Arcade share it).
         val manager = AppWidgetManager.getInstance(context)
-        val others = listOf(com.eldablos.crimson.money.MoneyWidget::class.java, CrimsonGlanceProvider::class.java, ArcadeWidgetProvider::class.java, NowWidget::class.java)
+        val others = listOf(com.eldablos.crimson.money.MoneyWidget::class.java, CrimsonGlanceProvider::class.java, ArcadeWidgetProvider::class.java)
             .any { c -> runCatching { manager.getAppWidgetIds(android.content.ComponentName(context, c)).isNotEmpty() }.getOrDefault(false) }
         if (!others) RefreshJob.cancel(context)
     }
@@ -112,6 +112,7 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
         private fun buildViews(context: Context, size: Pair<Float, Float>): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_crimson)
             WidgetTheme.panel(context, views, R.id.widget_bg, size)
+            views.setImageViewBitmap(R.id.calendar_shade, com.eldablos.crimson.core.HudKit.shade(.39f, .69f))
             // The launcher's theme: crimson pictures take its hue; calendar cells too.
             WidgetTheme.apply(
                 context, views,

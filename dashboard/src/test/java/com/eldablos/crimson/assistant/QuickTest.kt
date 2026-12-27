@@ -52,4 +52,17 @@ class QuickTest {
         assertTrue(Suggest.match("z", emptyList()).isEmpty())
         assertTrue(Suggest.match("clock me in", emptyList()).none { it == "Clock me in" })
     }
+
+    @Test fun holidays() {
+        val now = java.time.LocalDateTime.of(2026, 12, 28, 1, 31)
+        fun h(s: String) = Quick.parse(s, now)?.takeIf { it.tool == "set_holiday" }?.args?.let { listOf(it.optString("from"), it.optString("to")) }
+        assertEquals(listOf("2026-12-28", "2027-01-10"), h("I am on holiday from 28 December to 10 January"))
+        assertEquals(listOf("2026-12-20", "2027-01-03"), h("I'm on holiday from the 20th of Dec until Sunday 3rd January."))
+        assertEquals(listOf("", "2027-01-01"), h("I'm on holiday till Friday"))
+        assertEquals(listOf("2026-12-29", "2027-01-05"), h("on annual leave from tomorrow to 5/1"))
+        assertEquals(listOf("2026-12-28", "2027-01-03"), h("holiday from today till the 3rd"))
+        assertTrue(Quick.parse("I'm back from my holiday", now)!!.args.getBoolean("end"))
+        // Left to the AI.
+        listOf("I'm on holiday until I feel better", "am I on holiday until Friday?", "I'm on holiday next week", "holiday from 28 to 10 jan").forEach { assertNull(it, h(it)) }
+    }
 }

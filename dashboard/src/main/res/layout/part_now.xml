@@ -1,23 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Crimson Now: what matters at this moment, a live countdown when there is one, and one button. -->
+<!-- The Money widget's "now" panel (filled by Now): what matters at this moment, a live countdown when there is one, and one button. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <ImageView
-        android:id="@+id/now_bg"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="18dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="12dp"
+        android:paddingEnd="8dp">
 
         <LinearLayout
             android:id="@+id/now_words"

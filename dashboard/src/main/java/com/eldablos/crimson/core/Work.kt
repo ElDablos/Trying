@@ -9,8 +9,8 @@ import java.time.format.DateTimeFormatter
 
 /**
  * The everyday things done with shifts, shared by the Money widget, its day sheet and the assistant: setting
- * and removing shifts (kept in step with the calendar), clocking in and out, the shifts you usually work, and
- * copying a fortnight.
+ * and removing shifts (kept in step with the calendar), clocking in and out, and the shifts you
+ * usually work.
  */
 object Work {
     private val HM = DateTimeFormatter.ofPattern("HH:mm")
@@ -143,20 +143,6 @@ object Work {
         changed(context)
         val rate = Pay.setup(context).hourly
         return Clock(true, "Clocked times for $day are now ${start.format(HM)}–${end.format(HM)}: ${hours(minutes)}, about ${Pay.money(Math.round(minutes / 60.0 * rate).toDouble())} before tax.")
-    }
-
-    /** Copies the [days] days before [from] onto the [days] days from [from]; how many shifts were set. */
-    fun copyPrevious(context: Context, from: LocalDate, days: Int): Int {
-        val all = Shifts.all(context)
-        var n = 0
-        for (k in 0 until days) {
-            val d = from.plusDays(k.toLong())
-            val s = all[d.minusDays(days.toLong())]
-            Shifts.set(context, d, s)
-            if (s != null) n++
-        }
-        changed(context)
-        return n
     }
 
     /** The alarm times for the shift on [date], from your routine; empty when there's no shift. */

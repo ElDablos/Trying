@@ -14,7 +14,7 @@ import android.text.TextPaint
 
 /**
  * The Arcade widget's look, for the other widgets drawn as pictures (Money, Ask): a dark console frame with
- * cut corners and a notch, a crimson grid fading out, scanlines, bright corner marks, monospaced capital
+ * the phone's own rounded corners, a crimson grid fading out, scanlines, bright corner marks, monospaced capital
  * labels ("◆ PAYDAY // NEXT TAKE-HOME"), target-lock brackets and the slanted launch button. Sizes are in
  * pixels; [u] is pixels per dp. Colours follow the theme.
  */
@@ -32,19 +32,15 @@ object HudKit {
 
     fun a(color: Int, alpha: Float) = Hud.alpha(color, alpha)
 
-    /** The frame's outline: cut top-left and bottom-right corners, and (with [notch]) a step down at the top right. */
-    fun framePath(w: Float, h: Float, u: Float, notch: Boolean = true): Path {
-        val c = 14 * u
-        return Path().apply {
-            moveTo(0f, c); lineTo(c, 0f)
-            if (notch && w > 160 * u) { lineTo(w - 74 * u, 0f); lineTo(w - 64 * u, 8 * u); lineTo(w, 8 * u) } else lineTo(w, 0f)
-            lineTo(w, h - c); lineTo(w - c, h); lineTo(0f, h); close()
-        }
-    }
+    /** The corner Android gives widgets, in dp: launchers round every widget to it, so frames are drawn with the same one. */
+    fun corner(context: android.content.Context): Float = runCatching {
+        context.resources.getDimension(android.R.dimen.system_app_widget_background_radius) / context.resources.displayMetrics.density
+    }.getOrDefault(26f).coerceIn(12f, 32f)
 
     /** The console panel: dark, a glow from [glowX],[glowY], the grid, scanlines, a crimson edge and two bright corners. */
-    fun frame(c: Canvas, w: Float, h: Float, u: Float, glowX: Float = w * .25f, glowY: Float = h * .2f, notch: Boolean = true, alpha: Int = 0xEC) {
-        val path = framePath(w, h, u, notch)
+    fun frame(c: Canvas, w: Float, h: Float, u: Float, glowX: Float = w * .25f, glowY: Float = h * .2f, corner: Float = 26f, alpha: Int = 0xEC) {
+        val r = minOf(corner * u, h / 2, w / 2)
+        val path = Path().apply { addRoundRect(RectF(0f, 0f, w, h), r, r, Path.Direction.CW) }
         c.save()
         c.clipPath(path)
         c.drawColor((alpha shl 24) or 0x0A0708)
@@ -67,21 +63,35 @@ object HudKit {
         while (y < h) { c.drawLine(0f, y, w, y, scan); y += 2.5f * u }
         c.restore()
         c.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = .9f * u; color = a(CRIMSON, .38f) })
-        val cut = 14 * u
-        c.drawPath(Path().apply { moveTo(cut, 0f); lineTo(cut + 26 * u, 0f); moveTo(w - cut, h); lineTo(w - cut - 26 * u, h) }, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Bright corners, top left and bottom right, following the curve.
+        val e = u * .9f
+        c.drawPath(Path().apply {
+            arcTo(RectF(e, e, 2 * r - e, 2 * r - e), 205f, 65f, true); lineTo(r + 22 * u, e)
+            arcTo(RectF(w - 2 * r + e, h - 2 * r + e, w - e, h - e), 25f, 65f, true); lineTo(w - r - 22 * u, h - e)
+        }, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeWidth = 1.8f * u; color = HOT; setShadowLayer(3 * u, 0f, 0f, HOT)
         })
     }
 
     /** The console panel as a picture [wDp] by [hDp], for a widget's background. Solid: the widget fades it to your setting. */
-    fun panel(context: android.content.Context, wDp: Float, hDp: Float, notch: Boolean = true): android.graphics.Bitmap {
+    fun panel(context: android.content.Context, wDp: Float, hDp: Float): android.graphics.Bitmap {
         // Two pixels per dp is plenty behind text, and keeps a home screen full of widgets light.
         val u = minOf(context.resources.displayMetrics.density, 2f)
         val b = android.graphics.Bitmap.createBitmap((wDp * u).toInt().coerceIn(40, 1400), (hDp * u).toInt().coerceIn(40, 2400), android.graphics.Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         // Half the edge's width in, so the line isn't cut off by the picture's own edge.
         c.translate(u * .5f, u * .5f)
-        frame(c, b.width - u, b.height - u, u, notch = notch, alpha = 0xFF)
+        frame(c, b.width - u, b.height - u, u, corner = corner(context), alpha = 0xFF)
+        return b
+    }
+
+    /** A soft dark patch over the right-hand [left].. and top ..[bottom] of a widget, so small numbers read over any wallpaper. */
+    fun shade(left: Float, bottom: Float): android.graphics.Bitmap {
+        // Tiny and stretched: it's only a blur.
+        val b = android.graphics.Bitmap.createBitmap(120, 140, android.graphics.Bitmap.Config.ARGB_8888)
+        Canvas(b).drawRoundRect(RectF(120 * left + 6f, 10f, 114f, 140 * bottom - 5f), 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xB4080506.toInt(); maskFilter = android.graphics.BlurMaskFilter(7f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+        })
         return b
     }
 

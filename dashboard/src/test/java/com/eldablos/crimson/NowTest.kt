@@ -1,6 +1,8 @@
 package com.eldablos.crimson
 
-import com.eldablos.crimson.NowWidget.Kind
+import com.eldablos.crimson.money.Now
+import com.eldablos.crimson.money.Now.Kind
+import com.eldablos.crimson.core.Holiday
 import com.eldablos.crimson.core.Checkup
 import com.eldablos.crimson.core.Shifts
 import org.junit.Assert.*
@@ -14,7 +16,7 @@ class NowTest {
     private fun s(a: Int, b: Int) = Shifts.Shift(LocalTime.of(a, 0), LocalTime.of(b, 0), "SHIFT")
     private val rota = mapOf(day to s(9, 17), day.plusDays(1) to s(18, 2))
     private fun at(h: Int, m: Int = 0, d: LocalDate = day, clocked: LocalDateTime? = null, worked: Set<LocalDate> = emptySet(), pay: LocalDate = day.plusDays(9)) =
-        NowWidget.moment(rota, worked, clocked, 45, pay, d.atTime(h, m))
+        Now.moment(rota, worked, clocked, 45, pay, d.atTime(h, m))
 
     @Test fun theDayInOrder() {
         assertEquals(Kind.NEXT, at(3).kind)
@@ -39,6 +41,18 @@ class NowTest {
         assertEquals(day.plusDays(2).atTime(2, 0), at(1, d = day.plusDays(2)).until)
         assertEquals(Kind.PAYDAY, at(12, d = day.plusDays(5), pay = day.plusDays(5)).kind)
         assertEquals(Kind.FREE, at(12, d = day.plusDays(5)).kind)
+    }
+
+    @Test fun holiday() {
+        val a = Holiday.Span(day, day.plusDays(9))
+        assertEquals(10, a.days); assertTrue(day.plusDays(9) in a); assertFalse(a.back in a)
+        assertEquals("$day=${day.plusDays(9)}", Holiday.format(Holiday.parse(Holiday.format(listOf(a)) + ";junk")))
+        // New dates correct the old ones; coming back early keeps the days already taken.
+        assertEquals(listOf(day.plusDays(4)), Holiday.with(listOf(a), Holiday.Span(day, day.plusDays(4))).map { it.to })
+        assertEquals(listOf(day.plusDays(2)), Holiday.without(listOf(a), day.plusDays(3), a.to).map { it.to })
+        assertEquals(2, Holiday.without(listOf(a), day.plusDays(3), day.plusDays(4)).size)
+        assertEquals(Kind.HOLIDAY, Now.moment(emptyMap(), emptySet(), null, 45, day.plusDays(9), day.atTime(9, 0), a.back).kind)
+        assertEquals(Kind.PAYDAY, Now.moment(emptyMap(), emptySet(), null, 45, day, day.atTime(9, 0), a.back).kind)
     }
 
     @Test fun checkup() {

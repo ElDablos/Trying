@@ -59,10 +59,12 @@ class StripWidgetProvider : AppWidgetProvider() {
                 views.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, drop, TypedValue.COMPLEX_UNIT_DIP)
             }
             views.setOnClickPendingIntent(R.id.strip_empty, StripConfigActivity.pendingIntent(context, widgetId))
+            // The name opens the folder's setup too.
+            views.setOnClickPendingIntent(R.id.strip_name, StripConfigActivity.pendingIntent(context, widgetId))
             views.setPendingIntentTemplate(
                 R.id.strip_list,
                 PendingIntent.getActivity(
-                    context, widgetId, OpenAppActivity.template(context),
+                    context, widgetId, OpenAppActivity.template(context).setData(Uri.parse("crimson://strip/$widgetId")),
                     PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )

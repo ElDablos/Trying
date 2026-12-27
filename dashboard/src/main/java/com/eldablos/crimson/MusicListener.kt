@@ -2,15 +2,11 @@ package com.eldablos.crimson
 
 import android.content.BroadcastReceiver
 import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
-import android.service.notification.StatusBarNotification
 import com.eldablos.crimson.core.Theme
 
 /**
@@ -19,6 +15,7 @@ import com.eldablos.crimson.core.Theme
  */
 class MusicListener : NotificationListenerService() {
     private var sessions: MediaSessionManager? = null
+    private var installs: BroadcastReceiver? = null
     private val watched = mutableListOf<MediaController>()
 
     private val callback = object : MediaController.Callback() {
@@ -34,17 +31,34 @@ class MusicListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         Theme.load(this)
+        // Always running, so it's also what notices a new app the moment it's installed.
+        if (installs == null) installs = NewApps.watch(this)
         val manager = getSystemService(MediaSessionManager::class.java) ?: return
         sessions = manager
         val component = ComponentName(this, MusicListener::class.java)
-        manager.addOnActiveSessionsChangedListener(sessionsChanged, component)
-        watch(manager.getActiveSessions(component).orEmpty())
-        refresh()
+        try {
+            manager.addOnActiveSessionsChangedListener(sessionsChanged, component)
+            watch(manager.getActiveSessions(component).orEmpty())
+            refresh()
+        } catch (e: SecurityException) {
+            // Access was switched off just now.
+        }
     }
 
     override fun onListenerDisconnected() {
         sessions?.removeOnActiveSessionsChangedListener(sessionsChanged)
         watch(emptyList())
+        stopInstalls()
+    }
+
+    override fun onDestroy() {
+        stopInstalls()
+        super.onDestroy()
+    }
+
+    private fun stopInstalls() {
+        installs?.let { runCatching { unregisterReceiver(it) } }
+        installs = null
     }
 
     private fun watch(controllers: List<MediaController>) {

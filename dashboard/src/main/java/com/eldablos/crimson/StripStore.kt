@@ -30,6 +30,27 @@ object StripStore {
             .apply()
     }
 
+    /** Puts [app] after the folder's last one (or in its first gap when it's full). False if there's no room at all. */
+    @Synchronized
+    fun add(context: Context, widgetId: Int, app: ComponentName): Boolean {
+        val next = placed(spots(context, widgetId), app) ?: return false
+        setSpots(context, widgetId, next)
+        return true
+    }
+
+    /** [spots] with [app] added, unchanged if it's there already, or null when full. Pure. */
+    fun <T : Any> placed(spots: List<T?>, app: T): List<T?>? = when {
+        app in spots -> spots
+        spots.size < MAX_SPOTS -> spots + app
+        null in spots -> spots.toMutableList().also { it[it.indexOf(null)] = app }
+        else -> null
+    }
+
+    /** Takes [app] out of the folder; its spot stays empty, so the others don't shuffle along. */
+    @Synchronized
+    fun take(context: Context, widgetId: Int, app: ComponentName) =
+        setSpots(context, widgetId, spots(context, widgetId).map { if (it == app) null else it })
+
     /** Drops the empty spots after the last app; gaps between apps stay. */
     fun trim(spots: List<ComponentName?>): List<ComponentName?> = spots.dropLastWhile { it == null }
 

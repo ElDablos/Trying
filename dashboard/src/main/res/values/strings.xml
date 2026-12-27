@@ -2,7 +2,7 @@
     <string name="app_name">Crimson Widget</string>
     <string name="widget_description">Clock, alarm, weather, steps, a month calendar and music controls</string>
     <string name="glance_name">Crimson Glance</string>
-    <string name="glance_description">Weather, steps, Buds battery and next alarm in one slim row</string>
+    <string name="glance_description">Weather, steps and next alarm in one slim row</string>
     <string name="strip_name">Crimson App Strip</string>
     <string name="strip_description">A folder of apps. Resize it to show more; scroll for the rest</string>
     <string name="arcade_name">Crimson Arcade</string>
@@ -12,12 +12,4 @@
     <string name="ask_description">A chat box for the assistant: tap to type, the mic to talk, the clip to attach. Taller adds quick questions</string>
     <string name="money_description">Your next payday, the fortnight\'s shifts to tap and set, payslip lines and clocking in. Made to fill a page</string>
     <string name="arcade_description">Your games as a HUD and a hexagon hive, most played first</string>
-    <string name="buds_default_name">Galaxy Buds</string>
-    <string name="buds_channel_name">Earbuds connection</string>
-    <string name="buds_connecting">Connecting…</string>
-    <string name="buds_disconnected">Not connected</string>
-    <string name="buds_none_paired">No Galaxy Buds paired with this phone</string>
-    <string name="buds_bluetooth_off">Bluetooth is off</string>
-    <string name="buds_connect_failed">Couldn\'t reach your Buds. Make sure they\'re out of the case and connected.</string>
-    <string name="buds_disconnect">Disconnect</string>
 </resources>

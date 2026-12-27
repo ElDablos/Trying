@@ -435,7 +435,9 @@
                     android:layout_weight="1"
                     android:divider="@null"
                     android:dividerHeight="0dp"
+                    android:fadingEdgeLength="18dp"
                     android:overScrollMode="never"
+                    android:requiresFadingEdge="vertical"
                     android:scrollbars="none" />
 
                 <!-- Tap a letter to jump the hive to it. -->

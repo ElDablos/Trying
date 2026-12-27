@@ -169,6 +169,22 @@ object Alarms {
         return a
     }
 
+    /**
+     * When a run of alarms rings: [count] of them, [gap] minutes apart, from [first] on (over midnight if it
+     * comes to that), leaving out any already gone by [now]. Pure.
+     */
+    fun series(first: LocalDateTime, count: Int, gap: Int, now: LocalDateTime): List<LocalDateTime> =
+        (0 until count.coerceIn(1, MAX_SERIES)).map { first.plusMinutes(it * gap.coerceIn(1, 720).toLong()) }.filter { it.isAfter(now) }
+
+    const val MAX_SERIES = 12
+
+    /** Adds several of your own alarms at once, one for each of [times]. */
+    fun addSeries(c: Context, times: List<LocalDateTime>, label: String): List<Alarm> {
+        val made = times.distinct().sorted().map { Alarm(newId(c), it, label.ifBlank { "Alarm" }, true, "own") }
+        update(c) { it + made }
+        return made
+    }
+
     /** A test alarm in [seconds], to check it rings (lock the phone and wait). */
     fun addTest(c: Context, seconds: Long = 10): Alarm {
         val a = Alarm(newId(c), LocalDateTime.now().plusSeconds(seconds), "Test alarm", true, "own")

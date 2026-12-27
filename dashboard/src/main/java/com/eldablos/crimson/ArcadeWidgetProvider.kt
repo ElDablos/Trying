@@ -22,12 +22,12 @@ class ArcadeWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { update(context, manager, it) }
+        later { ids.forEach { update(context, manager, it) } }
         RefreshJob.schedule(context)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, widgetId: Int, options: Bundle) {
-        update(context, manager, widgetId)
+        later { update(context, manager, widgetId) }
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
@@ -39,20 +39,48 @@ class ArcadeWidgetProvider : AppWidgetProvider() {
         val manager = AppWidgetManager.getInstance(context)
         when (intent.action) {
             ACTION_NOTHING -> Unit
-            ACTION_JUMP -> jump(context, manager, widgetId, intent.getCharExtra(EXTRA_LETTER, '#'))
+            ACTION_JUMP -> later { jump(context, manager, widgetId, intent.getCharExtra(EXTRA_LETTER, '#')) }
             ACTION_SELECT -> intent.getStringExtra(EXTRA_COMPONENT)?.let(ComponentName::unflattenFromString)?.let {
+                // Noted straight away, so of several quick taps the last always wins.
                 Arcade.select(context, widgetId, it)
-                update(context, manager, widgetId)
+                redraw(context, manager, widgetId)
             }
-            ACTION_RANDOM -> Arcade.games(context).randomOrNull()?.let {
-                Arcade.select(context, widgetId, it.component)
-                update(context, manager, widgetId)
+            ACTION_RANDOM -> later {
+                val games = Arcade.games(context)
+                val shown = selected(context, widgetId, games, Arcade.recommended(games, Arcade.playStats(context, games), RECOMMENDED))?.component
+                // Always a different game from the one showing.
+                (games.filter { it.component != shown }.randomOrNull() ?: games.firstOrNull())?.let {
+                    Arcade.select(context, widgetId, it.component)
+                    update(context, manager, widgetId)
+                }
             }
             else -> super.onReceive(context, intent)
         }
     }
 
+    /** Runs [work] off the main thread, one at a time and in order, keeping the app alive until it's done. */
+    private fun later(work: () -> Unit) {
+        val pending = goAsync()
+        WORKER.execute {
+            try {
+                work()
+            } catch (e: Exception) {
+                com.eldablos.crimson.core.SysLog.error("Arcade", "${e.javaClass.simpleName}: ${e.message.orEmpty().take(100)}")
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
+
+    /** Redraws for the latest tap; a redraw a newer tap has overtaken is skipped. */
+    private fun redraw(context: Context, manager: AppWidgetManager, widgetId: Int) {
+        val turn = TURN.incrementAndGet()
+        later { if (turn == TURN.get()) update(context, manager, widgetId) }
+    }
+
     companion object {
+        private val WORKER = java.util.concurrent.Executors.newSingleThreadExecutor()
+        private val TURN = java.util.concurrent.atomic.AtomicInteger()
         private const val ACTION_NOTHING = "com.eldablos.crimson.ARCADE_NOTHING"
         private const val ACTION_JUMP = "com.eldablos.crimson.ARCADE_JUMP"
         private const val ACTION_SELECT = "com.eldablos.crimson.ARCADE_SELECT"
@@ -103,6 +131,8 @@ class ArcadeWidgetProvider : AppWidgetProvider() {
         )
         private const val DIM_LETTER = 0x339A8A8C
 
+        /** One at a time: the panel flips between two pictures, which two redraws at once would tangle. */
+        @Synchronized
         fun update(context: Context, manager: AppWidgetManager, widgetId: Int) {
             manager.updateAppWidget(widgetId, buildViews(context, widgetId))
             @Suppress("DEPRECATION")

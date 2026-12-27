@@ -148,29 +148,37 @@ object ArcadeHero {
             Arcade.drawIcon(c, selected.icon, selected.accent, ib)
             val tx = ib.right + 14f
             val tw = banner.right - 16f - tx
-            val kicker = if (scene.lastPlayed != null) "CONTINUE" else "READY TO PLAY"
-            val kp = tp(9f, Color.WHITE, bold, spacing = .16f)
-            val kw = kp.measureText(kicker) + 14f
-            val ky = ib.top + 4f
-            c.drawRoundRect(RectF(tx, ky, tx + kw, ky + 16f), 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(56, 255, 255, 255) })
-            c.drawText(kicker, tx + 7f, ky + 11.5f, kp)
-            val nameSize = (icon * .38f).coerceIn(18f, 30f)
-            val np = tp(nameSize, Color.WHITE, bold).apply { setShadowLayer(8f, 0f, 2f, Color.argb(120, 0, 0, 0)) }
-            c.drawText(fitTitle(selected.game.label, np, tw, nameSize), tx, ky + 16f + 4f + nameSize * .92f, np)
             val now = System.currentTimeMillis()
             val played = scene.played
-            val bits = listOfNotNull(
+            val measured = played != null && scene.longest > 0
+            // Built up from the bottom, level with the icon: the bar, the facts, the name, then the kicker if there's room.
+            var y = ib.bottom - 1f
+            if (measured) {
+                val track = RectF(tx, y - 3f, tx + minOf(tw, 160f), y)
+                c.drawRoundRect(track, 2f, 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(60, 255, 255, 255) })
+                c.drawRoundRect(RectF(track.left, track.top, track.left + track.width() * (played!!.millis.toFloat() / scene.longest).coerceIn(.04f, 1f), track.bottom), 2f, 2f,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+                y = track.top - 7f
+            } else y -= 3f
+            val fp = tp(11.5f, 0xFFF4E4E7.toInt())
+            val facts = listOfNotNull(
                 played?.let { "${Arcade.playtime(it.millis).lowercase()} this fortnight" },
                 scene.rank?.let { "#$it" },
                 scene.lastPlayed?.let { "played ${Arcade.ago(it, now).lowercase()}" } ?: "installed ${installed(selected.game.installed).lowercase()}",
             )
-            val lineY = ib.bottom - 4f
-            c.drawText(fit(bits.joinToString(" · "), tp(11.5f, 0xFFF4E4E7.toInt()), tw), tx, lineY, tp(11.5f, 0xFFF4E4E7.toInt()))
-            if (played != null && scene.longest > 0) {
-                val track = RectF(tx, lineY + 6f, tx + minOf(tw, 160f), lineY + 9f)
-                c.drawRoundRect(track, 2f, 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(60, 255, 255, 255) })
-                c.drawRoundRect(RectF(track.left, track.top, track.left + track.width() * (played.millis.toFloat() / scene.longest).coerceIn(.04f, 1f), track.bottom), 2f, 2f,
-                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+            // Whole facts only: the last ones go before anything's cut short.
+            val line = (facts.size downTo 1).map { facts.take(it).joinToString(" · ") }.firstOrNull { fp.measureText(it) <= tw } ?: facts.first()
+            c.drawText(fit(line, fp, tw), tx, y, fp)
+            y -= fp.textSize + 8f
+            val nameSize = (icon * .38f).coerceIn(18f, 30f)
+            val np = tp(nameSize, Color.WHITE, bold).apply { setShadowLayer(8f, 0f, 2f, Color.argb(120, 0, 0, 0)) }
+            c.drawText(fitTitle(selected.game.label, np, tw, nameSize), tx, y, np)
+            y -= np.textSize * .78f + 8f
+            if (y - 16f > banner.top + 8f) {
+                val kicker = if (scene.lastPlayed != null) "CONTINUE" else "READY TO PLAY"
+                val kp = tp(9f, Color.WHITE, bold, spacing = .16f)
+                c.drawRoundRect(RectF(tx, y - 16f, tx + kp.measureText(kicker) + 14f, y), 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(56, 255, 255, 255) })
+                c.drawText(kicker, tx + 7f, y - 4.5f, kp)
             }
         }
 
@@ -184,7 +192,7 @@ object ArcadeHero {
         others.forEachIndexed { i, t ->
             val cb = RectF(pad + i * (cw + 8f), cardsTop, pad + i * (cw + 8f) + cw, cardsTop + chh)
             val v = Arcade.vivid(t.accent)
-            c.drawRoundRect(cb, 16f, 16f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(cb.left, cb.top, cb.right, cb.bottom, Arcade.shade(v, .3f), Arcade.shade(v, .78f), Shader.TileMode.CLAMP) })
+            c.drawRoundRect(cb, 16f, 16f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(cb.left, cb.top, cb.right, cb.bottom, Arcade.cardTop(v), Arcade.cardBottom(v), Shader.TileMode.CLAMP) })
             c.drawRoundRect(cb, 16f, 16f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f; color = Color.argb(40, 255, 255, 255) })
             val isz = minOf(cw * .44f, chh * .42f)
             val ib = RectF(cb.centerX() - isz / 2, cb.top + chh * .12f, cb.centerX() + isz / 2, cb.top + chh * .12f + isz)

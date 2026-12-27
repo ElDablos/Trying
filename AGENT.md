@@ -15,16 +15,10 @@ broken, and how the owner likes to work. Read it first; add to the release log b
 - Don't break the light (Tapo "Vee Room") or the heater (Philips Air+ "Bedroom") — test their paths carefully.
 - When a hands job goes wrong the owner sends the **Hands log** (accessibility tree + steps): read it closely.
 
-## Building and testing here (no Gradle: the sandbox can't reach Maven/Google)
-Scratchpad `S=/tmp/claude-0/-home-user-Trying/<session>/scratchpad` holds `kc/kotlinc`, `android-all.jar`,
-`vosk/*.jar`, `Rstub.kt`, `LTstub.kt` (LiteRT stub), `junit.jar`, `hamcrest.jar`, `json.jar`.
-```
-cd dashboard/src/main/java && $S/kc/kotlinc/bin/kotlinc -J-Xmx3g -jvm-target 17 \
-  -Xnullability-annotations=@android.annotation:warn -Xnullability-annotations=@androidx.annotation:warn \
-  -cp $S/android-all.jar:$S/vosk/vosk-classes.jar:$S/vosk/jna.jar $(find . -name '*.kt') $S/Rstub.kt $S/LTstub.kt -d $S/out.jar
-cd ../../test/java && kotlinc -cp $CP $(find . -name '*.kt') -d $S/t4.jar
-java -cp $S/t4.jar:$CP:kotlin-stdlib.jar org.junit.runner.JUnitCore com.eldablos.crimson.launcher.{BatchTest,DocumentsTest,DeckTest,LauncherTest,HiveLayoutTest,JarvisTest,RealPhrasesTest} com.eldablos.crimson.{WeatherTest,ArcadeTest,FormatTest,CalendarMonthTest}
-```
+## Building and testing here
+In a fresh container: Kotlin 2.3.0 compiler from GitHub releases; `android-all` 15 (Robolectric), junit 4.13.2, hamcrest 1.3 and
+org.json from repo1.maven.org. Then stub `R` (ids gathered from `res/`) and LiteRT-LM, compile `src/main/java` against them,
+compile `src/test/java` with `-Xfriend-paths=<main jar>`, and run JUnit. The full Gradle build needs `dl.google.com`.
 A cold compile can take several minutes: run it in the background with a long timeout.
 Real phrases the owner said go into `RealPhrasesTest` / `BatchTest` so they never regress.
 
@@ -77,6 +71,22 @@ Owner's decisions: Gemini + Gemma backup; tap to talk; light/heater dropped; ala
 lead, count, gap) kept; reminders are notifications, not calendar; it must remember what it's told.
 
 ## Release log (newest first)
+
+### 2.7 (code 96) — folders ask about new apps, misclick fix, faster Arcade, buds gone
+- **Buds feature removed** entirely (service, Bluetooth permission, both widgets' rows, settings): the owner uses Samsung's.
+- **Folders (App Strips)**: `NewApps.kt` notices installs (receiver registered by `MusicListener`, which always runs;
+  `RefreshJob` as back-up) and asks with a notification: two suggested folders (`rank`), All folders → `FolderActivity`
+  (sheet; also sorts every unfiled app). Faint "+" in a strip's last row and its name open the setup. Jarvis: `organise_folder`.
+- **Misclick (tap Gallery, get Notes)**: `OpenAppActivity.template` now has MULTIPLE_TASK. With NEW_TASK alone Android could
+  bring back an earlier opener's task. Not reproducible off the phone: if it happens again, look there first.
+- **Arcade speed**: apps, playtime, icon pack, icons and cards are cached (`Arcade.changed()` / `GameLooks.clear()` drop them);
+  taps run on one worker thread and overtaken redraws are skipped. Banner text is laid out from the bottom so the title can't
+  touch the facts; yellow/orange cards sink into plum, not olive.
+- **Several alarms in one request**: `set_alarm` takes `count` + `every_minutes`, or `times`.
+- Money: "28 Dec – 10 Jan", no "−£0", "No shifts yet" instead of £0. Clock widget text has shadows.
+- `RefreshJob`: every step on its own, so one failure can't crash the app or stop the rest.
+- Owner said NO to voice mode and side-key/quick-access shortcuts.
+- The "LIGHT // VEE ROOM" widget is a separate app, Home Controls (branch `ccr-f6a525e0-saoig4`, another session's): don't push there.
 
 ### 2.6.1 (code 95) — clock times can always be changed
 - Jarvis (GPT-OSS on Groq) told the owner a clock-in "can't be edited". New `Work.amend(date, in?, out?, clear)`: what isn't given stays (or comes from the rota); today with no clock-out just moves the running clock-in; validates 15 min–16 h (overnight allowed). Tool `set_clocked_times` (today by default, Undo, card with in/out/was), system prompt says never refuse, Groq routes words like clock/forgot/left at to it.

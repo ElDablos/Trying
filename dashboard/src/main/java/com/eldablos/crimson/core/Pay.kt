@@ -174,5 +174,11 @@ object Pay {
         return if (w.gross <= 0) shiftGross else shiftGross * w.net / w.gross
     }
 
+    /** "5–18 Oct", or "28 Dec – 10 Jan" across two months. */
+    fun range(from: LocalDate, to: LocalDate): String {
+        val dm = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.UK)
+        return if (from.month == to.month && from.year == to.year) "${from.dayOfMonth}–${to.format(dm)}" else "${from.format(dm)} – ${to.format(dm)}"
+    }
+
     fun money(v: Double): String = "£" + if (v % 1.0 == 0.0) "%,.0f".format(java.util.Locale.UK, v) else "%,.2f".format(java.util.Locale.UK, v)
 }

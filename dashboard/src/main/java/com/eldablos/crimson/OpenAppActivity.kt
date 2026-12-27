@@ -20,6 +20,23 @@ import android.widget.Toast
 class OpenAppActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        open(intent)
+    }
+
+    // A tap that reaches an opener already running still opens what was tapped, not what it opened before.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        open(intent)
+    }
+
+    private fun open(intent: Intent) {
+        val strip = intent.getIntExtra(EXTRA_EDIT_STRIP, 0)
+        if (strip != 0) {
+            startActivity(StripConfigActivity.intent(this, strip))
+            finish()
+            return
+        }
         when (intent.getStringExtra(EXTRA_ARCADE)) {
             ARCADE_USAGE_ACCESS -> {
                 Toast.makeText(this, "Turn on Crimson Widget to show your most played games", Toast.LENGTH_LONG).show()
@@ -80,6 +97,7 @@ class OpenAppActivity : Activity() {
         private const val EXTRA_PACKAGES = "packages"
         private const val EXTRA_COMPONENT = "component"
         private const val EXTRA_ARCADE = "arcade"
+        private const val EXTRA_EDIT_STRIP = "edit_strip"
         private const val ARCADE_USAGE_ACCESS = "usage_access"
 
         fun intent(context: Context, label: String, packages: List<String>): Intent =
@@ -87,9 +105,16 @@ class OpenAppActivity : Activity() {
                 .putExtra(EXTRA_LABEL, label)
                 .putExtra(EXTRA_PACKAGES, packages.toTypedArray())
 
-        /** The App Strip's tap target; each icon fills in its app with [fillIn]. */
+        /**
+         * The App Strip's tap target; each icon fills in its app with [fillIn]. Always a fresh opener: with
+         * NEW_TASK alone, Android can find an earlier opener's task and just bring that forward, showing the
+         * last app opened instead of the one tapped.
+         */
         fun template(context: Context): Intent =
-            Intent(context, OpenAppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(context, OpenAppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+
+        /** The "+" in an App Strip: opens its setup. */
+        fun fillInEdit(widgetId: Int): Intent = Intent().putExtra(EXTRA_EDIT_STRIP, widgetId)
 
         fun fillIn(component: ComponentName): Intent = Intent().putExtra(EXTRA_COMPONENT, component.flattenToString())
 

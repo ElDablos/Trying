@@ -240,43 +240,37 @@
 
                 <ImageView
                     style="@style/CardIcon"
-                    android:src="@drawable/ic_buds" />
+                    android:src="@drawable/ic_folder" />
 
                 <TextView
                     style="@style/CardTitle"
-                    android:text="Galaxy Buds" />
+                    android:text="Folders" />
 
                 <TextView
-                    android:id="@+id/buds_pill"
+                    android:id="@+id/folders_pill"
                     style="@style/Pill"
-                    android:background="@drawable/pill_off"
-                    android:text="Off"
-                    android:textColor="@color/dust" />
+                    android:background="@drawable/pill_on"
+                    android:text="On"
+                    android:textColor="@color/bone" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/buds_status"
+                android:id="@+id/folders_status"
                 style="@style/BodyText" />
 
             <Button
-                android:id="@+id/buds_button"
+                android:id="@+id/folders_sort_button"
                 style="@style/ButtonPrimary"
                 android:layout_width="match_parent"
                 android:layout_marginTop="14dp"
-                android:text="Allow Bluetooth" />
+                android:text="Sort my apps into folders" />
 
             <Button
-                android:id="@+id/buds_choose_button"
+                android:id="@+id/folders_button"
                 style="@style/ButtonOutline"
                 android:layout_width="match_parent"
                 android:layout_marginTop="10dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Earbuds: choose" />
-
-            <TextView
-                style="@style/NoteText"
-                android:text="When your Buds connect, the widget shows each earbud's battery and an ANC / Ambient switch. If they won't connect, the Galaxy Wearable app may be holding the connection: close it and tap Connect now." />
+                android:text="Stop asking" />
         </LinearLayout>
 
         <LinearLayout style="@style/Card">

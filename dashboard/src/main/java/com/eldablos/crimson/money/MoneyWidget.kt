@@ -221,7 +221,9 @@ class MoneyWidget : AppWidgetProvider() {
                 K.label(c, head.left, top + 12 * u * k, "PAYDAY", if (slip?.actual == true) "FROM YOUR PAYSLIP" else "NEXT TAKE-HOME", small)
                 c.drawText(when (daysTo) { 0L -> "TODAY"; 1L -> "T–1 DAY"; else -> "T–$daysTo DAYS" }, head.right, top + 12 * u * k, K.mono(small, GOOD, bold = true, align = Paint.Align.RIGHT))
 
-                val amount = slip?.let { Pay.money(Math.round(it.net).toDouble()) } ?: "—"
+                // Nothing logged for that fortnight yet: say so, rather than a payday of £0.
+                val empty = slip == null || (!slip.actual && slip.hours <= 0)
+                val amount = if (empty) "£ —" else Pay.money(Math.round(slip!!.net).toDouble())
                 val ap = K.sans(48 * u * k, Color.WHITE, Hud.LIGHT).apply { setShadowLayer(14 * u, 0f, 0f, K.a(K.HOT, .55f)) }
                 val rightW = 100 * u
                 K.fit(amount, ap, head.width() - rightW - 92 * u * k)
@@ -230,7 +232,7 @@ class MoneyWidget : AppWidgetProvider() {
                 // Beside the figure: what it is, and what's left a day if you've said.
                 val sx = head.left + ap.measureText(amount) + 10 * u
                 val left = Spending.left(context, Pay.payday(Pay.periodOf(na.minusDays(1), setup).second).takeIf { !it.isAfter(today) })
-                c.drawText(if (slip?.actual == true) "✓ REAL" else "TAKE-HOME", sx, base - (if (left != null) 15 * u * k else 2 * u), K.mono(small, K.DUST, bold = true))
+                c.drawText(if (slip?.actual == true) "✓ REAL" else if (empty) "NO SHIFTS YET" else "TAKE-HOME", sx, base - (if (left != null) 15 * u * k else 2 * u), K.mono(small, K.DUST, bold = true))
                 if (left != null) {
                     val per = Spending.perDay(left, today, payday)
                     c.drawText("${Pay.money(Math.round(per).toDouble())}/DAY LEFT", sx, base - 2 * u, K.fit("£00/DAY LEFT", K.mono(small, K.GOLD, bold = true), head.right - rightW - sx))
@@ -263,7 +265,7 @@ class MoneyWidget : AppWidgetProvider() {
                     val ly = bar.bottom + 16 * u * k.coerceAtLeast(.85f)
                     if (ly < head.bottom + 2 * u) {
                         val lp = K.mono(8.5f * u * k.coerceAtLeast(.85f), K.DUST, spacing = .12f)
-                        c.drawText("${pa.format(DateTimeFormatter.ofPattern("d", Locale.UK))}–${pb.format(dm).uppercase(Locale.UK)}", head.left, ly, lp)
+                        c.drawText(Pay.range(pa, pb).uppercase(Locale.UK), head.left, ly, lp)
                         val right = "${hrs(done)}/${hrs(total)}H · ${Pay.money(Math.round(done * setup.hourly).toDouble())} EARNED"
                         c.drawText(right, head.right, ly, K.fit(right, K.mono(8.5f * u * k.coerceAtLeast(.85f), K.BONE, bold = true, spacing = .12f, align = Paint.Align.RIGHT), head.width() * .64f))
                     }
@@ -274,7 +276,7 @@ class MoneyWidget : AppWidgetProvider() {
             if (size.nav > 0) {
                 val nav = band(size.nav)
                 val k = (nav.height() / (42 * u)).coerceIn(.6f, 1.1f)
-                val title = when (offset) { 0 -> "THIS FORTNIGHT"; 1 -> "NEXT FORTNIGHT"; -1 -> "LAST FORTNIGHT"; else -> "${pa.format(dm)} – ${pb.format(dm)}".uppercase(Locale.UK) }
+                val title = when (offset) { 0 -> "THIS FORTNIGHT"; 1 -> "NEXT FORTNIGHT"; -1 -> "LAST FORTNIGHT"; else -> Pay.range(pa, pb).uppercase(Locale.UK) }
                 val mid = nav.centerY()
                 // Arrows sit in the outer sevenths, matching their tap areas.
                 listOf(nav.left + nav.width() / 14 to "‹", nav.right - nav.width() / 14 to "›").forEach { (x, g) ->
@@ -353,12 +355,18 @@ class MoneyWidget : AppWidgetProvider() {
                 val slip = runCatching { Pay.period(context, pa, pb, setup) }.getOrNull()
                 val head = 22 * u
                 K.label(c, box.left + 12 * u, box.top + 15 * u, "PAYSLIP", if (slip?.actual == true) "✓ ACTUAL" else "ESTIMATE", 7.5f * u)
-                val rows = if (slip == null) emptyList() else listOf(
+                val nothing = slip == null || (!slip.actual && slip.hours <= 0)
+                if (nothing) {
+                    val mid = (box.top + 22 * u + box.bottom) / 2
+                    c.drawText("No shifts in this fortnight yet", box.centerX(), mid - 2 * u, K.sans(14 * u, Color.WHITE, Hud.MEDIUM, Paint.Align.CENTER))
+                    c.drawText("Tap a day above, or send your rota to Jarvis", box.centerX(), mid + 17 * u, K.sans(12 * u, MUTED, Hud.SANS, Paint.Align.CENTER))
+                }
+                val rows = if (nothing) emptyList() else listOf(slip!!).flatMap { slip -> listOf(
                     Triple("Basic · ${"%.1f".format(Locale.ROOT, slip.hours).removeSuffix(".0")}h" + if (slip.bonus > 0) " + bonus" else "", Pay.money(slip.basic + slip.bonus), MUTED),
                     Triple(if (slip.actual) "TRONC" else if (setup.troncLearnt) "TRONC (from payslips)" else "TRONC (estimate)", Pay.money(slip.tronc), MUTED),
-                    Triple(listOfNotNull("Tax", "NI", "pension", "loan".takeIf { slip.studentLoan > 0 }, "advance".takeIf { slip.other > 0 }).joinToString(" · "), "−" + Pay.money(slip.deductions), MUTED),
+                    Triple(listOfNotNull("Tax", "NI", "pension", "loan".takeIf { slip.studentLoan > 0 }, "advance".takeIf { slip.other > 0 }).joinToString(" · "), (if (slip.deductions > 0) "−" else "") + Pay.money(slip.deductions), MUTED),
                     Triple("Take-home", Pay.money(slip.net), Color.WHITE),
-                )
+                ) }
                 val rh = (box.height() - head) / 4
                 val k = (rh / (34 * u)).coerceIn(.6f, 1.15f)
                 rows.forEachIndexed { i, (name, value, color) ->

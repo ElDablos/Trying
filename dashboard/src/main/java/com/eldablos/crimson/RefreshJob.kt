@@ -12,8 +12,11 @@ import android.util.Log
 class RefreshJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         Thread {
-            refresh(applicationContext, background = true)
-            jobFinished(params, false)
+            try {
+                refresh(applicationContext, background = true)
+            } finally {
+                jobFinished(params, false)
+            }
         }.start()
         return true
     }
@@ -58,32 +61,33 @@ class RefreshJob : JobService() {
                     Log.w(TAG, "Weather fetch failed", e)
                 }
             }
-            if (Steps.hasPermission(context)) {
-                Steps.readToday(context)?.let { DashboardStore.setSteps(context, it) }
-            }
-            CrimsonWidgetProvider.refreshAll(context)
-            // Picks up newly installed games and fresh playtime.
-            ArcadeWidgetProvider.refresh(context)
-            // Weekly uni kept a term ahead in the calendar.
-            if (background) try {
-                com.eldablos.crimson.core.Shifts.sync(context)
-                com.eldablos.crimson.core.Uni.sync(context)
+            // Each on its own, so one failing never stops the others (or the app).
+            fun step(name: String, run: () -> Unit) = try {
+                run()
             } catch (e: Exception) {
-                Log.w(TAG, "Uni calendar failed", e)
+                Log.w(TAG, "$name failed", e)
+                com.eldablos.crimson.core.SysLog.error("Refresh", "$name: ${e.javaClass.simpleName} ${e.message.orEmpty().take(100)}")
+            }
+            step("Steps") { if (Steps.hasPermission(context)) Steps.readToday(context)?.let { DashboardStore.setSteps(context, it) } }
+            step("Clock widget") { CrimsonWidgetProvider.refreshAll(context) }
+            // Newly installed apps: asks which folder they go in, if that wasn't noticed at the time.
+            step("New apps") { NewApps.check(context) }
+            // Picks up newly installed games and fresh playtime.
+            step("Arcade") { ArcadeWidgetProvider.refresh(context) }
+            // Weekly uni kept a term ahead in the calendar.
+            if (background) {
+                step("Shifts calendar") { com.eldablos.crimson.core.Shifts.sync(context) }
+                step("Uni calendar") { com.eldablos.crimson.core.Uni.sync(context) }
             }
             // A weekly backup of your shifts, pay settings and what the assistant knows, by itself.
-            try {
-                com.eldablos.crimson.core.Backup.weekly(context)
-            } catch (e: Exception) {
-                Log.w(TAG, "Backup failed", e)
-            }
+            step("Backup") { com.eldablos.crimson.core.Backup.weekly(context) }
             // The Money widget: payday countdown, hours done, today's outline.
-            com.eldablos.crimson.money.MoneyWidget.refresh(context)
-            com.eldablos.crimson.assistant.AskWidget.refresh(context)
+            step("Money widget") { com.eldablos.crimson.money.MoneyWidget.refresh(context) }
+            step("Ask widget") { com.eldablos.crimson.assistant.AskWidget.refresh(context) }
             // Alarms: shifts coming into the next week get theirs; everything stays set.
-            com.eldablos.crimson.alarm.Alarms.syncWork(context)
+            step("Alarms") { com.eldablos.crimson.alarm.Alarms.syncWork(context) }
             // Reminders stay armed (a no-op when they already are).
-            if (background) com.eldablos.crimson.assistant.Reminders.arm(context)
+            if (background) step("Reminders") { com.eldablos.crimson.assistant.Reminders.arm(context) }
         }
     }
 }

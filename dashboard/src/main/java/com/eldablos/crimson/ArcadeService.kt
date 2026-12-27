@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -16,29 +15,59 @@ class ArcadeService : RemoteViewsService() {
         GridFactory(applicationContext, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID))
 }
 
-/** Icons and glow colours for games, loaded once per refresh. */
+/**
+ * Icons, glow colours and drawn cards for games. Kept between refreshes (up to a limit), so picking another
+ * game redraws two cards rather than reading and drawing them all; [clear] when apps or the icon pack change.
+ */
 internal class GameLooks(private val context: Context) {
     private val pack = IconPack.load(context)
-    private val icons = HashMap<ComponentName, Bitmap?>()
-    private val accents = HashMap<ComponentName, Int>()
 
-    fun icon(component: ComponentName): Bitmap? = icons.getOrPut(component) { pack.icon(context, component, ICON_PX) }
+    init {
+        val now = IconPack.stamp(context)
+        synchronized(icons) { if (now != stamp) { clear(); stamp = now } }
+    }
+
+    fun icon(component: ComponentName): Bitmap? {
+        val key = component.flattenToString()
+        icons.get(key)?.let { return it }
+        return pack.icon(context, component, ICON_PX)?.also { icons.put(key, it) }
+    }
 
     fun accent(component: ComponentName): Int = accents.getOrPut(component) { Arcade.accent(icon(component)) }
 
+    fun card(game: Arcade.Game, wPx: Int, hPx: Int, selected: Boolean, letter: Char?): Bitmap {
+        val new = Arcade.isNew(game)
+        val key = "${game.component.flattenToString()}|$wPx|$hPx|$selected|$new|$letter|${game.label}"
+        cards.get(key)?.let { return it }
+        return Arcade.cardBitmap(icon(game.component), accent(game.component), game.label, wPx, hPx, selected, new, letter).also { cards.put(key, it) }
+    }
+
     companion object {
         const val ICON_PX = 192
+        private var stamp = -1L
+
+        private class Bitmaps(bytes: Int) : android.util.LruCache<String, Bitmap>(bytes) {
+            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+        }
+
+        private val icons = Bitmaps(10 shl 20)
+        private val cards = Bitmaps(16 shl 20)
+        private val accents = java.util.concurrent.ConcurrentHashMap<ComponentName, Int>()
+
+        fun clear() {
+            icons.evictAll()
+            cards.evictAll()
+            accents.clear()
+        }
     }
 }
 
 /** Every game A–Z, five (or fewer) to a row, with the selected one lit up. */
 private class GridFactory(private val context: Context, private val widgetId: Int) : RemoteViewsService.RemoteViewsFactory {
-    private class Cell(val game: Arcade.Game, val icon: Bitmap, val accent: Int, val firstOfLetter: Boolean, val new: Boolean, val selected: Boolean)
+    private class Cell(val game: Arcade.Game, val card: Bitmap)
 
     private var rows: List<List<Cell>> = emptyList()
     private var columns = MAX_COLUMNS
-    private var iconDp = 0f
-    private var cardHDp = 0f
 
     override fun onCreate() {}
 
@@ -48,8 +77,8 @@ private class GridFactory(private val context: Context, private val widgetId: In
         columns = ArcadeWidgetProvider.columns(widthDp)
         val slotDp = (widthDp - 2 * ArcadeWidgetProvider.PADDING_DP - ArcadeWidgetProvider.RAIL_DP) / columns
         // Cards: the slot's width less a little gap, a touch taller than wide.
-        iconDp = slotDp - 6f
-        cardHDp = iconDp * 1.04f
+        val iconDp = slotDp - 6f
+        val cardHDp = iconDp * 1.04f
         val scale = minOf(context.resources.displayMetrics.density, 2.5f)
         val looks = GameLooks(context)
         val games = Arcade.games(context)
@@ -61,10 +90,7 @@ private class GridFactory(private val context: Context, private val widgetId: In
         rows = games.map { game ->
             val first = game.letter != letter
             letter = game.letter
-            val accent = looks.accent(game.component)
-            val isSelected = game == selected
-            Cell(game, Arcade.cardBitmap(looks.icon(game.component), accent, game.label, (iconDp * scale).toInt(), (cardHDp * scale).toInt(),
-                isSelected, Arcade.isNew(game), if (first) game.letter else null), accent, first, Arcade.isNew(game), isSelected)
+            Cell(game, looks.card(game, (iconDp * scale).toInt(), (cardHDp * scale).toInt(), game.component == selected?.component, if (first) game.letter else null))
         }.chunked(columns)
     }
 
@@ -87,9 +113,8 @@ private class GridFactory(private val context: Context, private val widgetId: In
                 return@forEachIndexed
             }
             views.setViewVisibility(slot.frame, View.VISIBLE)
-            views.setImageViewBitmap(slot.icon, cell.icon)
-            views.setViewLayoutWidth(slot.icon, iconDp, TypedValue.COMPLEX_UNIT_DIP)
-            views.setViewLayoutHeight(slot.icon, cardHDp, TypedValue.COMPLEX_UNIT_DIP)
+            // The layout stretches the card to its share of the row, whatever size the phone says the widget is.
+            views.setImageViewBitmap(slot.icon, cell.card)
             // The card carries the name, letter and NEW badge itself.
             views.setViewVisibility(slot.name, View.GONE)
             views.setViewVisibility(slot.tag, View.GONE)
@@ -114,7 +139,6 @@ private class GridFactory(private val context: Context, private val widgetId: In
 
     companion object {
         private const val MAX_COLUMNS = 5
-        private const val MAX_ICON_DP = 60f
 
         private val SLOTS = listOf(
             Slot(R.id.arcade_slot_1, R.id.arcade_icon_1, R.id.arcade_name_1, R.id.arcade_tag_1, R.id.arcade_new_1),

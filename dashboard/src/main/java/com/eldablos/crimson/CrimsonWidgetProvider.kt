@@ -104,14 +104,14 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
 
         private fun buildViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_crimson)
-            // The launcher's theme: crimson pictures take its hue; calendar cells and mode pills too.
+            // The launcher's theme: crimson pictures take its hue; calendar cells too.
             WidgetTheme.apply(
                 context, views,
                 images = intArrayOf(
-                    R.id.widget_bg, R.id.theme_alarm_icon, R.id.weather_icon, R.id.theme_divider_1, R.id.theme_buds_icon,
+                    R.id.widget_bg, R.id.theme_alarm_icon, R.id.weather_icon, R.id.theme_divider_1,
                     R.id.theme_steps_icon, R.id.music_queue, R.id.music_prev, R.id.music_play, R.id.music_next,
                 ),
-                backgrounds = intArrayOf(R.id.buds_modes, R.id.buds_anc, R.id.buds_ambient, R.id.music_play) +
+                backgrounds = intArrayOf(R.id.music_play) +
                     IntArray(42) { viewId(context, "day_$it") },
                 bars = intArrayOf(R.id.steps_bar),
             )
@@ -137,7 +137,6 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             bindWeather(context, views)
             bindSteps(context, views, locale)
             bindCalendar(context, views, now.toLocalDate(), locale)
-            bindBuds(context, views)
             bindMusic(context, views)
             return views
         }
@@ -188,47 +187,6 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.steps_row, if (health != null) activity(context, 5, health) else openApp(context, 5))
         }
 
-        /** The Galaxy Buds row: shown only while the earbuds are connected to the phone. */
-        private fun bindBuds(context: Context, views: RemoteViews) {
-            val buds = BudsState.read(context)
-            val connected = buds.connection == BudsState.Connection.CONNECTED
-            val device = BudsDevices.selected(context) // null without Bluetooth permission
-            val show = connected || (device != null && (BudsDevices.isConnected(device) ?: buds.present))
-            views.setViewVisibility(R.id.buds_row, if (show) View.VISIBLE else View.GONE)
-            if (!show) return
-
-            val name = buds.deviceName?.removePrefix("Galaxy ") ?: context.getString(R.string.buds_default_name)
-
-            // Tapping the row (re)connects; tapping a mode switches to it.
-            views.setOnClickPendingIntent(R.id.buds_row, budsService(context, BudsService.ACTION_CONNECT, null, 40))
-            if (!connected) {
-                val status = if (buds.connection == BudsState.Connection.CONNECTING) "connecting…" else "tap to connect"
-                views.setTextViewText(R.id.buds_text, "$name · $status")
-                views.setTextColor(R.id.buds_text, WidgetTheme.text(context, R.color.dust))
-                views.setViewVisibility(R.id.buds_modes, View.GONE)
-                return
-            }
-
-            views.setTextViewText(
-                R.id.buds_text,
-                "L ${BudsState.formatBattery(buds.left)}  ·  R ${BudsState.formatBattery(buds.right)}",
-            )
-            val low = listOf(buds.left, buds.right).any { it in 1..15 }
-            views.setTextColor(R.id.buds_text, WidgetTheme.text(context, if (low) R.color.crimson else R.color.bone))
-
-            views.setViewVisibility(R.id.buds_modes, View.VISIBLE)
-            for ((mode, id, code) in listOf(
-                Triple(NoiseMode.ANC, R.id.buds_anc, 41),
-                Triple(NoiseMode.AMBIENT, R.id.buds_ambient, 42),
-            )) {
-                views.setViewVisibility(id, if (mode in buds.model.modes) View.VISIBLE else View.GONE)
-                val selected = buds.mode == mode
-                views.setInt(id, "setBackgroundResource", if (selected) R.drawable.segment_on else R.drawable.day_none)
-                views.setTextColor(id, WidgetTheme.text(context, if (selected) R.color.bone else R.color.dust))
-                views.setOnClickPendingIntent(id, budsService(context, BudsService.ACTION_SET_MODE, mode, code))
-            }
-        }
-
         /** The music row: the current track and controls, or a prompt to grant access or start Spotify. */
         private fun bindMusic(context: Context, views: RemoteViews) {
             views.setOnClickPendingIntent(R.id.music_prev, broadcast(context, ACTION_MUSIC_PREVIOUS, 60))
@@ -273,12 +231,6 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             val app = track?.packageName?.let { launchIntent(context, it) } ?: launchIntent(context, NowPlaying.SPOTIFY)
             views.setOnClickPendingIntent(R.id.music_info, if (app != null) activity(context, 63, app) else broadcast(context, ACTION_NOTHING, 63))
         }
-
-        internal fun budsService(context: Context, action: String, mode: NoiseMode?, requestCode: Int): PendingIntent =
-            PendingIntent.getForegroundService(
-                context, requestCode, BudsService.intent(context, action, mode),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
 
         private fun bindCalendar(context: Context, views: RemoteViews, today: LocalDate, locale: Locale) {
             val month = YearMonth.from(today).plusMonths(DashboardStore.monthOffset(context).toLong())

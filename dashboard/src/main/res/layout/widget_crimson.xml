@@ -59,6 +59,9 @@
                         android:gravity="center_vertical|start"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/bone" />
 
                     <LinearLayout
@@ -80,6 +83,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="07:00"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="15sp" />
                     </LinearLayout>
@@ -94,6 +100,9 @@
                         android:letterSpacing="0.12"
                         android:maxLines="1"
                         android:textAllCaps="true"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/bone"
                         android:textSize="16sp" />
                 </LinearLayout>
@@ -130,6 +139,9 @@
                             android:fontFamily="sans-serif-light"
                             android:includeFontPadding="false"
                             android:text="14°"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/bone"
                             android:textSize="34sp" />
                     </LinearLayout>
@@ -142,6 +154,9 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="Rain showers"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/bone"
                         android:textSize="15sp" />
 
@@ -153,6 +168,9 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="↑16° ↓10° · Stratford"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/dust"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -193,6 +211,9 @@
                         android:layout_height="36dp"
                         android:gravity="center"
                         android:text="‹"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/crimson"
                         android:textSize="28sp" />
 
@@ -207,6 +228,9 @@
                         android:letterSpacing="0.15"
                         android:maxLines="1"
                         android:text="OCTOBER"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/bone"
                         android:textSize="15sp" />
 
@@ -216,6 +240,9 @@
                         android:layout_height="36dp"
                         android:gravity="center"
                         android:text="›"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/crimson"
                         android:textSize="28sp" />
                 </LinearLayout>
@@ -234,6 +261,9 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="M"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="12sp" />
                         <TextView
@@ -244,6 +274,9 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="T"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="12sp" />
                         <TextView
@@ -254,6 +287,9 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="W"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="12sp" />
                         <TextView
@@ -264,6 +300,9 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="T"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="12sp" />
                         <TextView
@@ -274,6 +313,9 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="F"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="12sp" />
                         <TextView
@@ -284,6 +326,9 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="S"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="12sp" />
                         <TextView
@@ -294,6 +339,9 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="S"
+                            android:shadowColor="#E6000000"
+                            android:shadowDy="1"
+                            android:shadowRadius="4"
                             android:textColor="@color/dust"
                             android:textSize="12sp" />
                 </LinearLayout>
@@ -316,6 +364,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="1"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -331,6 +382,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="2"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -346,6 +400,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="3"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -361,6 +418,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="4"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -376,6 +436,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="5"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -391,6 +454,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="6"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -406,6 +472,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="7"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -428,6 +497,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="8"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -443,6 +515,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="9"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -458,6 +533,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="10"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -473,6 +551,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="11"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -488,6 +569,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="12"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -503,6 +587,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="13"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -518,6 +605,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="14"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -540,6 +630,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="15"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -555,6 +648,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="16"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -570,6 +666,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="17"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -585,6 +684,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="18"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -600,6 +702,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="19"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -615,6 +720,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="20"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -630,6 +738,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="21"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -652,6 +763,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="22"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -667,6 +781,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="23"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -682,6 +799,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="24"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -697,6 +817,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="25"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -712,6 +835,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="26"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -727,6 +853,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="27"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -742,6 +871,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="28"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -764,6 +896,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="29"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -779,6 +914,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="30"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -794,6 +932,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="31"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -809,6 +950,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="1"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -824,6 +968,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="2"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -839,6 +986,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="3"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -854,6 +1004,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="4"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -876,6 +1029,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="5"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -891,6 +1047,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="6"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -906,6 +1065,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="7"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -921,6 +1083,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="8"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -936,6 +1101,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="9"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -951,6 +1119,9 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="10"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
@@ -966,76 +1137,13 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:text="11"
+                                android:shadowColor="#E6000000"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
                                 android:textColor="@color/bone"
                                 android:textSize="14sp" />
                         </FrameLayout>
                     </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Galaxy Buds: only shown while they're connected. -->
-        <LinearLayout
-            android:id="@+id/buds_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <ImageView
-        android:id="@+id/theme_buds_icon"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_buds" />
-
-            <TextView
-                android:id="@+id/buds_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:text="L 85%  ·  R 83%"
-                android:textColor="@color/bone"
-                android:textSize="15sp" />
-
-            <LinearLayout
-                android:id="@+id/buds_modes"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/segment_track"
-                android:orientation="horizontal"
-                android:padding="2dp">
-
-                <TextView
-                    android:id="@+id/buds_anc"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:background="@drawable/segment_on"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:minWidth="64dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="ANC"
-                    android:textColor="@color/bone"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/buds_ambient"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:minWidth="64dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="Ambient"
-                    android:textColor="@color/dust"
-                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -1069,6 +1177,9 @@
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
                     android:text="8,309 steps"
+                    android:shadowColor="#E6000000"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
                     android:textColor="@color/bone"
                     android:textSize="16sp" />
 
@@ -1077,6 +1188,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="83% of 10,000"
+                    android:shadowColor="#E6000000"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
                     android:textColor="@color/dust"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -1131,6 +1245,9 @@
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
                         android:text="Runnin'"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/bone"
                         android:textSize="15sp" />
 
@@ -1142,6 +1259,9 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="The Pharcyde"
+                        android:shadowColor="#E6000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
                         android:textColor="@color/dust"
                         android:textSize="12sp" />
                 </LinearLayout>

@@ -26,16 +26,8 @@ class MainActivity : Activity() {
     private lateinit var calendarPill: TextView
     private lateinit var opacityPill: TextView
     private lateinit var weatherAppButton: Button
-    private lateinit var budsStatus: TextView
-    private lateinit var budsPill: TextView
-    private lateinit var budsButton: Button
-    private lateinit var budsChooseButton: Button
     private lateinit var musicStatus: TextView
     private lateinit var musicPill: TextView
-
-    private val budsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        runOnUiThread { renderBuds() }
-    }
 
     private enum class Status { ON, PARTIAL, OFF }
 
@@ -57,18 +49,12 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.my_location_button).setOnClickListener { useMyLocation() }
         weatherAppButton = findViewById(R.id.weather_app_button)
         weatherAppButton.setOnClickListener { pickWeatherApp() }
-        budsStatus = findViewById(R.id.buds_status)
-        budsPill = findViewById(R.id.buds_pill)
-        budsButton = findViewById(R.id.buds_button)
-        budsChooseButton = findViewById(R.id.buds_choose_button)
-        budsButton.setOnClickListener {
-            if (BudsDevices.hasPermission(this)) {
-                if (!BudsService.start(this, BudsService.ACTION_CONNECT)) toast("Couldn't start the Buds connection")
-            } else {
-                requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_BLUETOOTH)
-            }
+        findViewById<Button>(R.id.folders_sort_button).setOnClickListener { startActivity(FolderActivity.intent(this, null)) }
+        findViewById<Button>(R.id.folders_button).setOnClickListener {
+            if (!canNotify()) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+            else NewApps.setOn(this, !NewApps.on(this))
+            render()
         }
-        budsChooseButton.setOnClickListener { chooseBuds() }
         musicStatus = findViewById(R.id.music_status)
         musicPill = findViewById(R.id.music_pill)
         findViewById<Button>(R.id.music_button).setOnClickListener { openMusicAccess() }
@@ -123,23 +109,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        BudsState.prefs(this).registerOnSharedPreferenceChangeListener(budsListener)
         render()
         refreshWidget()
-    }
-
-    override fun onPause() {
-        BudsState.prefs(this).unregisterOnSharedPreferenceChangeListener(budsListener)
-        super.onPause()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_LOCATION && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             useMyLocation()
-        }
-        if (requestCode == REQ_BLUETOOTH && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            BudsService.start(this, BudsService.ACTION_CONNECT)
         }
         render()
         refreshWidget()
@@ -168,7 +145,16 @@ class MainActivity : Activity() {
         calendarStatus.text = if (calendar) "Days with events get a red dot on the widget."
         else "The calendar works without this. Allow it to see red dots on days with events."
         setPill(calendarPill, if (calendar) Status.ON else Status.OFF)
-        renderBuds()
+        val asking = NewApps.on(this) && canNotify()
+        val loose = NewApps.unfiled(this).size
+        findViewById<TextView>(R.id.folders_status).text = when {
+            !canNotify() -> "Allow notifications and a new app will ask which home-screen folder to go in."
+            asking -> "When you install an app, a notification asks which home-screen folder to put it in."
+            else -> "New apps won't ask. You can still add them with the + in a folder."
+        } + if (loose > 0) "\n$loose ${if (loose == 1) "app isn't" else "apps aren't"} in a folder yet." else ""
+        findViewById<Button>(R.id.folders_button).text = if (!canNotify()) "Allow notifications" else if (asking) "Stop asking" else "Ask me about new apps"
+        findViewById<Button>(R.id.folders_sort_button).visibility = if (loose > 0) android.view.View.VISIBLE else android.view.View.GONE
+        setPill(findViewById(R.id.folders_pill), if (asking) Status.ON else Status.OFF)
         val music = NowPlaying.hasAccess(this)
         musicStatus.text = if (music) "The widget shows what's playing, with previous, play/pause and next."
         else "Show the song that's playing on the widget, with controls. Starts Spotify if nothing's playing."
@@ -188,59 +174,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun renderBuds() {
-        val buds = BudsState.read(this)
-        val allowed = BudsDevices.hasPermission(this)
-        val device = if (allowed) BudsDevices.selected(this) else null
-        budsChooseButton.text = "Earbuds: ${device?.let { BudsDevices.name(it) } ?: "choose"}"
-        budsChooseButton.visibility = if (allowed) android.view.View.VISIBLE else android.view.View.GONE
-        budsButton.text = if (allowed) "Connect now" else "Allow Bluetooth"
-        when {
-            !allowed -> {
-                budsStatus.text = "Allow Bluetooth so the widget can show your Buds' battery and switch ANC / Ambient."
-                setPill(budsPill, Status.OFF)
-            }
-            buds.connection == BudsState.Connection.CONNECTED -> {
-                budsStatus.text = "Connected to ${buds.deviceName ?: "your Buds"}\n${buds.batterySummary()}" +
-                    (buds.mode?.let { "  ·  ${it.label}" } ?: "")
-                setPill(budsPill, Status.ON, "Linked")
-            }
-            buds.connection == BudsState.Connection.CONNECTING -> {
-                budsStatus.text = "Connecting to ${buds.deviceName ?: "your Buds"}…"
-                setPill(budsPill, Status.PARTIAL, "Linking")
-            }
-            else -> {
-                budsStatus.text = buds.message ?: "Links automatically when your Buds connect to the phone."
-                setPill(budsPill, Status.PARTIAL, "Ready")
-            }
-        }
-    }
+    private fun canNotify() = getSystemService(android.app.NotificationManager::class.java)?.areNotificationsEnabled() == true
 
-    /** Lists paired devices, Galaxy Buds first, and saves the one the widget should talk to. */
-    private fun chooseBuds() {
-        val devices = BudsDevices.paired(this)
-            .sortedByDescending { BudsDevices.name(it).contains("buds", ignoreCase = true) }
-        if (devices.isEmpty()) {
-            toast("No paired devices. Pair your Buds in Bluetooth settings first.")
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Your earbuds")
-            .setItems(devices.map { BudsDevices.name(it) }.toTypedArray()) { _, i ->
-                BudsState.setSelectedAddress(this, devices[i].address)
-                renderBuds()
-                BudsService.start(this, BudsService.ACTION_CONNECT)
-            }
-            .show()
-    }
-
-    private fun setPill(pill: TextView, status: Status, label: String? = null) {
+    private fun setPill(pill: TextView, status: Status) {
         val text = when (status) {
             Status.ON -> "On"
             Status.PARTIAL -> "Partly"
             Status.OFF -> "Off"
         }
-        pill.text = (label ?: text).uppercase()
+        pill.text = text.uppercase()
         WidgetTheme.pill(pill, status == Status.ON, partly = status == Status.PARTIAL)
     }
 
@@ -363,8 +305,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Opens the home app setting, where Crimson Launcher can be picked. */
-
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
     companion object {
@@ -372,6 +312,6 @@ class MainActivity : Activity() {
         private const val REQ_STEPS = 1
         private const val REQ_CALENDAR = 2
         private const val REQ_LOCATION = 3
-        private const val REQ_BLUETOOTH = 4
+        private const val REQ_NOTIFY = 4
     }
 }

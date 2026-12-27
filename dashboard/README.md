@@ -9,7 +9,6 @@ It matches the [Gothic Crimson theme](../theme/gothic-crimson/README.md).
 | --- | --- | --- |
 | Clock | Time, your next alarm and the date | Open the alarm list in Clock, to switch alarms on or off |
 | Weather | Temperature, conditions, today's high and low | Open your Weather app |
-| Galaxy Buds (only while connected) | Left and right earbud battery, and an **ANC / Ambient** switch | A mode switches to it · elsewhere on the row reconnects |
 | Music | The song playing (album art, title, artist), a queue button, and shuffle, previous, play/pause, next and repeat (off → all → one) | Art or title opens the music app · queue pops up what's next (tap a song to jump to it) · play with nothing playing resumes Spotify |
 | Steps | Today's steps with a red progress bar toward your goal | Open Samsung Health |
 | Month calendar | This month, with today circled in red and a red dot under days that have events | **‹ ›** change month · month name goes back to this month · a day opens it in Google Calendar (or your calendar app) |
@@ -27,14 +26,12 @@ It matches the [Gothic Crimson theme](../theme/gothic-crimson/README.md).
    - **Calendar**: tap **Allow calendar** to get the event dots. The calendar works without it.
    - **Music**: tap **Allow music access** and switch Crimson Widget on. If the switch is greyed out, tap
      **Switch greyed out? Unlock it**, then **⋮ → Allow restricted settings**, and try again.
-   - **Galaxy Buds**: tap **Allow Bluetooth**. If you have more than one pair, tap **Earbuds** and pick yours.
    - **Widget background**: drag the slider to make the background more see-through or more solid.
 4. Tap **Add widget to home screen**. It's 6×5 by default. Long-press it to resize.
 
 ## Crimson Glance (lock screen)
 
-A second, slim widget: one row with the weather, steps, your Buds' battery and mode (only while they're
-connected; tap to switch between ANC and Ambient) and your next alarm. Add it to the lock screen from
+A second, slim widget: one row with the weather, steps and your next alarm. Add it to the lock screen from
 **Settings → Lock screen and AOD → Widgets** (if your phone lists it there), or to the home screen like any
 widget. It uses the same settings as the main widget, including the background slider.
 
@@ -47,7 +44,10 @@ The strip shows one app per cell of its width and one row per cell of its height
 from 6×1 down to 1×1, or taller to show more rows, and scroll it up or down for the rows that don't fit.
 The preview shows the strip at its home screen size, with those rows faded underneath. Icons come from
 Crimson Icons when it's installed. To change the apps or name later, long-press the strip → **Settings**.
-Each strip keeps its own apps, and the background follows the same slider as the main widget.
+The faint **+** after the last app, or a tap on the name, opens the same screen, with newly installed apps on top.
+Install an app and a notification asks which folder it goes in: tap one of the two suggestions, or **All folders**.
+**Crimson Widget → Folders → Sort my apps into folders** goes through everything that isn't in one yet. Games
+aren't asked about: the Arcade picks them up. Each strip keeps its own apps, and the background follows the same slider as the main widget.
 
 ## Crimson Arcade
 
@@ -307,9 +307,6 @@ back to One UI Home the same way at any time.
 - The clock and date update live. Weather and steps refresh every 15 minutes, the most often Android allows.
   Opening the Crimson Widget app also refreshes them.
 - Samsung Health sends steps to Health Connect in batches, so the count can be a few minutes behind the Samsung Health app.
-- The Buds row talks to the buds over Bluetooth directly. If it stays on "Connecting…", force-stop the Galaxy Wearable app (it can hold the link) and tap the row.
-  If the row says "tap to connect" and tapping doesn't help, the Galaxy Wearable app may be holding the
-  connection: close it and tap again.
 - Tapping a gap in the widget does nothing, so a near-miss won't open anything.
 - The clock follows your phone's 12- or 24-hour setting, and weeks start on the day your phone's region uses (Monday in the UK).
 - Home-screen widgets can't be swiped sideways, because the home screen uses that swipe to change pages. That's why the calendar uses arrows.

@@ -5,6 +5,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.RectF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -17,7 +20,8 @@ class StripService : RemoteViewsService() {
 }
 
 private class StripFactory(private val context: Context, private val widgetId: Int) : RemoteViewsService.RemoteViewsFactory {
-    private class App(val component: ComponentName, val label: String, val icon: Bitmap?)
+    /** One spot: an app, or (with no [component]) the "+" that opens the folder's setup. */
+    private class App(val component: ComponentName?, val label: String, val icon: Bitmap?)
 
     private var rows: List<List<App?>> = emptyList()
     private var columns = StripStore.MAX_COLUMNS
@@ -38,7 +42,7 @@ private class StripFactory(private val context: Context, private val widgetId: I
         iconDp = minOf(rowDp - LABEL_SPACE_DP, slotDp - SLOT_MARGIN_DP).coerceIn(MIN_ICON_DP, MAX_ICON_DP)
         val pack = IconPack.load(context)
         val size = (iconDp * context.resources.displayMetrics.density).toInt().coerceAtMost(MAX_ICON_PX)
-        rows = StripStore.spots(context, widgetId)
+        val spots = StripStore.spots(context, widgetId)
             .map { component ->
                 // Gaps, and apps that have since been uninstalled, are empty spots.
                 if (component == null) return@map null
@@ -49,7 +53,28 @@ private class StripFactory(private val context: Context, private val widgetId: I
                 }
                 App(component, info.loadLabel(pm).toString(), pack.icon(context, component, size))
             }
-            .chunked(columns)
+        // Room left in the last row: a faint "+" there, to add more.
+        val plus = if (spots.isNotEmpty() && spots.size % columns != 0 && spots.size < StripStore.MAX_SPOTS) listOf(App(null, "Add", plusIcon(size))) else emptyList()
+        rows = (spots + plus).chunked(columns)
+    }
+
+    /** A dashed, see-through tile with a plus. */
+    private fun plusIcon(size: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bitmap)
+        val s = size.toFloat()
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = s * .03f; color = WidgetTheme.text(context, R.color.dust); alpha = 130
+            pathEffect = DashPathEffect(floatArrayOf(s * .07f, s * .055f), 0f)
+        }
+        c.drawRoundRect(RectF(s * .1f, s * .1f, s * .9f, s * .9f), s * .2f, s * .2f, p)
+        p.pathEffect = null
+        p.strokeWidth = s * .045f
+        p.strokeCap = Paint.Cap.ROUND
+        p.alpha = 190
+        c.drawLine(s * .36f, s / 2, s * .64f, s / 2, p)
+        c.drawLine(s / 2, s * .36f, s / 2, s * .64f, p)
+        return bitmap
     }
 
     override fun onDestroy() {}
@@ -75,7 +100,7 @@ private class StripFactory(private val context: Context, private val widgetId: I
             views.setViewLayoutHeight(icon, iconDp, TypedValue.COMPLEX_UNIT_DIP)
             if (app.icon != null) views.setImageViewBitmap(icon, app.icon) else views.setImageViewResource(icon, R.mipmap.ic_launcher)
             views.setTextViewText(label, app.label)
-            views.setOnClickFillInIntent(slot, OpenAppActivity.fillIn(app.component))
+            views.setOnClickFillInIntent(slot, if (app.component != null) OpenAppActivity.fillIn(app.component) else OpenAppActivity.fillInEdit(widgetId))
         }
         return views
     }

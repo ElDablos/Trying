@@ -31,7 +31,8 @@ import com.eldablos.crimson.OpenAppActivity.Companion.component
  * dragged to any spot, gaps included.
  */
 class StripConfigActivity : Activity() {
-    private class App(val component: ComponentName, val label: String)
+    /** [note]: "new", or the folder it's already in. */
+    private class App(val component: ComponentName, val label: String, val note: String?)
 
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     /** The strip's spots, null where a gap was left. */
@@ -73,10 +74,18 @@ class StripConfigActivity : Activity() {
         pack = IconPack.load(this)
 
         val pm = packageManager
+        val folders = NewApps.folders(this)
+        val filed = folders.flatMap { it.packages }.toSet()
+        val recent = NewApps.recent(this) - filed
         all = OpenAppActivity.launcherApps(this)
-            .map { App(it.component(), OpenAppActivity.appLabel(pm, it)) }
+            .map { info ->
+                val pkg = info.activityInfo.packageName
+                val folder = folders.firstOrNull { pkg in it.packages && it.id != widgetId }?.name
+                App(info.component(), OpenAppActivity.appLabel(pm, info), folder?.let { "in $it" } ?: "new".takeIf { pkg in recent })
+            }
             .distinctBy { it.component }
-            .sortedBy { it.label.lowercase() }
+            // Apps just installed and not in a folder yet come first.
+            .sortedWith(compareBy({ it.note != "new" }, { it.label.lowercase() }))
         val installed = all.map { it.component }.toSet()
         all.forEach { labels[it.component] = it.label }
         chosen += StripStore.trim(StripStore.spots(this, widgetId).map { it?.takeIf { app -> app in installed } })
@@ -191,7 +200,10 @@ class StripConfigActivity : Activity() {
                 ?: LayoutInflater.from(parent.context).inflate(R.layout.item_strip_app, parent, false)
             val app = shown[position]
             view.findViewById<ImageView>(R.id.strip_app_icon).setImageDrawable(iconFor(app.component))
-            view.findViewById<TextView>(R.id.strip_app_label).text = app.label
+            view.findViewById<TextView>(R.id.strip_app_label).text = if (app.note == null) app.label else android.text.SpannableString("${app.label}   ${app.note}").apply {
+                setSpan(android.text.style.RelativeSizeSpan(.78f), app.label.length, length, 0)
+                setSpan(android.text.style.ForegroundColorSpan(WidgetTheme.text(this@StripConfigActivity, if (app.note == "new") R.color.crimson else R.color.dust)), app.label.length, length, 0)
+            }
             // The badge shows where the app sits in the strip.
             val order = chosen.indexOf(app.component)
             view.findViewById<TextView>(R.id.strip_app_order).apply {
@@ -208,10 +220,14 @@ class StripConfigActivity : Activity() {
         fun pendingIntent(context: Context, widgetId: Int): PendingIntent =
             PendingIntent.getActivity(
                 context, widgetId,
-                Intent(context, StripConfigActivity::class.java)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                intent(context, widgetId),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+
+        fun intent(context: Context, widgetId: Int): Intent =
+            Intent(context, StripConfigActivity::class.java)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                // A fresh screen each time, so it's never another folder's left open.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 }

@@ -47,8 +47,25 @@ class IconPack private constructor(
         private const val TAG = "CrimsonIconPack"
         const val PACKAGE = "com.eldablos.crimsonicons"
 
-        /** Reads the pack's appfilter. Returns an empty pack if Crimson Icons isn't installed. */
+        private var cached: Pair<Long, IconPack>? = null
+
+        /** The pack, read once and kept until Crimson Icons is updated, installed or removed. */
+        @Synchronized
         fun load(context: Context): IconPack {
+            val stamp = stamp(context)
+            cached?.let { (at, pack) -> if (at == stamp) return pack }
+            return read(context).also { cached = stamp to it }
+        }
+
+        /** When the pack was last updated, or 0 when it isn't installed. */
+        fun stamp(context: Context): Long = try {
+            context.packageManager.getPackageInfo(PACKAGE, 0).lastUpdateTime
+        } catch (e: Exception) {
+            0L
+        }
+
+        /** Reads the pack's appfilter. Returns an empty pack if Crimson Icons isn't installed. */
+        private fun read(context: Context): IconPack {
             val res = try {
                 context.packageManager.getResourcesForApplication(PACKAGE)
             } catch (e: Exception) {

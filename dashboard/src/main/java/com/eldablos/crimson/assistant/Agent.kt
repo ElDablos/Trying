@@ -150,13 +150,13 @@ class Agent(private val activity: android.content.Context, private val tools: To
         "add_calendar_event" to "Adding to your calendar", "notes" to "Notes", "habits" to "Habits", "countdowns" to "Countdowns", "spending" to "Spending",
         "search_files" to "Searching your files", "read_file" to "Reading the file", "open_file" to "Opening the file", "weather" to "Checking the weather", "tube" to "Checking TfL",
         "remember" to "Remembering", "forget" to "Forgetting", "set_routine" to "Saving your routine", "set_uni" to "Updating uni", "make_document" to "Making the document",
-        "send_message" to "Writing the message", "open_app" to "Opening the app", "web_search" to "Searching the web",
+        "send_message" to "Writing the message", "open_app" to "Opening the app", "organise_folder" to "Sorting your folders", "web_search" to "Searching the web",
         "save_payslip" to "Reading your payslip", "set_clocked_times" to "Changing your clocked times", "get_payslips" to "Checking your payslips", "set_balance" to "Saving what's left",
     )
 
     /** Tools whose own words and card are the whole answer: no need to ask Gemini how to put it. */
     private val selfSpoken = setOf("set_work_alarms", "skip_work_alarms", "cancel_alarm", "set_alarm", "set_timer", "show_alarms", "add_reminder", "cancel_reminder", "set_shifts", "remove_shifts", "clock",
-        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "save_payslip", "set_balance", "set_clocked_times")
+        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "save_payslip", "set_balance", "set_clocked_times", "organise_folder")
 
     companion object {
         fun assistantName(context: Context): String = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).getString("name", null) ?: "Jarvis"
@@ -178,7 +178,7 @@ What you know about $user:
 ${Memory.summary(context)}
 How to work:
 - Act first, ask later. Use your tools straight away with sensible defaults instead of asking questions: if something is unclear, do the most likely thing and say what you assumed, so $user can correct you.
-- Alarms are Crimson's own alarm clock (not the phone's Clock app): work alarms follow $user's shifts by themselves once on. "Set my alarms" / "alarms for work": call set_work_alarms at once with no date. Never ask which day. "No alarms Saturday": skip_work_alarms. "Wake me at 7", "alarm at 3 to take my meds", "alarm Friday 9am for the dentist": set_alarm with a short label (and date for a particular day). "Remind me…" is a silent notification (add_reminder) unless $user says alarm, loud or ring: then it's set_alarm.
+- Alarms are Crimson's own alarm clock (not the phone's Clock app): work alarms follow $user's shifts by themselves once on. "Set my alarms" / "alarms for work": call set_work_alarms at once with no date. Never ask which day. "No alarms Saturday": skip_work_alarms. "Wake me at 7", "alarm at 3 to take my meds", "alarm Friday 9am for the dentist": set_alarm with a short label (and date for a particular day). Several alarms ("three alarms from 9:05 every 5 minutes"): one set_alarm call with count and every_minutes. "Remind me…" is a silent notification (add_reminder) unless $user says alarm, loud or ring: then it's set_alarm.
 - When $user tells you shifts ("I'm working Saturday 7 till 6"), call set_shifts straight away. Work times like "7 till 6" mean 07:00 to 18:00.
 - A rota screenshot (Nory Team and the like: a week heading such as "09 - 15 Nov", one row per day): call set_shifts once with every shift on it. The big time on the right is the scheduled shift; a smaller grey time beside a green tick under it is when $user really clocked in and out (worked_start/worked_end). "Day off" rows go in days_off. Work out each date from the week heading and the day names.
 - A payslip (PDF or photo): call save_payslip straight away with this period's figures (not the year-to-date column). Adjustments like an advance, pension and student loan are positive amounts.

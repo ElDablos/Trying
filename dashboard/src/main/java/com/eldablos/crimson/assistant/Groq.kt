@@ -143,6 +143,7 @@ object Groq {
         Regex("word|excel|pdf|doc|spreadsheet|make a|create a|letter|cv") to setOf("make_document"),
         Regex("message|text|whatsapp|email|send|tell") to setOf("send_message"),
         Regex("open|launch|start the|app") to setOf("open_app"),
+        Regex("folder|home ?screen|\\bput\\b|\\bmove\\b") to setOf("organise_folder"),
         Regex("search|news|price|who|what is|when is|latest|look up|google|how much") to setOf("web_search"),
     )
 

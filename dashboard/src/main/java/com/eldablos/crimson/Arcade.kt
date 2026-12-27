@@ -50,8 +50,29 @@ object Arcade {
 
     // --- Which apps count as games ---
 
+    // Listing apps (and their names) and adding up playtime are slow, so both are kept for a little while.
+    private class Kept<T>(val at: Long, val value: T)
+
+    @Volatile private var apps: Kept<List<Pair<Game, Boolean>>>? = null
+    @Volatile private var plays: Kept<Map<String, Pair<Long, Long>>>? = null
+    @Volatile private var year: Kept<Map<String, Long>>? = null
+
+    private fun <T> fresh(kept: Kept<T>?, forMs: Long): T? = kept?.takeIf { android.os.SystemClock.elapsedRealtime() - it.at < forMs }?.value
+    private fun <T> keep(value: T) = Kept(android.os.SystemClock.elapsedRealtime(), value)
+
+    /** An app was installed, updated or removed: read everything again next time. */
+    fun changed() {
+        apps = null
+        plays = null
+        year = null
+        GameLooks.clear()
+    }
+
     /** Every launchable app, with whether Android files it as a game. */
-    fun launchable(context: Context): List<Pair<Game, Boolean>> {
+    fun launchable(context: Context): List<Pair<Game, Boolean>> =
+        fresh(apps, 10 * 60_000L) ?: readLaunchable(context).also { apps = keep(it) }
+
+    private fun readLaunchable(context: Context): List<Pair<Game, Boolean>> {
         val pm = context.packageManager
         return OpenAppActivity.launcherApps(context)
             .distinctBy { it.activityInfo.packageName }
@@ -121,13 +142,13 @@ object Arcade {
     fun playStats(context: Context, games: List<Game>): Map<String, Played> {
         if (!hasUsageAccess(context)) return emptyMap()
         val now = System.currentTimeMillis()
-        val stats = context.getSystemService(UsageStatsManager::class.java)
+        val stats = fresh(plays, 60_000L) ?: context.getSystemService(UsageStatsManager::class.java)
             ?.queryAndAggregateUsageStats(now - TimeUnit.DAYS.toMillis(STATS_DAYS.toLong()), now)
-            .orEmpty()
+            .orEmpty().mapValues { it.value.totalTimeInForeground to it.value.lastTimeUsed }.also { plays = keep(it) }
         return games.mapNotNull { game ->
             stats[game.component.packageName]
-                ?.takeIf { it.totalTimeInForeground > 0 }
-                ?.let { game.component.packageName to Played(game, it.totalTimeInForeground, it.lastTimeUsed) }
+                ?.takeIf { it.first > 0 }
+                ?.let { game.component.packageName to Played(game, it.first, it.second) }
         }.toMap()
     }
 
@@ -135,11 +156,12 @@ object Arcade {
     fun lastPlayed(context: Context, games: List<Game>): Map<String, Long> {
         if (!hasUsageAccess(context)) return emptyMap()
         val now = System.currentTimeMillis()
-        val stats = context.getSystemService(UsageStatsManager::class.java)
+        // A year of history is the slowest of all, and anything recent is in [playStats] anyway.
+        val stats = fresh(year, 60 * 60_000L) ?: context.getSystemService(UsageStatsManager::class.java)
             ?.queryAndAggregateUsageStats(now - TimeUnit.DAYS.toMillis(LAST_PLAYED_DAYS), now)
-            .orEmpty()
+            .orEmpty().mapValues { it.value.lastTimeUsed }.also { year = keep(it) }
         return games.mapNotNull { game ->
-            stats[game.component.packageName]?.lastTimeUsed?.takeIf { it > 0 }?.let { game.component.packageName to it }
+            stats[game.component.packageName]?.takeIf { it > 0 }?.let { game.component.packageName to it }
         }.toMap()
     }
 
@@ -254,6 +276,20 @@ object Arcade {
         return Color.HSVToColor(hsv)
     }
 
+    /** Yellows and oranges turn olive and brown when they're darkened. */
+    private fun muddy(color: Int): Boolean {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+        return hsv[0] in 22f..85f
+    }
+
+    private fun mix(a: Int, b: Int, t: Float) = Color.rgb(
+        (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(), (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(), (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt())
+
+    /** A card's colours, top and bottom: the game's own, deepened; yellows and oranges sink into dark plum instead of mud. */
+    fun cardTop(v: Int): Int = if (muddy(v)) mix(v, 0xFF3A0E1C.toInt(), .62f) else shade(v, .45f)
+    fun cardBottom(v: Int): Int = if (muddy(v)) mix(v, 0xFF190910.toInt(), .93f) else shade(v, .82f)
+
     /** [color] mixed towards black by [amount] (0–1). */
     fun shade(color: Int, amount: Float): Int = Color.rgb(
         (Color.red(color) * (1 - amount)).toInt(), (Color.green(color) * (1 - amount)).toInt(), (Color.blue(color) * (1 - amount)).toInt())
@@ -274,7 +310,7 @@ object Arcade {
         val v = vivid(accent)
         if (selected) c.drawRoundRect(box, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = v; maskFilter = BlurMaskFilter(inset * 1.5f, BlurMaskFilter.Blur.OUTER) })
         c.drawRoundRect(box, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, box.top, 0f, box.bottom, shade(v, .45f), shade(v, .82f), Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, box.top, 0f, box.bottom, cardTop(v), cardBottom(v), Shader.TileMode.CLAMP)
         })
         // A soft light from the top left, and a hairline edge.
         c.save()

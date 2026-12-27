@@ -11,7 +11,10 @@ import android.provider.CalendarContract
 import android.provider.ContactsContract
 import com.eldablos.crimson.DashboardStore
 import com.eldablos.crimson.Forecast
+import com.eldablos.crimson.NewApps
 import com.eldablos.crimson.OpenAppActivity
+import com.eldablos.crimson.StripStore
+import com.eldablos.crimson.StripWidgetProvider
 import com.eldablos.crimson.Weather
 import com.eldablos.crimson.alarm.Alarms
 import com.eldablos.crimson.core.DocText
@@ -406,13 +409,34 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             Out(ok("date" to d.toString(), "alarms_on" to on), said = if (on) "Work alarms back on for ${dayName(d)}." else "No work alarms for ${dayName(d)}.")
         },
 
-        Tool("set_alarm", "Sets a real, ringing alarm (Crimson's alarm clock) for anything: waking up, taking medicine, leaving for an appointment, a reminder that must ring loudly. Once (the next time it's that time, or on a given date) or on chosen days. Always give it a short label saying what it's for.",
-            obj("time" to str("HH:MM, 24-hour"), "label" to str("What it's for, e.g. Dentist, Take meds"), "date" to str("YYYY-MM-DD for a particular day (omit for the next time it comes round)"), "days" to list("Days it repeats on (omit for once)", choice("A day", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")),
-                required = listOf("time"))) { a ->
-            val t = time(a.s("time")) ?: return@Tool fail("I couldn't read that time.")
+        Tool("set_alarm", "Sets a real, ringing alarm (Crimson's alarm clock) for anything: waking up, taking medicine, leaving for an appointment, a reminder that must ring loudly. Once (the next time it's that time, or on a given date) or on chosen days. Several in one go: 'three alarms from 9:05 every 5 minutes' is ONE call with time 09:05, count 3, every_minutes 5; different times (7, 7:30 and 8) go in times. Always give it a short label saying what it's for.",
+            obj("time" to str("HH:MM, 24-hour; the first one when there are several"), "count" to int("How many alarms, for a run of them"), "every_minutes" to int("Minutes between them, for a run"), "times" to list("Several separate times, HH:MM", str("HH:MM")), "label" to str("What it's for, e.g. Dentist, Take meds"), "date" to str("YYYY-MM-DD for a particular day (omit for the next time it comes round)"), "days" to list("Days it repeats on (omit for once)", choice("A day", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")),
+                )) { a ->
+            val listed = a.optJSONArray("times")?.let { arr -> (0 until arr.length()).mapNotNull { time(arr.optString(it)) } }.orEmpty()
+            val t = time(a.s("time")) ?: listed.firstOrNull() ?: return@Tool fail("I couldn't read that time.")
             val days = a.optJSONArray("days")?.let { arr -> (0 until arr.length()).mapNotNull { runCatching { java.time.DayOfWeek.valueOf(arr.getString(it).uppercase()) }.getOrNull() } }.orEmpty().toSet()
             val on = date(a.s("date"))
             if (on != null && on.atTime(t).isBefore(LocalDateTime.now())) return@Tool fail("${on.format(dayFmt)} at ${t.format(hm)} has already passed.")
+            val count = a.optInt("count", 1)
+            val every = a.optInt("every_minutes", 0).takeIf { it > 0 } ?: 5
+            val clocks = (if (listed.size > 1) listed else if (count > 1) (0 until count.coerceAtMost(Alarms.MAX_SERIES)).map { t.plusMinutes(it * every.toLong()) } else listOf(t)).distinct()
+            if (clocks.size > 1) {
+                val label = a.s("label") ?: "Alarm"
+                val now = LocalDateTime.now()
+                val made = if (days.isNotEmpty()) clocks.map { Alarms.addOwn(activity, it, label, days) }
+                    else {
+                        val at = if (listed.size > 1) clocks.map { on?.atTime(it) ?: Alarms.nextAt(it, emptySet(), now) }.filter { it.isAfter(now) }
+                            else Alarms.series(on?.atTime(t) ?: Alarms.nextAt(t, emptySet(), now), count, every, now)
+                        Alarms.addSeries(activity, at, label)
+                    }
+                if (made.isEmpty()) return@Tool fail("Those times have already passed.")
+                if (!Reminders.canNotify(activity)) host.requestPermission(Manifest.permission.POST_NOTIFICATIONS)
+                val undoAll = undoable { made.forEach { Alarms.remove(activity, it.id) }; "Removed all ${made.size} alarms." }
+                val times = made.map { it.time.format(hm) }
+                return@Tool Out(ok("set" to JSONArray(times), "how_many" to made.size, "first_rings" to Alarms.describe(made.first())),
+                    Card("✓ ${made.size} alarms set", times.first(), listOf(Card.Row(label, Alarms.describe(made.first()).substringAfter(' '))), listOf(Act("Alarms", "alarms"), undoAll), good = true, chips = times),
+                    "${made.size} alarms set: ${times.dropLast(1).joinToString(", ")} and ${times.last()}.")
+            }
             val al = Alarms.addOwn(activity, t, a.s("label") ?: "Alarm", days, on)
             if (!Reminders.canNotify(activity)) host.requestPermission(Manifest.permission.POST_NOTIFICATIONS)
             val undo = undoable { Alarms.remove(activity, al.id); "Removed the ${t.format(hm)} alarm." }
@@ -767,6 +791,35 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 ?: return@Tool fail("There's no app called \"$name\" on the phone.")
             start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(hit.second.activityInfo.packageName, hit.second.activityInfo.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             Out(ok("opened" to hit.first), said = "Opened ${hit.first}.")
+        },
+
+        Tool("organise_folder", "Puts an app in one of the user's home-screen folders, takes it out, or moves it ('put Spotify in Main', 'take Notes out of Work'). With no app: lists the folders and what's in them.",
+            obj("app" to str("The app's name"), "folder" to str("The folder's name (omit to use the best match)"), "remove" to bool("True to take it out instead"), "move" to bool("True to take it out of its other folders too"))) { a ->
+            val folders = NewApps.folders(activity)
+            if (folders.isEmpty()) return@Tool fail("There are no folders (App Strips) on the home screen yet.")
+            val pm = activity.packageManager
+            val apps = OpenAppActivity.launcherApps(activity).map { OpenAppActivity.appLabel(pm, it) to android.content.ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+            val want = a.s("app") ?: return@Tool Out(ok("folders" to JSONArray(folders.map { f -> ok("name" to f.name, "apps" to JSONArray(apps.filter { it.second.packageName in f.packages }.map { it.first })) })),
+                Card("Your folders", null, folders.map { Card.Row(it.name, "${it.packages.size} apps") }), "You have ${folders.size} folders.")
+            val (label, app) = apps.firstOrNull { it.first.equals(want, true) } ?: apps.firstOrNull { it.first.startsWith(want, true) } ?: apps.firstOrNull { it.first.contains(want, true) }
+                ?: return@Tool fail("There's no app called \"$want\" on the phone.")
+            val named = a.s("folder")?.let { n -> folders.firstOrNull { it.name.equals(n, true) } ?: folders.firstOrNull { it.name.contains(n, true) } ?: return@Tool fail("There's no folder called \"$n\". You have ${folders.joinToString { it.name }}.") }
+            val before = folders.associate { it.id to StripStore.spots(activity, it.id) }
+            fun redraw(ids: Collection<Int>) = ids.forEach { StripWidgetProvider.update(activity, android.appwidget.AppWidgetManager.getInstance(activity), it) }
+            val holding = folders.filter { app.packageName in it.packages }
+            val out = if (a.optBoolean("remove")) (named?.let { listOf(it) } ?: holding) else if (a.optBoolean("move")) holding.filter { it.id != named?.id } else emptyList()
+            val into = if (a.optBoolean("remove")) null else named ?: NewApps.rank(app.packageName, label, folders).first()
+            if (into != null && !StripStore.add(activity, into.id, app)) return@Tool fail("${into.name} is full.")
+            out.forEach { f -> StripStore.setSpots(activity, f.id, StripStore.spots(activity, f.id).map { if (it?.packageName == app.packageName) null else it }) }
+            val touched = (out.map { it.id } + listOfNotNull(into?.id)).distinct()
+            redraw(touched)
+            val said = when {
+                into != null -> "$label is in ${into.name}."
+                out.isEmpty() -> "$label isn't in a folder."
+                else -> "Took $label out of ${out.joinToString(" and ") { it.name }}."
+            }
+            val undo = undoable { touched.forEach { StripStore.setSpots(activity, it, before[it].orEmpty()) }; redraw(touched); "Put your folders back." }
+            Out(ok("done" to said), if (touched.isEmpty()) null else Card("✓ Folders", label, listOf(Card.Row(into?.name ?: "Removed from", if (into != null) "Added" else out.joinToString { it.name })), listOf(undo), good = true), said)
         },
 
         Tool("web_search", "Looks something up on Google for current or factual information (news, prices, opening times, how-tos, anything after your training). Returns an answer with what it found.",

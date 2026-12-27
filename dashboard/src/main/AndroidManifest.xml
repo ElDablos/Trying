@@ -137,6 +137,23 @@
             android:theme="@style/AppTheme.NoTitle"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".assistant.MemoryActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/assistant_name"
+            android:taskAffinity="com.eldablos.crimson.assistant"
+            android:theme="@style/AppTheme.NoTitle"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".assistant.CheckupActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/assistant_name"
+            android:taskAffinity="com.eldablos.crimson.assistant"
+            android:theme="@style/AppTheme.NoTitle"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- The sheet over the home screen when a day on the Money widget is tapped. -->
         <activity
             android:name=".money.DayActivity"
@@ -215,6 +232,18 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".NowWidget"
+            android:exported="true"
+            android:label="@string/now_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/crimson_now_info" />
         </receiver>
 
         <receiver

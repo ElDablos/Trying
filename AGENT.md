@@ -72,7 +72,18 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 2.7 (code 96) — folders ask about new apps, misclick fix, faster Arcade, buds gone
+### 2.7 (code 96) — folders ask about new apps, misclick fix, faster Arcade, buds gone, one look, Now bar
+- **Owner's process**: plan first, wait for their go, then previews, and only push on "build it".
+- **Now bar** (`NowWidget.kt`, pure `moment()`): one widget for whatever matters now (leave countdown, shift start, at work +
+  earned, tomorrow, payday, next shift). Redrawn from `MoneyWidget.refresh`, nudges, and an exact alarm when its countdown ends.
+- **Instant commands** (`assistant/Quick.kt`, `Agent.quick`): clocking, alarms, timers, "in N minutes" reminders, open app, next
+  payslip with no AI. Only unambiguous wordings ("7:30" without am/pm goes to the AI). An error falls through to the AI.
+- **Typing suggestions** (`Suggest`): your earlier requests first, then `COMMON`; "…" marks a gap to fill in.
+- **Settings** is a hub of groups (`EXTRA_PAGE` opens one); `Page.kt` is the shared HUD page. `MemoryActivity` holds the facts.
+- **Phone check-up** (`core/Checkup.kt`, `CheckupActivity`): read-only; the owner reads the report and shares it themselves.
+- **One look**: clock, glance and folders use `HudKit.panel` (via `WidgetTheme.panel`, drawn in theme colours, so not tinted);
+  `Ui.button` and the folder sheet use `HudDrawable`. The Arcade keeps its own Spotlight look (owner's choice).
+- Previews: render with Robolectric (native graphics) in a scratch copy of the project, not in the repo.
 - **Buds feature removed** entirely (service, Bluetooth permission, both widgets' rows, settings): the owner uses Samsung's.
 - **Folders (App Strips)**: `NewApps.kt` notices installs (receiver registered by `MusicListener`, which always runs;
   `RefreshJob` as back-up) and asks with a notification: two suggested folders (`rank`), All folders → `FolderActivity`

@@ -58,15 +58,16 @@
             android:id="@+id/strip_name_text"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="monospace"
+            android:textStyle="bold"
             android:includeFontPadding="false"
             android:letterSpacing="0.18"
             android:maxLines="1"
             android:paddingStart="8dp"
-            android:paddingTop="2dp"
+            android:paddingTop="1dp"
             android:paddingEnd="8dp"
-            android:paddingBottom="2dp"
+            android:paddingBottom="1dp"
             android:textColor="@color/crimson"
-            android:textSize="9sp" />
+            android:textSize="8sp" />
     </FrameLayout>
 </FrameLayout>

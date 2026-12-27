@@ -186,7 +186,7 @@ class NudgeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
             when (intent.action) {
-                FIRE -> Nudges.due(context)
+                FIRE -> { Nudges.due(context); com.eldablos.crimson.NowWidget.refresh(context) }
                 CLOCK_IN, CLOCK_OUT -> {
                     context.getSystemService(NotificationManager::class.java)?.cancel(intent.getIntExtra("n", 0))
                     val r = if (intent.action == CLOCK_IN) Work.clockIn(context) else Work.clockOut(context)

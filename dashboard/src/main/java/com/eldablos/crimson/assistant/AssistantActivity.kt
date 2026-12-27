@@ -331,7 +331,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
             setPadding(dp(10), dp(8), dp(6), dp(8))
             imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
             addTextChangedListener(object : android.text.TextWatcher {
-                override fun afterTextChanged(s: android.text.Editable?) = updateSend()
+                override fun afterTextChanged(s: android.text.Editable?) { updateSend(); typing() }
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             })
@@ -461,7 +461,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         val shiftCell = next?.let { (d, sh) ->
             val start = sh.begin(d, zone)
             val covered = com.eldablos.crimson.alarm.Alarms.forShift(this, d).isNotEmpty()
-            Triple("Next shift", "${if (d == LocalDate.now()) "Today" else if (d == LocalDate.now().plusDays(1)) "Tomorrow" else d.format(DateTimeFormatter.ofPattern("EEE d", Locale.getDefault()))} ${sh.start}", if (covered) "alarms set" to Ui.GOOD else "alarms not set" to Ui.WARN)
+            Triple("Next shift", "${if (d == LocalDate.now()) "Today" else d.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))} ${sh.start}", if (covered) "alarms set" to Ui.GOOD else "alarms not set" to Ui.WARN)
         } ?: Triple("Next shift", "None", "add on Money" to Ui.MUTED)
         val setup = Pay.setup(this)
         val (pa, pb) = Pay.nextPaid(LocalDate.now(), setup)
@@ -581,6 +581,26 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         }
     }
 
+    /** What you've asked before (this chat and the last ones), newest first. */
+    private val askedBefore by lazy {
+        (Chat.items.length() - 1 downTo 0).mapNotNull { Chat.items.optJSONObject(it)?.takeIf { o -> o.optString("t") == "me" }?.optString("text") } + Chat.past(this).map { it.title }
+    }
+    private var typed = false
+
+    /** While you type: requests that start like it, a tap away. An emptied box gets its usual ones back. */
+    private fun typing() {
+        if (busy) return
+        val t = input.text.toString()
+        val hits = Suggest.match(t, askedBefore)
+        if (hits.isEmpty()) {
+            if (typed) { typed = false; suggest(*(if (t.isBlank()) lastSuggestions() else emptyArray())) }
+            return
+        }
+        typed = true
+        suggest(*hits.toTypedArray())
+        chipScroll.scrollTo(0, 0)
+    }
+
     private fun suggest(vararg items: String) {
         chips.removeAllViews()
         chipScroll.visibility = if (items.isEmpty() || busy) View.GONE else View.VISIBLE
@@ -588,7 +608,14 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
             chips.addView(Ui.text(this, s, 13f, 0xFFD9DCE2.toInt()).apply {
                 setPadding(dp(12), dp(9), dp(12), dp(9))
                 background = hudPress(HudDrawable.Kind.OUTLINE)
-                setOnClickListener { if (s == OPEN_SETTINGS) startActivity(Intent(context, SettingsActivity::class.java)) else send(s) }
+                setOnClickListener {
+                    when {
+                        s == OPEN_SETTINGS -> startActivity(Intent(context, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_PAGE, "brains"))
+                        // Only a start: put in the box to finish, with the cursor where the gap is.
+                        "…" in s -> { prefill(s.replace("…", "")); input.setSelection(s.indexOf('…')) }
+                        else -> send(s)
+                    }
+                }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (i > 0) marginStart = dp(8) })
         }
     }

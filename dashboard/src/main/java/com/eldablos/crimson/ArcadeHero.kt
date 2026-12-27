@@ -89,7 +89,7 @@ object ArcadeHero {
 
         val top = headY + 12f
         val rowLabelH = 20f
-        val cardsH = ((h - top) * .34f).coerceIn(70f, 112f)
+        val cardsH = ((h - top) * .34f).coerceIn(68f, 112f)
         val banner = RectF(pad, top, w - pad, h - cardsH - rowLabelH - 6f)
 
         // --- The banner: the selected game in its own colours ---
@@ -126,8 +126,9 @@ object ArcadeHero {
             c.drawRoundRect(banner, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f; color = Color.argb(46, 255, 255, 255) })
 
             // Buttons along the bottom, then the game above them.
-            val btnH = (bh * .2f).coerceIn(32f, 42f)
-            val by = banner.bottom - 16f - btnH
+            val tight = bh < 130f
+            val btnH = (bh * (if (tight) .26f else .2f)).coerceIn(26f, 42f)
+            val by = banner.bottom - (if (tight) 10f else 16f) - btnH
             val play = RectF(banner.left + 16f, by, banner.left + 16f + (banner.width() * .34f).coerceIn(104f, 150f), by + btnH)
             c.drawRoundRect(play, btnH / 2, btnH / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(10f, 0f, 3f, Color.argb(90, 0, 0, 0)) })
             val pt = tp(btnH * .4f, Arcade.shade(v, .55f), bold, Paint.Align.CENTER, .06f)
@@ -141,8 +142,8 @@ object ArcadeHero {
             hits += Hit(surprise, Action.Random)
 
             // The icon in a glass frame, the name, how much it's played, and a bar for it.
-            val icon = (by - banner.top - 30f).coerceAtMost(bh * .38f).coerceIn(44f, 84f)
-            val iy = by - 14f - icon
+            val icon = if (tight) (by - banner.top - 18f).coerceIn(36f, 60f) else (by - banner.top - 30f).coerceAtMost(bh * .38f).coerceIn(44f, 84f)
+            val iy = by - (if (tight) 9f else 14f) - icon
             val ib = RectF(banner.left + 16f, iy, banner.left + 16f + icon, iy + icon)
 
             Arcade.drawIcon(c, selected.icon, selected.accent, ib)
@@ -169,8 +170,8 @@ object ArcadeHero {
             // Whole facts only: the last ones go before anything's cut short.
             val line = (facts.size downTo 1).map { facts.take(it).joinToString(" · ") }.firstOrNull { fp.measureText(it) <= tw } ?: facts.first()
             c.drawText(fit(line, fp, tw), tx, y, fp)
-            y -= fp.textSize + 8f
-            val nameSize = (icon * .38f).coerceIn(18f, 30f)
+            y -= fp.textSize + (if (tight) 5f else 8f)
+            val nameSize = minOf((icon * .38f).coerceIn(18f, 30f), (y - banner.top - 6f) / .78f).coerceAtLeast(13f)
             val np = tp(nameSize, Color.WHITE, bold).apply { setShadowLayer(8f, 0f, 2f, Color.argb(120, 0, 0, 0)) }
             c.drawText(fitTitle(selected.game.label, np, tw, nameSize), tx, y, np)
             y -= np.textSize * .78f + 8f
@@ -201,7 +202,7 @@ object ArcadeHero {
             c.drawText(fit(t.game.label, np, cw - 10f), cb.centerX(), ib.bottom + 15f, np)
             // Time played, in a lighter shade of its colour, with a small bar against the most played.
             val millis = scene.playtimes[t.game.component.packageName] ?: 0L
-            if (millis > 0 && ib.bottom + 30f < cb.bottom) {
+            if (millis > 0 && ib.bottom + 33f < cb.bottom) {
                 c.drawText(Arcade.playtime(millis).lowercase(), cb.centerX(), ib.bottom + 29f, tp(9.5f, blend(v, Color.WHITE, .55f), medium, Paint.Align.CENTER))
                 val bw = cw * .5f
                 val track = RectF(cb.centerX() - bw / 2, cb.bottom - 9f, cb.centerX() + bw / 2, cb.bottom - 6.5f)

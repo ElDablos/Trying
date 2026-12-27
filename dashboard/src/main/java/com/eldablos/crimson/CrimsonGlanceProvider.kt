@@ -21,22 +21,27 @@ class CrimsonGlanceProvider : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        manager.updateAppWidget(ids, buildViews(context))
+        ids.forEach { manager.updateAppWidget(it, buildViews(context, StripWidgetProvider.sizeDp(manager, it))) }
         RefreshJob.schedule(context)
     }
+
+    /** Resized: the frame is drawn again to fit. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) =
+        manager.updateAppWidget(id, buildViews(context, StripWidgetProvider.sizeDp(manager, id)))
 
     companion object {
         fun refresh(context: Context, manager: AppWidgetManager) {
             val ids = manager.getAppWidgetIds(ComponentName(context, CrimsonGlanceProvider::class.java))
-            if (ids.isNotEmpty()) manager.updateAppWidget(ids, buildViews(context))
+            ids.forEach { manager.updateAppWidget(it, buildViews(context, StripWidgetProvider.sizeDp(manager, it))) }
         }
 
-        private fun buildViews(context: Context): RemoteViews {
+        private fun buildViews(context: Context, size: Pair<Float, Float>): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_glance)
+            WidgetTheme.panel(context, views, R.id.glance_bg, size)
             WidgetTheme.apply(
                 context, views,
                 images = intArrayOf(
-                    R.id.glance_bg, R.id.glance_weather_icon, R.id.theme_glance_divider_1, R.id.theme_glance_steps_icon,
+                    R.id.glance_weather_icon, R.id.theme_glance_divider_1, R.id.theme_glance_steps_icon,
                     R.id.theme_glance_divider_3, R.id.theme_glance_alarm_icon,
                 ),
                 bars = intArrayOf(R.id.glance_steps_bar),

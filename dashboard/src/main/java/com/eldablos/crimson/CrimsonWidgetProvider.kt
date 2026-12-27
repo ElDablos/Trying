@@ -31,13 +31,13 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
     override fun onDisabled(context: Context) {
         // Only when no other widget still needs the refresh (Money, Glance and Arcade share it).
         val manager = AppWidgetManager.getInstance(context)
-        val others = listOf(com.eldablos.crimson.money.MoneyWidget::class.java, CrimsonGlanceProvider::class.java, ArcadeWidgetProvider::class.java)
+        val others = listOf(com.eldablos.crimson.money.MoneyWidget::class.java, CrimsonGlanceProvider::class.java, ArcadeWidgetProvider::class.java, NowWidget::class.java)
             .any { c -> runCatching { manager.getAppWidgetIds(android.content.ComponentName(context, c)).isNotEmpty() }.getOrDefault(false) }
         if (!others) RefreshJob.cancel(context)
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        manager.updateAppWidget(ids, buildViews(context))
+        ids.forEach { manager.updateAppWidget(it, buildViews(context, frameSize(manager, it))) }
         RefreshJob.schedule(context)
         refreshInBackground(context)
     }
@@ -75,6 +75,10 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
         }.start()
     }
 
+    /** Resized: the frame is drawn again to fit. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) =
+        manager.updateAppWidget(id, buildViews(context, frameSize(manager, id)))
+
     companion object {
         private const val ACTION_NOTHING = "com.eldablos.crimson.NOTHING"
         private const val ACTION_REFRESH = "com.eldablos.crimson.REFRESH"
@@ -98,17 +102,21 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, CrimsonWidgetProvider::class.java))
-            if (ids.isNotEmpty()) manager.updateAppWidget(ids, buildViews(context))
+            ids.forEach { manager.updateAppWidget(it, buildViews(context, frameSize(manager, it))) }
             CrimsonGlanceProvider.refresh(context, manager)
         }
 
-        private fun buildViews(context: Context): RemoteViews {
+        /** The widget's size for its frame; the launcher may not have said yet. */
+        private fun frameSize(manager: AppWidgetManager, id: Int) = StripWidgetProvider.sizeDp(manager, id).let { if (it.second < 150f) it.first to 420f else it }
+
+        private fun buildViews(context: Context, size: Pair<Float, Float>): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_crimson)
+            WidgetTheme.panel(context, views, R.id.widget_bg, size)
             // The launcher's theme: crimson pictures take its hue; calendar cells too.
             WidgetTheme.apply(
                 context, views,
                 images = intArrayOf(
-                    R.id.widget_bg, R.id.theme_alarm_icon, R.id.weather_icon, R.id.theme_divider_1,
+                    R.id.theme_alarm_icon, R.id.weather_icon, R.id.theme_divider_1,
                     R.id.theme_steps_icon, R.id.music_queue, R.id.music_prev, R.id.music_play, R.id.music_next,
                 ),
                 backgrounds = intArrayOf(R.id.music_play) +

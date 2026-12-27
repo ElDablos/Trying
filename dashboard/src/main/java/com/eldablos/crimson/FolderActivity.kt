@@ -39,7 +39,7 @@ class FolderActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         val root = FrameLayout(this).apply { setOnClickListener { finish() } }
         panel = Ui.column(this).apply {
-            background = Ui.rounded(Ui.SHEET, Ui.dp(context, 28).toFloat(), Ui.EDGE, Ui.dp(context, 1).toFloat())
+            background = HudDrawable(HudDrawable.Kind.SHEET, resources.displayMetrics.density)
             val p = Ui.dp(context, 18)
             setPadding(p, Ui.dp(context, 10), p, p)
             isClickable = true
@@ -134,15 +134,14 @@ class FolderActivity : Activity() {
 
     /** A folder: its name, how many apps it holds, and the first few of them. */
     private fun tile(app: ComponentName, folder: NewApps.Folder, best: Boolean): View {
-        val r = Ui.dp(this, 18).toFloat()
         val spots = StripStore.spots(this, folder.id).filterNotNull()
         return Ui.column(this).apply {
             val p = Ui.dp(context, 14)
             setPadding(p, p, p, p)
-            background = Ui.pressable(if (best) Ui.rounded(Hud.alpha(Hud.HOT, .20f), r, Hud.alpha(Hud.HOT, .6f), Ui.dp(context, 1).toFloat())
-                else Ui.rounded(Ui.SURFACE, r, Ui.EDGE, Ui.dp(context, 1).toFloat()))
+            background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x32FFFFFF),
+                HudDrawable(if (best) HudDrawable.Kind.PRIMARY else HudDrawable.Kind.INPUT, resources.displayMetrics.density), null)
             addView(Ui.text(context, folder.name, 15f, Ui.TEXT, Hud.MEDIUM).apply { letterSpacing = .08f; maxLines = 1 })
-            addView(Ui.text(context, if (best) "Best match" else if (spots.size == 1) "1 app" else "${spots.size} apps", 12f, if (best) Ui.accent else Ui.MUTED), Ui.lp(top = Ui.dp(context, 4)))
+            addView(Ui.text(context, if (best) "Best match" else if (spots.size == 1) "1 app" else "${spots.size} apps", 12f, if (best) Theme.on(Hud.RED) else Ui.MUTED), Ui.lp(top = Ui.dp(context, 4)))
             addView(LinearLayout(context).apply {
                 spots.take(4).forEach { addView(icon(it, 24), LinearLayout.LayoutParams(Ui.dp(context, 24), Ui.dp(context, 24)).apply { marginEnd = Ui.dp(context, 5) }) }
             }, Ui.lp(h = Ui.dp(context, 24), top = Ui.dp(context, 10)))

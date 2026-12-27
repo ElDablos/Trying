@@ -73,6 +73,29 @@ object HudKit {
         })
     }
 
+    /** The console panel as a picture [wDp] by [hDp], for a widget's background. Solid: the widget fades it to your setting. */
+    fun panel(context: android.content.Context, wDp: Float, hDp: Float, notch: Boolean = true): android.graphics.Bitmap {
+        // Two pixels per dp is plenty behind text, and keeps a home screen full of widgets light.
+        val u = minOf(context.resources.displayMetrics.density, 2f)
+        val b = android.graphics.Bitmap.createBitmap((wDp * u).toInt().coerceIn(40, 1400), (hDp * u).toInt().coerceIn(40, 2400), android.graphics.Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        // Half the edge's width in, so the line isn't cut off by the picture's own edge.
+        c.translate(u * .5f, u * .5f)
+        frame(c, b.width - u, b.height - u, u, notch = notch, alpha = 0xFF)
+        return b
+    }
+
+    /** A slanted button's shape as a picture: [solid] glows, else it's an outline. */
+    fun slantButton(context: android.content.Context, wDp: Float, hDp: Float, solid: Boolean): android.graphics.Bitmap {
+        val u = context.resources.displayMetrics.density
+        val b = android.graphics.Bitmap.createBitmap((wDp * u).toInt(), (hDp * u).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val r = RectF(3 * u, 3 * u, b.width - 3 * u, b.height - 3 * u)
+        val path = slantPath(r, 9 * u)
+        val c = Canvas(b)
+        if (solid) gradientBox(c, path, r, DARK, CRIMSON, HOT, u) else box(c, path, a(CRIMSON, .16f), a(CRIMSON, .7f), u)
+        return b
+    }
+
     /** Monospaced, spaced-out capitals. */
     fun mono(size: Float, color: Int, bold: Boolean = false, spacing: Float = .22f, align: Paint.Align = Paint.Align.LEFT) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size; this.color = Theme.readable(color); typeface = if (bold) MONO_BOLD else MONO; letterSpacing = spacing; textAlign = align

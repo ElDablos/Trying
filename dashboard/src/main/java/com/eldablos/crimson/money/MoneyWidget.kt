@@ -102,6 +102,8 @@ class MoneyWidget : AppWidgetProvider() {
 
         /** Redraws every Money widget on the home screen. Cheap when there are none. */
         fun refresh(context: Context) {
+            // The Now bar shows the same things: always redrawn together.
+            com.eldablos.crimson.NowWidget.refresh(context)
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = try {
                 manager.getAppWidgetIds(ComponentName(context, MoneyWidget::class.java))
@@ -314,15 +316,17 @@ class MoneyWidget : AppWidgetProvider() {
                         val head = RectF(cell.left, cell.top, cell.right - 7 * u * k2, cell.top + headH)
                         c.drawRect(head, Paint().apply { color = if (s != null) K.a(Color.BLACK, .22f) else K.a(Color.BLACK, .12f) })
                         c.drawLine(cell.left + 4 * u, cell.top + headH, cell.right - 4 * u, cell.top + headH, Paint().apply { color = K.a(K.CRIMSON, if (s != null) .55f else .25f); strokeWidth = u * .8f })
-                        val numP = K.sans(16 * u * kk, if (past && s == null && uni == null) 0xFFC9BFC1.toInt() else Color.WHITE, Hud.BOLD)
+                        // With a tick or a bell to fit too, everything on the strip is a touch smaller, so none of it overlaps.
+                        val marked = finished || (s != null && alarmed.contains(d))
+                        val numP = K.sans(if (marked) minOf(16 * u * kk, cw * .30f) else 16 * u * kk, if (past && s == null && uni == null) 0xFFC9BFC1.toInt() else Color.WHITE, Hud.BOLD)
                         val dateY = cell.top + headH / 2 + numP.textSize * .36f
                         val num = "${d.dayOfMonth}"
                         c.drawText(num, cell.left + 5 * u, dateY, numP)
                         c.drawText(d.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, Locale.UK), cell.left + 5 * u + numP.measureText(num) + 3 * u, dateY,
-                            K.mono(8 * u * kk, if (past && s == null) 0xFF8A7F81.toInt() else K.DUST, bold = true))
-                        if (finished) c.drawText("✓", cell.right - 5 * u, dateY, K.sans(11 * u * kk, GOOD, Hud.BOLD, Paint.Align.RIGHT))
+                            K.mono(if (marked) minOf(8 * u * kk, cw * .15f) else 8 * u * kk, if (past && s == null) 0xFF8A7F81.toInt() else K.DUST, bold = true, spacing = 0f))
+                        if (finished) c.drawText("✓", cell.right - 3 * u, dateY, K.sans(minOf(11 * u * kk, cw * .21f), GOOD, Hud.BOLD, Paint.Align.RIGHT))
                         // A shift still to come with Crimson's alarms set for it: a small bell.
-                        else if (s != null && alarmed.contains(d)) c.drawText("⏰", cell.right - 9 * u * k2, dateY, K.sans(9 * u * kk, Color.WHITE, Hud.SANS, Paint.Align.RIGHT))
+                        else if (s != null && alarmed.contains(d)) c.drawText("⏰", cell.right - 3 * u, dateY, K.sans(minOf(9 * u * kk, cw * .19f), Color.WHITE, Hud.SANS, Paint.Align.RIGHT))
                         // Below: the shift's start over its end, as 9:00 / 17:00.
                         val bodyTop = cell.top + headH
                         val shown = s?.let { actual[d]?.takeIf { finished } ?: it }

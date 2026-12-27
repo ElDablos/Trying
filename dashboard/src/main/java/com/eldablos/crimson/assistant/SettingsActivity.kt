@@ -43,75 +43,35 @@ import java.time.format.DateTimeFormatter
  * Settings for the assistant and the widgets: the Gemini key, the on-phone model, what it knows about you,
  * pay and the shift calendar, the colour theme, permissions, backups and the log.
  */
-class SettingsActivity : Activity() {
+class SettingsActivity : Page() {
     private val main = Handler(Looper.getMainLooper())
-    private lateinit var page: LinearLayout
-    private fun dp(v: Int) = Ui.dp(this, v)
+    /** The group that's open; null is the front page. */
+    private var at: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Theme.load(this)
-        window.setDecorFitsSystemWindows(false)
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        page = Ui.column(this).apply { setPadding(dp(16), dp(8), dp(16), dp(40)) }
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(Ui.BG)
-            isVerticalScrollBarEnabled = false
-            addView(page)
-            setOnApplyWindowInsetsListener { v, insets ->
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                val ime = insets.getInsets(WindowInsets.Type.ime()).bottom
-                v.setPadding(0, bars.top, 0, maxOf(bars.bottom, ime))
-                insets
-            }
-        }
-        setContentView(scroll)
+        at = savedInstanceState?.getString("at") ?: intent.getStringExtra(EXTRA_PAGE)
     }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("at", at)
+    }
+
+    private fun go(to: String?) {
+        at = to
+        render()
+        scroller.scrollTo(0, 0)
+    }
+
+    private fun up() { if (at != null && intent.getStringExtra(EXTRA_PAGE) == null) go(null) else finish() }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() = up()
 
     override fun onResume() {
         super.onResume()
         render()
-    }
-
-    // --- Pieces ---
-
-    private fun section(title: String, sub: String? = null): LinearLayout {
-        val box = Ui.column(this).apply {
-            background = Ui.rounded(Ui.SURFACE, dp(22).toFloat(), Ui.EDGE, dp(1).toFloat())
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-        }
-        box.addView(Ui.text(this, title, 17f, Ui.TEXT, Hud.MEDIUM))
-        sub?.let { box.addView(Ui.text(this, it, 13.5f, Ui.MUTED).apply { setLineSpacing(0f, 1.25f) }, Ui.lp(top = dp(5))) }
-        page.addView(box, Ui.lp(top = dp(12)))
-        return box
-    }
-
-    private fun LinearLayout.line(left: String, right: String, color: Int = Ui.MUTED, onClick: (() -> Unit)? = null) {
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(46)
-        }
-        row.addView(Ui.text(context, left, 15f, Ui.TEXT), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(Ui.text(context, right + if (onClick != null) "  ›" else "", 14f, color).apply { gravity = Gravity.END; maxWidth = (resources.displayMetrics.widthPixels * .5f).toInt() })
-        onClick?.let { c -> row.isClickable = true; row.setOnClickListener { c() } }
-        addView(View(context).apply { setBackgroundColor(Color.argb(15, 255, 255, 255)) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(8) })
-        addView(row)
-    }
-
-    private fun LinearLayout.buttons(vararg b: TextView) = addView(Ui.row(context, *b), Ui.lp(top = dp(10)))
-
-    private fun field(hint: String, value: String = "", number: Boolean = false) = EditText(this).apply {
-        setText(value)
-        this.hint = hint
-        setHintTextColor(Ui.FAINT)
-        setTextColor(Ui.TEXT)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        background = Ui.rounded(Color.argb(40, 0, 0, 0), dp(12).toFloat(), Ui.EDGE, dp(1).toFloat())
-        setPadding(dp(12), dp(12), dp(12), dp(12))
-        isSingleLine = true
-        inputType = if (number) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_TEXT
     }
 
     /** Asks for one value in a small dialog. */
@@ -129,11 +89,63 @@ class SettingsActivity : Activity() {
 
     private fun render() {
         page.removeAllViews()
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(4)) }
-        head.addView(Ui.text(this, "‹", 28f, Ui.TEXT).apply { setPadding(dp(4), 0, dp(16), dp(4)); setOnClickListener { finish() } })
-        head.addView(Ui.text(this, "Settings", 24f, Ui.TEXT, Hud.MEDIUM))
-        page.addView(head)
+        val here = GROUPS.firstOrNull { it.id == at }
+        head(here?.title ?: "Settings") { up() }
+        when (at) {
+            "brains" -> brains()
+            "you" -> you()
+            "pay" -> { pay(); reminders() }
+            "look" -> look()
+            "allow" -> allow()
+            "care" -> { backup(); log() }
+            else -> front()
+        }
+    }
 
+    private class Group(val id: String, val glyph: String, val title: String)
+
+    /** The front page: one line for each group, saying how it stands. */
+    private fun front() {
+        val facts = Memory.facts(this).size
+        fun sub(id: String) = when (id) {
+            "brains" -> listOfNotNull("Groq".takeIf { Groq.key(this) != null }, "Gemini".takeIf { Gemini.key(this) != null }, "on-phone".takeIf { LocalBrain.installed(this) }).ifEmpty { listOf("needs a free key") }.joinToString(" + ")
+            "you" -> "Name, alarms before work, journey"
+            "memory" -> if (facts == 0) "Nothing yet" else "$facts thing${if (facts == 1) "" else "s"} you've told me"
+            "pay" -> "Rates, payslips, calendar, nudges"
+            "look" -> "Theme: ${Theme.now.label.lowercase().replaceFirstChar { it.uppercase() }}"
+            "allow" -> "What Crimson may use"
+            "check" -> "Battery, storage, unused apps"
+            "care" -> "Backups and the problem log"
+            else -> "Weather, steps, calendar, folders, music"
+        }
+        GROUPS.forEach { g ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.argb(50, 255, 255, 255)), hud(com.eldablos.crimson.HudDrawable.Kind.INPUT), null)
+                setPadding(dp(12), dp(12), dp(14), dp(12))
+                setOnClickListener {
+                    when (g.id) {
+                        "memory" -> startActivity(Intent(context, MemoryActivity::class.java))
+                        "check" -> startActivity(Intent(context, CheckupActivity::class.java))
+                        "widgets" -> startActivity(Intent(context, com.eldablos.crimson.MainActivity::class.java))
+                        else -> go(g.id)
+                    }
+                }
+            }
+            row.addView(Ui.text(this, g.glyph, 17f, Ui.TEXT).apply { gravity = Gravity.CENTER; background = Ui.rounded(Hud.alpha(Hud.HOT, .14f), dp(4).toFloat()) }, LinearLayout.LayoutParams(dp(42), dp(42)))
+            row.addView(Ui.column(this).apply {
+                addView(Ui.text(context, g.title, 16f, Ui.TEXT, Hud.MEDIUM))
+                addView(Ui.text(context, sub(g.id), 13f, Ui.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, Ui.lp(top = dp(4)))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) })
+            row.addView(Ui.text(this, "›", 20f, Ui.MUTED))
+            page.addView(row, Ui.lp(top = dp(10)))
+        }
+        val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "?" }
+        page.addView(Ui.text(this, "Crimson $version", 12f, Ui.FAINT).apply { gravity = Gravity.CENTER }, Ui.lp(top = dp(18)))
+    }
+
+    private fun brains() {
         // Groq: free, fast, no card.
         val gk = Groq.key(this)
         section("Groq (free, fast)", if (gk == null) "Free from console.groq.com, no card needed. Paste your key here: it stays on this phone and is only ever sent to Groq."
@@ -207,9 +219,11 @@ class SettingsActivity : Activity() {
             buttons(Ui.button(context, "Add a model file") { pick(REQ_MODEL) },
                 Ui.button(context, "Download page") { open(Intent(Intent.ACTION_VIEW, Uri.parse(LocalBrain.DOWNLOAD_PAGE))) })
         }
+    }
 
+    private fun you() {
         // What it knows about you.
-        section("What I know about you", "Tell the assistant anything in chat and it's saved here. Tap to change, or remove what's wrong.").apply {
+        section("About you", "Tap anything to change it.").apply {
             line("Your name", Memory.name(context)) { ask("Your name", Memory.name(context)) { Memory.setName(context, it) } }
             line("Assistant's name", Agent.assistantName(context)) { ask("Assistant's name", Agent.assistantName(context)) { Agent.setAssistantName(context, it); AskWidget.refresh(context) } }
             val ex = Memory.alarmTimes(context, LocalTime.of(7, 0))
@@ -222,12 +236,11 @@ class SettingsActivity : Activity() {
             line("Minutes between alarms", "${Memory.alarmGap(context)}") { ask("Minutes between alarms", "${Memory.alarmGap(context)}", true) { v -> v.toDoubleOrNull()?.let { Memory.setAlarmRoutine(context, null, null, it.toInt()) } } }
             line("So, for a 07:00 shift", "${ex.first().format(hm)} – ${ex.last().format(hm)}")
             line("Journey to work", "${Memory.commuteMinutes(context)} min") { ask("Minutes to get to work", "${Memory.commuteMinutes(context)}", true) { v -> v.toDoubleOrNull()?.let { Memory.setCommuteMinutes(context, it.toInt()) } } }
-            Memory.facts(context).forEach { f -> line(f.key.replaceFirstChar { it.uppercase() }, f.value.take(60) + "  ✕") {
-                AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(f.key).setMessage(f.value)
-                    .setPositiveButton("Forget it") { _, _ -> Memory.forget(context, f.key); render() }.setNegativeButton("Keep", null).show()
-            } }
+            line("What I remember", "${Memory.facts(context).size}") { startActivity(Intent(context, MemoryActivity::class.java)) }
         }
+    }
 
+    private fun pay() {
         // Pay and the calendar.
         val setup = Pay.setup(this)
         section("Pay and shifts").apply {
@@ -262,7 +275,9 @@ class SettingsActivity : Activity() {
                 line("Reminder before each shift", if (Shifts.reminder(context)) "On" else "Off") { Shifts.setReminder(context, !Shifts.reminder(context)); Work.changed(context); render() }
             } else line("Calendar", "Allow access", Ui.WARN) { requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 1) }
         }
+    }
 
+    private fun reminders() {
         // Reminders.
         val reminders = Reminders.all(this)
         if (reminders.isNotEmpty()) section("Reminders", "Tap one to cancel it.").apply {
@@ -271,7 +286,9 @@ class SettingsActivity : Activity() {
                     .setPositiveButton("Cancel it") { _, _ -> Reminders.cancel(context, r.id); render() }.setNegativeButton("Keep", null).show()
             } }
         }
+    }
 
+    private fun look() {
         // Theme.
         section("Colour theme", "For the assistant and every widget.").apply {
             val perRow = 4
@@ -300,7 +317,9 @@ class SettingsActivity : Activity() {
                 addView(row, Ui.lp(top = dp(8)))
             }
         }
+    }
 
+    private fun allow() {
         // What it's allowed to do.
         section("Permissions").apply {
             fun state(ok: Boolean) = if (ok) "Allowed" else "Allow"
@@ -314,7 +333,9 @@ class SettingsActivity : Activity() {
             line("Contacts (messages by name)", state(contacts), if (contacts) Ui.GOOD else Ui.MUTED) { if (!contacts) requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 3) }
             line("App settings", "Open") { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
         }
+    }
 
+    private fun backup() {
         // Backup.
         val last = Backup.last(this)
         section("Backup", "Your shifts, pay settings, notes, reminders and what the assistant knows, as one file in Downloads/Jarvis/Backups. One is saved every week by itself." +
@@ -322,7 +343,9 @@ class SettingsActivity : Activity() {
             buttons(Ui.button(context, "Back up now") { toast(if (Backup.save(context) != null) "Saved to Downloads/Jarvis/Backups" else "Couldn't save the backup"); render() },
                 Ui.button(context, "Restore from a file") { pick(REQ_RESTORE) })
         }
+    }
 
+    private fun log() {
         // The log.
         val entries = SysLog.all(this)
         section("Log", if (entries.isEmpty()) "Nothing has gone wrong." else "${entries.size} entries. If something misbehaves, copy this and send it over.").apply {
@@ -332,9 +355,6 @@ class SettingsActivity : Activity() {
                 toast("Log copied")
             }, Ui.button(context, "Clear") { SysLog.clear(context); render() })
         }
-
-        val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "?" }
-        page.addView(Ui.text(this, "Crimson $version", 12f, Ui.FAINT).apply { gravity = Gravity.CENTER }, Ui.lp(top = dp(18)))
     }
 
     /** Opens the file picker; the choice comes back to [onActivityResult] under [code]. */
@@ -377,5 +397,11 @@ class SettingsActivity : Activity() {
     companion object {
         private const val REQ_RESTORE = 11
         private const val REQ_MODEL = 12
+        /** Opens straight at one group; back leaves settings. */
+        const val EXTRA_PAGE = "page"
+        private val GROUPS = listOf(
+            Group("brains", "🧠", "Jarvis's brain"), Group("memory", "💭", "What he remembers"), Group("you", "👤", "About you"), Group("pay", "💷", "Pay and shifts"),
+            Group("look", "🎨", "Colour theme"), Group("widgets", "▦", "Widgets and folders"), Group("allow", "🔓", "Permissions"), Group("check", "🩺", "Phone check-up"), Group("care", "💾", "Backup and problems"),
+        )
     }
 }

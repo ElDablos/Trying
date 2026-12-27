@@ -55,18 +55,19 @@ object Ui {
         includeFontPadding = false
     }
 
-    /** A rounded button: [primary] in the theme's colour, [light] white, else quiet glass. */
+    /** A cut-corner button, as on the widgets: [primary] glows in the theme's colour, [light] is white, else an outline. */
     fun button(context: Context, label: String, primary: Boolean = false, light: Boolean = false, onClick: () -> Unit): TextView {
-        val r = dp(context, 15).toFloat()
+        val density = context.resources.displayMetrics.density
+        val shape = com.eldablos.crimson.HudDrawable(when {
+            light -> com.eldablos.crimson.HudDrawable.Kind.LIGHT
+            primary -> com.eldablos.crimson.HudDrawable.Kind.PRIMARY
+            else -> com.eldablos.crimson.HudDrawable.Kind.QUIET
+        }, density)
         return text(context, label, 15f, when { light -> 0xFF111317.toInt(); primary -> Theme.on(Hud.RED); else -> TEXT }, Hud.MEDIUM).apply {
             gravity = Gravity.CENTER
             minHeight = dp(context, 50)
-            setPadding(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8))
-            background = pressable(when {
-                light -> rounded(0xFFF4F5F7.toInt(), r)
-                primary -> accentFill(r)
-                else -> rounded(SURFACE_HI, r, EDGE, dp(context, 1).toFloat())
-            })
+            setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8))
+            background = RippleDrawable(ColorStateList.valueOf(Color.argb(50, 255, 255, 255)), shape, null)
             isClickable = true
             setOnClickListener { onClick() }
         }

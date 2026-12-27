@@ -144,7 +144,7 @@ class Agent(private val activity: android.content.Context, private val tools: To
     }
 
     private val labels = mapOf(
-        "get_shifts" to "Checking your shifts", "set_shifts" to "Saving shifts", "remove_shifts" to "Removing shifts", "clock" to "Clocking", "get_pay" to "Working out pay",
+        "get_shifts" to "Checking your shifts", "set_shifts" to "Saving shifts", "remove_shifts" to "Removing shifts", "clock" to "Work clock", "get_pay" to "Working out pay",
         "set_work_alarms" to "Setting work alarms", "skip_work_alarms" to "Changing work alarms", "list_alarms" to "Checking your alarms", "cancel_alarm" to "Switching an alarm off", "set_alarm" to "Setting an alarm", "set_timer" to "Starting a timer", "show_alarms" to "Opening alarms",
         "add_reminder" to "Setting a reminder", "list_reminders" to "Checking reminders", "cancel_reminder" to "Cancelling a reminder", "get_calendar" to "Checking your calendar",
         "add_calendar_event" to "Adding to your calendar", "notes" to "Notes", "habits" to "Habits", "countdowns" to "Countdowns", "spending" to "Spending",
@@ -241,6 +241,7 @@ How to work:
         cancel.set(false)
         acted = false
         used.clear()
+        if (attached.isEmpty()) quick(text)?.let { return it }
         val parts = JSONArray()
         val notes = ArrayList<String>()
         for (f in attached) {
@@ -264,6 +265,25 @@ How to work:
             local(text)?.let { return it }
         }
         return reply ?: Reply("I need a Gemini key to think with: it's free, and takes a minute to set up in settings.", "", failed = true)
+    }
+
+    /** An everyday request done on the phone, with no AI. Null (with nothing done) when it isn't one, or it didn't work out. */
+    private fun quick(said: String): Reply? {
+        val started = System.currentTimeMillis()
+        val call = try { Quick.parse(said, LocalDateTime.now()) } catch (e: Exception) { null } ?: return null
+        val out = tools.run(call.tool, call.args)
+        if (out.json.has("error")) return null
+        acted = true
+        used += call.tool
+        listener.stepDone(listener.step(labels[call.tool] ?: call.tool.replace('_', ' ')), out.json.optBoolean("done", true), out.said)
+        out.card?.let { listener.card(it) }
+        val text = out.said.ifBlank { "Done." }
+        // Kept in the conversation, so "make it ten minutes later" still makes sense to the AI.
+        val contents = JSONArray(Chat.contents.toString())
+        contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", said))))
+        contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", text + (call.args.takeIf { it.length() > 0 }?.let { " [${call.tool} $it]" } ?: "")))))
+        remember(contents)
+        return Reply(text, "instant · %.1fs".format(Locale.ROOT, (System.currentTimeMillis() - started) / 1000.0), tools = used.toList())
     }
 
     private fun gemini(turn: JSONObject, said: String, deep: Boolean): Reply {

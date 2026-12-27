@@ -19,7 +19,7 @@ import com.eldablos.crimson.core.Theme
  * than recoloured. [density] is the screen's dp scale.
  */
 class HudDrawable(private val kind: Kind, private val density: Float) : Drawable() {
-    enum class Kind { BACKDROP, CARD, PRIMARY, OUTLINE, INPUT, INPUT_FOCUSED, PILL_ON, PILL_OFF, PILL_WARN, TILE }
+    enum class Kind { BACKDROP, CARD, PRIMARY, OUTLINE, INPUT, INPUT_FOCUSED, PILL_ON, PILL_OFF, PILL_WARN, TILE, SHEET, LIGHT, QUIET }
 
     private val path = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -64,6 +64,9 @@ class HudDrawable(private val kind: Kind, private val density: Float) : Drawable
             Kind.OUTLINE -> panel(canvas, r, 10 * dp, Hud.alpha(deep, .18f), Hud.alpha(hot, .85f), brackets = false)
             Kind.INPUT -> panel(canvas, r, 9 * dp, Hud.tint(0xFF0C0809.toInt()), Hud.alpha(accent, .45f), brackets = false)
             Kind.INPUT_FOCUSED -> panel(canvas, r, 9 * dp, Hud.tint(0xFF0C0809.toInt()), hot, brackets = false)
+            Kind.SHEET -> panel(canvas, r, 20 * dp, Hud.tint(0xFF120709.toInt()), Hud.alpha(accent, .55f), brackets = true)
+            Kind.LIGHT -> panel(canvas, r, 10 * dp, 0xFFF4F5F7.toInt(), 0xFFF4F5F7.toInt(), brackets = false)
+            Kind.QUIET -> panel(canvas, r, 10 * dp, 0x12FFFFFF, Hud.alpha(accent, .55f), brackets = false)
             Kind.PILL_ON -> panel(canvas, r, 5 * dp, deep, hot, brackets = false)
             Kind.PILL_WARN -> panel(canvas, r, 5 * dp, Hud.alpha(Hud.GOLD, .16f), Hud.GOLD, brackets = false)
             Kind.PILL_OFF -> panel(canvas, r, 5 * dp, 0, Hud.alpha(Hud.DUST, .6f), brackets = false)

@@ -72,7 +72,7 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 3.2 (code 101, not released yet) — a plus in every folder
+### 3.2 (code 101) — a plus in every folder
 - `StripStore.rows`: the "+" always comes last, in a row of its own when the last is full (before, only in a part-filled row). None at 30 apps with no gaps.
 - Folder setup fills a gap when all 30 spots are used, like Jarvis and the notification do.
 

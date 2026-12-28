@@ -151,11 +151,13 @@ class StripConfigActivity : Activity() {
             chosen.clear()
             chosen += kept
         } else {
-            if (chosen.size >= StripStore.MAX_SPOTS) {
+            val next = StripStore.placed(chosen.toList(), component)
+            if (next == null) {
                 Toast.makeText(this, "The strip is full. Drag an app off to make room", Toast.LENGTH_SHORT).show()
                 return
             }
-            chosen += component
+            chosen.clear()
+            chosen += next
         }
         render()
     }

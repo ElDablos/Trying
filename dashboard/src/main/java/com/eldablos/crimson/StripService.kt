@@ -53,9 +53,8 @@ private class StripFactory(private val context: Context, private val widgetId: I
                 }
                 App(component, info.loadLabel(pm).toString(), pack.icon(context, component, size))
             }
-        // Room left in the last row: a faint "+" there, to add more.
-        val plus = if (spots.isNotEmpty() && spots.size % columns != 0 && spots.size < StripStore.MAX_SPOTS) listOf(App(null, "Add", plusIcon(size))) else emptyList()
-        rows = (spots + plus).chunked(columns)
+        // Every folder ends in a faint "+", to add more.
+        rows = StripStore.rows(spots, columns, App(null, "Add", plusIcon(size)))
     }
 
     /** A dashed, see-through tile with a plus. */

@@ -46,6 +46,13 @@ object StripStore {
         else -> null
     }
 
+    /** [spots] in rows of [columns], with [plus] after the last one (in a row of its own if that's full) while there's room for more. Pure. */
+    fun <T : Any> rows(spots: List<T?>, columns: Int, plus: T): List<List<T?>> {
+        val kept = spots.dropLastWhile { it == null }
+        val room = kept.isNotEmpty() && (kept.size < MAX_SPOTS || null in kept)
+        return (if (room) kept + plus else kept).chunked(columns)
+    }
+
     /** Takes [app] out of the folder; its spot stays empty, so the others don't shuffle along. */
     @Synchronized
     fun take(context: Context, widgetId: Int, app: ComponentName) =

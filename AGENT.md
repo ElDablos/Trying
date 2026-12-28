@@ -72,6 +72,10 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### 3.2 (code 101, not released yet) — a plus in every folder
+- `StripStore.rows`: the "+" always comes last, in a row of its own when the last is full (before, only in a part-filled row). None at 30 apps with no gaps.
+- Folder setup fills a gap when all 30 spots are used, like Jarvis and the notification do.
+
 ### 3.1 (code 100) — earbud batteries
 - Under the noise button (`noise_area`): L, R and case, only the ones in use. `Noise.read` opens a short line (`Link`) and takes the status the Buds send on
   connecting; no service, no lasting connection. When: they connect, a tap, phone unlocked, music starts or stops, every refresh. Case only when they report it.

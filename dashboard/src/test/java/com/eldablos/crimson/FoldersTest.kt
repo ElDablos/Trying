@@ -47,6 +47,20 @@ class FoldersTest {
     }
 
     @Test
+    fun everyFolderEndsInAPlus() {
+        assertEquals(listOf(listOf("a", "+")), StripStore.rows(listOf("a"), 2, "+"))
+        // Full last row: one of its own.
+        assertEquals(listOf(listOf("a", "b"), listOf("+")), StripStore.rows(listOf("a", "b"), 2, "+"))
+        // Spots of apps since uninstalled don't push it away; an empty folder has its own message.
+        assertEquals(listOf(listOf("a", null), listOf("b", "+")), StripStore.rows(listOf("a", null, "b", null, null), 2, "+"))
+        assertEquals(emptyList<List<String?>>(), StripStore.rows(listOf<String?>(null), 2, "+"))
+        // Only a folder with no room at all goes without.
+        val full = List(StripStore.MAX_SPOTS) { "app$it" }
+        assertEquals(full, StripStore.rows(full, 6, "+").flatten())
+        assertEquals("+", StripStore.rows(full.map { if (it == "app4") null else it }, 6, "+").last().last())
+    }
+
+    @Test
     fun threeAlarmsEveryFiveMinutesAreThreeAlarms() {
         val now = LocalDateTime.of(2026, 12, 28, 8, 50)
         val nine = LocalDateTime.of(2026, 12, 28, 9, 5)

@@ -1,0 +1,6 @@
+<!-- A ring being swept clean, with a sparkle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,33 A21,21 0 1,0 75,54" android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" />
+    <path android:pathData="M71,27 Q72.5,36.5 82,38 Q72.5,39.5 71,49 Q69.5,39.5 60,38 Q69.5,36.5 71,27 Z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M45,54 L52,61 L64,49" android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

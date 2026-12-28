@@ -18,3 +18,4 @@ rootProject.name = "Crimson"
 include(":dashboard")
 include(":icons")
 include(":live")
+include(":clean")

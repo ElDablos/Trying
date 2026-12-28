@@ -72,6 +72,13 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### Crimson Clean 1.0 (new app, module `clean`, code 1, not released yet)
+A separate app (`com.eldablos.crimsonclean`, `CrimsonClean.apk`) that finds what the owner doesn't use. Shares no code with `dashboard`. **No internet permission: keep it that way.**
+- Pure and tested: `Judge` (Remove / Your call / Keep, with reasons; money, sign-in, work, VPN, health and the like are never "Remove"), `Sorter` (each file offered once, only
+  loss-free things ticked), `Looks` (near-identical and blurry; `BLUR` was measured on real photos), `Bin` (30 days, `.CrimsonCleanBin` on the phone's storage, own list inside).
+- Phone side: `AppScan` (usage history, sizes, data, permissions, jobs like keyboard or live wallpaper), `FileScan` (walk, copies by size, ends, then SHA-256; photo prints kept in SQLite), `Scan` (runs it all; `remove` re-checks each file first).
+- Nothing is saved between runs but the prints, Keep lists and app sizes: every start is a fresh check. Uninstalling goes through Android's own question, one by one (`SweepActivity`).
+
 ### 3.2 (code 101) — a plus in every folder
 - `StripStore.rows`: the "+" always comes last, in a row of its own when the last is full (before, only in a part-filled row). None at 30 apps with no gaps.
 - Folder setup fills a gap when all 30 spots are used, like Jarvis and the notification do.

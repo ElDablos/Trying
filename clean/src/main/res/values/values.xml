@@ -1,0 +1,15 @@
+<resources>
+    <color name="void_black">#FF060304</color>
+    <color name="crimson">#FFB3182C</color>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/crimson</item>
+        <item name="android:windowBackground">@color/void_black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
+    </style>
+    <style name="Dialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">#FF16090C</item>
+        <item name="android:colorAccent">#FFFF5A6E</item>
+    </style>
+</resources>

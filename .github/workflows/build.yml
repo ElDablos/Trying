@@ -28,6 +28,7 @@ jobs:
           cp dashboard/build/outputs/apk/debug/dashboard-debug.apk CrimsonWidget.apk
           cp icons/build/outputs/apk/debug/icons-debug.apk CrimsonIcons.apk
           cp live/build/outputs/apk/debug/live-debug.apk CrimsonLive.apk
+          cp clean/build/outputs/apk/debug/clean-debug.apk CrimsonClean.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -44,6 +45,11 @@ jobs:
           name: CrimsonLive-apk
           path: CrimsonLive.apk
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrimsonClean-apk
+          path: CrimsonClean.apk
+
       # A fixed download link you can open straight from your phone.
       - name: Publish latest build
         uses: softprops/action-gh-release@v2
@@ -56,3 +62,4 @@ jobs:
             CrimsonWidget.apk
             CrimsonIcons.apk
             CrimsonLive.apk
+            CrimsonClean.apk

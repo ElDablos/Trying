@@ -12,13 +12,21 @@ import kotlin.math.ceil
 object Savings {
     /**
      * [answers]: what went in on each day, paydays (0 for missed) and any day in between. [extra]: what's in it that
-     * has no day. [since]: when you set it, so paydays before that aren't counted as missed.
+     * has no day. [since]: when you set it, so paydays before that aren't counted as missed. [from] and [had]: when its
+     * amount or date was last settled and what was in it then, which is what "on track" is measured from. [catchBy]: the
+     * payday you chose to be back on track by.
      */
-    class Goal(val amount: Double, val by: LocalDate, val name: String = "", val answers: Map<LocalDate, Double> = emptyMap(), val extra: Double = 0.0, val since: LocalDate = FIRST) {
+    class Goal(val amount: Double, val by: LocalDate, val name: String = "", val answers: Map<LocalDate, Double> = emptyMap(), val extra: Double = 0.0, val since: LocalDate = FIRST,
+               val from: LocalDate = since, val had: Double = 0.0, val catchBy: LocalDate? = null) {
         val saved: Double get() = answers.values.sum() + extra
         val left: Double get() = (amount - saved).coerceAtLeast(0.0)
         val done: Boolean get() = left < .005
-        private fun with(answers: Map<LocalDate, Double> = this.answers, extra: Double = this.extra) = Goal(amount, by, name, answers, extra, since)
+        private fun with(answers: Map<LocalDate, Double> = this.answers, extra: Double = this.extra) = Goal(amount, by, name, answers, extra, since, from, had, catchBy)
+        /** The same money, aiming for something new: on track starts again from [today]. */
+        fun aiming(amount: Double, by: LocalDate, name: String, today: LocalDate) = if (amount == this.amount && by == this.by) Goal(amount, by, name, answers, extra, since, from, had, catchBy)
+            else Goal(amount, by, name, answers, extra, since, if (today in answers) today.plusDays(1) else today, saved)
+        /** Back on track by [day]; null spreads it over every payday left. */
+        fun catching(day: LocalDate?) = Goal(amount, by, name, answers, extra, since, from, had, day)
         /** What went in on [day], in place of whatever's down for it. */
         fun answered(day: LocalDate, put: Double) = with(answers + (day to put))
         /** Nothing down for [day] at all. */
@@ -65,11 +73,13 @@ object Savings {
         return Due(first, each.filter { it.second.payday == first })
     }
 
-    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/').replace('\n', ' '), g.since).joinToString("|")
+    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/').replace('\n', ' '), g.since, g.from, g.had, g.catchBy ?: "").joinToString("|")
 
-    fun parse(raw: String?): Goal? = raw?.split('|', limit = 6)?.let { p ->
+    fun parse(raw: String?): Goal? = raw?.split('|', limit = 9)?.let { p ->
         runCatching {
-            Goal(p[0].toDouble(), LocalDate.parse(p[1]), p[4], p[3].split(',').filter { it.isNotEmpty() }.associate { LocalDate.parse(it.substringBefore('=')) to it.substringAfter('=').toDouble() }, p[2].toDouble(), p.getOrNull(5)?.let { LocalDate.parse(it) } ?: FIRST)
+            Goal(p[0].toDouble(), LocalDate.parse(p[1]), p[4], p[3].split(',').filter { it.isNotEmpty() }.associate { LocalDate.parse(it.substringBefore('=')) to it.substringAfter('=').toDouble() }, p[2].toDouble(), p.getOrNull(5)?.let { LocalDate.parse(it) } ?: FIRST).let { g ->
+                if (p.size < 9) g else Goal(g.amount, g.by, g.name, g.answers, g.extra, g.since, LocalDate.parse(p[6]), p[7].toDouble(), p[8].takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) })
+            }
         }.getOrNull()
     }
 
@@ -82,7 +92,10 @@ object Savings {
         if (g.done) return null
         val left = paydays(today, g.by, s).filter { it !in g.answers }
         if (left.isEmpty()) return null
-        return Next(left.first(), minOf(ceil(g.left / left.size - 1e-9), g.left), left.size)
+        val even = ceil(g.left / left.size - 1e-9)
+        // Catching up sooner: the usual share, and what's behind split over the paydays up to the one you chose.
+        val quick = g.catchBy?.let { c -> left.count { !it.isAfter(c) } }?.takeIf { it > 0 }?.let { n -> behind(g, today, s).takeIf { it >= 1 }?.let { usual(g, s) + ceil(it / n - 1e-9) } } ?: 0.0
+        return Next(left.first(), minOf(maxOf(even, quick), g.left), left.size)
     }
 
     /** The paydays gone by since [g] was set, up to [today]. Pure. */
@@ -91,9 +104,37 @@ object Savings {
     /** The ones before [today] with nothing down for them: already spread over the rest. Pure. */
     fun missed(g: Goal, today: LocalDate, s: Pay.Setup): List<LocalDate> = gone(g, today, s).filter { it != today && (g.answers[it] ?: 0.0) == 0.0 }
 
+    /** The share it takes when nothing's missed. Pure. */
+    fun usual(g: Goal, s: Pay.Setup): Double = ceil((g.amount - g.had).coerceAtLeast(0.0) / paydays(g.from, g.by, s).size.coerceAtLeast(1) - 1e-9)
+
+    /** How far short of the plan it is, after the paydays that have been (or been answered). Pure. */
+    fun behind(g: Goal, today: LocalDate, s: Pay.Setup): Double {
+        val been = paydays(g.from, g.by, s).count { it.isBefore(today) || it in g.answers }
+        val should = minOf(usual(g, s) * been, g.amount - g.had)
+        return minOf(should - (g.saved - g.had), g.left).coerceAtLeast(0.0)
+    }
+
+    /** One way back: [extra] on top of the usual share for [paydays] paydays, the last on [until]. */
+    class Way(val paydays: Int, val extra: Double, val until: LocalDate)
+    /** [ways]: the quick ones, soonest first; [best] the one that fits. Or [even] every payday to the end, or [weekly] on the side. */
+    class CatchUp(val usual: Double, val behind: Double, val ways: List<Way>, val best: Way?, val even: Double, val weekly: Double)
+
+    /** The ways back on track; null when it's on track. [room]: what there is to spend a payday, if the money plan knows. Pure. */
+    fun catchUp(g: Goal, today: LocalDate, s: Pay.Setup, room: Double? = null): CatchUp? {
+        val behind = behind(g, today, s)
+        val left = paydays(today, g.by, s).filter { it !in g.answers }
+        if (behind < 1 || g.done || left.isEmpty()) return null
+        val usual = usual(g, s)
+        val ways = (1..3).filter { it < left.size }.map { Way(it, ceil(behind / it - 1e-9), left[it - 1]) }
+        // Quick, but not so much it hurts: a quarter of what there is to spend, or half the usual share again.
+        val most = room?.let { it / 4 } ?: (usual / 2 + 1)
+        val weeks = (java.time.temporal.ChronoUnit.DAYS.between(today, g.by) / 7).coerceAtLeast(1)
+        return CatchUp(usual, behind, ways, ways.firstOrNull { it.extra <= most }, minOf(ceil(g.left / left.size - 1e-9), g.left), ceil(behind / weeks))
+    }
+
     /** What [payday]'s share was, before anything that's happened from that day on. Pure. */
     fun shareOn(g: Goal, payday: LocalDate, s: Pay.Setup): Double =
-        next(Goal(g.amount, g.by, g.name, g.answers.filterKeys { it.isBefore(payday) }, g.extra, g.since), payday, s)?.put ?: 0.0
+        next(Goal(g.amount, g.by, g.name, g.answers.filterKeys { it.isBefore(payday) }, g.extra, g.since, g.from, g.had, g.catchBy), payday, s)?.put ?: 0.0
 
     /** The first finishing date that keeps the share at [each] or less; null if that's years away. Pure. */
     fun dateFor(g: Goal, each: Double, today: LocalDate, s: Pay.Setup): LocalDate? {

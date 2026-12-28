@@ -79,6 +79,10 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
   paydays counting as missed. `savings_goal` takes add/on (late or in between), missed, share, saved; replies say old share → new share.
 - **Payday can move, one at a time** (`Pay.movePayday`, `Setup.moved` by period end; `move_payday` tool, "Move payday" on the goals page and
   in Settings > Pay). Always use `Pay.payday(end, setup)`; `usualPayday` is the plain Friday. Everyday wordings are in `MoneyTalk` (pure, tested).
+- **Catching up**: `Savings.catchUp` (usual share, how far behind, ways back over 1–3 paydays, the best one for what's spare); `Goal.catchBy`
+  holds the choice, `from`/`had` restart "on track" when the amount or date changes. Shown on the goals page, after a missed payday, in the plan.
+- **Money plan** (`core/Budget.kt`, `BudgetActivity`, `money_plan` tool, panel on Jarvis's home): pay − even share of bills − savings = to
+  spend, split by your own amounts first and a suggested split for the rest; `Budget.tips` are the suggestions. Spent comes from `Spending`.
 - Owner turned down: automatic backups, holiday £0 fix, back-to-work reminder, payday summary, "can I afford it?".
 - The keyboard never opens by itself in Jarvis (owner asked twice): not from the bar, on coming back, or after attaching a file. Only a tap
   on the box, or a tile that starts a sentence (Remind me, Left till payday). `EXTRA_TYPE` exists but nothing on the home screen uses it.

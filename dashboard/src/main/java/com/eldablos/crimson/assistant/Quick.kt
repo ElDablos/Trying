@@ -46,6 +46,7 @@ object Quick {
         }
 
         // Money put aside or missed, and payday moving. (A question is one for the AI.)
+        MoneyTalk.asks(t)?.let { return it }
         if (!said.trim().endsWith("?")) MoneyTalk.parse(t, now.toLocalDate())?.let { return it }
 
         // A savings goal, or how it's going.
@@ -168,7 +169,7 @@ object Suggest {
         "Clock me in", "Clock me out", "Clock me in at …", "Change my clock-in to …", "Change yesterday's clock-out to …",
         "Set an alarm for …", "Set 3 alarms from 6am every 5 minutes", "Wake me up at …", "What alarms have I got?", "Skip my work alarms tomorrow",
         "Remind me to …", "Remind me in 30 minutes to …", "What reminders have I got?", "Set a 10 minute timer",
-        "What's my next payslip?", "What if I pick up 8 more hours?", "I want to save £… by …", "How's my savings goal?", "Show all my payslips", "I've got £… left till payday",
+        "What's my next payslip?", "What if I pick up 8 more hours?", "I want to save £… by …", "How's my savings goal?", "How do I catch up?", "How much can I spend?", "My rent is £… a month", "Show all my payslips", "I've got £… left till payday",
         "What's on this week?", "When do I work next?", "Show my shifts this fortnight", "I'm working Saturday …", "I'm off on …", "Change Friday's shift to …", "Move Friday's shift to …", "Take away my shift on …", "I finish at … on Friday", "I'm on holiday from … to …", "I'm back from holiday",
         "How's the tube tomorrow?", "Do I need a coat today?", "What's the weather at the weekend?",
         "Put … in a folder", "What's in my folders?", "Open …", "Add to my calendar: …", "Take a note: …", "What do you know about me?", "Remember that …", "Find my payslip file", "Write a letter to …",

@@ -50,6 +50,39 @@ object MoneyTalk {
         if (Regex("(?:re-?calculate|re-?work|update|redo|work out)(?: my| the)? (?:savings?|goals?)(?: goals?| again| plan)?").matches(t)) return goal()
         Regex("(?:i've |i have |there's |i )?(?:actually |already )?(?:got |have )?$MONEY (?:already )?(?:in $POT|saved)(?: already| so far| now| in total| altogether)+").matchEntire(t)?.let { return goal("saved" to num(it.groupValues[1])) }
 
+        // Back on track, the way you picked.
+        Regex("catch (?:me )?up(?: on (?:my |the )?([a-z' ]{2,24}?))?(?: goal| pot)?(?: (next payday|in one go|over (?:the )?(?:next )?(\\d|one|two|three) (?:paydays?|pays)))").matchEntire(t)?.let { m ->
+            val n = when (m.groupValues[3]) { "", "1", "one" -> 1; "two" -> 2; "three" -> 3; else -> m.groupValues[3].toInt() }
+            return goal("catch_up" to n, "for" to m.groupValues[1].takeIf { it.isNotEmpty() && !Regex("savings?").matches(it) })
+        }
+        Regex("spread (?:it|(?:my |the )?([a-z' ]{2,24}?)) out(?: evenly)?").matchEntire(t)?.let { m -> return goal("catch_up" to 0, "for" to m.groupValues[1].takeIf { it.isNotEmpty() && !Regex("savings?").matches(it) }) }
+        Regex("finish (?:my |the )?([a-z' ]{2,24}?)(?: goal| pot)? by (.+)").matchEntire(t)?.let { m ->
+            val by = Quick.day(m.groupValues[2], today, today) ?: return null
+            return goal("by" to by.toString(), "for" to m.groupValues[1].takeIf { !Regex("savings?").matches(it) })
+        }
+
+        // The money plan: "my rent is £600 a month on the 1st", "£60 a week on food", "I get about £900 a payday".
+        val every = "(?:a|per|every|each) (week|fortnight|month|year|payday)|(weekly|monthly|yearly)"
+        fun often(a: String, b: String) = a.ifEmpty { b.removeSuffix("ly") }.let { if (it == "payday") "fortnight" else it }
+        fun plan(name: String, amount: String, how: String, day: String): Quick.Call? {
+            val n = name.trim().removeSuffix(" bill")
+            if (Regex("pay|wages?|salary|income|take[- ]home|goal|savings?|shift|hours?|it|that|this|he|she|they").matches(n)) return null
+            val o = JSONObject().put("name", n).put("amount", num(amount)).put("every", how)
+            day.toIntOrNull()?.let { o.put("day", it) }
+            return Quick.Call("money_plan", JSONObject().put(if (Regex("food|groceries|eating out|going out|entertainment|fun|clothes|shopping|drinks|coffee|nights out|takeaways?|treats").matches(n)) "spending" else "bills", org.json.JSONArray().put(o)))
+        }
+        val on = "(?: (?:on|due|due on)? ?(?:the )?(\\d{1,2})(?:st|nd|rd|th))?"
+        Regex("(?:my |the )?([a-z' ]{2,24}?)(?: is| costs?| costs me| comes to)? (?:about |around )?$MONEY (?:$every)$on").matchEntire(t)?.let { m ->
+            val g = m.groupValues
+            if (Regex("(?:i |we |i'?m |i've ).*|.*\\b(?:save|spend|pay|put|get|paid|earn)\\b.*").matches(g[1])) return@let
+            return plan(g[1], g[2], often(g[3], g[4]), g[5])
+        }
+        Regex("(?:i |we )?(?:want to |can |only want to |'?d like to )?(?:spend|pay)(?: about| around| up to)? $MONEY (?:$every) (?:on|for) (?:my |the )?([a-z' ]{2,24}?)$on").matchEntire(t)?.let { m ->
+            val g = m.groupValues
+            return plan(g[4], g[1], often(g[2], g[3]), g[5])
+        }
+        Regex("(?:i |we )(?:get|take home|bring home|usually get|get paid|normally get)(?: about| around| roughly)? $MONEY (?:a|per|each|every) (?:payday|fortnight|two weeks)").matchEntire(t)?.let { return Quick.Call("money_plan", JSONObject().put("pay", num(it.groupValues[1]))) }
+
         // Payday, moved this once.
         val who = "(?:so |also |btw )?(?:this (?:year|time|week|month),? )?(?:i'm |im |i am |i'll |i will |i |we're |we are |we'll |we will |we |they're |they are |they |work is |work's |work |my (?:work|company|job)(?: is|'s| will)? |the company is )?"
         val paid = "$who(?:be )?(?:getting |get )?(?:paid|pay (?:us|me)|paying (?:us|me))"
@@ -65,6 +98,13 @@ object MoneyTalk {
             return Quick.day(x, today, today)?.let { pay("to" to it.toString()) }
         }
         return null
+    }
+
+    /** Questions about it that need no AI: "how much can I spend?", "how do I catch up?". */
+    fun asks(t: String): Quick.Call? = when {
+        Regex("(?:show |show me |open |what's |see )?my (?:money plan|budget)|(?:help me )?(?:plan|budget) my money|how much (?:can|should) i spend(?: on (?:food|going out|entertainment|fun|food and (?:entertainment|going out|fun)))?(?: (?:a|per|each|this) (?:week|payday|month|fortnight))?").matches(t) -> Quick.Call("money_plan")
+        Regex("how (?:do|can|should) i (?:catch up|get back on track)(?: (?:on|with) my (?:savings?|goals?)(?: goals?)?)?|(?:am i|how far) behind on my (?:savings?|goals?)|how much extra (?:should|do) i (?:need to )?(?:put (?:away|aside)|save)").matches(t) -> Quick.Call("savings_goal")
+        else -> null
     }
 
     /** "yesterday", "on Tuesday", "last Friday", "on the 29th": a day that's been. Nothing said is today. */

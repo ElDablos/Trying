@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import com.eldablos.crimson.core.Budget
 import com.eldablos.crimson.core.Hud
 import com.eldablos.crimson.core.HudKit
 import com.eldablos.crimson.core.Pay
@@ -35,6 +36,7 @@ class SavingsActivity : Page() {
         val today = LocalDate.now()
         val setup = Pay.setup(this)
         val goals = Savings.all(this)
+        val plan = Budget.plan(this)
         head("Savings goals", if (goals.isEmpty()) "None yet" else "${Savings.pounds(goals.sumOf { it.saved })} saved of ${Savings.pounds(goals.sumOf { it.amount })}") { finish() }
         page.addView(Ui.row(this, Ui.button(this, "+ New goal", primary = goals.isEmpty()) { edit(-1, null) }, Ui.button(this, "Move payday") { movePayday(this) { render() } }), Ui.lp(top = dp(12)))
         goals.forEachIndexed { i, g ->
@@ -57,6 +59,17 @@ class SavingsActivity : Page() {
                     }
                 }
                 line("Finish by", g.by.format(full))
+                // Behind: the ways back, a tap each; the one that fits is in gold.
+                Savings.catchUp(g, today, setup, Budget.room(plan, g, today, setup))?.let { c ->
+                    addView(Ui.text(context, "${Savings.pounds(Math.ceil(c.behind))} behind. Usually it's ${Savings.pounds(c.usual)} a payday: pick how to get back there.", 13.5f, HudKit.GOLD).apply { setLineSpacing(0f, 1.2f) }, Ui.lp(top = dp(12)))
+                    val now = g.catchBy?.takeIf { !it.isBefore(today) }
+                    c.ways.forEach { w ->
+                        val on = now == w.until
+                        line((if (on) "✓ " else "") + (if (w.paydays == 1) "Next payday only" else "Over ${w.paydays} paydays") + (if (w === c.best && now == null) " · suggested" else ""), "+${Savings.pounds(w.extra)}${if (w.paydays == 1) "" else " each"}", if (on || w === c.best && now == null) HudKit.GOLD else Ui.TEXT) { change(i, g.catching(w.until)) }
+                    }
+                    line((if (now == null) "✓ " else "") + "Spread to the end", "${Savings.pounds(c.even)} each", if (now == null) Ui.TEXT else Ui.MUTED) { change(i, g.catching(null)) }
+                    addView(Ui.text(context, "Or about ${Savings.pounds(c.weekly)} a week on the side: use Add money when you do.", 12.5f, Ui.MUTED), Ui.lp(top = dp(6)))
+                }
                 // Every payday that's been, and anything on other days, newest first. Tap one to put it right.
                 val paid = Savings.gone(g, today, setup)
                 (g.answers.keys + Savings.missed(g, today, setup)).distinct().sortedDescending().take(8).forEach { d ->
@@ -121,7 +134,7 @@ class SavingsActivity : Page() {
                 when {
                     a == null || d == null -> toast("It needs an amount and a date")
                     Savings.paydays(LocalDate.now(), d, Pay.setup(this)).isEmpty() -> toast("There's no payday before that date")
-                    else -> change(i, Savings.Goal(a, d, name.text.toString().trim().take(24), g?.answers ?: emptyMap(), g?.extra ?: 0.0, g?.since ?: LocalDate.now()))
+                    else -> change(i, name.text.toString().trim().take(24).let { n -> g?.aiming(a, d, n, LocalDate.now()) ?: Savings.Goal(a, d, n, since = LocalDate.now()) })
                 }
             }.setNegativeButton("Cancel", null).show()
     }

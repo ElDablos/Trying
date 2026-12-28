@@ -537,6 +537,36 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
             if (goals.size > 3) addView(Ui.text(context, "and ${goals.size - 3} more", 12f, Ui.MUTED), Ui.lp(top = dp(9)))
         }, Ui.lp(top = dp(10)))
 
+        // The money plan: what each payday splits into.
+        val plan = com.eldablos.crimson.core.Budget.plan(this)
+        val planned = !com.eldablos.crimson.core.Budget.book(this).empty && plan.free != null
+        v.addView(Ui.column(this).apply {
+            background = hudPress(HudDrawable.Kind.CARD)
+            setPadding(dp(14), dp(12), dp(14), dp(14))
+            isClickable = true
+            contentDescription = "Money plan"
+            setOnClickListener { startActivity(Intent(context, BudgetActivity::class.java)) }
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(hudLabel("Money", "plan", 10.5f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(Ui.text(context, if (planned) "Each payday ›" else "Set it up ›", 12.5f, com.eldablos.crimson.core.HudKit.GOLD, Hud.MEDIUM))
+            })
+            if (!planned) addView(Ui.text(context, "Add your bills and I'll work out what's left for food, going out and the rest.", 13f, Ui.MUTED).apply { setLineSpacing(0f, 1.2f) }, Ui.lp(top = dp(9)))
+            else {
+                addView(SplitBar(context, plan), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(12) })
+                val free = plan.free!!
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    listOf(Triple("Bills", plan.bills, SplitBar.BILLS), Triple("Savings", plan.savings, SplitBar.SAVED), Triple(if (free < 0) "Short" else "To spend", Math.abs(free), if (free < 0) Ui.WARN else SplitBar.SPEND)).forEach { (n, x, c) ->
+                        addView(Ui.column(context).apply {
+                            addView(Ui.text(context, "● $n", 11.5f, c))
+                            addView(Ui.text(context, com.eldablos.crimson.core.Savings.pounds(Math.floor(x)), 17f, Ui.TEXT, Hud.MEDIUM), Ui.lp(top = dp(3)))
+                        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    }
+                }, Ui.lp(top = dp(10)))
+            }
+        }, Ui.lp(top = dp(10)))
+
         // Shortcuts.
         val nextLabel = next?.let { (d, sh) -> "For ${d.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))} ${sh.start}" } ?: "For your next shift"
         val tiles = listOf(
@@ -945,6 +975,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
                 "alarms" -> startActivity(Intent(this, com.eldablos.crimson.alarm.AlarmsActivity::class.java))
                 "intent" -> when (act.data) {
                     "files" -> startActivity(Files.accessIntent(this))
+                    "plan" -> startActivity(Intent(this, BudgetActivity::class.java))
                     "savings" -> startActivity(Intent(this, SavingsActivity::class.java))
                     else -> startActivity(Intent(this, SettingsActivity::class.java))
                 }

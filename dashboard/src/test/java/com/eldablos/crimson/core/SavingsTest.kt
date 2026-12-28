@@ -46,7 +46,7 @@ class SavingsTest {
     }
 
     @Test fun payslipDownloads() {
-        listOf("payslip-Fortnightly (2).pdf", "payslip-Fortnightly.pdf", "Payslip.PDF").forEach { assertTrue(it, NoryShots.isPayslip(it)) }
+        listOf("payslip-Fortnightly (2).pdf", "payslip-Fortnightly.pdf", "Payslip.PDF", "payslip.pdf", "payslip (1).pdf", "payslip-Monthly.pdf", "Payslip December 2026.pdf", "Fortnightly payslip.pdf", "MyPayslip_14-27 Dec.pdf", "pay slip.pdf").forEach { assertTrue(it, NoryShots.isPayslip(it)) }
         listOf("payslip.jpg", "VYCcU_www.autobusubilietai.lt_bilietas.pdf", "Crimson-2.7.apk").forEach { assertFalse(it, NoryShots.isPayslip(it)) }
     }
 

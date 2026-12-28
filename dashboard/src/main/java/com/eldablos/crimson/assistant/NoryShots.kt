@@ -47,8 +47,8 @@ object NoryShots {
     /** "Screenshot_20261228_101500_Nory Team.jpg". Pure. */
     fun isNory(name: String): Boolean = name.contains("screenshot", true) && Regex("(?<![a-z])nory", RegexOption.IGNORE_CASE).containsMatchIn(name.substringAfter('_', ""))
 
-    /** What Nory downloads: "payslip-Fortnightly (2).pdf". Pure. */
-    fun isPayslip(name: String): Boolean = Regex("(?<![a-z])pay[ _-]?slip.*\\.pdf", RegexOption.IGNORE_CASE).containsMatchIn(name)
+    /** What Nory downloads: "payslip-Fortnightly (2).pdf", or any PDF with payslip in its name. Pure. */
+    fun isPayslip(name: String): Boolean = Regex("pay[ _-]?slip.*\\.pdf$", RegexOption.IGNORE_CASE).containsMatchIn(name.trim())
 
     /** Has Android wake [NoryShotJob] when a picture's added (each time it fires it has to be set again). */
     fun watch(context: Context) {

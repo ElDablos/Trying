@@ -253,11 +253,12 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 val right = (w?.let { "✓ ${it.start.format(hm)}–${it.end.format(hm)}" } ?: "${s.start.format(hm)}–${s.end.format(hm)}") + (note?.let { " · $it" } ?: "")
                 rows += Card.Row(d.format(dayFmt), right)
             }
-            off.sorted().forEach { d -> rows += Card.Row(d.format(dayFmt), if (before[d] != null) "day off · removed ${Work.short(before[d]!!)}" else "day off") }
+            off.sorted().forEach { d -> rows += Card.Row(d.format(dayFmt), moved.entries.firstOrNull { it.value == d }?.let { "moved to ${it.key.format(dayFmt)}" } ?: if (before[d] != null) "day off · removed ${Work.short(before[d]!!)}" else "day off") }
             rows += Card.Row(if (calendar) "✓ In your calendar" else "Not in your calendar yet", if (calendar) "" else if (Shifts.canWrite(activity)) "I'll keep trying" else "allow calendar access")
             val title = when {
                 worked.isNotEmpty() -> "Rota updated · ${worked.size} clock-in${if (worked.size == 1) "" else "s"}"
                 set.size == 1 && off.isEmpty() -> "Shift saved"
+                moved.size == 1 && set.size == 1 && off.size == 1 -> "Shift moved"
                 set.isEmpty() -> if (off.size == 1) "Day off" else "${off.size} days off"
                 else -> "${set.size} shift${if (set.size == 1) "" else "s"} saved"
             }

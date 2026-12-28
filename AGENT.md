@@ -72,7 +72,7 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 3.1 (code 100, not released yet) — earbud batteries
+### 3.1 (code 100) — earbud batteries
 - Under the noise button (`noise_area`): L, R and case, only the ones in use. `Noise.read` opens a short line (`Link`) and takes the status the Buds send on
   connecting; no service, no lasting connection. When: they connect, a tap, phone unlocked, music starts or stops, every refresh. Case only when they report it.
 

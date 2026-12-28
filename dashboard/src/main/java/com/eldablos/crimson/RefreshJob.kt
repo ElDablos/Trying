@@ -55,7 +55,10 @@ class RefreshJob : JobService() {
             val due = !background || (online && now - prefs.getLong("weather_at", 0) >= WEATHER_MS)
             if (due) DashboardStore.place(context)?.let { place ->
                 try {
-                    DashboardStore.setWeather(context, Weather.fetch(place.lat, place.lon))
+                    // One fetch for both: now, and the next hours. If the full forecast won't come, just the basics.
+                    val f = Forecast.fetch(context)
+                    val day = f?.dayOf(java.time.LocalDate.now())
+                    DashboardStore.setWeather(context, if (f != null && day != null) WeatherNow(f.temp, f.code, f.isDay, day.high, day.low) else Weather.fetch(place.lat, place.lon))
                     prefs.edit().putLong("weather_at", now).apply()
                 } catch (e: Exception) {
                     Log.w(TAG, "Weather fetch failed", e)

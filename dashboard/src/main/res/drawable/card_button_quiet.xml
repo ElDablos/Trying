@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A round button that only shows when pressed. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#66FF5A6E">
+    <item>
+        <shape android:shape="oval"><solid android:color="#01000000" /></shape>
+    </item>
+</ripple>

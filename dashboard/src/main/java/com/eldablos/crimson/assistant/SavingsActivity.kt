@@ -36,7 +36,7 @@ class SavingsActivity : Page() {
         val today = LocalDate.now()
         val setup = Pay.setup(this)
         val goals = Savings.all(this)
-        val plan = Budget.plan(this)
+        val plan = Budget.outlook(this)
         head("Savings goals", if (goals.isEmpty()) "None yet" else "${Savings.pounds(goals.sumOf { it.saved })} saved of ${Savings.pounds(goals.sumOf { it.amount })}") { finish() }
         page.addView(Ui.row(this, Ui.button(this, "+ New goal", primary = goals.isEmpty()) { edit(-1, null) }, Ui.button(this, "Move payday") { movePayday(this) { render() } }), Ui.lp(top = dp(12)))
         goals.forEachIndexed { i, g ->

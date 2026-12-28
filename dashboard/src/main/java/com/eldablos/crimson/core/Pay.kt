@@ -182,6 +182,8 @@ object Pay {
         prefs(context).edit().putString("moved", all.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
         // Money already put aside for that payday goes with it.
         if (was != to) Savings.save(context, Savings.all(context).map { it.rekeyed(was, to) }) else com.eldablos.crimson.money.MoneyWidget.refresh(context)
+        // The main card's calendar marks paydays.
+        com.eldablos.crimson.CrimsonWidgetProvider.refreshAll(context)
     }
 
     /** The end of the pay period whose usual payday is nearest [day]. Pure. */

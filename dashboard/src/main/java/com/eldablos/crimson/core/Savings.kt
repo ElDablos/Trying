@@ -17,16 +17,18 @@ object Savings {
      * payday you chose to be back on track by.
      */
     class Goal(val amount: Double, val by: LocalDate, val name: String = "", val answers: Map<LocalDate, Double> = emptyMap(), val extra: Double = 0.0, val since: LocalDate = FIRST,
-               val from: LocalDate = since, val had: Double = 0.0, val catchBy: LocalDate? = null) {
+               val from: LocalDate = since, val had: Double = 0.0, val catchBy: LocalDate? = null, val boosts: Map<LocalDate, Double> = emptyMap()) {
         val saved: Double get() = answers.values.sum() + extra
         val left: Double get() = (amount - saved).coerceAtLeast(0.0)
         val done: Boolean get() = left < .005
-        private fun with(answers: Map<LocalDate, Double> = this.answers, extra: Double = this.extra) = Goal(amount, by, name, answers, extra, since, from, had, catchBy)
+        private fun with(answers: Map<LocalDate, Double> = this.answers, extra: Double = this.extra) = Goal(amount, by, name, answers, extra, since, from, had, catchBy, boosts)
         /** The same money, aiming for something new: on track starts again from [today]. */
-        fun aiming(amount: Double, by: LocalDate, name: String, today: LocalDate) = if (amount == this.amount && by == this.by) Goal(amount, by, name, answers, extra, since, from, had, catchBy)
-            else Goal(amount, by, name, answers, extra, since, if (today in answers) today.plusDays(1) else today, saved)
+        fun aiming(amount: Double, by: LocalDate, name: String, today: LocalDate) = if (amount == this.amount && by == this.by) Goal(amount, by, name, answers, extra, since, from, had, catchBy, boosts)
+            else Goal(amount, by, name, answers, extra, since, if (today in answers) today.plusDays(1) else today, saved, null, boosts)
         /** Back on track by [day]; null spreads it over every payday left. */
-        fun catching(day: LocalDate?) = Goal(amount, by, name, answers, extra, since, from, had, day)
+        fun catching(day: LocalDate?) = Goal(amount, by, name, answers, extra, since, from, had, day, boosts)
+        /** [more] on top of the share on [payday]; 0 takes that back. */
+        fun boosted(payday: LocalDate, more: Double) = Goal(amount, by, name, answers, extra, since, from, had, catchBy, if (more > 0) boosts + (payday to more) else boosts - payday)
         /** What went in on [day], in place of whatever's down for it. */
         fun answered(day: LocalDate, put: Double) = with(answers + (day to put))
         /** Nothing down for [day] at all. */
@@ -39,7 +41,7 @@ object Savings {
         /** Exactly [total] in it, however it got there. */
         fun holding(total: Double) = with(extra = total - answers.values.sum())
         /** A payday that's moved takes its answer along. */
-        fun rekeyed(from: LocalDate, to: LocalDate) = answers[from]?.let { with(answers - from + (to to (answers[to] ?: 0.0) + it)) } ?: this
+        fun rekeyed(from: LocalDate, to: LocalDate): Goal = (answers[from]?.let { with(answers - from + (to to (answers[to] ?: 0.0) + it)) } ?: this).let { g -> boosts[from]?.let { g.boosted(from, 0.0).boosted(to, it) } ?: g }
         val percent: Int get() = (saved / amount * 100).toInt().coerceIn(0, 100)
         val title: String get() = name.replaceFirstChar { it.uppercase() }.ifBlank { "Savings" }
     }
@@ -73,12 +75,13 @@ object Savings {
         return Due(first, each.filter { it.second.payday == first })
     }
 
-    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/').replace('\n', ' '), g.since, g.from, g.had, g.catchBy ?: "").joinToString("|")
+    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/').replace('\n', ' '), g.since, g.from, g.had, g.catchBy ?: "", g.boosts.entries.joinToString(",") { "${it.key}=${it.value}" }).joinToString("|")
 
-    fun parse(raw: String?): Goal? = raw?.split('|', limit = 9)?.let { p ->
+    fun parse(raw: String?): Goal? = raw?.split('|', limit = 10)?.let { p ->
         runCatching {
             Goal(p[0].toDouble(), LocalDate.parse(p[1]), p[4], p[3].split(',').filter { it.isNotEmpty() }.associate { LocalDate.parse(it.substringBefore('=')) to it.substringAfter('=').toDouble() }, p[2].toDouble(), p.getOrNull(5)?.let { LocalDate.parse(it) } ?: FIRST).let { g ->
-                if (p.size < 9) g else Goal(g.amount, g.by, g.name, g.answers, g.extra, g.since, LocalDate.parse(p[6]), p[7].toDouble(), p[8].takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) })
+                if (p.size < 9) g else Goal(g.amount, g.by, g.name, g.answers, g.extra, g.since, LocalDate.parse(p[6]), p[7].toDouble(), p[8].takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) },
+                    p.getOrNull(9).orEmpty().split(',').filter { it.isNotEmpty() }.associate { LocalDate.parse(it.substringBefore('=')) to it.substringAfter('=').toDouble() })
             }
         }.getOrNull()
     }
@@ -95,7 +98,7 @@ object Savings {
         val even = ceil(g.left / left.size - 1e-9)
         // Catching up sooner: the usual share, and what's behind split over the paydays up to the one you chose.
         val quick = g.catchBy?.let { c -> left.count { !it.isAfter(c) } }?.takeIf { it > 0 }?.let { n -> behind(g, today, s).takeIf { it >= 1 }?.let { usual(g, s) + ceil(it / n - 1e-9) } } ?: 0.0
-        return Next(left.first(), minOf(maxOf(even, quick), g.left), left.size)
+        return Next(left.first(), minOf(maxOf(even, quick) + (g.boosts[left.first()] ?: 0.0), g.left), left.size)
     }
 
     /** The paydays gone by since [g] was set, up to [today]. Pure. */
@@ -134,7 +137,7 @@ object Savings {
 
     /** What [payday]'s share was, before anything that's happened from that day on. Pure. */
     fun shareOn(g: Goal, payday: LocalDate, s: Pay.Setup): Double =
-        next(Goal(g.amount, g.by, g.name, g.answers.filterKeys { it.isBefore(payday) }, g.extra, g.since, g.from, g.had, g.catchBy), payday, s)?.put ?: 0.0
+        next(Goal(g.amount, g.by, g.name, g.answers.filterKeys { it.isBefore(payday) }, g.extra, g.since, g.from, g.had, g.catchBy, g.boosts), payday, s)?.put ?: 0.0
 
     /** The first finishing date that keeps the share at [each] or less; null if that's years away. Pure. */
     fun dateFor(g: Goal, each: Double, today: LocalDate, s: Pay.Setup): LocalDate? {

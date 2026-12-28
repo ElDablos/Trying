@@ -32,8 +32,8 @@ object CalendarMonth {
     fun hasPermission(context: Context) =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
-    /** Days of [month] that have at least one event, for the dots under the dates. */
-    fun eventDays(context: Context, month: YearMonth, zone: ZoneId = ZoneId.systemDefault()): Set<LocalDate> {
+    /** Days of [month] that have at least one event, for the dots under the dates; events whose ids are in [skip] don't count. */
+    fun eventDays(context: Context, month: YearMonth, zone: ZoneId = ZoneId.systemDefault(), skip: Set<Long> = emptySet()): Set<LocalDate> {
         if (!hasPermission(context)) return emptySet()
         val start = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val end = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -41,17 +41,24 @@ object CalendarMonth {
             ContentUris.appendId(it, start)
             ContentUris.appendId(it, end)
         }.build()
-        val projection = arrayOf(Instances.BEGIN, Instances.END, Instances.ALL_DAY)
+        val projection = arrayOf(Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.EVENT_ID)
         val selection = "${Instances.VISIBLE} = 1 AND " +
             "${Instances.SELF_ATTENDEE_STATUS} != ${CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED}"
         val days = mutableSetOf<LocalDate>()
         context.contentResolver.query(uri, projection, selection, null, null)?.use { c ->
             while (c.moveToNext()) {
+                if (c.getLong(3) in skip) continue
                 days += daysCovered(c.getLong(0), c.getLong(1), c.getInt(2) == 1, zone)
                     .filter { YearMonth.from(it) == month }
             }
         }
         return days
+    }
+
+    /** The paydays in [month], as they're really paid. Pure. */
+    fun paydays(month: YearMonth, s: com.eldablos.crimson.core.Pay.Setup): Set<LocalDate> {
+        fun next(d: LocalDate) = com.eldablos.crimson.core.Pay.payday(com.eldablos.crimson.core.Pay.nextPaid(d, s).second, s)
+        return generateSequence(next(month.atDay(1))) { next(it.plusDays(1)) }.takeWhile { YearMonth.from(it) == month }.toSet()
     }
 
     /** Every date an event touches. All-day events are stored in UTC with an exclusive end. */

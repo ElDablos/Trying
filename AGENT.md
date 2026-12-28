@@ -72,7 +72,18 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 2.9 (code 98, not released yet) — savings goals in Jarvis, no keyboard on opening
+### 3.0 (code 99, not released yet) — a money plan for each payday
+- `Budget.outlook` gives a `Plan` per payday: the one you're living on (if the plan had started by then), then the next six. Per-payday facts are
+  keyed by the pay period's last day, so they survive a moved payday. `Budget.share(bill, end, setup)` decides what a bill takes from a payday:
+  spread evenly, `parts` (1 or 2 paydays a month; a third payday is free of it), `forced` (skipped or named), one-offs shared up to their date,
+  start/end, a later amount. A skipped monthly bill is made up on the next payday. `Goal.boosts`: extra savings on one payday.
+- Owner pays rent from two paydays a month (not the one on 31 Dec).
+- Main card (`widget_crimson`) redrawn, same size: panes of glass (`card_tile`), 44dp round month arrows, "Back to today" (and back by itself after an
+  hour, `DashboardStore.monthOffset`), days as `cal_[today_work_pay_event]` pictures (work from the rota minus days off, paydays as really paid, dots
+  for other events only), next hours from the cached Forecast (one fetch for both), shuffle/repeat lit when on. Days are sized to the card in the
+  provider; under 500dp high the extras go. On the owner's phone the card is about 478x573dp, not the 366x439 older previews used.
+
+### 2.9 (code 98) — savings goals in Jarvis, no keyboard on opening
 - **Savings goals**: several now (prefs "savings"/"goals", one per line; 2.8's single "goal" is read and moved over). A panel on
   Jarvis's home and `SavingsActivity` (progress, history, add/take out, change, remove, new). Widget and payday reminder show the total.
 - Goals keep up with real life: `Goal.answers` holds money by day (paydays, 0 = missed, and any day in between), `since` stops earlier

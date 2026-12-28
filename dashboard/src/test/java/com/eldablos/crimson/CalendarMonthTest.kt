@@ -10,6 +10,15 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class CalendarMonthTest {
+    /** Dec's third payday moved to the 31st: it's marked there, not on 1 Jan. */
+    @Test fun paydaysAreMarked() {
+        fun s(moved: Map<LocalDate, LocalDate>) = com.eldablos.crimson.core.Pay.Setup(13.0, 2.0, "1257L", 5.0, true, 26, LocalDate.of(2026, 10, 5), moved = moved)
+        fun days(m: YearMonth, moved: Map<LocalDate, LocalDate> = emptyMap()) = CalendarMonth.paydays(m, s(moved)).map { it.dayOfMonth }
+        val early = mapOf(LocalDate.of(2026, 12, 27) to LocalDate.of(2026, 12, 31))
+        assertEquals(listOf(4, 18), days(YearMonth.of(2026, 12))); assertEquals(listOf(1, 15, 29), days(YearMonth.of(2027, 1)))
+        assertEquals(listOf(4, 18, 31), days(YearMonth.of(2026, 12), early)); assertEquals(listOf(15, 29), days(YearMonth.of(2027, 1), early))
+    }
+
     private val london = ZoneId.of("Europe/London")
 
     @Test

@@ -85,16 +85,6 @@ object HudKit {
         return b
     }
 
-    /** A soft dark patch over the right-hand [left].. and top ..[bottom] of a widget, so small numbers read over any wallpaper. */
-    fun shade(left: Float, bottom: Float): android.graphics.Bitmap {
-        // Tiny and stretched: it's only a blur.
-        val b = android.graphics.Bitmap.createBitmap(120, 140, android.graphics.Bitmap.Config.ARGB_8888)
-        Canvas(b).drawRoundRect(RectF(120 * left + 6f, 10f, 114f, 140 * bottom - 5f), 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xB4080506.toInt(); maskFilter = android.graphics.BlurMaskFilter(7f, android.graphics.BlurMaskFilter.Blur.NORMAL)
-        })
-        return b
-    }
-
     /** A slanted button's shape as a picture: [solid] glows, else it's an outline. */
     fun slantButton(context: android.content.Context, wDp: Float, hDp: Float, solid: Boolean): android.graphics.Bitmap {
         val u = context.resources.displayMetrics.density

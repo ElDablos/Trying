@@ -67,11 +67,11 @@ object DashboardStore {
             .apply()
     }
 
-    /** Months away from the current one that the widget's calendar is showing. */
-    fun monthOffset(context: Context): Int = prefs(context).getInt("month_offset", 0)
+    /** Months away from the current one that the widget's calendar is showing. An hour after you last turned the page it's back on this month. */
+    fun monthOffset(context: Context): Int = prefs(context).let { if (System.currentTimeMillis() - it.getLong("month_at", 0) > 60 * 60_000L) 0 else it.getInt("month_offset", 0) }
 
     fun setMonthOffset(context: Context, offset: Int) {
-        prefs(context).edit().putInt("month_offset", offset).apply()
+        prefs(context).edit().putInt("month_offset", offset).putLong("month_at", System.currentTimeMillis()).apply()
     }
 
     /** Widget background opacity, 0 (see-through) to 100 (solid). */

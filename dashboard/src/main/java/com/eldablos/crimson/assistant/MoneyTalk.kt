@@ -21,6 +21,12 @@ object MoneyTalk {
         fun pay(vararg a: Pair<String, Any?>) = Quick.Call("move_payday", JSONObject().also { o -> a.forEach { (k, v) -> if (v != null) o.put(k, v) } })
         fun num(s: String) = s.replace(",", "").toDouble()
 
+        // Extra on a payday that's coming: "put £100 extra into my savings next payday".
+        Regex("$I(?:put|save|add|move|i'll put|i'll save|i want to put|i want to save) (?:an )?(?:extra )?$MONEY (?:extra )?(?:aside |away )?(?:(?:in|into|to|towards) (?:the |my )?([a-z' ]{2,24}?)(?: goal| pot)? )?(?:on |from )?(?:my )?(this payday|next payday|.{3,24})").matchEntire(t)?.takeIf { "extra" in t }?.let { m ->
+            val on = if (m.groupValues[3].endsWith("payday")) null else Quick.day(m.groupValues[3], today, today)?.takeIf { it.isAfter(today) } ?: return@let
+            return goal("extra" to num(m.groupValues[1]), "for" to m.groupValues[2].takeIf { it.isNotEmpty() && !Regex("savings?").matches(it) }, "on" to on?.toString())
+        }
+
         // Money in: "I put £40 aside", "moved 50 to my savings on Tuesday", "put £30 towards Japan".
         Regex("$I(?:put|moved|move|saved|save|added|add|transferred|transfer|sent|paid) $MONEY(?: more| extra)?(?: (?:aside|away|(?:in|into|in to|to) $POT|(?:towards|to|into|for) (?:the |my )?([a-z' ]{2,20}?)(?: (?:pot|goal|savings?|fund))))?$WHEN").matchEntire(t)?.let { m ->
             // "I put 40 in": in what? Only with savings words, or "saved".
@@ -59,6 +65,29 @@ object MoneyTalk {
         Regex("finish (?:my |the )?([a-z' ]{2,24}?)(?: goal| pot)? by (.+)").matchEntire(t)?.let { m ->
             val by = Quick.day(m.groupValues[2], today, today) ?: return null
             return goal("by" to by.toString(), "for" to m.groupValues[1].takeIf { !Regex("savings?").matches(it) })
+        }
+
+        // Bills and the paydays they come out of.
+        fun once(name: String, what: String, days: List<String>, amount: Double? = null) = Quick.Call("money_plan", JSONObject().put("one_payday", org.json.JSONArray().also { l -> days.forEach { d -> l.put(JSONObject().put("name", name).put("payday", d).put("what", what).also { o -> if (amount != null) o.put("amount", amount) }) } }))
+        /** "this", "next", or a date said any way. */
+        fun payday(s: String): String? = s.trim().removePrefix("my ").removePrefix("the ").removeSuffix(" payday").removeSuffix(" pay").trim().let { x -> if (x == "this" || x == "next") x else Quick.day(x, today, today.minusDays(13))?.toString() }
+        Regex("$I(?:i'm |i am |we're )?(?:(?:not|won't be|will not be) paying|(?:won't|will not|don't want to|do not want to|not going to|can't) pay|skip|skipping) (?:my |the |any )?([a-z' ]{2,24}?)(?: (?:from|with|out of|on|for|using))? ((?:my |the )?(?:this|next|\\d{1,2}(?:st|nd|rd|th)?.{0,12}?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\w* \\d{1,2}(?:st|nd|rd|th)?)(?: pay ?day| pay)?)(?: money)?").matchEntire(t)?.let { m ->
+            if (Regex("savings?|goal").containsMatchIn(m.groupValues[1])) return@let
+            return payday(m.groupValues[2])?.let { once(m.groupValues[1], "skip", listOf(it)) }
+        }
+        Regex("$I(?:i'll |i will |i )?(?:pay |paying |take )?(?:my |the )?([a-z' ]{2,24}?) (?:comes out of|comes from|is paid from|from|out of|with|on) (?:my |the )?(.{3,18}?) and (?:my |the )?(.{3,18}?)(?: paydays?| pay)?(?: instead| only)?").matchEntire(t)?.takeIf { "payday" in t || "comes out" in t || t.startsWith("i pay") || t.startsWith("i'll pay") }?.let { m ->
+            val b = Quick.day(m.groupValues[3], today, today.minusDays(13)) ?: return@let
+            // "The 15th and 29th January": both in January.
+            val a = Regex("(\\d{1,2})(?:st|nd|rd|th)?").matchEntire(m.groupValues[2])?.let { runCatching { b.withDayOfMonth(it.groupValues[1].toInt()) }.getOrNull() } ?: Quick.day(m.groupValues[2], today, today.minusDays(13)) ?: return@let
+            return once(m.groupValues[1], "use", listOf(a.toString(), b.toString()))
+        }
+        Regex("$I(?:i )?pay (?:my |the )?([a-z' ]{2,24}?) in (?:two|2) (?:halves|parts|goes|payments|bits)(?:,? .*)?|(?:my |the )?([a-z' ]{2,24}?) comes out of (?:my )?(first|last|one|two|1|2)(?: pay ?days?)? (?:a|each|every|of the|of each|of every|per) month").matchEntire(t)?.let { m ->
+            val g = m.groupValues
+            return Quick.Call("money_plan", JSONObject().put("bills", org.json.JSONArray().put(JSONObject().put("name", g[1] + g[2]).put("paydays_a_month", if (g[3] in listOf("first", "last", "one", "1")) 1 else 2).also { if (g[3] == "first" || g[3] == "last") it.put("from_last", g[3] == "last") })))
+        }
+        Regex("(?:i've |i have |i )(?:just |already )?paid (?:my |the )([a-z' ]{2,24}?)(?: bill)?(?: today| already| now)?").matchEntire(t)?.let { return once(it.groupValues[1], "paid", listOf("this")) }
+        Regex("(?:i'm |i am |i'll |i will |we're )?(?:be )?(?:getting|get|only getting) $MONEY( extra| more| bonus)?(?: paid)?(?: on| in)? ((?:my |the )?(?:this|next) (?:payday|pay))").matchEntire(t)?.let { m ->
+            return payday(m.groupValues[3])?.let { once("pay", if (m.groupValues[2].isEmpty()) "amount" else "extra", listOf(it), num(m.groupValues[1])) }
         }
 
         // The money plan: "my rent is £600 a month on the 1st", "£60 a week on food", "I get about £900 a payday".

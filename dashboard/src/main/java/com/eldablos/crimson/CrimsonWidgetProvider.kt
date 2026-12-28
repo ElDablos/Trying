@@ -11,7 +11,11 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.format.DateFormat
+import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.time.DayOfWeek
@@ -112,20 +116,17 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
         private fun buildViews(context: Context, size: Pair<Float, Float>): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_crimson)
             WidgetTheme.panel(context, views, R.id.widget_bg, size)
-            views.setImageViewBitmap(R.id.calendar_shade, com.eldablos.crimson.core.HudKit.shade(.39f, .69f))
             // The launcher's theme: crimson pictures take its hue; calendar cells too.
             WidgetTheme.apply(
                 context, views,
                 images = intArrayOf(
-                    R.id.theme_alarm_icon, R.id.weather_icon, R.id.theme_divider_1,
+                    R.id.theme_alarm_icon, R.id.weather_icon,
                     R.id.theme_steps_icon, R.id.music_queue, R.id.music_prev, R.id.music_play, R.id.music_next,
                 ),
-                backgrounds = intArrayOf(R.id.music_play) +
+                backgrounds = intArrayOf(R.id.music_play, R.id.music_shuffle, R.id.music_repeat, R.id.month_prev, R.id.month_next, R.id.tile_left, R.id.tile_calendar, R.id.steps_row, R.id.tile_music) +
                     IntArray(42) { viewId(context, "day_$it") },
                 bars = intArrayOf(R.id.steps_bar),
             )
-            views.setTextColor(R.id.month_prev, WidgetTheme.text(context, R.color.crimson))
-            views.setTextColor(R.id.month_next, WidgetTheme.text(context, R.color.crimson))
             val locale = Locale.getDefault()
             val is24h = DateFormat.is24HourFormat(context)
             val now = Format.now()
@@ -143,9 +144,15 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
                 if (alarm != null) Format.alarm(alarm.due(), now, is24h, locale) else "No alarm",
             )
 
+            views.setTextColor(R.id.alarm_text, WidgetTheme.color(context, if (alarm != null) R.color.bone else R.color.dust))
+
             bindWeather(context, views)
+            // A card made smaller keeps what matters: a shorter clock, and no hours ahead or key to the marks.
+            val roomy = size.second >= SMALL
+            views.setViewLayoutHeight(R.id.clock_time, if (roomy) 80f else 56f, TypedValue.COMPLEX_UNIT_DIP)
+            if (roomy) bindHours(context, views, now.toLocalDateTime(), is24h, locale) else views.setViewVisibility(R.id.weather_hours, View.GONE)
             bindSteps(context, views, locale)
-            bindCalendar(context, views, now.toLocalDate(), locale)
+            bindCalendar(context, views, now.toLocalDate(), locale, size)
             bindMusic(context, views)
             return views
         }
@@ -178,6 +185,17 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.weather_row, activity(context, 4, Intent(context, com.eldablos.crimson.weather.WeatherActivity::class.java)))
         }
 
+        /** The next few hours, three apart: time, sky and temperature. Hidden until there's a fresh forecast. */
+        private fun bindHours(context: Context, views: RemoteViews, now: java.time.LocalDateTime, is24h: Boolean, locale: Locale) {
+            val hours = if (DashboardStore.place(context) == null) emptyList() else Forecast.cached(context)?.hours.orEmpty().filter { it.time.isAfter(now) }.filterIndexed { i, _ -> i % 3 == 2 }.take(3)
+            views.setViewVisibility(R.id.weather_hours, if (hours.size == 3) View.VISIBLE else View.GONE)
+            hours.takeIf { it.size == 3 }?.forEachIndexed { i, h ->
+                views.setTextViewText(viewId(context, "hour_time_$i"), h.time.format(DateTimeFormatter.ofPattern(if (is24h) "HH:mm" else "h a", locale)))
+                views.setImageViewResource(viewId(context, "hour_icon_$i"), iconFor(Weather.describe(h.code, h.isDay).icon))
+                views.setTextViewText(viewId(context, "hour_temp_$i"), "${h.temp}°")
+            }
+        }
+
         private fun bindSteps(context: Context, views: RemoteViews, locale: Locale) {
             if (!Steps.hasPermission(context)) {
                 views.setTextViewText(R.id.steps_text, "Tap to add steps")
@@ -190,7 +208,7 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             val steps = DashboardStore.steps(context)
             views.setTextViewText(R.id.steps_text, if (steps == null) "-- steps" else "${Format.number(steps, locale)} steps")
             val percent = Format.stepsPercent(steps ?: 0, goal)
-            views.setTextViewText(R.id.steps_goal, "$percent% of ${Format.number(goal.toLong(), locale)}")
+            views.setTextViewText(R.id.steps_goal, if ((steps ?: 0) >= goal) "Goal reached ✓" else "$percent% · ${Format.number(goal - (steps ?: 0), locale)} to go")
             views.setProgressBar(R.id.steps_bar, 100, percent, false)
             val health = context.packageManager.getLaunchIntentForPackage(Steps.SAMSUNG_HEALTH)
             views.setOnClickPendingIntent(R.id.steps_row, if (health != null) activity(context, 5, health) else openApp(context, 5))
@@ -206,11 +224,15 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(
                 R.id.music_queue, activity(context, 66, Intent(context, QueueActivity::class.java)),
             )
-            // Shuffle and repeat light up crimson when on; repeat shows a "1" when repeating one song.
-            val on = WidgetTheme.text(context, R.color.crimson)
+            // Shuffle and repeat sit on a lit button when on; repeat shows a "1" when repeating one song.
+            val on = WidgetTheme.color(context, R.color.bone)
             val off = WidgetTheme.text(context, R.color.dust)
-            views.setInt(R.id.music_shuffle, "setColorFilter", if (NowPlaying.shuffle(context)) on else off)
+            val shuffle = NowPlaying.shuffle(context)
             val repeat = NowPlaying.repeat(context)
+            fun lit(id: Int, yes: Boolean) = views.setInt(id, "setBackgroundResource", if (yes) R.drawable.card_button else R.drawable.card_button_quiet)
+            lit(R.id.music_shuffle, shuffle)
+            lit(R.id.music_repeat, repeat != NowPlaying.Repeat.OFF)
+            views.setInt(R.id.music_shuffle, "setColorFilter", if (shuffle) on else off)
             views.setImageViewResource(
                 R.id.music_repeat,
                 if (repeat == NowPlaying.Repeat.ONE) R.drawable.ic_music_repeat_one else R.drawable.ic_music_repeat,
@@ -241,10 +263,13 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.music_info, if (app != null) activity(context, 63, app) else broadcast(context, ACTION_NOTHING, 63))
         }
 
-        private fun bindCalendar(context: Context, views: RemoteViews, today: LocalDate, locale: Locale) {
+        private fun bindCalendar(context: Context, views: RemoteViews, today: LocalDate, locale: Locale, size: Pair<Float, Float>) {
             val month = YearMonth.from(today).plusMonths(DashboardStore.monthOffset(context).toLong())
             val firstDay = WeekFields.of(locale).firstDayOfWeek
-            val events = CalendarMonth.eventDays(context, month)
+            // Work is marked from the rota (not on days off), so its own calendar entries don't also get a dot.
+            val events = CalendarMonth.eventDays(context, month, skip = com.eldablos.crimson.core.Shifts.eventIds(context).values.toSet())
+            val work = com.eldablos.crimson.core.Holiday.working(context).keys
+            val paydays = CalendarMonth.paydays(month, com.eldablos.crimson.core.Pay.setup(context))
 
             views.setTextViewText(
                 R.id.month_title,
@@ -253,15 +278,39 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.month_prev, broadcast(context, ACTION_PREV_MONTH, 20))
             views.setOnClickPendingIntent(R.id.month_next, broadcast(context, ACTION_NEXT_MONTH, 21))
-            views.setOnClickPendingIntent(R.id.month_title, broadcast(context, ACTION_THIS_MONTH, 22))
+            views.setViewVisibility(R.id.month_back, if (month == YearMonth.from(today)) View.GONE else View.VISIBLE)
+            views.setTextColor(R.id.month_back, WidgetTheme.readable(WidgetTheme.color(SUNDAY)))
+            views.setOnClickPendingIntent(R.id.month_area, broadcast(context, ACTION_THIS_MONTH, 22))
 
             CalendarMonth.weekdays(firstDay).forEachIndexed { i, dow ->
                 val id = viewId(context, "dow_$i")
                 views.setTextViewText(id, dow.getDisplayName(TextStyle.NARROW, locale))
-                views.setTextColor(id, WidgetTheme.text(context, if (dow == DayOfWeek.SUNDAY) R.color.crimson else R.color.dust))
+                views.setTextColor(id, if (dow == DayOfWeek.SUNDAY) WidgetTheme.readable(WidgetTheme.color(SUNDAY)) else WidgetTheme.color(context, R.color.bone))
             }
 
             val cells = CalendarMonth.grid(month, firstDay)
+            // As big as the card has room for: the days' tiles and numbers.
+            val weeks = cells.chunked(7).count { w -> w.any { it != null } }
+            val cell = minOf(((size.first - 32) * .6f - 16) / 7 - 3, (size.second - if (size.second >= SMALL) 322 else 302) / weeks - 2, 40f).coerceAtLeast(20f)
+            cells.indices.forEach { i ->
+                val id = viewId(context, "day_$i")
+                views.setViewLayoutWidth(id, cell, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutHeight(id, cell, TypedValue.COMPLEX_UNIT_DIP)
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, (cell * .46f).coerceIn(12f, 17f))
+            }
+            // What the marks mean, for the ones this month has.
+            val inMonth = cells.filterNotNull()
+            views.setViewVisibility(R.id.calendar_key, if (size.second >= SMALL) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.calendar_key, SpannableStringBuilder().apply {
+                fun key(on: Boolean, mark: String, color: Int, what: String) {
+                    if (!on) return
+                    if (isNotEmpty()) append("     ")
+                    append(mark, ForegroundColorSpan(color), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE).append(" $what")
+                }
+                key(inMonth.any { it in work && it != today }, "■", WidgetTheme.color(0xFFC0243A.toInt()), "Work")
+                key(inMonth.any { it in paydays }, "□", WidgetTheme.color(0xFFFFD27A.toInt()), "Payday")
+                key(inMonth.any { it in events }, "•", WidgetTheme.color(context, R.color.bone), "Event")
+            })
             for (week in 0 until 6) {
                 // Rows share the height, so hiding an unused sixth row spreads the others out.
                 val used = (0 until 7).any { cells[week * 7 + it] != null }
@@ -276,33 +325,31 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
                     return@forEachIndexed
                 }
                 val isToday = date == today
+                val marks = listOfNotNull("today".takeIf { isToday }, "work".takeIf { date in work && !isToday }, "pay".takeIf { date in paydays }, "event".takeIf { date in events })
                 views.setTextViewText(id, date.dayOfMonth.toString())
-                views.setInt(
-                    id, "setBackgroundResource",
-                    when {
-                        isToday -> R.drawable.day_today
-                        date in events -> R.drawable.day_event
-                        else -> R.drawable.day_none
-                    },
-                )
-                views.setTextColor(
-                    id,
-                    WidgetTheme.color(context, 
-                        when {
-                            isToday -> R.color.bone
-                            date.dayOfWeek == DayOfWeek.SUNDAY -> R.color.crimson
-                            date.isBefore(today) -> R.color.dust
-                            else -> R.color.bone
-                        },
-                    ),
-                )
+                views.setInt(id, "setBackgroundResource", if (marks.isEmpty()) R.drawable.day_none else dayMark(context, marks.joinToString("_")))
+                views.setTextColor(id, when {
+                    isToday -> 0xFFFFFFFF.toInt()
+                    date.isBefore(today) -> WidgetTheme.color(context, R.color.dust)
+                    date.dayOfWeek == DayOfWeek.SUNDAY && date !in work -> SUNDAY.let { WidgetTheme.readable(WidgetTheme.color(it)) }
+                    else -> WidgetTheme.color(context, R.color.bone)
+                })
                 // Tap a day to open it in the calendar app.
                 val noon = date.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 views.setOnClickPendingIntent(id, openCalendar(context, DAY_REQUEST_CODE_BASE + i, noon))
             }
         }
 
-        private val viewIds = HashMap<String, Int>()
+        /** Below this height, in dp, the card leaves out the extras. */
+        private const val SMALL = 500f
+
+        /** Sundays, and the way back to today: bright enough to read over the glass. */
+        private val SUNDAY = 0xFFFF5A6E.toInt()
+
+        /** The picture behind a day: cal_ and its [marks], in the order today, work, pay, event. */
+        private fun dayMark(context: Context, marks: String): Int = viewIds.getOrPut("cal_$marks") { context.resources.getIdentifier("cal_$marks", "drawable", context.packageName) }
+
+        private val viewIds = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
         private fun viewId(context: Context, name: String): Int =
             viewIds.getOrPut(name) { context.resources.getIdentifier(name, "id", context.packageName) }

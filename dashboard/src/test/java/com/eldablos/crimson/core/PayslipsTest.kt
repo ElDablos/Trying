@@ -114,4 +114,26 @@ class PayslipsTest {
         assertEquals(listOf(Nudges.Kind.OUT), Nudges.plan(shifts, LocalDateTime.of(2026, 11, 14, 9, 0), LocalTime.of(20, 0), true, true, emptySet()).map { it.kind })
         assertTrue(Nudges.plan(shifts, now, LocalTime.of(20, 0), heads = false, clock = false, done = emptySet()).isEmpty())
     }
+
+    @Test
+    fun learnsHolidayPay() {
+        fun slip(line: String, gross: String, take: String) = Payslips.parse(sample.replace("Bonus                                               781.20", line).replace("1,830.71", gross).replace("1,186.91", take))!!
+        val named = slip("Holiday pay                                         700.00", "1,749.51", "1,105.71")
+        assertEquals(700.0, named.holidayPay, .001)
+        assertEquals(700.0, slip("Holiday pay 40.00 hours @ 17.50    700.00", "1,749.51", "1,105.71").holidayPay, .001)
+        assertEquals(1105.71, named.slip().net, .01)
+        assertEquals(700.0, Payslips.Payslip.from(named.json())!!.holidayPay, .001)
+        // Days left, not pay: there's no room for it in the gross.
+        assertEquals(0.0, slip("Holiday remaining 12.50", "1,049.51", "405.71").holidayPay, .001)
+        val off = listOf(Holiday.Span(LocalDate.of(2026, 10, 26), LocalDate.of(2026, 11, 8)))
+        assertEquals(100.0, Payslips.holidayPerDay(listOf(named), off)!!, .001)
+        assertNull(Payslips.holidayPerDay(listOf(named), emptyList()))
+        // Pay the slip doesn't name, while away, is taken as it.
+        assertEquals(100.0, Payslips.holidayPerDay(listOf(slip("Other 700.00", "1,749.51", "1,105.71")), off)!!, .001)
+        // Taxed and NI'd like basic pay.
+        val s = Pay.Setup(12.71, 5.29, "918L", 5.0, true, 26, LocalDate.of(2026, 10, 5))
+        val a = Pay.slip(700.0, 0.0, 0.0, s, 26)
+        val b = Pay.slip(0.0, 0.0, 0.0, s, 26, holiday = 700.0)
+        assertEquals(a.net, b.net, .001)
+    }
 }

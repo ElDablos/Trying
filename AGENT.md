@@ -77,10 +77,12 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 - **No new widgets**: the owner's home screen is full and must keep its layout. Put new things inside widgets they have
   (clock, folders, Arcade, Money, Jarvis bar; they don't use Glance).
 - **Money**: the "now" panel (`money/Now.kt`, pure `moment()`, real views in `part_now.xml` so countdowns tick) replaced the payslip
-  bars; header says which fortnight the payday is for; buttons are Clock in/out (the only one), Send rota
-  and Alarms. The owner never repeats a fortnight, so copying one is gone, and the Jarvis bar is right below.
+  bars; header says which fortnight the payday is for; just two buttons, Clock in/out and Alarms. The owner
+  said no to: copy last fortnight (shifts never repeat), Ask Jarvis (the bar is right below), Send rota (Jarvis files it).
+- **Calendar**: `set_shifts` writes to the calendar there and then and only says "In your calendar" once it's checked.
 - **Holiday** (`core/Holiday.kt`, prefs "holiday"; tool `set_holiday`, Quick, day sheet): work alarms, nudges and countdowns use
-  `Holiday.working()` (the rota minus days off). Rota and the owner's own alarms are never touched. Holiday pay isn't estimated.
+  `Holiday.working()` (the rota minus days off). Rota and the owner's own alarms are never touched. Holiday is
+  paid: `Payslips.holidayPerDay` learns the pay per day off from payslips (never guess it); until then estimates leave it out.
 - **Rounded frames**: Samsung clips every widget to a rounded corner, so `HudKit.frame` draws that radius (`corner()`); cut corners
   are only for in-app screens. Folder strips keep their old look. Clock has a soft shade behind the calendar only.
 - The clock's music row always opens Spotify when nothing plays: the owner uses it as the Spotify button. Leave it.

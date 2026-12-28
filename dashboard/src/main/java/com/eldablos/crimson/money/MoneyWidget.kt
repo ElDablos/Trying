@@ -39,7 +39,7 @@ import java.util.Locale
 /**
  * The Money & Shifts widget: the next payday and what it comes to, how far through the pay period you are,
  * the fortnight as fourteen days you can tap to set, the payslip's lines, what matters right now ([Now]), and
- * buttons to clock in, send Jarvis a rota screenshot and open your alarms. Made to fill a page of the home screen; smaller
+ * buttons to clock in and open your alarms. Made to fill a page of the home screen; smaller
  * sizes show the top of it.
  *
  * It's one picture, drawn here, with see-through tap areas laid over it in the same proportions (so they line
@@ -152,9 +152,6 @@ class MoneyWidget : AppWidgetProvider() {
                 fun assistant() = PendingIntent.getActivity(context, 9000 + id, Intent(context, com.eldablos.crimson.assistant.AssistantActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
                 views.setOnClickPendingIntent(R.id.money_header, assistant())
                 views.setOnClickPendingIntent(R.id.money_b0, broadcast(ACTION_CLOCK))
-                views.setOnClickPendingIntent(R.id.money_b1, PendingIntent.getActivity(context, 8000 + id,
-                    Intent(context, com.eldablos.crimson.assistant.AssistantActivity::class.java).setData(android.net.Uri.parse("crimson://money/rota"))
-                        .putExtra(com.eldablos.crimson.assistant.AssistantActivity.EXTRA_ROTA, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
                 views.setOnClickPendingIntent(R.id.money_b2, PendingIntent.getActivity(context, 9500 + id, Intent(context, com.eldablos.crimson.alarm.AlarmsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
                 if (size.now > 0) Now.fill(context, views)
                 if (size != Size.SMALL) {
@@ -229,7 +226,7 @@ class MoneyWidget : AppWidgetProvider() {
                 c.drawText(when (daysTo) { 0L -> "TODAY"; 1L -> "T–1 DAY"; else -> "T–$daysTo DAYS" }, head.right, top + 12 * u * k, K.mono(small, GOOD, bold = true, align = Paint.Align.RIGHT))
 
                 // Nothing logged for that fortnight yet: say so, rather than a payday of £0.
-                val empty = slip == null || (!slip.actual && slip.hours <= 0)
+                val empty = slip == null || (!slip.actual && slip.gross <= 0)
                 val amount = if (empty) "£ —" else Pay.money(Math.round(slip!!.net).toDouble())
                 val ap = K.sans(48 * u * k, Color.WHITE, Hud.LIGHT).apply { setShadowLayer(14 * u, 0f, 0f, K.a(K.HOT, .55f)) }
                 val rightW = 100 * u
@@ -364,15 +361,15 @@ class MoneyWidget : AppWidgetProvider() {
                 val slip = runCatching { Pay.period(context, pa, pb, setup) }.getOrNull()
                 val head = 22 * u
                 K.label(c, box.left + 12 * u, box.top + 15 * u, "PAYSLIP", if (slip?.actual == true) "✓ ACTUAL" else "ESTIMATE", 7.5f * u)
-                val nothing = slip == null || (!slip.actual && slip.hours <= 0)
+                val nothing = slip == null || (!slip.actual && slip.gross <= 0)
                 if (nothing) {
                     val mid = (box.top + 22 * u + box.bottom) / 2
                     val off = holidays.firstOrNull { it.meets(pa, pb) }
                     c.drawText(if (off != null) "On holiday ${Pay.range(off.from, off.to)}" else "No shifts in this fortnight yet", box.centerX(), mid - 2 * u, K.sans(14 * u, Color.WHITE, Hud.MEDIUM, Paint.Align.CENTER))
-                    c.drawText(if (off != null) "Your pay shows here again once you're back" else "Tap a day above, or Send rota below", box.centerX(), mid + 17 * u, K.sans(12 * u, MUTED, Hud.SANS, Paint.Align.CENTER))
+                    c.drawText(if (off != null) "Share its payslip and Jarvis learns the holiday pay" else "Tap a day above, or send your rota to Jarvis", box.centerX(), mid + 17 * u, K.sans(12 * u, MUTED, Hud.SANS, Paint.Align.CENTER))
                 }
                 val rows = if (nothing) emptyList() else listOf(slip!!).flatMap { slip -> listOf(
-                    Triple("Basic · ${"%.1f".format(Locale.ROOT, slip.hours).removeSuffix(".0")}h" + if (slip.bonus > 0) " + bonus" else "", Pay.money(slip.basic + slip.bonus), MUTED),
+                    Triple(listOfNotNull("Basic · ${"%.1f".format(Locale.ROOT, slip.hours).removeSuffix(".0")}h".takeIf { slip.hours > 0 || slip.holiday <= 0 }, "bonus".takeIf { slip.bonus > 0 }, "holiday pay".takeIf { slip.holiday > 0 }).joinToString(" + ").replaceFirstChar { it.uppercase() }, Pay.money(slip.basic + slip.bonus + slip.holiday), MUTED),
                     Triple(if (slip.actual) "TRONC" else if (setup.troncLearnt) "TRONC (from payslips)" else "TRONC (estimate)", Pay.money(slip.tronc), MUTED),
                     Triple(listOfNotNull("Tax", "NI", "pension", "loan".takeIf { slip.studentLoan > 0 }, "advance".takeIf { slip.other > 0 }).joinToString(" · "), (if (slip.deductions > 0) "−" else "") + Pay.money(slip.deductions), MUTED),
                     Triple("Take-home", Pay.money(slip.net), Color.WHITE),
@@ -401,14 +398,13 @@ class MoneyWidget : AppWidgetProvider() {
             run {
                 val r = band(size.buttons)
                 val gap = 8 * u
-                val bw = (r.width() - 2 * gap) / 3
+                val bw = (r.width() - gap) / 2
                 val clocked = Shifts.clockedIn(context)
                 val k = (r.height() / (70 * u)).coerceIn(.6f, 1.1f)
-                (0..2).forEach { i ->
+                (0..1).forEach { i ->
                     val b = RectF(r.left + i * (bw + gap), r.top + 9 * u * k, r.left + i * (bw + gap) + bw, r.bottom - 11 * u * k)
                     when (i) {
                         0 -> K.launch(c, b, if (clocked != null) "CLOCK OUT" else "CLOCK IN", u, clocked?.let { "SINCE " + it.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")) })
-                        1 -> K.ghost(c, b, "SEND ROTA", u)
                         else -> K.ghost(c, b, "ALARMS", u)
                     }
                 }

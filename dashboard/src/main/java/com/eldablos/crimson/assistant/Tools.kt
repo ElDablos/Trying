@@ -148,12 +148,13 @@ class Tools(private val activity: android.content.Context, private val host: Hos
     }
 
     private fun slipJson(s: Pay.Slip) = ok("from_real_payslip" to s.actual, "hours" to Math.round(s.hours * 10) / 10.0, "basic" to s.basic, (if (s.actual) "tronc" else "tronc_estimate") to s.tronc,
-        "bonus" to s.bonus.takeIf { it > 0 }, "before_tax" to Math.round(s.gross * 100) / 100.0, "tax" to s.tax, "national_insurance" to s.ni, "pension" to s.pension,
+        "bonus" to s.bonus.takeIf { it > 0 }, "holiday_pay" to s.holiday.takeIf { it > 0 }, "before_tax" to Math.round(s.gross * 100) / 100.0, "tax" to s.tax, "national_insurance" to s.ni, "pension" to s.pension,
         "student_loan" to s.studentLoan.takeIf { it > 0 }, "advance_and_other_deductions" to s.other.takeIf { it > 0 }, "take_home" to Math.round(s.net * 100) / 100.0)
 
     private fun slipRows(s: Pay.Slip) = listOfNotNull(
         Card.Row("Basic · ${"%.1f".format(Locale.ROOT, s.hours).removeSuffix(".0")}h", money(s.basic)),
         Card.Row(if (s.actual) "TRONC" else "TRONC (estimate)", money(s.tronc)),
+        s.holiday.takeIf { it > 0 }?.let { Card.Row(if (s.actual) "Holiday pay" else "Holiday pay (from payslips)", money(it)) },
         s.bonus.takeIf { it > 0 }?.let { Card.Row("Bonus", money(it)) },
         Card.Row("Before tax", money(s.gross)), Card.Row("Tax", "−" + money(s.tax)), Card.Row("National Insurance", "−" + money(s.ni)), Card.Row("Pension", "−" + money(s.pension)),
         s.studentLoan.takeIf { it > 0 }?.let { Card.Row("Student loan", "−" + money(it)) },
@@ -214,8 +215,9 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 "Put your shifts back as they were."
             }
             Work.changed(activity)
-            val calendar = Shifts.canWrite(activity)
-            if (!calendar) host.requestPermission(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+            // Written now, and checked, so "in your calendar" is only said when it is.
+            val calendar = Shifts.canWrite(activity) && runCatching { Shifts.sync(activity) >= 0 && Shifts.pending(activity).none { it in touched } }.getOrDefault(false)
+            if (!Shifts.canWrite(activity)) host.requestPermission(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
             val setup = Pay.setup(activity)
             val (pa, pb) = Pay.periodOf((set.map { it.first } + off).max(), setup)
             val slip = Pay.slipFor(activity, pa, pb, setup)
@@ -235,7 +237,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 rows += Card.Row(d.format(dayFmt), right)
             }
             off.sorted().forEach { d -> rows += Card.Row(d.format(dayFmt), if (before[d] != null) "day off · removed ${Work.short(before[d]!!)}" else "day off") }
-            rows += Card.Row(if (calendar) "✓ In your calendar" else "Not in your calendar yet", if (calendar) "" else "allow calendar access")
+            rows += Card.Row(if (calendar) "✓ In your calendar" else "Not in your calendar yet", if (calendar) "" else if (Shifts.canWrite(activity)) "I'll keep trying" else "allow calendar access")
             val title = when {
                 worked.isNotEmpty() -> "Rota updated · ${worked.size} clock-in${if (worked.size == 1) "" else "s"}"
                 set.size == 1 && off.isEmpty() -> "Shift saved"
@@ -339,12 +341,13 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             // A whole period you've a real payslip for is the payslip (unless it's a what-if).
             var slip = if (wholePeriod && extra == 0.0) Pay.period(activity, pa, pb, setup) else if (wholePeriod) Pay.slipFor(activity, pa, pb, setup) else Pay.span(activity, pa, pb, setup)
             val without = slip
-            if (extra > 0) slip = Pay.slip(slip.basic + extra * setup.basicRate, slip.tronc + extra * setup.troncRate, slip.hours + extra, setup, if (wholePeriod) setup.periods else (364 / (ChronoUnit.DAYS.between(pa, pb) + 1).coerceAtLeast(1)).toInt().coerceIn(1, 52))
+            if (extra > 0) slip = Pay.slip(slip.basic + extra * setup.basicRate, slip.tronc + extra * setup.troncRate, slip.hours + extra, setup, if (wholePeriod) setup.periods else (364 / (ChronoUnit.DAYS.between(pa, pb) + 1).coerceAtLeast(1)).toInt().coerceIn(1, 52), slip.holiday)
             val shifts = Shifts.worked(activity).filterKeys { !it.isBefore(pa) && !it.isAfter(pb) }
             val done = shifts.filter { (d, s) -> s.finish(d, zone) <= System.currentTimeMillis() }.values.sumOf { it.minutes } / 60.0
             val json = ok("from" to pa.toString(), "to" to pb.toString(), "is_whole_pay_period" to wholePeriod, "paid_on" to if (wholePeriod) Pay.payday(pb).toString() else null,
                 "shifts" to shifts.size, "hours_worked_so_far" to Math.round(done * 10) / 10.0, "pay" to slipJson(slip), "hourly" to setup.hourly,
                 "note" to if (slip.actual) "These are the real figures from the payslip." else "An estimate: TRONC varies${if (setup.troncLearnt) " (TRONC per hour is from the real payslips)" else ""}.")
+            if (!slip.actual && setup.holidayDay == null && Holiday.days(Holiday.all(activity), pa, pb) > 0) json.put("holiday_pay", "Not included yet: the holiday is paid, but how much isn't known until they share a payslip with holiday pay on it.")
             if (extra > 0) json.put("take_home_without_the_extra", Math.round(without.net * 100) / 100.0)
             val title = if (wholePeriod) "Payslip · paid ${Pay.payday(pb).format(dayFmt)}" else "${pa.format(dayFmt)} – ${pb.format(dayFmt)}"
             Out(json, Card((if (slip.actual) "✓ " else "") + title + if (extra > 0) " · with ${"%.1f".format(Locale.ROOT, extra).removeSuffix(".0")}h more" else "", money(slip.net), slipRows(slip) + Card.Row("Take-home", money(slip.net)), good = true),
@@ -353,7 +356,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
 
         Tool("save_payslip", "Saves one of the user's real payslips (a payslip PDF or photo they've attached), so the Money widget shows what they were really paid and estimates learn from it. Read the figures for THIS PERIOD only (not year to date). Amounts are positive numbers.",
             obj("from" to str("Period start, YYYY-MM-DD"), "to" to str("Period end, YYYY-MM-DD"), "paid" to str("Payment date, YYYY-MM-DD"),
-                "hours" to num("Basic hours"), "rate" to num("Basic hourly rate"), "basic" to num("Basic pay"), "tronc" to num("TRONC"), "bonus" to num("Bonus"),
+                "hours" to num("Basic hours"), "rate" to num("Basic hourly rate"), "basic" to num("Basic pay"), "tronc" to num("TRONC"), "bonus" to num("Bonus"), "holiday_pay" to num("Holiday pay, if there's a line for it"),
                 "gross" to num("Gross"), "tax" to num("PAYE tax"), "ni" to num("National Insurance"), "pension" to num("Pension contribution"),
                 "student_loan" to num("Student loan deduction"), "advance" to num("Advance deduction"), "take_home" to num("Take home pay"),
                 required = listOf("from", "to", "take_home"))) { a ->
@@ -364,7 +367,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 val from = date(a.s("from")) ?: return@Tool fail("I couldn't read the pay period's dates.")
                 val to = date(a.s("to")) ?: return@Tool fail("I couldn't read the pay period's dates.")
                 Payslips.Payslip.checked(from, to, date(a.s("paid")) ?: Pay.payday(to), n("hours"), n("rate"), n("basic"), n("tronc"), n("bonus"),
-                    a.optDouble("gross").takeIf { !it.isNaN() && it > 0 }, n("tax"), n("ni"), n("pension"), n("student_loan"), n("advance"), n("take_home"))
+                    a.optDouble("gross").takeIf { !it.isNaN() && it > 0 }, n("tax"), n("ni"), n("pension"), n("student_loan"), n("advance"), n("take_home"), n("holiday_pay"))
             } ?: return@Tool fail("Those figures don't add up (take-home more than the gross, or the dates the wrong way round). Read the payslip again.")
             val setup = Pay.setup(activity)
             val estimate = Pay.slipFor(activity, p.from, p.to, setup)
@@ -373,7 +376,10 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             Payslips.save(activity, p)
             Work.changed(activity)
             val after = Pay.setup(activity)
+            val offDays = Holiday.days(Holiday.all(activity), p.from, p.to)
             val notes = listOfNotNull(
+                "Holiday pay about ${money(after.holidayDay ?: 0.0)} a day off, learnt from this: used in estimates from now on".takeIf { offDays > 0 && (p.holidayPay > 0 || p.otherPay > 0) && after.holidayDay != null },
+                "Holiday pay ${money(p.holidayPay)}: tell me which days you were off and I'll learn what a day is worth".takeIf { offDays == 0 && p.holidayPay > 0 },
                 "Estimated ${money(estimate.net)} · real ${money(p.takeHome)}".takeIf { estimate.hours > 0 },
                 "TRONC now ${money(after.troncRate)}/h from your payslips (was ${money(troncBefore)})".takeIf { kotlin.math.abs(after.troncRate - troncBefore) > .005 },
                 "Student loan ${money(p.studentLoan)} on this one: not counted in estimates (switch on in ⚙ if it's right)".takeIf { p.studentLoan > 0 && after.loan == null },

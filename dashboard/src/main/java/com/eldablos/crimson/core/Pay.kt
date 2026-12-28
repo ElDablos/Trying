@@ -28,8 +28,10 @@ object Pay {
         val other: Double = 0.0,
         /** From a real payslip, not worked out. */
         val actual: Boolean = false,
+        /** Holiday pay: on a real payslip, or going by what your payslips paid for a day off. */
+        val holiday: Double = 0.0,
     ) {
-        val gross: Double get() = basic + tronc + bonus
+        val gross: Double get() = basic + tronc + bonus + holiday
         val deductions: Double get() = tax + ni + pension + studentLoan + other
         val net: Double get() = gross - deductions
     }
@@ -49,6 +51,8 @@ object Pay {
         val loan: Payslips.Plan? = null,
         /** TRONC per hour came from your payslips. */
         val troncLearnt: Boolean = false,
+        /** Holiday pay for a day off, from your payslips; null until one has shown it. */
+        val holidayDay: Double? = null,
     ) {
         val hourly: Double get() = basicRate + troncRate
     }
@@ -78,6 +82,7 @@ object Pay {
             anchor = runCatching { LocalDate.parse(p.getString("anchor", null)) }.getOrNull() ?: LocalDate.of(2026, 10, 5),
             loan = Payslips.loanPlan(context),
             troncLearnt = learnt != null,
+            holidayDay = Payslips.holidayPerDay(context),
         )
     }
 
@@ -101,25 +106,27 @@ object Pay {
      * One pay period's slip from its [basic] and [tronc] pay, with [periods] a year (26 fortnightly, 52 for a
      * week of it): every threshold shared out over the year, as payroll does on a Week 1 basis.
      */
-    fun slip(basic: Double, tronc: Double, hours: Double, s: Setup, periods: Int): Slip {
-        val gross = basic + tronc
+    fun slip(basic: Double, tronc: Double, hours: Double, s: Setup, periods: Int, holiday: Double = 0.0): Slip {
+        // Holiday pay is taxed, NI'd and pensioned like basic pay.
+        val earned = basic + holiday
+        val gross = earned + tronc
         // Income tax: taxable pay in whole pounds.
         val free = allowance(s.taxCode) / periods
         val taxable = floor(max(0.0, gross - free))
         val band = BASIC_BAND / periods
         val tax = pennies(min(taxable, band) * .2 + max(0.0, taxable - band) * .4)
-        // NI on basic only.
+        // NI on basic (and holiday) only.
         val weeks = 52.0 / periods
         val pt = NI_PRIMARY_WEEK * weeks
         val uel = NI_UPPER_WEEK * weeks
-        val ni = pennies(max(0.0, min(basic, uel) - pt) * .08 + max(0.0, basic - uel) * .02)
+        val ni = pennies(max(0.0, min(earned, uel) - pt) * .08 + max(0.0, earned - uel) * .02)
         // Pension on basic above the lower qualifying earnings; with relief at source, 80% of it from pay.
-        val qualifying = max(0.0, basic - PENSION_LOWER / periods)
+        val qualifying = max(0.0, earned - PENSION_LOWER / periods)
         val full = pennies(qualifying * s.pensionPct / 100)
         val pension = if (s.reliefAtSource) pennies(full * .8) else full
         // Student loan on the same pay as NI (not TRONC), whole pounds.
-        val loan = s.loan?.take(basic, periods) ?: 0.0
-        return Slip(hours, basic, tronc, tax, ni, pension, studentLoan = loan)
+        val loan = s.loan?.take(earned, periods) ?: 0.0
+        return Slip(hours, basic, tronc, tax, ni, pension, studentLoan = loan, holiday = holiday)
     }
 
     /** Your shifts between two days (both included), costed as one stretch of [periods] a year. */
@@ -128,8 +135,10 @@ object Pay {
         Payslips.forPeriod(context, from)?.slip() ?: slipFor(context, from, to, s)
 
     fun slipFor(context: Context, from: LocalDate, to: LocalDate, s: Setup = setup(context), periods: Int = s.periods): Slip {
-        val hours = Shifts.worked(context).filterKeys { !it.isBefore(from) && !it.isAfter(to) }.values.sumOf { it.minutes } / 60.0
-        return slip(hours * s.basicRate, hours * s.troncRate, hours, s, periods)
+        val shifts = Shifts.worked(context).filterKeys { !it.isBefore(from) && !it.isAfter(to) }
+        val hours = shifts.values.sumOf { it.minutes } / 60.0
+        val holiday = s.holidayDay?.let { pennies(it * Holiday.days(Holiday.all(context), from, to)) } ?: 0.0
+        return slip(hours * s.basicRate, hours * s.troncRate, hours, s, periods, holiday)
     }
 
     /** A week of shifts (Monday to Sunday), costed as half a fortnight. */
@@ -165,7 +174,7 @@ object Pay {
             d = d.plusWeeks(1)
         }
         return Slip(parts.sumOf { it.hours }, parts.sumOf { it.basic }, parts.sumOf { it.tronc }, parts.sumOf { it.tax }, parts.sumOf { it.ni }, parts.sumOf { it.pension },
-            studentLoan = parts.sumOf { it.studentLoan })
+            studentLoan = parts.sumOf { it.studentLoan }, holiday = parts.sumOf { it.holiday })
     }
 
     /** Take-home on one shift: its share of its week's take-home, by pay. */

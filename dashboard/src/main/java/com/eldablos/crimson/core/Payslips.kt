@@ -37,25 +37,27 @@ object Payslips {
         /** Any other deduction: whatever's left between net pay and take-home. */
         val otherDeductions: Double,
         val takeHome: Double,
+        /** The part of [otherPay] the payslip calls holiday pay. */
+        val holidayPay: Double = 0.0,
     ) {
         /** Pay before deductions that counts for NI, pension and student loan (TRONC doesn't). */
         val earnings: Double get() = gross - tronc
 
         /** As one of the estimates: the same lines, the advance and other deductions as "other". */
-        fun slip(): Pay.Slip = Pay.Slip(hours, basic + otherPay, tronc, tax, ni, pension, bonus = bonus, studentLoan = studentLoan, other = advance + otherDeductions, actual = true)
+        fun slip(): Pay.Slip = Pay.Slip(hours, basic + otherPay - holidayPay, tronc, tax, ni, pension, bonus = bonus, studentLoan = studentLoan, other = advance + otherDeductions, actual = true, holiday = holidayPay)
 
         fun json(): JSONObject = JSONObject()
             .put("from", from.toString()).put("to", to.toString()).put("paid", paid.toString())
             .put("hours", hours).put("rate", rate).put("basic", basic).put("tronc", tronc).put("bonus", bonus).put("other_pay", otherPay)
             .put("gross", gross).put("tax", tax).put("ni", ni).put("pension", pension).put("student_loan", studentLoan)
-            .put("advance", advance).put("other_deductions", otherDeductions).put("take_home", takeHome)
+            .put("advance", advance).put("other_deductions", otherDeductions).put("take_home", takeHome).put("holiday_pay", holidayPay)
 
         companion object {
             fun from(o: JSONObject): Payslip? = runCatching {
                 Payslip(LocalDate.parse(o.getString("from")), LocalDate.parse(o.getString("to")), LocalDate.parse(o.getString("paid")),
                     o.optDouble("hours", 0.0), o.optDouble("rate", 0.0), o.optDouble("basic", 0.0), o.optDouble("tronc", 0.0), o.optDouble("bonus", 0.0),
                     o.optDouble("other_pay", 0.0), o.getDouble("gross"), o.optDouble("tax", 0.0), o.optDouble("ni", 0.0), o.optDouble("pension", 0.0),
-                    o.optDouble("student_loan", 0.0), o.optDouble("advance", 0.0), o.optDouble("other_deductions", 0.0), o.getDouble("take_home"))
+                    o.optDouble("student_loan", 0.0), o.optDouble("advance", 0.0), o.optDouble("other_deductions", 0.0), o.getDouble("take_home"), o.optDouble("holiday_pay", 0.0))
             }.getOrNull()
 
             /**
@@ -64,13 +66,15 @@ object Payslips {
              * the gross or the dates are the wrong way round (it was misread).
              */
             fun checked(from: LocalDate, to: LocalDate, paid: LocalDate, hours: Double, rate: Double, basic: Double, tronc: Double, bonus: Double,
-                        gross: Double?, tax: Double, ni: Double, pension: Double, studentLoan: Double, advance: Double, takeHome: Double): Payslip? {
+                        gross: Double?, tax: Double, ni: Double, pension: Double, studentLoan: Double, advance: Double, takeHome: Double, holidayPay: Double = 0.0): Payslip? {
                 if (to.isBefore(from) || paid.isBefore(from) || takeHome <= 0) return null
-                val g = gross ?: (basic + tronc + bonus)
+                val g = gross ?: (basic + tronc + bonus + holidayPay)
                 if (takeHome > g + .01) return null
                 val otherPay = round2(g - basic - tronc - bonus).let { if (abs(it) < .02) 0.0 else it }
                 val other = round2(g - tax - ni - pension - studentLoan - advance - takeHome).let { if (abs(it) < .02) 0.0 else it }
-                return Payslip(from, to, paid, hours, rate, basic, tronc, bonus, otherPay, g, tax, ni, pension, studentLoan, advance, other, takeHome)
+                return Payslip(from, to, paid, hours, rate, basic, tronc, bonus, otherPay, g, tax, ni, pension, studentLoan, advance, other, takeHome,
+                    // More than there's room for in the gross was something else (an allowance left, a year-to-date figure).
+                    holidayPay = holidayPay.takeIf { it > 0 && it <= otherPay + .02 } ?: 0.0)
             }
         }
     }
@@ -122,6 +126,7 @@ object Payslips {
             studentLoan = abs(find(t, "Student Loan(?: Deduction)?")),
             advance = abs(find(t, "Advance(?: Deduction)?")),
             takeHome = takeHome,
+            holidayPay = abs(amount(Regex("Holiday(?: pay)?[^\\d£\\n]{0,30}[\\d.]+\\s*(?:hours?|days?)\\s*@\\s*£?[\\d.]+\\s+" + AMOUNT, RegexOption.IGNORE_CASE).find(t)?.groupValues?.get(1)) ?: find(t, "Holiday(?: pay)?")),
         )
     }
 
@@ -156,6 +161,22 @@ object Payslips {
         val recent = list.filter { it.hours > 0 && it.tronc > 0 }.takeLast(3)
         if (recent.isEmpty()) return null
         return round2(recent.sumOf { it.tronc } / recent.sumOf { it.hours })
+    }
+
+    /** What a day off is worth in holiday pay, going by payslips for stretches with holiday in them; null until there's one. */
+    fun holidayPerDay(context: Context): Double? = holidayPerDay(all(context), Holiday.all(context))
+
+    /**
+     * Holiday pay over days off, on the last three payslips that have both. A payslip that doesn't name its
+     * holiday pay but has pay it can't place, in a stretch you were away, counts as that. Pure.
+     */
+    fun holidayPerDay(list: List<Payslip>, off: List<Holiday.Span>): Double? {
+        val seen = list.mapNotNull { p ->
+            val days = Holiday.days(off, p.from, p.to)
+            val pay = if (p.holidayPay > 0) p.holidayPay else p.otherPay
+            if (days > 0 && pay > 0) pay to days else null
+        }.takeLast(3)
+        return if (seen.isEmpty()) null else round2(seen.sumOf { it.first } / seen.sumOf { it.second })
     }
 
     // --- Student loan: which plan, learnt from a payslip that has some ---

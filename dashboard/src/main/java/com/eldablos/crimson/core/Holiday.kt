@@ -45,6 +45,10 @@ object Holiday {
         else listOfNotNull(Span(s.from, from.minusDays(1)).takeIf { s.from.isBefore(from) }, Span(to.plusDays(1), s.to).takeIf { s.to.isAfter(to) })
     }
 
+    /** How many days off [list] has between [from] and [to], both included. Pure. */
+    fun days(list: List<Span>, from: LocalDate, to: LocalDate): Int =
+        generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.count { d -> list.any { d in it } }
+
     /** The time off [date] falls in, or null. */
     fun on(context: Context, date: LocalDate = LocalDate.now()): Span? = all(context).firstOrNull { date in it }
 

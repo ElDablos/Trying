@@ -36,6 +36,8 @@ object Work {
                 SysLog.warn("Calendar", "Couldn't save shifts to the calendar: ${e.javaClass.simpleName}")
             }
             com.eldablos.crimson.money.MoneyWidget.refresh(app)
+            // The clock's calendar gets its dots now, not at the next refresh.
+            runCatching { com.eldablos.crimson.CrimsonWidgetProvider.refreshAll(app) }
         }.start()
     }
 

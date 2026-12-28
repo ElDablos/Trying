@@ -72,7 +72,7 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### Crimson Clean 1.0 (new app, module `clean`, code 1, not released yet)
+### Crimson Clean 1.0 (new app, module `clean`, code 1)
 A separate app (`com.eldablos.crimsonclean`, `CrimsonClean.apk`) that finds what the owner doesn't use. Shares no code with `dashboard`. **No internet permission: keep it that way.**
 - Pure and tested: `Judge` (Remove / Your call / Keep, with reasons; money, sign-in, work, VPN, health and the like are never "Remove"), `Sorter` (each file offered once, only
   loss-free things ticked), `Looks` (near-identical and blurry; `BLUR` was measured on real photos), `Bin` (30 days, `.CrimsonCleanBin` on the phone's storage, own list inside).

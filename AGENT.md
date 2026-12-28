@@ -72,7 +72,7 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### Crimson Clean 1.1 (code 2, not released yet)
+### Crimson Clean 1.1 (code 2)
 - An app's page says what it is (`About`: a built-in list by package, else the app's own words) with a button to its shop page. Built in because the app has no internet.
 
 ### Crimson Clean 1.0 (new app, module `clean`, code 1)

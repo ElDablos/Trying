@@ -241,6 +241,12 @@ object PayDay {
         }
     }
 
+    /** Dealt with somewhere else (in chat, or on the goals page): the question goes away. */
+    fun settle(context: Context) {
+        val today = LocalDate.now()
+        if (Savings.due(Savings.all(context), today, Pay.setup(context))?.payday != today) context.getSystemService(NotificationManager::class.java)?.cancel(NOTE)
+    }
+
     /** You've put the shares for [payday] aside (or skipped it, with [put] nothing): counts it and says where that leaves you. */
     fun answer(context: Context, payday: LocalDate, put: Double): String? {
         val setup = Pay.setup(context)

@@ -53,6 +53,8 @@ object Pay {
         val troncLearnt: Boolean = false,
         /** Holiday pay for a day off, from your payslips; null until one has shown it. */
         val holidayDay: Double? = null,
+        /** Paydays moved just this once: the last day of the pay period to the day it's paid. */
+        val moved: Map<LocalDate, LocalDate> = emptyMap(),
     ) {
         val hourly: Double get() = basicRate + troncRate
     }
@@ -83,6 +85,7 @@ object Pay {
             loan = Payslips.loanPlan(context),
             troncLearnt = learnt != null,
             holidayDay = Payslips.holidayPerDay(context),
+            moved = moved(context),
         )
     }
 
@@ -159,11 +162,31 @@ object Pay {
     fun nextPaid(today: LocalDate, s: Setup): Pair<LocalDate, LocalDate> {
         val cur = periodOf(today, s)
         val prev = periodOf(cur.first.minusDays(1), s)
-        return if (!payday(prev.second).isBefore(today)) prev else cur
+        return if (!payday(prev.second, s).isBefore(today)) prev else cur
     }
 
     /** Paid the Friday after a period ends (it ended Sunday 18 Oct, paid Friday 23 Oct). */
-    fun payday(periodEnd: LocalDate): LocalDate = periodEnd.plusDays(5)
+    fun usualPayday(periodEnd: LocalDate): LocalDate = periodEnd.plusDays(5)
+
+    /** The day it's really paid: the usual one, unless that payday's been moved. */
+    fun payday(periodEnd: LocalDate, s: Setup): LocalDate = s.moved[periodEnd] ?: usualPayday(periodEnd)
+
+    private fun moved(context: Context): Map<LocalDate, LocalDate> = prefs(context).getString("moved", null).orEmpty().split(',').mapNotNull { e ->
+        runCatching { LocalDate.parse(e.substringBefore('=')) to LocalDate.parse(e.substringAfter('=')) }.getOrNull()
+    }.toMap()
+
+    /** Moves one payday, the one for the period ending [end], to [to] (its usual day puts it back). The rest stay as they are. */
+    fun movePayday(context: Context, end: LocalDate, to: LocalDate) {
+        val was = payday(end, setup(context))
+        val all = if (to == usualPayday(end)) moved(context) - end else moved(context) + (end to to)
+        prefs(context).edit().putString("moved", all.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+        // Money already put aside for that payday goes with it.
+        if (was != to) Savings.save(context, Savings.all(context).map { it.rekeyed(was, to) }) else com.eldablos.crimson.money.MoneyWidget.refresh(context)
+    }
+
+    /** The end of the pay period whose usual payday is nearest [day]. Pure. */
+    fun periodPaidNear(day: LocalDate, s: Setup): LocalDate =
+        (-2..1).map { periodOf(day.plusDays(it * 364L / s.periods), s).second }.minBy { Math.abs(java.time.temporal.ChronoUnit.DAYS.between(usualPayday(it), day)) }
 
     /** Several weeks or a month: the weeks in it, each costed on its own and added up. */
     fun span(context: Context, from: LocalDate, to: LocalDate, s: Setup = setup(context)): Slip {

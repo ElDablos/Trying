@@ -10,17 +10,34 @@ import kotlin.math.ceil
  * can move money. A payday you skip, or never answer, is spread over the ones after it.
  */
 object Savings {
-    /** [answers]: what was put aside each payday (0 for skipped). [extra]: anything saved in between. */
-    class Goal(val amount: Double, val by: LocalDate, val name: String = "", val answers: Map<LocalDate, Double> = emptyMap(), val extra: Double = 0.0) {
+    /**
+     * [answers]: what went in on each day, paydays (0 for missed) and any day in between. [extra]: what's in it that
+     * has no day. [since]: when you set it, so paydays before that aren't counted as missed.
+     */
+    class Goal(val amount: Double, val by: LocalDate, val name: String = "", val answers: Map<LocalDate, Double> = emptyMap(), val extra: Double = 0.0, val since: LocalDate = FIRST) {
         val saved: Double get() = answers.values.sum() + extra
         val left: Double get() = (amount - saved).coerceAtLeast(0.0)
         val done: Boolean get() = left < .005
-        fun answered(payday: LocalDate, put: Double) = Goal(amount, by, name, answers + (payday to put), extra)
-        /** More in (or out, but never below nothing). */
-        fun plus(more: Double) = Goal(amount, by, name, answers, maxOf(extra + more, -answers.values.sum()))
+        private fun with(answers: Map<LocalDate, Double> = this.answers, extra: Double = this.extra) = Goal(amount, by, name, answers, extra, since)
+        /** What went in on [day], in place of whatever's down for it. */
+        fun answered(day: LocalDate, put: Double) = with(answers + (day to put))
+        /** Nothing down for [day] at all. */
+        fun without(day: LocalDate) = with(answers - day)
+        /** More in on [day], on top of what's there. Out, too, but never below nothing; and taking some out isn't an answer for a payday. */
+        fun put(money: Double, day: LocalDate): Goal {
+            val m = maxOf(money, -saved)
+            return if (m < 0 && day !in answers) with(extra = extra + m) else with(answers + (day to (answers[day] ?: 0.0) + m))
+        }
+        /** Exactly [total] in it, however it got there. */
+        fun holding(total: Double) = with(extra = total - answers.values.sum())
+        /** A payday that's moved takes its answer along. */
+        fun rekeyed(from: LocalDate, to: LocalDate) = answers[from]?.let { with(answers - from + (to to (answers[to] ?: 0.0) + it)) } ?: this
         val percent: Int get() = (saved / amount * 100).toInt().coerceIn(0, 100)
         val title: String get() = name.replaceFirstChar { it.uppercase() }.ifBlank { "Savings" }
     }
+
+    /** The day goals first came (2.8): one from then has no date of its own. */
+    private val FIRST = LocalDate.of(2026, 12, 28)
 
     /** What to put aside on [payday], with [paydays] to go counting that one. */
     class Next(val payday: LocalDate, val put: Double, val paydays: Int)
@@ -48,17 +65,17 @@ object Savings {
         return Due(first, each.filter { it.second.payday == first })
     }
 
-    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/').replace('\n', ' ')).joinToString("|")
+    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/').replace('\n', ' '), g.since).joinToString("|")
 
-    fun parse(raw: String?): Goal? = raw?.split('|', limit = 5)?.let { p ->
+    fun parse(raw: String?): Goal? = raw?.split('|', limit = 6)?.let { p ->
         runCatching {
-            Goal(p[0].toDouble(), LocalDate.parse(p[1]), p[4], p[3].split(',').filter { it.isNotEmpty() }.associate { LocalDate.parse(it.substringBefore('=')) to it.substringAfter('=').toDouble() }, p[2].toDouble())
+            Goal(p[0].toDouble(), LocalDate.parse(p[1]), p[4], p[3].split(',').filter { it.isNotEmpty() }.associate { LocalDate.parse(it.substringBefore('=')) to it.substringAfter('=').toDouble() }, p[2].toDouble(), p.getOrNull(5)?.let { LocalDate.parse(it) } ?: FIRST)
         }.getOrNull()
     }
 
     /** The paydays from [from] to [to], both included. Pure. */
     fun paydays(from: LocalDate, to: LocalDate, s: Pay.Setup): List<LocalDate> =
-        generateSequence(Pay.nextPaid(from, s)) { Pay.periodOf(it.second.plusDays(1), s) }.map { Pay.payday(it.second) }.takeWhile { !it.isAfter(to) }.take(260).toList()
+        generateSequence(Pay.nextPaid(from, s)) { Pay.periodOf(it.second.plusDays(1), s) }.map { Pay.payday(it.second, s) }.takeWhile { !it.isAfter(to) }.take(260).toList()
 
     /** The next payday still to be answered and its share, in whole pounds rounded up; null once it's saved or out of time. Pure. */
     fun next(g: Goal, today: LocalDate, s: Pay.Setup): Next? {
@@ -66,6 +83,23 @@ object Savings {
         val left = paydays(today, g.by, s).filter { it !in g.answers }
         if (left.isEmpty()) return null
         return Next(left.first(), minOf(ceil(g.left / left.size - 1e-9), g.left), left.size)
+    }
+
+    /** The paydays gone by since [g] was set, up to [today]. Pure. */
+    fun gone(g: Goal, today: LocalDate, s: Pay.Setup): List<LocalDate> = if (g.since.isAfter(today)) emptyList() else paydays(g.since, today, s)
+
+    /** The ones before [today] with nothing down for them: already spread over the rest. Pure. */
+    fun missed(g: Goal, today: LocalDate, s: Pay.Setup): List<LocalDate> = gone(g, today, s).filter { it != today && (g.answers[it] ?: 0.0) == 0.0 }
+
+    /** What [payday]'s share was, before anything that's happened from that day on. Pure. */
+    fun shareOn(g: Goal, payday: LocalDate, s: Pay.Setup): Double =
+        next(Goal(g.amount, g.by, g.name, g.answers.filterKeys { it.isBefore(payday) }, g.extra, g.since), payday, s)?.put ?: 0.0
+
+    /** The first finishing date that keeps the share at [each] or less; null if that's years away. Pure. */
+    fun dateFor(g: Goal, each: Double, today: LocalDate, s: Pay.Setup): LocalDate? {
+        if (each < 1 || g.done) return null
+        val n = ceil(g.left / each - 1e-9).toInt()
+        return paydays(today, today.plusYears(5), s).filter { it !in g.answers }.getOrNull(n - 1)
     }
 
     /** Payday, from nine in the morning: what to ask about, once. */

@@ -82,7 +82,7 @@ object Now {
         val shifts = Holiday.working(context)
         val away = Holiday.on(context, now.toLocalDate())
         val (pa, pb) = Pay.nextPaid(now.toLocalDate(), setup)
-        val payday = Pay.payday(pb)
+        val payday = Pay.payday(pb, setup)
         // A payday with nothing worked for it isn't one.
         val paid = runCatching { Pay.period(context, pa, pb, setup).let { it.actual || it.net > 0 } }.getOrDefault(false)
         val m = moment(shifts, Shifts.actual(context).keys, Shifts.clockedIn(context), Memory.commuteMinutes(context), if (paid) payday else LocalDate.MIN, now, away?.back)

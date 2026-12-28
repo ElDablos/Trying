@@ -86,7 +86,7 @@ class AssistantTest {
         // Monday 2 Nov: 19 Oct–1 Nov has ended but isn't paid until Friday 6 Nov, so that's the next payday.
         assertEquals(LocalDate.of(2026, 10, 19) to LocalDate.of(2026, 11, 1), Pay.nextPaid(LocalDate.of(2026, 11, 2), setup))
         assertEquals(LocalDate.of(2026, 11, 2) to LocalDate.of(2026, 11, 15), Pay.nextPaid(LocalDate.of(2026, 11, 7), setup))
-        assertEquals(LocalDate.of(2026, 11, 20), Pay.payday(Pay.nextPaid(LocalDate.of(2026, 11, 7), setup).second))
+        assertEquals(LocalDate.of(2026, 11, 20), Pay.payday(Pay.nextPaid(LocalDate.of(2026, 11, 7), setup).second, setup))
         // A fortnight of 77 hours at £12.71 + £5.29: the payslip's lines add up.
         val slip = Pay.slip(77 * 12.71, 77 * 5.29, 77.0, setup, 26)
         assertEquals(1386.0, slip.gross, 0.01)

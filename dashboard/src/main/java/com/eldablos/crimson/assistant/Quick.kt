@@ -45,6 +45,9 @@ object Quick {
             }
         }
 
+        // Money put aside or missed, and payday moving. (A question is one for the AI.)
+        if (!said.trim().endsWith("?")) MoneyTalk.parse(t, now.toLocalDate())?.let { return it }
+
         // A savings goal, or how it's going.
         Regex("(?:i want to |i need to |i'd like to |help me |let's )?save (?:up )?£?(\\d{1,5}(?:,\\d{3})?)(?: pounds| quid)?(?: for (?:a |an |my |the )?([a-z' ]{2,24}?))? (?:by|before) (.+)").matchEntire(t)?.let { m ->
             val by = day(m.groupValues[3], now.toLocalDate(), now.toLocalDate()) ?: return null

@@ -97,7 +97,7 @@ class AskWidget : AppWidgetProvider() {
                 val setup = com.eldablos.crimson.core.Pay.setup(context)
                 val (a, b) = com.eldablos.crimson.core.Pay.nextPaid(today, setup)
                 val net = com.eldablos.crimson.core.Pay.period(context, a, b, setup).net
-                val payday = com.eldablos.crimson.core.Pay.payday(b)
+                val payday = com.eldablos.crimson.core.Pay.payday(b, setup)
                 if (net > 0) bits += "${com.eldablos.crimson.core.Pay.money(Math.round(net).toDouble())} ${payday.format(java.time.format.DateTimeFormatter.ofPattern("EEE d", java.util.Locale.UK))}"
             }
             return if (bits.isEmpty()) "Ask ${Agent.assistantName(context)} anything…" else bits.joinToString("  ·  ")

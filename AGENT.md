@@ -75,6 +75,11 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 ### 2.9 (code 98, not released yet) — savings goals in Jarvis, no keyboard on opening
 - **Savings goals**: several now (prefs "savings"/"goals", one per line; 2.8's single "goal" is read and moved over). A panel on
   Jarvis's home and `SavingsActivity` (progress, history, add/take out, change, remove, new). Widget and payday reminder show the total.
+- Goals keep up with real life: `Goal.answers` holds money by day (paydays, 0 = missed, and any day in between), `since` stops earlier
+  paydays counting as missed. `savings_goal` takes add/on (late or in between), missed, share, saved; replies say old share → new share.
+- **Payday can move, one at a time** (`Pay.movePayday`, `Setup.moved` by period end; `move_payday` tool, "Move payday" on the goals page and
+  in Settings > Pay). Always use `Pay.payday(end, setup)`; `usualPayday` is the plain Friday. Everyday wordings are in `MoneyTalk` (pure, tested).
+- Owner turned down: automatic backups, holiday £0 fix, back-to-work reminder, payday summary, "can I afford it?".
 - The keyboard never opens by itself in Jarvis (owner asked twice): not from the bar, on coming back, or after attaching a file. Only a tap
   on the box, or a tile that starts a sentence (Remind me, Left till payday). `EXTRA_TYPE` exists but nothing on the home screen uses it.
 

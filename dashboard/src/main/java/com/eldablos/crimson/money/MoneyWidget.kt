@@ -218,7 +218,7 @@ class MoneyWidget : AppWidgetProvider() {
             run {
                 val (na, nb) = Pay.nextPaid(today, setup)
                 val slip = runCatching { Pay.period(context, na, nb, setup) }.getOrNull()
-                val payday = Pay.payday(nb)
+                val payday = Pay.payday(nb, setup)
                 val daysTo = ChronoUnit.DAYS.between(today, payday)
                 val k = (head.height() / (126 * u)).coerceIn(.55f, 1.15f)
                 val top = head.top + 14 * u * k
@@ -236,7 +236,7 @@ class MoneyWidget : AppWidgetProvider() {
                 c.drawText(amount, head.left, base, ap)
                 // Beside the figure: what it is, and what's left a day if you've said.
                 val sx = head.left + ap.measureText(amount) + 10 * u
-                val left = Spending.left(context, Pay.payday(Pay.periodOf(na.minusDays(1), setup).second).takeIf { !it.isAfter(today) })
+                val left = Spending.left(context, Pay.payday(Pay.periodOf(na.minusDays(1), setup).second, setup).takeIf { !it.isAfter(today) })
                 c.drawText(if (slip?.actual == true) "✓ REAL" else if (empty) (if (holidays.any { it.meets(na, nb) }) "HOLIDAY" else "NO SHIFTS") else "TAKE-HOME", sx, base - (if (left != null) 15 * u * k else 2 * u), K.mono(small, K.DUST, bold = true))
                 if (left != null) {
                     val per = Spending.perDay(left, today, payday)

@@ -475,7 +475,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         val setup = Pay.setup(this)
         val (pa, pb) = Pay.nextPaid(LocalDate.now(), setup)
         val net = runCatching { Pay.period(this, pa, pb, setup).net }.getOrDefault(0.0)
-        val payday = Pay.payday(pb)
+        val payday = Pay.payday(pb, setup)
         val days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), payday)
         val reminders = Reminders.all(this).filter { it.repeat != "rung" }
         val glance = Ui.column(this).apply {

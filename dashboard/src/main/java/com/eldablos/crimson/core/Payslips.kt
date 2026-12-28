@@ -108,7 +108,7 @@ object Payslips {
         val from = day(g[1], g[2], g[3]) ?: return null
         val to = day(g[4], g[5], g[6]) ?: return null
         val payment = Regex("Payment on\\s+(\\d{1,2})/(\\d{1,2})/(\\d{4})\\s*:?\\s*£?\\s*([\\d,]+\\.\\d{2})", RegexOption.IGNORE_CASE).find(t)
-        val paid = payment?.let { runCatching { LocalDate.of(it.groupValues[3].toInt(), it.groupValues[2].toInt(), it.groupValues[1].toInt()) }.getOrNull() } ?: Pay.payday(to)
+        val paid = payment?.let { runCatching { LocalDate.of(it.groupValues[3].toInt(), it.groupValues[2].toInt(), it.groupValues[1].toInt()) }.getOrNull() } ?: Pay.usualPayday(to)
         val basicLine = Regex("Basic pay\\s+([\\d.]+)\\s*hours?\\s*@\\s*£?([\\d.]+)\\s+" + AMOUNT, RegexOption.IGNORE_CASE).find(t)
         val hours = basicLine?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
         val rate = basicLine?.groupValues?.get(2)?.toDoubleOrNull() ?: 0.0

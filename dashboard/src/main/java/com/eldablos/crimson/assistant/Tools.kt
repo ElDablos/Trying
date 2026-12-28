@@ -285,9 +285,9 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 else -> ""
             }
             Out(ok("saved" to set.size, "changed_or_new" to changed, "clocked_times_saved" to worked.size, "days_off" to off.size, "in_calendar" to calendar,
-                "payslip_for_that_period" to ok("from" to pa.toString(), "to" to pb.toString(), "paid_on" to Pay.payday(pb).toString(), "take_home" to Math.round(slip.net), "hours" to Math.round(slip.hours * 10) / 10.0)),
+                "payslip_for_that_period" to ok("from" to pa.toString(), "to" to pb.toString(), "paid_on" to Pay.payday(pb, setup).toString(), "take_home" to Math.round(slip.net), "hours" to Math.round(slip.hours * 10) / 10.0)),
                 Card(title, money(Math.round(slip.net).toDouble()), rows, listOf(Act("My pay", "say", "What's my next payslip? Show it in full."), undo), good = true,
-                    note = "Payslip ${pa.format(dayFmt)} – ${pb.format(dayFmt)} · ${"%.1f".format(Locale.ROOT, slip.hours).removeSuffix(".0")}h · paid ${Pay.payday(pb).format(dayFmt)}"),
+                    note = "Payslip ${pa.format(dayFmt)} – ${pb.format(dayFmt)} · ${"%.1f".format(Locale.ROOT, slip.hours).removeSuffix(".0")}h · paid ${Pay.payday(pb, setup).format(dayFmt)}"),
                 said + alarms)
         },
 
@@ -384,12 +384,12 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             if (extra > 0) slip = Pay.slip(slip.basic + extra * setup.basicRate, slip.tronc + extra * setup.troncRate, slip.hours + extra, setup, if (wholePeriod) setup.periods else (364 / (ChronoUnit.DAYS.between(pa, pb) + 1).coerceAtLeast(1)).toInt().coerceIn(1, 52), slip.holiday)
             val shifts = Shifts.worked(activity).filterKeys { !it.isBefore(pa) && !it.isAfter(pb) }
             val done = shifts.filter { (d, s) -> s.finish(d, zone) <= System.currentTimeMillis() }.values.sumOf { it.minutes } / 60.0
-            val json = ok("from" to pa.toString(), "to" to pb.toString(), "is_whole_pay_period" to wholePeriod, "paid_on" to if (wholePeriod) Pay.payday(pb).toString() else null,
+            val json = ok("from" to pa.toString(), "to" to pb.toString(), "is_whole_pay_period" to wholePeriod, "paid_on" to if (wholePeriod) Pay.payday(pb, setup).toString() else null,
                 "shifts" to shifts.size, "hours_worked_so_far" to Math.round(done * 10) / 10.0, "pay" to slipJson(slip), "hourly" to setup.hourly,
                 "note" to if (slip.actual) "These are the real figures from the payslip." else "An estimate: TRONC varies${if (setup.troncLearnt) " (TRONC per hour is from the real payslips)" else ""}.")
             if (!slip.actual && setup.holidayDay == null && Holiday.days(Holiday.all(activity), pa, pb) > 0) json.put("holiday_pay", "Not included yet: the holiday is paid, but how much isn't known until they share a payslip with holiday pay on it.")
             if (extra > 0) json.put("take_home_without_the_extra", Math.round(without.net * 100) / 100.0)
-            val title = if (wholePeriod) "Payslip · paid ${Pay.payday(pb).format(dayFmt)}" else "${pa.format(dayFmt)} – ${pb.format(dayFmt)}"
+            val title = if (wholePeriod) "Payslip · paid ${Pay.payday(pb, setup).format(dayFmt)}" else "${pa.format(dayFmt)} – ${pb.format(dayFmt)}"
             Out(json, Card((if (slip.actual) "✓ " else "") + title + if (extra > 0) " · with ${"%.1f".format(Locale.ROOT, extra).removeSuffix(".0")}h more" else "", money(slip.net), slipRows(slip) + Card.Row("Take-home", money(slip.net)), good = true),
                 "About ${money(slip.net)} take-home.")
         },
@@ -406,7 +406,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val p = fromPdf ?: run {
                 val from = date(a.s("from")) ?: return@Tool fail("I couldn't read the pay period's dates.")
                 val to = date(a.s("to")) ?: return@Tool fail("I couldn't read the pay period's dates.")
-                Payslips.Payslip.checked(from, to, date(a.s("paid")) ?: Pay.payday(to), n("hours"), n("rate"), n("basic"), n("tronc"), n("bonus"),
+                Payslips.Payslip.checked(from, to, date(a.s("paid")) ?: Pay.payday(to, Pay.setup(activity)), n("hours"), n("rate"), n("basic"), n("tronc"), n("bonus"),
                     a.optDouble("gross").takeIf { !it.isNaN() && it > 0 }, n("tax"), n("ni"), n("pension"), n("student_loan"), n("advance"), n("take_home"), n("holiday_pay"))
             } ?: return@Tool fail("Those figures don't add up (take-home more than the gross, or the dates the wrong way round). Read the payslip again.")
             val setup = Pay.setup(activity)
@@ -445,30 +445,87 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 "Saved your payslip for ${Payslips.label(p)}: ${money(p.takeHome)} take-home.$check")
         },
 
-        Tool("savings_goal", "The user's savings goals: a new one ('I want to save 500 for a holiday by 12 March': amount, by, for), a change to one (what's different), money put aside ('I saved 40': add), taken out (add, negative), how they're going (no arguments), or stop one (clear). They can have several, told apart by 'for'. It works out how much to put aside each payday and reminds them; it can't move money.",
-            obj("amount" to num("The goal, in pounds"), "by" to str("The date to have it by, YYYY-MM-DD (just a month: its last day)"), "for" to str("Which goal, or what a new one is for, in a word or two; only if they said"), "add" to num("Pounds just put aside"), "clear" to bool("true to stop the goal"))) { a ->
+        Tool("savings_goal", "The user's savings goals, kept up to date with whatever happens: a new one ('I want to save 500 for a holiday by 12 March': amount, by, for), a change (what's different), money put aside on payday, late or in between ('I moved 40 to savings on Tuesday': add, on), taken out (add, negative), a payday with nothing put aside ('I missed this week': missed), what's really in it ('I've got 200 in there': saved), how they're going or work it out again (no arguments), or stop one (clear). Every change shares what's left over the paydays left. They can have several, told apart by 'for'. It can't move money.",
+            obj("amount" to num("The goal, in pounds"), "by" to str("The date to have it by, YYYY-MM-DD (just a month: its last day)"), "for" to str("Which goal, or what a new one is for, in a word or two; only if they said"),
+                "add" to num("Pounds put aside (negative: taken out)"), "on" to str("The day that money went in, YYYY-MM-DD, if not today"), "share" to bool("true if they put the payday's share aside without saying how much"),
+                "missed" to str("Nothing was, or will be, put aside: 'last' for the last payday (or 'this week'), 'next' for the coming one, or the payday's date"), "saved" to num("What's in it altogether now, to put the count right"), "clear" to bool("true to stop the goal"))) { a ->
             val before = Savings.all(activity)
             val setup = Pay.setup(activity)
             val today = LocalDate.now()
             fun pay(k: String) = a.optDouble(k, 0.0).takeIf { !it.isNaN() } ?: 0.0
+            fun store(goals: List<Savings.Goal>) { Savings.save(activity, goals); PayDay.settle(activity) }
+            fun lb(v: Double) = Savings.pounds(v)
             val undo = undoable { Savings.save(activity, before); "Put your savings goals back as they were." }
             val see = Act("See my goals", "intent", "savings")
             val name = a.s("for")?.trim()?.take(24)
             val at = if (name != null) Savings.find(before, name) else if (before.size == 1) 0 else Savings.find(before, "")
             fun which() = fail(if (before.isEmpty()) "There's no savings goal yet: how much, and by when?" else "Which goal? You've got: ${before.joinToString(", ") { it.title }}.")
+            fun paydaysLeft(n: Int) = if (n == 1) "one payday left" else "$n paydays left"
+            // One card for however many goals changed.
+            fun card(title: String, goals: List<Savings.Goal>): Card {
+                val due = Savings.due(goals, today, setup)
+                val one = goals.singleOrNull()
+                val next = one?.let { Savings.next(it, today, setup) }
+                return Card(title, "${lb(goals.sumOf { it.saved })} of ${lb(goals.sumOf { it.amount })}",
+                    (if (one != null) listOfNotNull(Card.Row("By", one.by.format(dayFmt)), next?.let { Card.Row("Paydays left", "${it.paydays}") }) else goals.map { g -> Card.Row("${g.title} · ${g.percent}%", "${lb(g.saved)} of ${lb(g.amount)}") }) +
+                        listOfNotNull(due?.let { Card.Row("Put aside ${it.payday.format(dayFmt)}", lb(it.put)) }), listOf(see, undo), good = true)
+            }
             if (a.optBoolean("clear")) {
                 val g = before.getOrNull(at) ?: return@Tool if (before.isEmpty()) Out(ok("goals" to 0), said = "You haven't got a savings goal.") else which()
-                Savings.save(activity, before - g)
-                return@Tool Out(ok("cleared" to g.title), Card("Goal stopped · ${g.title}", null, listOf(Card.Row("Saved so far", Savings.pounds(g.saved))), listOf(see, undo)), "Stopped ${g.title}, at ${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)}.")
+                store(before - g)
+                return@Tool Out(ok("cleared" to g.title), Card("Goal stopped · ${g.title}", null, listOf(Card.Row("Saved so far", lb(g.saved))), listOf(see, undo)), "Stopped ${g.title}, at ${lb(g.saved)} of ${lb(g.amount)}.")
+            }
+            val miss = a.s("missed")
+            val share = a.optBoolean("share") && pay("add") == 0.0
+            // Nothing put aside, or the whole share was: every goal, unless one's named.
+            if (miss != null || share) {
+                var goals = if (name != null) listOf(before.getOrNull(at) ?: return@Tool which()) else before.filter { !it.done }
+                if (goals.isEmpty()) return@Tool which()
+                val all = Savings.paydays(goals.minOf { it.since }, today.plusDays(20), setup)
+                val coming = all.firstOrNull { it.isAfter(today) || it == today && goals.any { g -> it !in g.answers } }
+                val gone = all.lastOrNull { !it.isAfter(today) }
+                val day = when {
+                    share -> gone?.takeIf { d -> goals.any { (it.answers[d] ?: 0.0) == 0.0 } } ?: if (gone == null) coming else null
+                    miss == "next" -> coming
+                    miss == "last" || miss == "this" -> gone
+                    else -> date(miss)?.let { d -> all.minByOrNull { Math.abs(ChronoUnit.DAYS.between(it, d)) }?.takeIf { Math.abs(ChronoUnit.DAYS.between(it, d)) <= 6 } }
+                }
+                if (day == null) {
+                    val due = Savings.due(before, today, setup)
+                    return@Tool if (share) fail("How much did you put aside?") else Out(ok("missed" to false, "why" to "no payday has gone by since the goal was set"), card("Savings goals", goals),
+                        "Nothing missed: there hasn't been a payday since you set it.${due?.let { " The first is ${it.payday.format(dayFmt)}, **${lb(it.put)}**." } ?: ""}")
+                }
+                // A goal set after that payday had no share in it.
+                goals = goals.filter { !it.since.isAfter(day) }
+                val on = date(a.s("on"))?.takeIf { !it.isAfter(today) } ?: today
+                val was = goals.sumOf { Savings.shareOn(it, day, setup) }
+                fun change(g: Savings.Goal) = if (!share) g.answered(day, 0.0) else Savings.shareOn(g, day, setup).let { x -> if (x <= 0 || (g.answers[day] ?: 0.0) > 0) g else g.put(x, if (on.isBefore(day)) day else on) }
+                val now = before.map { if (it in goals) change(it) else it }
+                store(now)
+                val mine = goals.map { change(it) }
+                val due = Savings.due(mine, today, setup)
+                val total = "${lb(mine.sumOf { it.saved })} of ${lb(mine.sumOf { it.amount })}"
+                val said = when {
+                    mine.all { it.done } -> "You've done it: ${lb(mine.sumOf { it.amount })} saved."
+                    due == null -> "$total saved, with no paydays left before your date. Give me a later one and I'll share out the rest."
+                    share -> "Added ${lb(mine.sumOf { it.saved } - goals.sumOf { it.saved })}: $total saved. Next is **${lb(due.put)}** on ${due.payday.format(dayFmt)}."
+                    else -> "No problem. ${if (day.isBefore(today)) "Nothing went in" else "Nothing's going in"} on ${day.format(dayFmt)}, so it goes from ${lb(was)} to **${lb(due.put)}** a payday, starting ${due.payday.format(dayFmt)}. You'll still get there on time." +
+                        (mine.singleOrNull()?.let { g -> Savings.dateFor(g, was, today, setup)?.takeIf { due.put > was && it.isAfter(g.by) }?.let { " To keep it at ${lb(was)}, finish by ${it.format(dayFmt)} instead: just say so." } } ?: "")
+                }
+                return@Tool Out(ok("payday" to day.toString(), "saved" to mine.sumOf { it.saved }, "share_was" to was, "share_now" to due?.put, "next_payday" to due?.payday?.toString()), card(if (share) "Put aside" else "Worked out again", mine), said)
             }
             val amount = pay("amount")
             val by = a.s("by")?.let { date(it) ?: return@Tool fail("I couldn't read that date.") }
-            if (amount <= 0 && by == null && pay("add") == 0.0) {
+            val fix = a.has("saved") && !a.isNull("saved")
+            if (amount <= 0 && by == null && pay("add") == 0.0 && !fix) {
                 if (before.isEmpty()) return@Tool Out(ok("goals" to 0), said = "No savings goal yet. Tell me how much and by when, like \"save £500 by 12 March\".")
                 val due = Savings.due(before, today, setup)
-                return@Tool Out(ok("goals" to JSONArray(before.map { g -> ok("for" to g.name, "amount" to g.amount, "saved" to g.saved, "by" to g.by.toString(), "put_aside_next" to Savings.next(g, today, setup)?.put) }), "next_payday" to due?.payday?.toString()),
-                    Card("Savings goals", "${Savings.pounds(before.sumOf { it.saved })} of ${Savings.pounds(before.sumOf { it.amount })}", before.map { g -> Card.Row("${g.title} · ${g.percent}%", "${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)}") }, listOf(see), good = true),
-                    due?.let { "Put **${Savings.pounds(it.put)}** aside on ${it.payday.format(dayFmt)}." } ?: if (before.all { it.done }) "All saved. Well done." else "There are no paydays left before your date: give me a later one and I'll share out the rest.")
+                // A payday that went by with nothing down for it.
+                val blank = before.filter { !it.done }.flatMap { g -> Savings.missed(g, today, setup).filter { it !in g.answers } }.distinct().sorted()
+                return@Tool Out(ok("goals" to JSONArray(before.map { g -> ok("for" to g.name, "amount" to g.amount, "saved" to g.saved, "by" to g.by.toString(), "put_aside_next" to Savings.next(g, today, setup)?.put, "missed_paydays" to Savings.missed(g, today, setup).size) }), "next_payday" to due?.payday?.toString()),
+                    Card("Savings goals", "${lb(before.sumOf { it.saved })} of ${lb(before.sumOf { it.amount })}", before.map { g -> Card.Row("${g.title} · ${g.percent}%", "${lb(g.saved)} of ${lb(g.amount)}") } + listOfNotNull(due?.let { Card.Row("Put aside ${it.payday.format(dayFmt)}", lb(it.put)) }), listOf(see), good = true),
+                    (due?.let { "Put **${lb(it.put)}** aside on ${it.payday.format(dayFmt)} to stay on track." } ?: if (before.all { it.done }) "All saved. Well done." else "There are no paydays left before your date: give me a later one and I'll share out the rest.") +
+                        if (blank.isNotEmpty()) " Nothing's down for ${blank.takeLast(3).joinToString(" or ") { it.format(dayFmt) }}, so I've spread that over the rest. If you did put some away, tell me how much." else "")
             }
             // Both an amount and a date, and not one there is already (by name): another goal, beside the ones there are.
             val old = if (amount > 0 && by != null) before.getOrNull(Savings.find(before, name ?: "")) else before.getOrNull(at)
@@ -477,23 +534,62 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 if (old == null && (amount <= 0 || by == null)) return@Tool if (before.isEmpty()) fail(if (by == null) "When do you want it by?" else "How much do you want to save?") else which()
                 val until = by ?: old!!.by
                 if (!until.isAfter(today)) return@Tool fail("That date's already gone.")
-                if (Savings.paydays(today, until, setup).isEmpty()) return@Tool fail("There's no payday before ${until.format(dayFmt)}: the next is ${Pay.payday(Pay.nextPaid(today, setup).second).format(dayFmt)}.")
-                g = Savings.Goal(if (amount > 0) amount else old!!.amount, until, name ?: old?.name ?: "", old?.answers ?: emptyMap(), old?.extra ?: 0.0)
+                if (Savings.paydays(today, until, setup).isEmpty()) return@Tool fail("There's no payday before ${until.format(dayFmt)}: the next is ${Pay.payday(Pay.nextPaid(today, setup).second, setup).format(dayFmt)}.")
+                g = Savings.Goal(if (amount > 0) amount else old!!.amount, until, name ?: old?.name ?: "", old?.answers ?: emptyMap(), old?.extra ?: 0.0, old?.since ?: today)
             }
-            if (pay("add") != 0.0) g = (g ?: return@Tool which()).plus(pay("add"))
+            if (fix) g = (g ?: return@Tool which()).let { if (pay("saved") < 0) it else it.holding(pay("saved")) }
+            val on = a.s("on")?.let { date(it) ?: return@Tool fail("I couldn't read that date.") } ?: today
+            if (on.isAfter(today)) return@Tool fail("That day hasn't come yet: tell me once it's gone in.")
+            if (pay("add") != 0.0) g = (g ?: return@Tool which()).put(pay("add"), on)
             val now = g ?: return@Tool which()
-            Savings.save(activity, if (old == null) before + now else before.map { if (it === old) now else it })
+            store(if (old == null) before + now else before.map { if (it === old) now else it })
             val next = Savings.next(now, today, setup)
+            val had = old?.let { Savings.next(it, today, setup)?.put }
+            val whole = "${lb(now.saved)} of ${lb(now.amount)}"
+            val moved = now.saved - (old?.saved ?: 0.0)
             val said = when {
-                now.done -> "You've done it: ${Savings.pounds(now.amount)} saved."
-                next == null -> "${Savings.pounds(now.saved)} of ${Savings.pounds(now.amount)} saved, with no paydays left before ${now.by.format(dayFmt)}. Give me a later date and I'll share out the rest."
-                next.paydays == 1 -> "Put **${Savings.pounds(next.put)}** aside on ${next.payday.format(dayFmt)}, the only payday left before ${now.by.format(dayFmt)}."
-                else -> "Put **${Savings.pounds(next.put)}** aside each payday, ${next.paydays} of them, and you'll have ${Savings.pounds(now.amount)} by ${now.by.format(dayFmt)}. I'll remind you, starting ${next.payday.format(dayFmt)}."
+                now.done -> "You've done it: ${lb(now.amount)} saved${if (now.name.isNotBlank()) " for ${now.name}" else ""}."
+                next == null -> "$whole saved, with no paydays left before ${now.by.format(dayFmt)}. Give me a later date and I'll share out the rest."
+                // Money in or out, on any day: where that leaves each payday.
+                (moved != 0.0 || fix) && amount <= 0 && by == null -> (if (fix) "Put right" else if (moved < 0) "Took out ${lb(-moved)}" else "Added ${lb(moved)}${if (on != today) " for ${on.format(dayFmt)}" else ""}") + ": $whole saved. " +
+                    (if (had == null || had == next.put) "It's **${lb(next.put)}** a payday" else "That takes it from ${lb(had)} to **${lb(next.put)}** a payday") + ", starting ${next.payday.format(dayFmt)}, ${paydaysLeft(next.paydays)}."
+                next.paydays == 1 -> "Put **${lb(next.put)}** aside on ${next.payday.format(dayFmt)}, the only payday left before ${now.by.format(dayFmt)}."
+                else -> "Put **${lb(next.put)}** aside each payday, ${next.paydays} of them, and you'll have ${lb(now.amount)} by ${now.by.format(dayFmt)}. I'll remind you, starting ${next.payday.format(dayFmt)}."
             }
             Out(ok("for" to now.name, "amount" to now.amount, "by" to now.by.toString(), "saved" to now.saved, "next_payday" to next?.payday?.toString(), "put_aside" to next?.put, "paydays_left" to (next?.paydays ?: 0), "goals_in_all" to before.size + if (old == null) 1 else 0),
-                Card("Savings goal" + if (now.name.isNotBlank()) " · ${now.name}" else "", "${Savings.pounds(now.saved)} of ${Savings.pounds(now.amount)}", listOfNotNull(
-                    Card.Row("By", now.by.format(dayFmt)), next?.let { Card.Row("Paydays left", "${it.paydays}") }, next?.let { Card.Row("Put aside ${it.payday.format(dayFmt)}", Savings.pounds(it.put)) }),
-                    listOf(see, undo), good = true), said)
+                card("Savings goal" + if (now.name.isNotBlank()) " · ${now.name}" else "", listOf(now)), said)
+        },
+
+        Tool("move_payday", "Moves one payday, just this once: 'we're paid a day early because of New Year' (days: -1), 'payday's Thursday this time' (to). The paydays after it stay on their usual Fridays. 'Payday's back to normal': usual. The countdown, the savings reminder and money-a-day all follow it.",
+            obj("to" to str("The day it's paid instead, YYYY-MM-DD"), "days" to int("Or how many days from the usual day: -1 is a day early, 1 a day late"), "which" to str("Which payday, by its usual date YYYY-MM-DD, if not the next one"), "usual" to bool("true to put it back on its usual day"))) { a ->
+            val setup = Pay.setup(activity)
+            val today = LocalDate.now()
+            val to = a.s("to")?.let { date(it) ?: return@Tool fail("I couldn't read that date.") }
+            val days = a.optInt("days", 0)
+            val back = a.optBoolean("usual")
+            if (to == null && days == 0 && !back) return@Tool fail("Which day are you getting paid?")
+            val end = a.s("which")?.let { date(it) }?.let { Pay.periodPaidNear(it, setup) } ?: when {
+                to != null -> Pay.periodPaidNear(to, setup)
+                back -> setup.moved.filter { (e, d) -> !d.isBefore(today) || !Pay.usualPayday(e).isBefore(today) }.keys.minOrNull()
+                    ?: return@Tool Out(ok("moved" to false), said = "Payday's already on its usual day: ${Pay.payday(Pay.nextPaid(today, setup).second, setup).format(dayFmt)}.")
+                else -> Pay.nextPaid(today, setup).second
+            }
+            val usual = Pay.usualPayday(end)
+            val day = if (back) usual else to ?: usual.plusDays(days.toLong())
+            if (Math.abs(ChronoUnit.DAYS.between(usual, day)) > 7) return@Tool fail("That's more than a week from the usual payday, ${usual.format(dayFmt)}. Is that the right date?")
+            if (day.isBefore(today.minusDays(7))) return@Tool fail("That payday's been and gone.")
+            val was = Pay.payday(end, setup)
+            val goals = Savings.all(activity)
+            Pay.movePayday(activity, end, day)
+            PayDay.settle(activity)
+            val after = Pay.setup(activity)
+            val following = Pay.payday(Pay.periodOf(end.plusDays(1), after).second, after)
+            val due = Savings.due(Savings.all(activity), today, after)?.takeIf { it.payday == day }
+            val undo = undoable { Pay.movePayday(activity, end, was); Savings.save(activity, goals); "Payday's back on ${was.format(dayFmt)}." }
+            Out(ok("payday" to day.toString(), "usual_day" to usual.toString(), "one_off" to (day != usual), "payday_after" to following.toString()),
+                Card(if (day == usual) "Payday back to usual" else "Payday moved", day.format(dayFmt), listOfNotNull(Card.Row("Usually", usual.format(dayFmt)).takeIf { day != usual }, Card.Row("The one after", following.format(dayFmt)), due?.let { Card.Row("Put aside that day", Savings.pounds(it.put)) }), listOf(undo), good = true),
+                (if (day == usual) "Payday's on its usual day, **${day.format(dayFmt)}**." else "Payday's **${day.format(dayFmt)}** instead of ${usual.format(dayFmt)}, just this once. The one after is ${following.format(dayFmt)}${if (following == Pay.usualPayday(Pay.periodOf(end.plusDays(1), after).second)) " as usual" else ""}.") +
+                    (due?.let { " I'll remind you about the ${Savings.pounds(it.put)} that day." } ?: ""))
         },
 
         Tool("get_payslips", "The user's real payslips saved so far (newest first), with take-home and the main lines.", obj()) { _ ->
@@ -514,7 +610,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             Spending.setBalance(activity, amount)
             com.eldablos.crimson.money.MoneyWidget.refresh(activity)
             val setup = Pay.setup(activity)
-            val payday = Pay.payday(Pay.nextPaid(LocalDate.now(), setup).second)
+            val payday = Pay.payday(Pay.nextPaid(LocalDate.now(), setup).second, setup)
             val per = Spending.perDay(amount, LocalDate.now(), payday)
             val days = ChronoUnit.DAYS.between(LocalDate.now(), payday).coerceAtLeast(1)
             Out(ok("left" to amount, "payday" to payday.toString(), "days" to days, "per_day" to Math.round(per * 100) / 100.0),

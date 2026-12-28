@@ -248,6 +248,8 @@ class SettingsActivity : Page() {
             line("Basic rate", Pay.money(setup.basicRate)) { ask("Basic pay per hour (£)", "%.2f".format(java.util.Locale.ROOT, setup.basicRate), true) { v -> v.toDoubleOrNull()?.takeIf { it in 5.0..200.0 }?.let { Pay.setBasic(context, it); MoneyWidget.refresh(context) } } }
             line("Tax code", setup.taxCode) { ask("Tax code", setup.taxCode) { if (it.isNotBlank()) { Pay.setTaxCode(context, it); MoneyWidget.refresh(context) } } }
             line("Pension", "%.0f%%".format(setup.pensionPct)) { ask("Pension (%)", "%.0f".format(setup.pensionPct), true) { v -> v.toDoubleOrNull()?.takeIf { it in 0.0..30.0 }?.let { Pay.setPension(context, it); MoneyWidget.refresh(context) } } }
+            val end = Pay.nextPaid(java.time.LocalDate.now(), setup).second
+            line("Next payday", Pay.payday(end, setup).format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK)) + if (end in setup.moved) " (moved)" else "") { movePayday(this@SettingsActivity) { render() } }
             // What the payslips taught the estimates.
             val slips = com.eldablos.crimson.core.Payslips.all(context)
             line("Real payslips saved", if (slips.isEmpty()) "None yet: share a PDF to me" else "${slips.size} · latest paid ${slips.last().paid.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))}")

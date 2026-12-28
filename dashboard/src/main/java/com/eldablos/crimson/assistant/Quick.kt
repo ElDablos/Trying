@@ -50,7 +50,7 @@ object Quick {
             val by = day(m.groupValues[3], now.toLocalDate(), now.toLocalDate()) ?: return null
             return call("savings_goal", *listOfNotNull("amount" to m.groupValues[1].replace(",", "").toInt(), "by" to by.toString(), m.groupValues[2].takeIf { it.isNotEmpty() }?.let { "for" to it }).toTypedArray())
         }
-        if (Regex("(?:how's|hows|how is|how are) my savings?(?: goal)?(?: going| doing)?|how much have i saved|my savings goal").matches(t)) return call("savings_goal")
+        if (Regex("(?:how's|hows|how is|how are) my savings?(?: goal)?(?: going| doing)?|how much have i saved|(?:show |show me |see |what are )?my (?:savings? )?goals?").matches(t)) return call("savings_goal")
         if (Regex("(?:cancel|remove|stop|delete) my savings? goal").matches(t)) return call("savings_goal", "clear" to true)
 
         // Timers.

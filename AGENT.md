@@ -72,7 +72,13 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 2.8 (code 97, not released yet) — alarm fix, shift changes by talking, Nory screenshots, savings, Arcade search
+### 2.9 (code 98, not released yet) — savings goals in Jarvis, no keyboard on opening
+- **Savings goals**: several now (prefs "savings"/"goals", one per line; 2.8's single "goal" is read and moved over). A panel on
+  Jarvis's home and `SavingsActivity` (progress, history, add/take out, change, remove, new). Widget and payday reminder show the total.
+- The keyboard never opens by itself in Jarvis (owner asked twice): not from the bar, on coming back, or after attaching a file. Only a tap
+  on the box, or a tile that starts a sentence (Remind me, Left till payday). `EXTRA_TYPE` exists but nothing on the home screen uses it.
+
+### 2.8 (code 97) — alarm fix, shift changes by talking, Nory screenshots, savings, Arcade search
 - **Ringing alarm** (`AlarmActivity.build`): the buttons take their room first and the dial gets the rest; sideways is two columns.
   Handles its own rotation (configChanges), so nothing restarts. Leaving it (Home, recents, screen off and on, unlock) sends
   `ACTION_SHOW`, which re-posts the notification: one row with Snooze and Stop (`notif_ringing.xml`), no expanding needed. Opening

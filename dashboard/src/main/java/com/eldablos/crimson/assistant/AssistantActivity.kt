@@ -138,6 +138,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        hideKeyboard()
         // Opened again from its icon, a widget or a reminder: a new chat too (unless it's still answering).
         if (!busy && !AgentRunner.busy && !intent.getBooleanExtra(EXTRA_RESUME, false) && Chat.items.length() > 0) {
             Chat.archive(this)
@@ -403,6 +404,12 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
 
     private fun scrollDown() = scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
 
+    /** Opened again: the keyboard waits until the box is tapped. */
+    private fun hideKeyboard() {
+        input.clearFocus()
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
+    }
+
     private fun focusInput() {
         input.requestFocus()
         getSystemService(InputMethodManager::class.java)?.showSoftInput(input, 0)
@@ -499,6 +506,36 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         }
         glance.addView(row, Ui.lp(top = dp(10)))
         v.addView(glance, Ui.lp(top = dp(16)))
+
+        // Savings goals: how far along, a tap from all of it.
+        val goals = com.eldablos.crimson.core.Savings.all(this)
+        val due = com.eldablos.crimson.core.Savings.due(goals, LocalDate.now(), setup)
+        v.addView(Ui.column(this).apply {
+            background = hudPress(HudDrawable.Kind.CARD)
+            setPadding(dp(14), dp(12), dp(14), dp(14))
+            isClickable = true
+            contentDescription = "Savings goals"
+            setOnClickListener { startActivity(Intent(context, SavingsActivity::class.java)) }
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(hudLabel("Savings", "goals", 10.5f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(Ui.text(context, when {
+                    goals.isEmpty() -> "Start one ›"
+                    due == null -> "See all ›"
+                    else -> "${com.eldablos.crimson.core.Savings.pounds(due.put)} ${if (due.payday == LocalDate.now()) "today" else due.payday.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))} ›"
+                }, 12.5f, com.eldablos.crimson.core.HudKit.GOLD, Hud.MEDIUM))
+            })
+            goals.take(3).forEach { g ->
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.BOTTOM
+                    addView(Ui.text(context, g.title, 14.5f, Ui.TEXT, Hud.MEDIUM).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    addView(Ui.text(context, "${com.eldablos.crimson.core.Savings.pounds(g.saved)} of ${com.eldablos.crimson.core.Savings.pounds(g.amount)}", 13f, Ui.MUTED))
+                }, Ui.lp(top = dp(12)))
+                addView(GoalBar(context, g), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(7) })
+            }
+            if (goals.size > 3) addView(Ui.text(context, "and ${goals.size - 3} more", 12f, Ui.MUTED), Ui.lp(top = dp(9)))
+        }, Ui.lp(top = dp(10)))
 
         // Shortcuts.
         val nextLabel = next?.let { (d, sh) -> "For ${d.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))} ${sh.start}" } ?: "For your next shift"
@@ -908,6 +945,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
                 "alarms" -> startActivity(Intent(this, com.eldablos.crimson.alarm.AlarmsActivity::class.java))
                 "intent" -> when (act.data) {
                     "files" -> startActivity(Files.accessIntent(this))
+                    "savings" -> startActivity(Intent(this, SavingsActivity::class.java))
                     else -> startActivity(Intent(this, SettingsActivity::class.java))
                 }
             }
@@ -1172,7 +1210,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
                 if (attaching == 0 && ask != null) {
                     pending = null
                     if (attached.isNotEmpty()) send(ask)
-                } else if (attaching == 0 && picked != null) focusInput()
+                }
             }
         }.start()
     }

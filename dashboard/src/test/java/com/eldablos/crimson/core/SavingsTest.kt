@@ -30,6 +30,18 @@ class SavingsTest {
         assertNull(Savings.next(Savings.Goal(500.0, by), by.plusDays(1), setup))
     }
 
+    @Test fun several() {
+        val a = Savings.Goal(1000.0, LocalDate.of(2027, 3, 31)); val b = Savings.Goal(300.0, by, "Japan")
+        assertEquals(1, Savings.find(listOf(a, b), "japan ")); assertEquals(0, Savings.find(listOf(a, b), "")); assertEquals(-1, Savings.find(listOf(a, b), "car"))
+        val due = Savings.due(listOf(a, b), today, setup)!!
+        assertEquals(2, due.parts.size); assertEquals(due.parts.sumOf { it.second.put }, due.put, 0.0)
+        // One answered already: only the other's share is left for that payday.
+        assertEquals(listOf(b), Savings.due(listOf(a.answered(due.payday, 143.0), b), today, setup)!!.parts.map { it.first })
+        assertNull(Savings.due(emptyList(), today, setup))
+        // Money out never takes it below nothing.
+        assertEquals(0.0, a.plus(40.0).plus(-100.0).saved, 0.0); assertEquals(4, a.plus(40.0).percent)
+    }
+
     @Test fun keptAsWritten() {
         val g = Savings.parse(Savings.format(Savings.Goal(500.0, by, "Japan | trip", mapOf(today to 83.0), 12.5)))!!
         assertEquals("500.0 2027-03-12 Japan / trip 95.5", "${g.amount} ${g.by} ${g.name} ${g.saved}")

@@ -177,7 +177,7 @@ object Now {
         val chat = Intent(context, AssistantActivity::class.java)
         v.setOnClickPendingIntent(R.id.now_button_area, when (tap) {
             "holiday" -> screen("holiday", Intent(context, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, now.toLocalDate().toString()))
-            else -> screen("ask", chat.putExtra(AssistantActivity.EXTRA_TYPE, true))
+            else -> screen("ask", chat)
         })
         v.setOnClickPendingIntent(R.id.now_words, screen("open", if (m.kind == Kind.TOMORROW || m.kind == Kind.LEAVE) Intent(context, com.eldablos.crimson.alarm.AlarmsActivity::class.java) else Intent(context, AssistantActivity::class.java)))
     }

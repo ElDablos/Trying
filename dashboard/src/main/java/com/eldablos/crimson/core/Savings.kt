@@ -6,7 +6,7 @@ import java.time.LocalDateTime
 import kotlin.math.ceil
 
 /**
- * One savings goal ("£500 by 12 March"), shared out over the paydays left. It only keeps count: nothing here
+ * Savings goals ("£500 by 12 March"), each shared out over the paydays left. It only keeps count: nothing here
  * can move money. A payday you skip, or never answer, is spread over the ones after it.
  */
 object Savings {
@@ -16,7 +16,10 @@ object Savings {
         val left: Double get() = (amount - saved).coerceAtLeast(0.0)
         val done: Boolean get() = left < .005
         fun answered(payday: LocalDate, put: Double) = Goal(amount, by, name, answers + (payday to put), extra)
-        fun plus(more: Double) = Goal(amount, by, name, answers, extra + more)
+        /** More in (or out, but never below nothing). */
+        fun plus(more: Double) = Goal(amount, by, name, answers, maxOf(extra + more, -answers.values.sum()))
+        val percent: Int get() = (saved / amount * 100).toInt().coerceIn(0, 100)
+        val title: String get() = name.replaceFirstChar { it.uppercase() }.ifBlank { "Savings" }
     }
 
     /** What to put aside on [payday], with [paydays] to go counting that one. */
@@ -24,14 +27,28 @@ object Savings {
 
     private fun prefs(context: Context) = context.getSharedPreferences("savings", Context.MODE_PRIVATE)
 
-    fun goal(context: Context): Goal? = parse(prefs(context).getString("goal", null))
+    /** Every goal, in the order you set them. (2.8 kept just one, under "goal".) */
+    fun all(context: Context): List<Goal> = prefs(context).let { p -> (p.getString("goals", null) ?: p.getString("goal", null)).orEmpty().split('\n').mapNotNull { parse(it) } }
 
-    fun save(context: Context, goal: Goal?) {
-        prefs(context).edit().apply { if (goal == null) remove("goal").remove("asked") else putString("goal", format(goal)) }.apply()
+    fun save(context: Context, goals: List<Goal>) {
+        prefs(context).edit().remove("goal").putString("goals", goals.joinToString("\n") { format(it) }).apply()
         com.eldablos.crimson.money.MoneyWidget.refresh(context)
     }
 
-    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/')).joinToString("|")
+    /** The goal called [name] ("" is the one with no name), or -1. Pure. */
+    fun find(goals: List<Goal>, name: String): Int = goals.indexOfFirst { it.name.trim().equals(name.trim(), true) }
+
+    /** The next payday with anything to put aside, and each goal's share of it. */
+    class Due(val payday: LocalDate, val parts: List<Pair<Goal, Next>>) { val put: Double get() = parts.sumOf { it.second.put } }
+
+    /** What's due next over all [goals]; null when there's nothing left to put aside. Pure. */
+    fun due(goals: List<Goal>, today: LocalDate, s: Pay.Setup): Due? {
+        val each = goals.mapNotNull { g -> next(g, today, s)?.let { g to it } }
+        val first = each.minOfOrNull { it.second.payday } ?: return null
+        return Due(first, each.filter { it.second.payday == first })
+    }
+
+    fun format(g: Goal): String = listOf(g.amount, g.by, g.extra, g.answers.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }, g.name.replace('|', '/').replace('\n', ' ')).joinToString("|")
 
     fun parse(raw: String?): Goal? = raw?.split('|', limit = 5)?.let { p ->
         runCatching {
@@ -52,9 +69,8 @@ object Savings {
     }
 
     /** Payday, from nine in the morning: what to ask about, once. */
-    fun due(context: Context, now: LocalDateTime = LocalDateTime.now()): Next? {
-        val g = goal(context) ?: return null
-        val n = next(g, now.toLocalDate(), Pay.setup(context)) ?: return null
+    fun ask(context: Context, now: LocalDateTime = LocalDateTime.now()): Due? {
+        val n = due(all(context), now.toLocalDate(), Pay.setup(context)) ?: return null
         if (n.payday != now.toLocalDate() || now.hour < 9 || prefs(context).getString("asked", null) == n.payday.toString()) return null
         prefs(context).edit().putString("asked", n.payday.toString()).apply()
         return n

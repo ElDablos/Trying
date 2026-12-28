@@ -67,7 +67,7 @@ class AskWidget : AppWidgetProvider() {
                 // Each button's intent has its own address, so Android keeps them apart.
                 fun open(what: String, fill: Intent.() -> Unit) = PendingIntent.getActivity(context, 0,
                     Intent(context, AssistantActivity::class.java).setData(Uri.parse("crimson://ask/$what")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply(fill), flags)
-                views.setOnClickPendingIntent(R.id.ask_box, open("type") { putExtra(AssistantActivity.EXTRA_TYPE, true) })
+                views.setOnClickPendingIntent(R.id.ask_box, open("home") {})
                 views.setOnClickPendingIntent(R.id.ask_attach, open("attach") { putExtra(AssistantActivity.EXTRA_ATTACH, true) })
                 views.setOnClickPendingIntent(R.id.ask_mic, open("voice") { putExtra(AssistantActivity.EXTRA_VOICE, true) })
                 if (tall) listOf(R.id.ask_q0, R.id.ask_q1, R.id.ask_q2).forEachIndexed { i, view ->

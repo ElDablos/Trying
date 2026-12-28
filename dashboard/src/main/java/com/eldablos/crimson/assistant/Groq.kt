@@ -130,7 +130,7 @@ object Groq {
         Regex("timer|countdown|minutes") to setOf("set_timer", "countdowns"),
         Regex("shift|rota|work|off|swap|start|finish|cover|clock|day off|nory|forgot|late|left at|finished") to setOf("get_shifts", "set_shifts", "remove_shifts", "clock", "set_clocked_times", "set_work_alarms"),
         Regex("pay|payslip|money|tronc|tax|earn|wage|£|salary") to setOf("get_pay", "save_payslip", "get_payslips", "set_balance"),
-        Regex("sav(e|ing)|put aside|put away|goal") to setOf("savings_goal"),
+        Regex("sav(e|ing)|put aside|put away|goals?") to setOf("savings_goal"),
         Regex("spent|spend|bought|left|balance|budget|cost") to setOf("spending", "set_balance"),
         Regex("remind|reminder|don't forget|notify") to setOf("add_reminder", "list_reminders", "cancel_reminder"),
         Regex("calendar|appointment|event|meeting|dentist|doctor|week|tomorrow|today|plans") to setOf("get_calendar", "add_calendar_event", "get_shifts"),

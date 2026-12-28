@@ -112,7 +112,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="com.eldablos.crimson.assistant"
             android:theme="@style/AppTheme.NoTitle"
-            android:windowSoftInputMode="adjustResize|stateHidden">
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -145,6 +145,14 @@
             android:taskAffinity="com.eldablos.crimson.assistant"
             android:theme="@style/AppTheme.NoTitle"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".assistant.SavingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/assistant_name"
+            android:taskAffinity="com.eldablos.crimson.assistant"
+            android:theme="@style/AppTheme.NoTitle"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
             android:name=".assistant.CheckupActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"

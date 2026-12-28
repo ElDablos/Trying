@@ -224,16 +224,16 @@ object PayDay {
     const val NOTE = 6210
 
     fun check(context: Context) {
-        val n = Savings.due(context) ?: return
-        val g = Savings.goal(context) ?: return
+        val n = Savings.ask(context) ?: return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel("savings") == null) nm.createNotificationChannel(NotificationChannel("savings", "Savings goal", NotificationManager.IMPORTANCE_HIGH).apply { description = "On payday, how much to put aside" })
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         fun act(label: String, action: String, code: Int) = Notification.Action.Builder(null, label, PendingIntent.getBroadcast(context, code,
             Intent(context, NoryShotReceiver::class.java).setAction(action).putExtra("payday", n.payday.toString()).putExtra("put", n.put), flags)).build()
-        val open = PendingIntent.getActivity(context, 6213, Intent(context, AssistantActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
-        val text = "You've saved ${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)}${if (g.name.isNotBlank()) " for ${g.name}" else ""}. " +
-            if (n.paydays == 1) "This is the last payday before your date." else "${n.paydays} paydays to go, counting today."
+        val open = PendingIntent.getActivity(context, 6213, Intent(context, SavingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+        val text = if (n.parts.size > 1) n.parts.joinToString(", ") { (g, x) -> "${Savings.pounds(x.put)} for ${g.title}" } + "."
+        else n.parts[0].let { (g, x) -> "You've saved ${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)}${if (g.name.isNotBlank()) " for ${g.name}" else ""}. " +
+            if (x.paydays == 1) "This is the last payday before your date." else "${x.paydays} paydays to go, counting today." }
         runCatching {
             nm.notify(NOTE, Notification.Builder(context, "savings").setSmallIcon(R.drawable.ic_alarm).setContentTitle("Payday: put ${Savings.pounds(n.put)} aside")
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open)
@@ -241,16 +241,19 @@ object PayDay {
         }
     }
 
-    /** Counts [put] for [payday] and says where that leaves you. */
+    /** You've put the shares for [payday] aside (or skipped it, with [put] nothing): counts it and says where that leaves you. */
     fun answer(context: Context, payday: LocalDate, put: Double): String? {
-        val g = (Savings.goal(context) ?: return null).answered(payday, put)
-        Savings.save(context, g)
-        val next = Savings.next(g, LocalDate.now(), Pay.setup(context))
+        val setup = Pay.setup(context)
+        val goals = Savings.all(context).map { g -> Savings.next(g, payday, setup)?.takeIf { it.payday == payday }?.let { g.answered(payday, if (put > 0) it.put else 0.0) } ?: g }
+        if (goals.isEmpty()) return null
+        Savings.save(context, goals)
+        val saved = "${Savings.pounds(goals.sumOf { it.saved })} of ${Savings.pounds(goals.sumOf { it.amount })} saved"
+        val next = Savings.due(goals, LocalDate.now(), setup)
         return when {
-            g.done -> "That's it: ${Savings.pounds(g.amount)} saved. Well done."
-            next == null -> "${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)} saved, and no paydays left before your date."
-            put > 0 -> "${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)} saved. Next payday: ${Savings.pounds(next.put)}."
-            else -> "Skipped. It's now ${Savings.pounds(next.put)} each payday."
+            goals.all { it.done } -> "That's it: ${Savings.pounds(goals.sumOf { it.amount })} saved. Well done."
+            next == null -> "$saved, and no paydays left before your date."
+            put > 0 -> "$saved. Next payday: ${Savings.pounds(next.put)}."
+            else -> "Skipped. It's now ${Savings.pounds(next.put)} next payday."
         }
     }
 }

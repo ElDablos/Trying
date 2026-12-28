@@ -82,11 +82,13 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
   phrasings to `ShiftTalkTest`. `set_shifts` takes only what's different, plus `moved_from`; `remove_shifts` asks only above 7.
   The next fortnight's shifts are in the AI's prompt.
 - **Nory screenshots** (`NoryShots.kt`): content-trigger job on MediaStore, file name only (Samsung adds the app's name); asks
-  rota / payslip / neither. Nothing is sent to the AI until a button's tapped. Switch in Settings. The owner's payslips are not PDFs.
+  rota / payslip / neither. Nothing is sent to the AI until a button's tapped. Switch in Settings.
+- **Payslip PDFs**: Nory downloads them as "payslip-Fortnightly (2).pdf"; the same job spots the name and asks Save and check / Not now.
+  Read on the phone (`DocText.pdfText` + `Payslips.parse`), no AI unless that fails. Needs All files access to see downloads.
 - **Payslip check**: `save_payslip` says how the paid hours compare with the shifts, and how many days weren't clocked.
 - **Savings goal** (`core/Savings.kt`, tool `savings_goal`, `PayDay`): shared over the paydays left; shown in the corner of Money's
   payslip box; reminder on payday from 9:00 with Done / Skip. Only counts, can't move money.
-- **Declined by the owner**: tube-aware alarms (they already leave extra time), rota or payslips by PDF or WhatsApp, anything more in
+- **Declined by the owner**: tube-aware alarms (they already leave extra time), rota by PDF or WhatsApp (it's a Nory screenshot), anything more in
   the Arcade (locked in as it is).
 - Search button on the "LIBRARY · A–Z" line opens `ArcadeSearchActivity` (a sheet; widgets can't be typed into): keyboard up,
   most played first, narrows with each letter, tap or Enter plays straight away (owner agreed; in the widget a tap only selects).

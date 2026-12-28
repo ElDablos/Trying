@@ -483,7 +483,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
 
         Tool("get_payslips", "The user's real payslips saved so far (newest first), with take-home and the main lines.", obj()) { _ ->
             val list = Payslips.all(activity).reversed()
-            if (list.isEmpty()) return@Tool Out(ok("payslips" to JSONArray(), "note" to "None saved yet: they can send you a screenshot or photo of a payslip."), said = "No payslips saved yet.")
+            if (list.isEmpty()) return@Tool Out(ok("payslips" to JSONArray(), "note" to "None saved yet: they can share a payslip to you (PDF, screenshot or photo)."), said = "No payslips saved yet.")
             Out(ok("payslips" to JSONArray(list.take(12).map { it.json() })),
                 Card("Your payslips", null, list.take(8).map { Card.Row("Paid ${it.paid.format(dayFmt)}", money(it.takeHome)) }), "${list.size} payslips saved.")
         },

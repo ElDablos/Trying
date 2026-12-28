@@ -45,6 +45,11 @@ class SavingsTest {
         listOf("save £500 by summer", "save this file by friday", "I want to save money").forEach { assertNull(it, p(it)) }
     }
 
+    @Test fun payslipDownloads() {
+        listOf("payslip-Fortnightly (2).pdf", "payslip-Fortnightly.pdf", "Payslip.PDF").forEach { assertTrue(it, NoryShots.isPayslip(it)) }
+        listOf("payslip.jpg", "VYCcU_www.autobusubilietai.lt_bilietas.pdf", "Crimson-2.7.apk").forEach { assertFalse(it, NoryShots.isPayslip(it)) }
+    }
+
     @Test fun noryScreenshots() {
         listOf("Screenshot_20261228_101500_Nory.jpg", "Screenshot_20261228_101500_Nory Team.jpg", "Screenshot_20261228-101500_nory.png").forEach { assertTrue(it, NoryShots.isNory(it)) }
         listOf("Screenshot_20261228_101500_WhatsApp.jpg", "Nory logo.png", "IMG_2026_Nory.jpg", "Screenshot_20261228_101500_Memory.jpg", "Screenshot.png").forEach { assertFalse(it, NoryShots.isNory(it)) }

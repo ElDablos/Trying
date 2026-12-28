@@ -25,13 +25,15 @@ import java.time.LocalDate
 
 /**
  * Notices a screenshot of Nory (Samsung puts the app's name in the file's) and asks what it is: the rota, a
- * payslip, or nothing. Only names are looked at. The picture itself is read, and sent to the AI, only once you
+ * payslip, or nothing. Also notices the payslip PDF Nory downloads, which the phone reads by itself. Only names are looked at. The picture itself is read, and sent to the AI, only once you
  * tap one of the buttons.
  */
 object NoryShots {
     private const val CHANNEL = "nory_shots"
     const val NOTE = 6201
+    const val SLIP = 6206
     private const val JOB = 62
+    private val FILES: Uri get() = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
     /** Screenshots this close together are one rota, scrolled. */
     private const val TOGETHER = 10 * 60_000L
 
@@ -39,11 +41,14 @@ object NoryShots {
     fun on(context: Context) = prefs(context).getBoolean("on", true)
     fun setOn(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean("on", on).putLong("seen", System.currentTimeMillis()).apply()
-        if (on) watch(context) else { context.getSystemService(JobScheduler::class.java)?.cancel(JOB); clear(context) }
+        if (on) watch(context) else { context.getSystemService(JobScheduler::class.java)?.cancel(JOB); clear(context); clear(context, SLIP) }
     }
 
     /** "Screenshot_20261228_101500_Nory Team.jpg". Pure. */
     fun isNory(name: String): Boolean = name.contains("screenshot", true) && Regex("(?<![a-z])nory", RegexOption.IGNORE_CASE).containsMatchIn(name.substringAfter('_', ""))
+
+    /** What Nory downloads: "payslip-Fortnightly (2).pdf". Pure. */
+    fun isPayslip(name: String): Boolean = Regex("(?<![a-z])pay[ _-]?slip.*\\.pdf", RegexOption.IGNORE_CASE).containsMatchIn(name)
 
     /** Has Android wake [NoryShotJob] when a picture's added (each time it fires it has to be set again). */
     fun watch(context: Context) {
@@ -54,6 +59,7 @@ object NoryShots {
         runCatching {
             js.schedule(JobInfo.Builder(JOB, ComponentName(context, NoryShotJob::class.java))
                 .addTriggerContentUri(JobInfo.TriggerContentUri(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
+                .addTriggerContentUri(JobInfo.TriggerContentUri(FILES, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
                 .setTriggerContentUpdateDelay(1500).setTriggerContentMaxDelay(5000).build())
         }.onFailure { SysLog.warn("Nory", "Can't watch for screenshots: ${it.javaClass.simpleName}") }
     }
@@ -64,40 +70,67 @@ object NoryShots {
         if (!on(context)) return
         val p = prefs(context)
         val now = System.currentTimeMillis()
+        // An hour back at most, and never from before it was switched on; what's been asked about is remembered.
         val since = maxOf(p.getLong("seen", now), now - 60 * 60_000L)
-        val ids = ArrayList<Long>()
+        val known = p.getString("known", "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+        val shots = ArrayList<Long>()
+        val slips = ArrayList<Long>()
         try {
-            context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME),
-                "${MediaStore.Images.Media.DATE_ADDED} >= ?", arrayOf("${since / 1000}"), "${MediaStore.Images.Media._ID} ASC")?.use { c ->
-                while (c.moveToNext()) if (isNory(c.getString(1).orEmpty())) ids += c.getLong(0)
+            context.contentResolver.query(FILES, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME),
+                "${MediaStore.MediaColumns.DATE_ADDED} >= ?", arrayOf("${since / 1000}"), "${MediaStore.MediaColumns._ID} ASC")?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    val name = c.getString(1).orEmpty()
+                    if (id in known) continue
+                    if (isNory(name)) shots += id else if (isPayslip(name)) slips += id
+                }
             }
         } catch (e: Exception) {
             return
         }
-        val known = p.getString("known", "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }
-        val fresh = ids.filter { it !in known }
-        val e = p.edit().putLong("seen", now - 5000)
-        if (fresh.isNotEmpty()) {
-            val waiting = if (now - p.getLong("asked", 0) < TOGETHER) waiting(context) else emptyList()
-            val all = (waiting + fresh).distinct().takeLast(5)
-            e.putString("known", (known + fresh).takeLast(40).joinToString(",")).putString("waiting", all.joinToString(",")).putLong("asked", now).apply()
-            ask(context, all)
-        } else e.apply()
+        if (shots.isEmpty() && slips.isEmpty()) return
+        val e = p.edit().putString("known", (known + shots + slips).takeLast(60).joinToString(","))
+        // Downloaded twice, it's still one payslip: the newest.
+        slips.lastOrNull()?.let { e.putLong("slip", it) }
+        val all = if (shots.isEmpty()) emptyList() else ((if (now - p.getLong("asked", 0) < TOGETHER) waiting(context) else emptyList()) + shots).distinct().takeLast(5)
+        if (all.isNotEmpty()) e.putString("waiting", all.joinToString(",")).putLong("asked", now)
+        e.apply()
+        if (all.isNotEmpty()) ask(context, all)
+        if (slips.isNotEmpty()) askSlip(context, slips.last())
     }
 
     private fun waiting(context: Context) = prefs(context).getString("waiting", "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }
-    private fun uri(id: Long): Uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+    private fun uri(id: Long): Uri = ContentUris.withAppendedId(FILES, id)
 
-    fun clear(context: Context) {
-        prefs(context).edit().remove("waiting").apply()
-        context.getSystemService(NotificationManager::class.java)?.cancel(NOTE)
+    fun clear(context: Context, note: Int = NOTE) {
+        prefs(context).edit().remove(if (note == SLIP) "slip" else "waiting").apply()
+        context.getSystemService(NotificationManager::class.java)?.cancel(note)
+    }
+
+    /** A payslip's been downloaded: save it and check the hours? */
+    private fun askSlip(context: Context, id: Long) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        channel(nm)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        fun act(label: String, action: String, code: Int) = Notification.Action.Builder(null, label, PendingIntent.getBroadcast(context, code, Intent(context, NoryShotReceiver::class.java).setAction(action), flags)).build()
+        val open = PendingIntent.getActivity(context, 6209, Intent(context, AssistantActivity::class.java).setAction(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri(id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+        val text = "Tap Save and check: it goes into Money, and the hours are checked against your shifts."
+        runCatching {
+            nm.notify(SLIP, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_alarm).setContentTitle("New payslip downloaded")
+                .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true)
+                .addAction(act("Save and check", NoryShotReceiver.SLIP, 6207)).addAction(act("Not now", NoryShotReceiver.SLIP_NO, 6208)).build())
+        }
+    }
+
+    private fun channel(nm: NotificationManager) {
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Rota and payslips from Nory", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Asks about a Nory screenshot or a payslip you've downloaded"
+        })
     }
 
     private fun ask(context: Context, ids: List<Long>) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Nory screenshots", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Asks if a screenshot of Nory is your rota or a payslip"
-        })
+        channel(nm)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         fun act(label: String, action: String, code: Int) = Notification.Action.Builder(null, label, PendingIntent.getBroadcast(context, code, Intent(context, NoryShotReceiver::class.java).setAction(action), flags)).build()
         // Tapping the words opens Jarvis with the picture attached and nothing sent.
@@ -113,17 +146,18 @@ object NoryShots {
     }
 
     /** You tapped a button: the pictures go to Jarvis with what they are, and he works in the background. Blocking. */
-    fun send(context: Context, ask: String): Boolean {
+    fun send(context: Context, ask: String, note: Int = NOTE): Boolean {
         if (AgentRunner.busy) return false
-        val files = waiting(context).mapNotNull { DocText.copy(context, uri(it), "image/*") }
-        if (files.isEmpty()) { clear(context); return true }
+        val ids = if (note == SLIP) listOfNotNull(prefs(context).getLong("slip", 0).takeIf { it > 0 }) else waiting(context)
+        val files = ids.mapNotNull { DocText.copy(context, uri(it), if (note == SLIP) "application/pdf" else "image/*") }
+        if (files.isEmpty()) { clear(context, note); return true }
         Chat.load(context)
         // A chat of its own, unless you're in one right now.
         val open = AgentRunner.ui != null
         if (!open) Chat.archive(context)
         Chat.add(org.json.JSONObject().put("t", "me").put("text", files.joinToString("\n") { "📎 ${it.name}" } + "\n" + ask).put("at", System.currentTimeMillis()))
         if (!AgentRunner.start(context, ask, files, files)) return false
-        clear(context)
+        clear(context, note)
         if (open) runCatching { context.startActivity(Intent(context, AssistantActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(AssistantActivity.EXTRA_RESUME, true)) }
         return true
     }
@@ -157,6 +191,8 @@ class NoryShotReceiver : BroadcastReceiver() {
                         if (!NoryShots.send(app, ask)) toast("Still finishing the last thing: tap it again in a moment")
                     }
                     NO -> NoryShots.clear(app)
+                    SLIP -> if (!NoryShots.send(app, "This is my payslip: save it.", NoryShots.SLIP)) toast("Still finishing the last thing: tap it again in a moment")
+                    SLIP_NO -> NoryShots.clear(app, NoryShots.SLIP)
                     UNDO -> { AgentRunner.cancelNotification(); toast(Tools.undo(intent.getStringExtra("undo").orEmpty())) }
                     SAVED, SKIP -> {
                         app.getSystemService(NotificationManager::class.java)?.cancel(PayDay.NOTE)
@@ -175,6 +211,8 @@ class NoryShotReceiver : BroadcastReceiver() {
         const val ROTA = "com.eldablos.crimson.shot.ROTA"
         const val PAYSLIP = "com.eldablos.crimson.shot.PAYSLIP"
         const val NO = "com.eldablos.crimson.shot.NO"
+        const val SLIP = "com.eldablos.crimson.slip.SAVE"
+        const val SLIP_NO = "com.eldablos.crimson.slip.NO"
         const val UNDO = "com.eldablos.crimson.shot.UNDO"
         const val SAVED = "com.eldablos.crimson.savings.SAVED"
         const val SKIP = "com.eldablos.crimson.savings.SKIP"

@@ -247,6 +247,9 @@ How to work:
         acted = false
         used.clear()
         if (attached.isEmpty()) quick(text)?.let { return it }
+        // A payslip PDF the phone can read for itself never leaves it.
+        attached.singleOrNull()?.takeIf { it.isPdf && Regex("payslip", RegexOption.IGNORE_CASE).containsMatchIn(text) && Regex("save|check", RegexOption.IGNORE_CASE).containsMatchIn(text) }
+            ?.let { f -> if (runCatching { DocText.pdfText(f)?.let { com.eldablos.crimson.core.Payslips.parse(it) } }.getOrNull() != null) run(text, Quick.Call("save_payslip"))?.let { return it } }
         val parts = JSONArray()
         val notes = ArrayList<String>()
         for (f in attached) {
@@ -274,8 +277,12 @@ How to work:
 
     /** An everyday request done on the phone, with no AI. Null (with nothing done) when it isn't one, or it didn't work out. */
     private fun quick(said: String): Reply? {
-        val started = System.currentTimeMillis()
         val call = try { ShiftTalk.parse(said, com.eldablos.crimson.core.Shifts.all(activity), LocalDateTime.now()) ?: Quick.parse(said, LocalDateTime.now()) } catch (e: Exception) { null } ?: return null
+        return run(said, call)
+    }
+
+    private fun run(said: String, call: Quick.Call): Reply? {
+        val started = System.currentTimeMillis()
         val out = tools.run(call.tool, call.args)
         if (out.json.has("error")) return null
         acted = true

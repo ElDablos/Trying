@@ -263,7 +263,7 @@ class SettingsActivity : Page() {
                     setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "Turn off") { _, _ -> Nudges.setHeadsOn(context, false); render() }
                 }.show()
             }
-            line("Spot Nory screenshots", if (NoryShots.on(context)) "On · asks first" else "Off") { NoryShots.setOn(context, !NoryShots.on(context)); render() }
+            line("Spot Nory rotas and payslips", if (NoryShots.on(context)) "On · asks first" else "Off") { NoryShots.setOn(context, !NoryShots.on(context)); render() }
             line("Clock in/out reminders (Nory)", if (Nudges.clockOn(context)) "On" else "Off") { Nudges.setClockOn(context, !Nudges.clockOn(context)); render() }
             if (Shifts.canWrite(context)) {
                 val cals = Shifts.calendars(context)

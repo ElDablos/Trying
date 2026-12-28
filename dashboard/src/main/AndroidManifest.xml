@@ -41,6 +41,11 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- The main card's noise control button for Galaxy Buds. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
     <queries>
         <package android:name="com.sec.android.app.shealth" />
         <package android:name="com.spotify.music" />
@@ -327,6 +332,26 @@
             android:taskAffinity="com.eldablos.crimson.arcadesearch"
             android:theme="@style/SheetTheme"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+
+        <!-- The noise control button: sets the mode on the earbuds, its permission question, and coming and going with them. -->
+        <service
+            android:name=".NoiseService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        <activity
+            android:name=".AllowNoiseActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="com.eldablos.crimson.noise"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <receiver
+            android:name=".EarphonesReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The sheet that files a new app into a home-screen folder, and the buttons on its notification. -->
         <activity

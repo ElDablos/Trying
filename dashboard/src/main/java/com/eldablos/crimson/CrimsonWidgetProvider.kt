@@ -123,7 +123,7 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
                     R.id.theme_alarm_icon, R.id.weather_icon,
                     R.id.theme_steps_icon, R.id.music_queue, R.id.music_prev, R.id.music_play, R.id.music_next,
                 ),
-                backgrounds = intArrayOf(R.id.music_play, R.id.music_shuffle, R.id.music_repeat, R.id.month_prev, R.id.month_next, R.id.tile_left, R.id.tile_calendar, R.id.steps_row, R.id.tile_music) +
+                backgrounds = intArrayOf(R.id.music_play, R.id.music_shuffle, R.id.music_repeat, R.id.month_prev, R.id.month_next, R.id.tile_left, R.id.tile_calendar, R.id.steps_row, R.id.tile_music, R.id.noise_button) +
                     IntArray(42) { viewId(context, "day_$it") },
                 bars = intArrayOf(R.id.steps_bar),
             )
@@ -154,6 +154,7 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             bindSteps(context, views, locale)
             bindCalendar(context, views, now.toLocalDate(), locale, size)
             bindMusic(context, views)
+            bindNoise(context, views)
             return views
         }
 
@@ -212,6 +213,19 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             views.setProgressBar(R.id.steps_bar, 100, percent, false)
             val health = context.packageManager.getLaunchIntentForPackage(Steps.SAMSUNG_HEALTH)
             views.setOnClickPendingIntent(R.id.steps_row, if (health != null) activity(context, 5, health) else openApp(context, 5))
+        }
+
+        /** The noise control button, while the earbuds are connected: says the mode it's in, and a tap goes to the next. */
+        private fun bindNoise(context: Context, views: RemoteViews) {
+            val show = Noise.show(context)
+            views.setViewVisibility(R.id.noise_button, if (show) View.VISIBLE else View.GONE)
+            if (!show) return
+            val mode = Noise.mode(context).takeIf { Noise.allowed(context) }
+            views.setTextViewText(R.id.noise_button, if (mode == Noise.Mode.OFF) "ANC off" else mode?.label ?: "ANC")
+            views.setContentDescription(R.id.noise_button, "Noise control: ${mode?.label ?: "not set yet"}. Tap to change.")
+            views.setInt(R.id.noise_button, "setBackgroundResource", if (mode == null || mode == Noise.Mode.OFF) R.drawable.noise_off else R.drawable.noise_on)
+            views.setOnClickPendingIntent(R.id.noise_button, if (!Noise.allowed(context)) activity(context, 41, Intent(context, AllowNoiseActivity::class.java))
+                else PendingIntent.getForegroundService(context, 40, Intent(context, NoiseService::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
 
         /** The music row: the current track and controls, or a prompt to grant access or start Spotify. */

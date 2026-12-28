@@ -81,7 +81,9 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 - Main card (`widget_crimson`) redrawn, same size: panes of glass (`card_tile`), 44dp round month arrows, "Back to today" (and back by itself after an
   hour, `DashboardStore.monthOffset`), days as `cal_[today_work_pay_event]` pictures (work from the rota minus days off, paydays as really paid, dots
   for other events only), next hours from the cached Forecast (one fetch for both), shuffle/repeat lit when on. Days are sized to the card in the
-  provider; under 500dp high the extras go. On the owner's phone the card is about 478x573dp, not the 366x439 older previews used.
+  provider; under 500dp high the extras go.
+- **Noise control button** (`Noise.kt`) on the music pane while Galaxy Buds are connected: each tap is the next of ANC, Ambient, Off. The owner wants
+  only this button: no buds settings, batteries, or lasting connection or notification. It connects for a few seconds per tap. On the owner's phone the card is about 478x573dp, not the 366x439 older previews used.
 
 ### 2.9 (code 98) — savings goals in Jarvis, no keyboard on opening
 - **Savings goals**: several now (prefs "savings"/"goals", one per line; 2.8's single "goal" is read and moved over). A panel on

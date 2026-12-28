@@ -45,6 +45,14 @@ object Quick {
             }
         }
 
+        // A savings goal, or how it's going.
+        Regex("(?:i want to |i need to |i'd like to |help me |let's )?save (?:up )?£?(\\d{1,5}(?:,\\d{3})?)(?: pounds| quid)?(?: for (?:a |an |my |the )?([a-z' ]{2,24}?))? (?:by|before) (.+)").matchEntire(t)?.let { m ->
+            val by = day(m.groupValues[3], now.toLocalDate(), now.toLocalDate()) ?: return null
+            return call("savings_goal", *listOfNotNull("amount" to m.groupValues[1].replace(",", "").toInt(), "by" to by.toString(), m.groupValues[2].takeIf { it.isNotEmpty() }?.let { "for" to it }).toTypedArray())
+        }
+        if (Regex("(?:how's|hows|how is|how are) my savings?(?: goal)?(?: going| doing)?|how much have i saved|my savings goal").matches(t)) return call("savings_goal")
+        if (Regex("(?:cancel|remove|stop|delete) my savings? goal").matches(t)) return call("savings_goal", "clear" to true)
+
         // Timers.
         Regex("(?:set |start )?(?:a |an )?(?:timer (?:for )?)?(\\d{1,3}|a|an|half an) ?-?(minutes?|mins?|hours?|hrs?|hour)(?: timer)?").matchEntire(t)?.takeIf { "timer" in t }?.let { m ->
             return call("set_timer", "minutes" to minutes(m.groupValues[1], m.groupValues[2]))
@@ -157,8 +165,8 @@ object Suggest {
         "Clock me in", "Clock me out", "Clock me in at …", "Change my clock-in to …", "Change yesterday's clock-out to …",
         "Set an alarm for …", "Set 3 alarms from 6am every 5 minutes", "Wake me up at …", "What alarms have I got?", "Skip my work alarms tomorrow",
         "Remind me to …", "Remind me in 30 minutes to …", "What reminders have I got?", "Set a 10 minute timer",
-        "What's my next payslip?", "What if I pick up 8 more hours?", "Show all my payslips", "I've got £… left till payday",
-        "What's on this week?", "When do I work next?", "Show my shifts this fortnight", "I'm working Saturday …", "I'm off on …", "I'm on holiday from … to …", "I'm back from holiday",
+        "What's my next payslip?", "What if I pick up 8 more hours?", "I want to save £… by …", "How's my savings goal?", "Show all my payslips", "I've got £… left till payday",
+        "What's on this week?", "When do I work next?", "Show my shifts this fortnight", "I'm working Saturday …", "I'm off on …", "Change Friday's shift to …", "Move Friday's shift to …", "Take away my shift on …", "I finish at … on Friday", "I'm on holiday from … to …", "I'm back from holiday",
         "How's the tube tomorrow?", "Do I need a coat today?", "What's the weather at the weekend?",
         "Put … in a folder", "What's in my folders?", "Open …", "Add to my calendar: …", "Take a note: …", "What do you know about me?", "Remember that …", "Find my payslip file", "Write a letter to …",
     )

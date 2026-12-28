@@ -86,6 +86,9 @@ class RefreshJob : JobService() {
             step("Ask widget") { com.eldablos.crimson.assistant.AskWidget.refresh(context) }
             // Alarms: shifts coming into the next week get theirs; everything stays set.
             step("Alarms") { com.eldablos.crimson.alarm.Alarms.syncWork(context) }
+            // Nory screenshots: still watching for them, and anything the watch missed; payday's savings.
+            step("Nory screenshots") { com.eldablos.crimson.assistant.NoryShots.check(context); com.eldablos.crimson.assistant.NoryShots.watch(context) }
+            step("Savings") { com.eldablos.crimson.assistant.PayDay.check(context) }
             // Reminders stay armed (a no-op when they already are).
             if (background) step("Reminders") { com.eldablos.crimson.assistant.Reminders.arm(context) }
         }

@@ -334,6 +334,16 @@
             </intent-filter>
         </service>
 
+        <!-- Woken when a picture's added, to ask about Nory screenshots; and the buttons on what it asks. -->
+        <service
+            android:name=".assistant.NoryShotJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".assistant.NoryShotReceiver"
+            android:exported="false" />
+
         <service
             android:name=".RefreshJob"
             android:exported="false"

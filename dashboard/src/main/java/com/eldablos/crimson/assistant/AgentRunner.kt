@@ -65,6 +65,7 @@ object AgentRunner : Agent.Listener, Tools.Host {
         busy = true
         asked = ask
         partialText = ""
+        lastUndo = null
         steps.clear()
         synchronized(files) { files.clear(); files.addAll(all) }
         try { app.startForegroundService(Intent(app, AgentService::class.java)) } catch (e: Exception) { SysLog.warn("Assistant", "No background service: ${e.javaClass.simpleName}") }
@@ -134,7 +135,11 @@ object AgentRunner : Agent.Listener, Tools.Host {
         ui?.onStepDone(id, item)
     }
 
+    /** The Undo on the last thing done for this request, for its notification too. */
+    @Volatile private var lastUndo: String? = null
+
     override fun card(card: Card) {
+        card.actions.firstOrNull { it.kind == "undo" }?.let { lastUndo = it.data }
         keepPartial()
         val item = record("card") { it.put("card", card.json()) }
         ui?.onItem(item)
@@ -202,7 +207,13 @@ object AgentRunner : Agent.Listener, Tools.Host {
             val n = Notification.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_alarm)
                 .setContentTitle(if (reply.failed) "${Agent.assistantName(app)} couldn't finish" else "${Agent.assistantName(app)} · done")
                 .setContentText(text.take(120)).setStyle(Notification.BigTextStyle().bigText(text.take(600)))
-                .setAutoCancel(true).setContentIntent(openChat(DONE)).build()
+                .setAutoCancel(true).setContentIntent(openChat(DONE)).addAction(Notification.Action.Builder(null, "See it", openChat(DONE)).build())
+                .apply {
+                    lastUndo?.takeIf { !reply.failed }?.let { id ->
+                        addAction(Notification.Action.Builder(null, "Undo", PendingIntent.getBroadcast(app, 6105, Intent(app, NoryShotReceiver::class.java).setAction(NoryShotReceiver.UNDO).putExtra("undo", id),
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+                    }
+                }.build()
             app.getSystemService(NotificationManager::class.java)?.notify(DONE, n)
         } catch (_: Exception) {}
     }

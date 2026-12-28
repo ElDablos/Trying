@@ -193,7 +193,7 @@ class NudgeReceiver : BroadcastReceiver() {
                     android.widget.Toast.makeText(context, r.said, android.widget.Toast.LENGTH_LONG).show()
                     com.eldablos.crimson.money.MoneyWidget.refresh(context)
                 }
-                Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Nudges.arm(context)
+                Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> { Nudges.arm(context); NoryShots.watch(context) }
             }
         } catch (e: Exception) {
             SysLog.error("Nudges", "${intent.action}: ${e.javaClass.simpleName} ${e.message.orEmpty().take(100)}")

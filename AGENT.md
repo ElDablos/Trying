@@ -72,7 +72,22 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 2.8 (code 97, not released yet) — Arcade search
+### 2.8 (code 97, not released yet) — alarm fix, shift changes by talking, Nory screenshots, savings, Arcade search
+- **Ringing alarm** (`AlarmActivity.build`): the buttons take their room first and the dial gets the rest; sideways is two columns.
+  Handles its own rotation (configChanges), so nothing restarts. Leaving it (Home, recents, screen off and on, unlock) sends
+  `ACTION_SHOW`, which re-posts the notification: one row with Snooze and Stop (`notif_ringing.xml`), no expanding needed. Opening
+  Crimson, Jarvis or Alarms while it rings goes to the alarm (`AlarmService.bringUp`). It never stops by itself for being left.
+- **Shift changes** (`assistant/ShiftTalk.kt`, pure, tried before `Quick`): add, change, one end only, earlier/later, off, move, swap,
+  several at once. Worked out against the real rota into one `set_shifts` call (one Undo). Two readings = null = the AI. Add new
+  phrasings to `ShiftTalkTest`. `set_shifts` takes only what's different, plus `moved_from`; `remove_shifts` asks only above 7.
+  The next fortnight's shifts are in the AI's prompt.
+- **Nory screenshots** (`NoryShots.kt`): content-trigger job on MediaStore, file name only (Samsung adds the app's name); asks
+  rota / payslip / neither. Nothing is sent to the AI until a button's tapped. Switch in Settings. The owner's payslips are not PDFs.
+- **Payslip check**: `save_payslip` says how the paid hours compare with the shifts, and how many days weren't clocked.
+- **Savings goal** (`core/Savings.kt`, tool `savings_goal`, `PayDay`): shared over the paydays left; shown in the corner of Money's
+  payslip box; reminder on payday from 9:00 with Done / Skip. Only counts, can't move money.
+- **Declined by the owner**: tube-aware alarms (they already leave extra time), rota or payslips by PDF or WhatsApp, anything more in
+  the Arcade (locked in as it is).
 - Search button on the "LIBRARY · A–Z" line opens `ArcadeSearchActivity` (a sheet; widgets can't be typed into): keyboard up,
   most played first, narrows with each letter, tap or Enter plays straight away (owner agreed; in the widget a tap only selects).
 - `ArcadeSearch.find` (pure): word starts, then initials (2+ letters), then inside (3+); typos (4+ letters) only when nothing else fits.

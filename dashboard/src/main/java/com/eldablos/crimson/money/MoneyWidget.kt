@@ -26,6 +26,7 @@ import com.eldablos.crimson.core.Holiday
 import com.eldablos.crimson.core.HudKit
 import com.eldablos.crimson.core.Spending
 import com.eldablos.crimson.core.Pay
+import com.eldablos.crimson.core.Savings
 import com.eldablos.crimson.core.Shifts
 import com.eldablos.crimson.core.Theme
 import com.eldablos.crimson.core.Uni
@@ -361,6 +362,18 @@ class MoneyWidget : AppWidgetProvider() {
                 val slip = runCatching { Pay.period(context, pa, pb, setup) }.getOrNull()
                 val head = 22 * u
                 K.label(c, box.left + 12 * u, box.top + 15 * u, "PAYSLIP", if (slip?.actual == true) "✓ ACTUAL" else "ESTIMATE", 7.5f * u)
+                // The savings goal, in the corner that's free: this payday's share, and a thin bar of how far along.
+                if (offset == 0) Savings.goal(context)?.let { goal ->
+                    val next = Savings.next(goal, LocalDate.now(), setup)
+                    val say = if (next != null) "SAVE ${Savings.pounds(next.put)} THIS PAYDAY" else "${Savings.pounds(goal.saved)} OF ${Savings.pounds(goal.amount)} SAVED"
+                    val tp = K.fit(say, K.mono(7.5f * u, K.GOLD, bold = true, spacing = .1f, align = Paint.Align.RIGHT), box.width() * .42f)
+                    val wide = tp.measureText(say)
+                    c.drawText(say, box.right - 12 * u, box.top + 14 * u, tp)
+                    val bar = RectF(box.right - 12 * u - wide, box.top + 18.5f * u, box.right - 12 * u, box.top + 20.5f * u)
+                    c.drawRoundRect(bar, u, u, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = K.a(K.GOLD, .22f) })
+                    val far = (goal.saved / goal.amount).toFloat().coerceIn(0f, 1f)
+                    if (far > 0) c.drawRoundRect(RectF(bar.left, bar.top, bar.left + maxOf(wide * far, 2 * u), bar.bottom), u, u, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = K.GOLD; setShadowLayer(4 * u, 0f, 0f, K.a(K.GOLD, .6f)) })
+                }
                 val nothing = slip == null || (!slip.actual && slip.gross <= 0)
                 if (nothing) {
                     val mid = (box.top + 22 * u + box.bottom) / 2

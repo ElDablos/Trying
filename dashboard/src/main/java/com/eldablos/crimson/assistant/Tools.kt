@@ -24,6 +24,7 @@ import com.eldablos.crimson.core.Holiday
 import com.eldablos.crimson.core.Lists
 import com.eldablos.crimson.core.Memory
 import com.eldablos.crimson.core.Pay
+import com.eldablos.crimson.core.Savings
 import com.eldablos.crimson.core.Payslips
 import com.eldablos.crimson.core.Shifts
 import com.eldablos.crimson.core.Spending
@@ -182,28 +183,43 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             Out(ok("days" to out, "clocked_in_since" to Shifts.clockedIn(activity)?.toString(), "note" to "Days not listed have no shift."))
         },
 
-        Tool("set_shifts", "Adds or changes work shifts (one per day), and the times really worked where known. They show on the Money widget and are saved to the user's calendar. Use for 'I'm working Saturday 7 till 6', and for a rota screenshot (Nory and the like): each shift row's scheduled times go in start/end; a second, smaller time under it with a green tick is when they actually clocked in and out, which goes in worked_start/worked_end. Rows saying 'Day off' go in days_off. Days that aren't on the screenshot are left alone. Send every shift on it in one call.",
-            obj("shifts" to list("The shifts to set", obj("date" to str("YYYY-MM-DD"), "start" to str("Scheduled start, HH:MM 24-hour"), "end" to str("Scheduled end, HH:MM 24-hour"),
+        Tool("set_shifts", "Adds, changes, moves or removes work shifts (one per day); saved to their calendar, Money widget and work alarms at once. 'I'm working Saturday 7 till 6': date, start, end. A change to a shift they already have needs only what's different: 'I finish at 6 on Monday' is date and end; the rest stays. Day off or cancelled: days_off. Move a shift: moved_from, plus the new date. " +
+            "Rota screenshot (Nory and the like): the scheduled times of each row go in start/end; a second, smaller time under it with a green tick is when they actually clocked in and out, which goes in worked_start/worked_end; rows marked day off go in days_off.",
+            obj("shifts" to list("The shifts to set", obj("date" to str("YYYY-MM-DD"), "start" to str("Start, HH:MM 24-hour (leave out to keep the one they have)"), "end" to str("End, HH:MM 24-hour (leave out to keep the one they have)"),
+                "moved_from" to str("The day it moves from, YYYY-MM-DD, when moving a shift"),
                 "worked_start" to str("Actually clocked in, HH:MM (only if shown)"), "worked_end" to str("Actually clocked out, HH:MM (only if shown)"),
-                "name" to str("Optional name like Office"), required = listOf("date", "start", "end"))),
+                "name" to str("Optional name like Office"), required = listOf("date"))),
                 "days_off" to list("Dates shown as a day off, YYYY-MM-DD: any shift on them is removed", str("A date")))) { a ->
             val arr = a.optJSONArray("shifts") ?: JSONArray()
+            val before = Shifts.all(activity)
             val set = ArrayList<Pair<LocalDate, Shifts.Shift>>()
+            val moved = HashMap<LocalDate, LocalDate>()
             val worked = HashMap<LocalDate, Shifts.Shift>()
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
                 val d = date(o.s("date")) ?: return@Tool fail("I couldn't read the date \"${o.s("date")}\".")
-                val st = time(o.s("start")) ?: return@Tool fail("I couldn't read the start time for $d.")
-                val en = time(o.s("end")) ?: return@Tool fail("I couldn't read the end time for $d.")
-                val name = (o.s("name") ?: "SHIFT").uppercase().take(20)
+                val from = o.s("moved_from")?.let { date(it) ?: return@Tool fail("I couldn't read the date \"$it\".") }?.takeIf { it != d }
+                if (from != null && before[from] == null) return@Tool fail("There's no shift on ${from.format(dayFmt)} to move.")
+                // Only what's different has to be said: the rest stays as it was.
+                val was = before[from ?: d]
+                if (o.s("start") != null && time(o.s("start")) == null || o.s("end") != null && time(o.s("end")) == null) return@Tool fail("I couldn't read the times for ${d.format(dayFmt)}.")
+                val st = time(o.s("start")) ?: was?.start ?: return@Tool fail("There's no shift on ${d.format(dayFmt)} yet, so I need a start and a finish.")
+                val en = time(o.s("end")) ?: was?.end ?: return@Tool fail("There's no shift on ${d.format(dayFmt)} yet, so I need a start and a finish.")
+                if (st == en) return@Tool fail("That shift would start and finish at the same time.")
+                if (from != null) moved[d] = from
+                val name = (o.s("name") ?: was?.name ?: "SHIFT").uppercase().take(20)
                 set += d to Shifts.Shift(st, en, name)
                 val ws = time(o.s("worked_start"))
                 val we = time(o.s("worked_end"))
                 if (ws != null && we != null) worked[d] = Shifts.Shift(ws, we, name)
             }
-            val off = a.optJSONArray("days_off")?.let { o -> (0 until o.length()).mapNotNull { date(o.optString(it)) } }.orEmpty().filter { d -> set.none { it.first == d } }
+            val off = (a.optJSONArray("days_off")?.let { o -> (0 until o.length()).mapNotNull { date(o.optString(it)) } }.orEmpty() + moved.values).distinct().filter { d -> set.none { it.first == d } }
             if (set.isEmpty() && off.isEmpty()) return@Tool fail("No shifts given.")
-            val before = Shifts.all(activity)
+            // One day's shift gone and the same one on another: that's a move, and is called one.
+            if (set.size == 1 && moved.isEmpty() && off.size == 1) set[0].let { (d, x) -> before[off[0]]?.let { w -> if (before[d] == null && w.start == x.start && w.end == x.end) moved[d] = off[0] } }
+            // Already how it is: said plainly, with nothing written.
+            if (set.isEmpty() && off.none { before[it] != null }) return@Tool Out(ok("removed" to 0, "note" to "There were no shifts on those dates."),
+                said = if (off.size == 1) "You've no shift on ${off[0].format(dayFmt)}, so you're off already." else "There were no shifts on those days, so you're off already.")
             val beforeWorked = Shifts.actual(activity)
             set.forEach { (d, s) -> Shifts.set(activity, d, s) }
             worked.forEach { (d, s) -> Shifts.setActual(activity, d, s) }
@@ -227,6 +243,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             for ((d, s) in set.sortedBy { it.first }) {
                 val was = before[d]
                 val note = when {
+                    moved[d] != null -> "from ${moved[d]!!.format(dayFmt)}"
                     was == null -> "new"
                     was.start != s.start || was.end != s.end -> "was ${Work.short(was)}"
                     else -> null
@@ -241,13 +258,36 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val title = when {
                 worked.isNotEmpty() -> "Rota updated · ${worked.size} clock-in${if (worked.size == 1) "" else "s"}"
                 set.size == 1 && off.isEmpty() -> "Shift saved"
-                else -> "${set.size} shifts saved"
+                set.isEmpty() -> if (off.size == 1) "Day off" else "${off.size} days off"
+                else -> "${set.size} shift${if (set.size == 1) "" else "s"} saved"
+            }
+            // In words: each change when there are a few, or how many.
+            fun span(x: Shifts.Shift) = "${x.start.format(hm)}–${x.end.format(hm)}"
+            val gone = off.filter { before[it] != null && it !in moved.values }.sorted()
+            val said = if (worked.isEmpty() && set.size + gone.size <= 3) (set.sortedBy { it.first }.map { (d, x) ->
+                val was = before[d]
+                when {
+                    moved[d] != null -> "Moved ${moved[d]!!.format(dayFmt)} to **${d.format(dayFmt)}**, ${span(x)}."
+                    was == null -> "**${d.format(dayFmt)}** added: ${span(x)}, ${Work.hours(x.minutes)}."
+                    was.start != x.start || was.end != x.end -> "**${d.format(dayFmt)}** is now ${span(x)} (it was ${span(was)})."
+                    else -> "${d.format(dayFmt)} was already ${span(x)}."
+                }
+            } + gone.map { "**${it.format(dayFmt)}** is off (${span(before[it]!!)} taken out)." }).joinToString(" ")
+            else "Saved ${set.size} shift${if (set.size == 1) "" else "s"}${if (worked.isNotEmpty()) " and ${worked.size} clock-in time${if (worked.size == 1) "" else "s"}" else ""}${if (gone.isEmpty()) "" else ", ${gone.size} day${if (gone.size == 1) "" else "s"} off"}: $changed new or changed."
+            // The alarms have followed: say when the first one rings, or that a holiday is keeping them off.
+            val away = Holiday.all(activity)
+            val coming = set.map { it.first }.filter { !it.isBefore(LocalDate.now()) }.sorted()
+            val alarms = when {
+                coming.isEmpty() -> ""
+                coming.any { d -> away.any { d in it } } -> " You're down as on holiday then, so its alarms stay off: tell me if you're back."
+                coming.size == 1 -> com.eldablos.crimson.alarm.Alarms.forShift(activity, coming[0]).firstOrNull()?.let { " First alarm ${it.time.format(hm)}." } ?: ""
+                else -> ""
             }
             Out(ok("saved" to set.size, "changed_or_new" to changed, "clocked_times_saved" to worked.size, "days_off" to off.size, "in_calendar" to calendar,
                 "payslip_for_that_period" to ok("from" to pa.toString(), "to" to pb.toString(), "paid_on" to Pay.payday(pb).toString(), "take_home" to Math.round(slip.net), "hours" to Math.round(slip.hours * 10) / 10.0)),
                 Card(title, money(Math.round(slip.net).toDouble()), rows, listOf(Act("My pay", "say", "What's my next payslip? Show it in full."), undo), good = true,
                     note = "Payslip ${pa.format(dayFmt)} – ${pb.format(dayFmt)} · ${"%.1f".format(Locale.ROOT, slip.hours).removeSuffix(".0")}h · paid ${Pay.payday(pb).format(dayFmt)}"),
-                "Saved ${set.size} shift${if (set.size == 1) "" else "s"}${if (worked.isNotEmpty()) " and ${worked.size} clock-in times" else ""}.")
+                said + alarms)
         },
 
         Tool("remove_shifts", "Removes the work shifts on the given dates (days off). Also removes them from the calendar.",
@@ -256,10 +296,9 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val planned = Shifts.all(activity)
             val days = (0 until arr.length()).mapNotNull { date(arr.optString(it)) }.filter { planned[it] != null }
             if (days.isEmpty()) return@Tool Out(ok("removed" to 0, "note" to "There were no shifts on those dates."), said = "There were no shifts on those dates.")
-            if (days.size > 1 && !host.confirm("Remove ${days.size} shifts (${days.joinToString(", ") { it.format(dayFmt) }})?")) return@Tool Out(ok("removed" to 0, "note" to "The user said no."), said = "Left as they were.")
-            days.forEach { Shifts.set(activity, it, null); Shifts.setActual(activity, it, null) }
-            Work.changed(activity)
-            Out(ok("removed" to days.size), Card("Removed", null, days.map { Card.Row(it.format(dayFmt), "day off") }), "Removed ${days.size}.")
+            // A few can be put back with one tap; a whole lot is asked about first.
+            if (days.size > 7 && !host.confirm("Remove ${days.size} shifts (${days.joinToString(", ") { it.format(dayFmt) }})?")) return@Tool Out(ok("removed" to 0, "note" to "The user said no."), said = "Left as they were.")
+            byName("set_shifts")!!.run(JSONObject().put("days_off", JSONArray(days.map { it.toString() })))
         },
 
         Tool("set_holiday", "Records that the user is on holiday (away from work) for a stretch of days: work alarms and work reminders go off for those days and come back by themselves. Their rota and their own alarms aren't touched. New dates replace a holiday they overlap, so use it to extend, shorten or correct one too. end=true: they're back, or it's cancelled.",
@@ -354,7 +393,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 "About ${money(slip.net)} take-home.")
         },
 
-        Tool("save_payslip", "Saves one of the user's real payslips (a payslip PDF or photo they've attached), so the Money widget shows what they were really paid and estimates learn from it. Read the figures for THIS PERIOD only (not year to date). Amounts are positive numbers.",
+        Tool("save_payslip", "Saves one of the user's real payslips (a screenshot, photo or PDF of it they've attached), so the Money widget shows what they were really paid and estimates learn from it. Read the figures for THIS PERIOD only (not year to date). Amounts are positive numbers.",
             obj("from" to str("Period start, YYYY-MM-DD"), "to" to str("Period end, YYYY-MM-DD"), "paid" to str("Payment date, YYYY-MM-DD"),
                 "hours" to num("Basic hours"), "rate" to num("Basic hourly rate"), "basic" to num("Basic pay"), "tronc" to num("TRONC"), "bonus" to num("Bonus"), "holiday_pay" to num("Holiday pay, if there's a line for it"),
                 "gross" to num("Gross"), "tax" to num("PAYE tax"), "ni" to num("National Insurance"), "pension" to num("Pension contribution"),
@@ -372,6 +411,19 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val setup = Pay.setup(activity)
             val estimate = Pay.slipFor(activity, p.from, p.to, setup)
             val tracked = estimate.hours
+            // Hours paid against hours worked. Days never clocked in go by the rota, so say how many there were.
+            val away = Holiday.all(activity)
+            val clockedDays = Shifts.actual(activity).keys
+            val unclocked = Shifts.all(activity).keys.count { it in p.from..p.to && it !in clockedDays && away.none { h -> it in h } }
+            val gap = Math.round((p.hours - tracked) * 100) / 100.0
+            val hrs = { v: Double -> "%.2f".format(Locale.ROOT, v).trimEnd('0').trimEnd('.') + "h" }
+            val basicRate = if (p.rate > 0) p.rate else setup.basicRate
+            val check = when {
+                p.hours <= 0 || tracked <= 0 -> ""
+                kotlin.math.abs(gap) < .25 -> " The hours match your shifts: ${hrs(p.hours)}."
+                gap < 0 -> " **It's ${hrs(-gap)} short of your shifts**: paid for ${hrs(p.hours)}, and I make it ${hrs(tracked)}. That's about ${pounds(-gap * basicRate)} of basic pay before tax, so worth asking about."
+                else -> " It has ${hrs(gap)} more than your shifts: paid for ${hrs(p.hours)}, and I make it ${hrs(tracked)}."
+            } + if (p.hours > 0 && tracked > 0 && unclocked > 0 && kotlin.math.abs(gap) >= .25) " ($unclocked of those days ${if (unclocked == 1) "wasn't" else "weren't"} clocked, so I went by the rota.)" else ""
             val troncBefore = setup.troncRate
             Payslips.save(activity, p)
             Work.changed(activity)
@@ -383,18 +435,55 @@ class Tools(private val activity: android.content.Context, private val host: Hos
                 "Estimated ${money(estimate.net)} · real ${money(p.takeHome)}".takeIf { estimate.hours > 0 },
                 "TRONC now ${money(after.troncRate)}/h from your payslips (was ${money(troncBefore)})".takeIf { kotlin.math.abs(after.troncRate - troncBefore) > .005 },
                 "Student loan ${money(p.studentLoan)} on this one: not counted in estimates (switch on in ⚙ if it's right)".takeIf { p.studentLoan > 0 && after.loan == null },
-                "Hours: payslip ${"%.1f".format(Locale.ROOT, p.hours)}h, your clocked shifts ${"%.1f".format(Locale.ROOT, tracked)}h".takeIf { p.hours > 0 && tracked > 0 && kotlin.math.abs(p.hours - tracked) >= .25 },
+                "Hours: payslip ${hrs(p.hours)}, your shifts ${hrs(tracked)}".takeIf { p.hours > 0 && tracked > 0 && kotlin.math.abs(p.hours - tracked) >= .25 },
             )
             Out(ok("saved" to true, "read_from" to if (fromPdf != null) "the PDF's text" else "your reading", "payslip" to p.json(), "estimate_was" to Math.round(estimate.net * 100) / 100.0,
-                "tronc_per_hour_now" to after.troncRate, "student_loan_in_estimates" to (after.loan != null)),
+                "tronc_per_hour_now" to after.troncRate, "student_loan_in_estimates" to (after.loan != null), "hours_check" to check.trim()),
                 Card("✓ Payslip saved · paid ${p.paid.format(dayFmt)}", money(p.takeHome), slipRows(p.slip()) + Card.Row("Take-home", money(p.takeHome)), good = true,
                     note = notes.joinToString(" · ").ifBlank { null }),
-                "Saved your payslip for ${Payslips.label(p)}: ${money(p.takeHome)} take-home.")
+                "Saved your payslip for ${Payslips.label(p)}: ${money(p.takeHome)} take-home.$check")
+        },
+
+        Tool("savings_goal", "The user's savings goal: 'I want to save 500 by 12 March' (amount, by), money put aside ('I saved 40': add), how it's going (no arguments), or stop it (clear). It works out how much to put aside each payday and reminds them; it can't move money.",
+            obj("amount" to num("The goal, in pounds"), "by" to str("The date to have it by, YYYY-MM-DD"), "for" to str("What it's for, in a word or two"), "add" to num("Pounds just put aside"), "clear" to bool("true to stop the goal"))) { a ->
+            val before = Savings.goal(activity)
+            val setup = Pay.setup(activity)
+            val today = LocalDate.now()
+            fun pay(k: String) = a.optDouble(k, 0.0).takeIf { !it.isNaN() } ?: 0.0
+            val undo = undoable { Savings.save(activity, before); "Put your savings goal back as it was." }
+            if (a.optBoolean("clear")) {
+                if (before == null) return@Tool Out(ok("goal" to null), said = "You haven't got a savings goal.")
+                Savings.save(activity, null)
+                return@Tool Out(ok("cleared" to true), Card("Savings goal stopped", null, listOf(Card.Row("Saved so far", Savings.pounds(before.saved))), listOf(undo)), "Stopped your savings goal, at ${Savings.pounds(before.saved)} of ${Savings.pounds(before.amount)}.")
+            }
+            var g = before
+            val changing = pay("amount") > 0 || a.s("by") != null || pay("add") > 0
+            if (pay("amount") > 0 || a.s("by") != null) {
+                val by = a.s("by")?.let { date(it) ?: return@Tool fail("I couldn't read that date.") } ?: before?.by ?: return@Tool fail("When do you want it by?")
+                val amount = pay("amount").takeIf { it > 0 } ?: before?.amount ?: return@Tool fail("How much do you want to save?")
+                if (!by.isAfter(today)) return@Tool fail("That date's already gone.")
+                if (Savings.paydays(today, by, setup).isEmpty()) return@Tool fail("There's no payday before ${by.format(dayFmt)}: the next is ${Pay.payday(Pay.nextPaid(today, setup).second).format(dayFmt)}.")
+                g = Savings.Goal(amount, by, a.s("for") ?: before?.name ?: "", before?.answers ?: emptyMap(), before?.extra ?: 0.0)
+            }
+            if (pay("add") > 0) g = (g ?: return@Tool fail("There's no savings goal yet: how much, and by when?")).plus(pay("add"))
+            if (g == null) return@Tool Out(ok("goal" to null, "note" to "No savings goal set."), said = "No savings goal yet. Tell me how much and by when, like \"save £500 by 12 March\".")
+            if (changing) Savings.save(activity, g)
+            val next = Savings.next(g, today, setup)
+            val said = when {
+                g.done -> "You've done it: ${Savings.pounds(g.amount)} saved."
+                next == null -> "${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)} saved, with no paydays left before ${g.by.format(dayFmt)}. Give me a later date and I'll share out the rest."
+                next.paydays == 1 -> "Put **${Savings.pounds(next.put)}** aside on ${next.payday.format(dayFmt)}, the only payday left before ${g.by.format(dayFmt)}."
+                else -> "Put **${Savings.pounds(next.put)}** aside each payday, ${next.paydays} of them, and you'll have ${Savings.pounds(g.amount)} by ${g.by.format(dayFmt)}. I'll remind you, starting ${next.payday.format(dayFmt)}."
+            }
+            Out(ok("amount" to g.amount, "by" to g.by.toString(), "saved" to g.saved, "next_payday" to next?.payday?.toString(), "put_aside" to next?.put, "paydays_left" to (next?.paydays ?: 0)),
+                Card("Savings goal" + if (g.name.isNotBlank()) " · ${g.name}" else "", "${Savings.pounds(g.saved)} of ${Savings.pounds(g.amount)}", listOfNotNull(
+                    Card.Row("By", g.by.format(dayFmt)), next?.let { Card.Row("Paydays left", "${it.paydays}") }, next?.let { Card.Row("Put aside ${it.payday.format(dayFmt)}", Savings.pounds(it.put)) }),
+                    listOfNotNull(undo.takeIf { changing }), good = true), said)
         },
 
         Tool("get_payslips", "The user's real payslips saved so far (newest first), with take-home and the main lines.", obj()) { _ ->
             val list = Payslips.all(activity).reversed()
-            if (list.isEmpty()) return@Tool Out(ok("payslips" to JSONArray(), "note" to "None saved yet: they can share a payslip PDF to you."), said = "No payslips saved yet.")
+            if (list.isEmpty()) return@Tool Out(ok("payslips" to JSONArray(), "note" to "None saved yet: they can send you a screenshot or photo of a payslip."), said = "No payslips saved yet.")
             Out(ok("payslips" to JSONArray(list.take(12).map { it.json() })),
                 Card("Your payslips", null, list.take(8).map { Card.Row("Paid ${it.paid.format(dayFmt)}", money(it.takeHome)) }), "${list.size} payslips saved.")
         },

@@ -151,16 +151,20 @@ class Agent(private val activity: android.content.Context, private val tools: To
         "search_files" to "Searching your files", "read_file" to "Reading the file", "open_file" to "Opening the file", "weather" to "Checking the weather", "tube" to "Checking TfL",
         "remember" to "Remembering", "forget" to "Forgetting", "set_routine" to "Saving your routine", "set_uni" to "Updating uni", "make_document" to "Making the document",
         "send_message" to "Writing the message", "open_app" to "Opening the app", "organise_folder" to "Sorting your folders", "web_search" to "Searching the web",
-        "save_payslip" to "Reading your payslip", "set_clocked_times" to "Changing your clocked times", "get_payslips" to "Checking your payslips", "set_balance" to "Saving what's left",
+        "save_payslip" to "Reading your payslip", "set_clocked_times" to "Changing your clocked times", "get_payslips" to "Checking your payslips", "set_balance" to "Saving what's left", "savings_goal" to "Savings goal",
     )
 
     /** Tools whose own words and card are the whole answer: no need to ask Gemini how to put it. */
     private val selfSpoken = setOf("set_work_alarms", "skip_work_alarms", "cancel_alarm", "set_alarm", "set_timer", "show_alarms", "add_reminder", "cancel_reminder", "set_shifts", "remove_shifts", "clock",
-        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "set_clocked_times", "organise_folder")
+        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "savings_goal", "set_clocked_times", "organise_folder")
 
     companion object {
         fun assistantName(context: Context): String = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).getString("name", null) ?: "Jarvis"
         fun setAssistantName(context: Context, name: String) = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).edit().putString("name", name.trim().take(24).ifBlank { "Jarvis" }).apply()
+
+        /** The next fortnight's shifts in a line, so "make Friday's an hour later" is understood first time. */
+        private fun coming(context: Context, today: LocalDate): String = com.eldablos.crimson.core.Shifts.all(context).filterKeys { !it.isBefore(today) && it.isBefore(today.plusDays(15)) }.toSortedMap()
+            .entries.joinToString("; ") { (d, s) -> "$d ${s.times()}" }.ifEmpty { "none in the next two weeks" }
 
         /** What every request starts with: who it is, the date, what it knows about you, and how to behave. */
         fun system(context: Context, now: LocalDateTime = LocalDateTime.now()): String {
@@ -175,15 +179,15 @@ You are ${assistantName(context)}, $user's personal assistant, living in an app 
 Now: ${now.format(day)} (${ZoneId.systemDefault().id}). Dates: $dates.
 
 What you know about $user:
-${Memory.summary(context)}
+${Memory.summary(context)}- Shifts coming up: ${coming(context, today)}
 How to work:
 - Act first, ask later. Use your tools straight away with sensible defaults instead of asking questions: if something is unclear, do the most likely thing and say what you assumed, so $user can correct you.
 - Alarms are Crimson's own alarm clock (not the phone's Clock app): work alarms follow $user's shifts by themselves once on. "Set my alarms" / "alarms for work": call set_work_alarms at once with no date. Never ask which day. "No alarms Saturday": skip_work_alarms. "Wake me at 7", "alarm at 3 to take my meds", "alarm Friday 9am for the dentist": set_alarm with a short label (and date for a particular day). Several alarms ("three alarms from 9:05 every 5 minutes"): one set_alarm call with count and every_minutes. "Remind me…" is a silent notification (add_reminder) unless $user says alarm, loud or ring: then it's set_alarm.
-- When $user tells you shifts ("I'm working Saturday 7 till 6"), call set_shifts straight away. Work times like "7 till 6" mean 07:00 to 18:00.
-- "I'm on holiday from the 28th to the 10th", "I'm away till Sunday", "back at work on Monday": set_holiday (it switches work alarms and work reminders off for those days). "I'm back" or "cancel my holiday": set_holiday with end=true. A single "day off" is remove_shifts, not a holiday.
+- Anything about $user's own shifts changing is set_shifts, straight away, however it's worded: new ones ("I'm working Saturday 7 till 6"), new hours ("they've put me on a late Tuesday, 2 till close at 11"), one end only ("I'm finishing at 6 instead": send just date and end), moved ("Friday's gone to Saturday": moved_from), gone ("don't need me Thursday": days_off). Several at once go in one call. No day said: the one you were just talking about, or else the next shift. Work times like "7 till 6" mean 07:00 to 18:00. If moving onto a day that already has a shift, ask which stays.
+- "I'm on holiday from the 28th to the 10th", "I'm away till Sunday", "back at work on Monday": set_holiday (it switches work alarms and work reminders off for those days). "I'm back" or "cancel my holiday": set_holiday with end=true. A single "day off" is set_shifts with days_off, not a holiday.
 - A rota screenshot (Nory Team and the like: a week heading such as "09 - 15 Nov", one row per day): call set_shifts once with every shift on it. The big time on the right is the scheduled shift; a smaller grey time beside a green tick under it is when $user really clocked in and out (worked_start/worked_end). "Day off" rows go in days_off. Work out each date from the week heading and the day names.
-- A payslip (PDF or photo): call save_payslip straight away with this period's figures (not the year-to-date column). Adjustments like an advance, pension and student loan are positive amounts.
-- "I've got £300 left till payday": set_balance.
+- A payslip (screenshot, photo or PDF): call save_payslip straight away with this period's figures (not the year-to-date column). Adjustments like an advance, pension and student loan are positive amounts.
+- "I've got £300 left till payday": set_balance. "I want to save £500 by 12 March", "I put £40 away", "how's my saving going": savings_goal (it keeps count; it can't move money).
 - Clock times are always changeable: "I clocked in at 8:08", "I forgot to clock out, I left at 6", "change today's clock-in" → set_clocked_times (today by default). Never say a clock time can't be changed. Use clock only to clock in or out now.
 - Facts about $user's shifts, pay, calendar, files, notes and reminders come from tools, never from guesses. Never work out pay, tax, hours or alarm times yourself.
 - "Remind me…" is add_reminder (a notification on the phone), not the calendar. Appointments go in the calendar with add_calendar_event. Work shifts only ever go through set_shifts.
@@ -271,7 +275,7 @@ How to work:
     /** An everyday request done on the phone, with no AI. Null (with nothing done) when it isn't one, or it didn't work out. */
     private fun quick(said: String): Reply? {
         val started = System.currentTimeMillis()
-        val call = try { Quick.parse(said, LocalDateTime.now()) } catch (e: Exception) { null } ?: return null
+        val call = try { ShiftTalk.parse(said, com.eldablos.crimson.core.Shifts.all(activity), LocalDateTime.now()) ?: Quick.parse(said, LocalDateTime.now()) } catch (e: Exception) { null } ?: return null
         val out = tools.run(call.tool, call.args)
         if (out.json.has("error")) return null
         acted = true

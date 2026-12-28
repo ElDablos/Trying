@@ -16,6 +16,8 @@ import com.eldablos.crimson.core.Theme
 class MusicListener : NotificationListenerService() {
     private var sessions: MediaSessionManager? = null
     private var installs: BroadcastReceiver? = null
+    private var unlocks: BroadcastReceiver? = null
+    private var playing = false
     private val watched = mutableListOf<MediaController>()
 
     private val callback = object : MediaController.Callback() {
@@ -33,6 +35,10 @@ class MusicListener : NotificationListenerService() {
         Theme.load(this)
         // Always running, so it's also what notices a new app the moment it's installed.
         if (installs == null) installs = NewApps.watch(this)
+        // Picking the phone up: the earbuds' batteries are brought up to date.
+        if (unlocks == null) unlocks = object : BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent) = Noise.check(context, 2 * 60_000L)
+        }.also { registerReceiver(it, android.content.IntentFilter(android.content.Intent.ACTION_USER_PRESENT)) }
         val manager = getSystemService(MediaSessionManager::class.java) ?: return
         sessions = manager
         val component = ComponentName(this, MusicListener::class.java)
@@ -59,6 +65,8 @@ class MusicListener : NotificationListenerService() {
     private fun stopInstalls() {
         installs?.let { runCatching { unregisterReceiver(it) } }
         installs = null
+        unlocks?.let { runCatching { unregisterReceiver(it) } }
+        unlocks = null
     }
 
     private fun watch(controllers: List<MediaController>) {
@@ -70,5 +78,11 @@ class MusicListener : NotificationListenerService() {
         }
     }
 
-    private fun refresh() = NowPlaying.update(this, NowPlaying.activeController(this))
+    private fun refresh() {
+        val controller = NowPlaying.activeController(this)
+        NowPlaying.update(this, controller)
+        // Taking an earbud out pauses the music, and putting it back starts it: a good moment to look at them.
+        val now = controller?.playbackState?.state == PlaybackState.STATE_PLAYING
+        if (now != playing) { playing = now; Noise.check(this, 5_000L) }
+    }
 }

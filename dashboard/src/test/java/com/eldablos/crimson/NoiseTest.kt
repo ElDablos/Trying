@@ -17,6 +17,26 @@ class NoiseTest {
         assertEquals("fd 04 00 98 01", hex(Noise.message(Noise.Mode.ANC, "Galaxy Buds Live")).take(14)); assertEquals("fd 04 00 80 01", hex(Noise.message(Noise.Mode.AMBIENT, "Galaxy Buds+")).take(14))
     }
 
+    private fun status(vararg p: Int) = Noise.battery(0x61, p.map { it.toByte() }.toByteArray())
+
+    @Test fun batteries() {
+        assertEquals(Noise.Battery(82, 79, null), status(9, 0, 82, 79, 1, 1, 0x11, 101, 0, 0))
+        // One in the ear, the other in the case: just the one, and the case. Or the other not there at all.
+        assertEquals(Noise.Battery(82, null, 60), status(9, 0, 82, 100, 1, 1, 0x13, 60)); assertEquals(Noise.Battery(null, 79, null), status(9, 0, 0, 79, 0, 0, 0x01, 0))
+        // Case open with both in it.
+        assertEquals(Noise.Battery(100, 98, 60), status(9, 0, 100, 98, 1, 1, 0x33, 60))
+        assertEquals(Noise.Battery(82, 79, 60), Noise.battery(0x60, byteArrayOf(0, 82, 79, 1, 1, 0x11, 60)))
+        assertEquals(null, Noise.battery(0x77, ByteArray(20))); assertEquals(null, status(9, 0, 82))
+    }
+
+    @Test fun readsTheStream() {
+        val a = Noise.message(Noise.Mode.ANC, "Galaxy Buds3"); val b = Noise.message(Noise.Mode.OFF, "Galaxy Buds3")
+        // Rubbish first, a whole message, and half of the next, which is left for later.
+        val (got, used) = Noise.messages(byteArrayOf(1, 2) + a + b.copyOf(5))
+        assertEquals("120:01", got.joinToString { "${it.first}:${hex(it.second)}" }); assertEquals(2 + a.size, used)
+        assertEquals(2, Noise.messages(a + b).first.size); assertEquals(0, Noise.messages(ByteArray(0)).second)
+    }
+
     @Test fun goesRound() {
         val all = Noise.modes("Galaxy Buds4 Pro")
         assertEquals("ANC AMBIENT OFF ANC", generateSequence(Noise.next(null, all)) { Noise.next(it, all) }.take(4).joinToString(" "))

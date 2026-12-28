@@ -135,7 +135,10 @@
                     </LinearLayout>
                 </LinearLayout>
                 <!-- Noise control: only there while the earbuds are connected. -->
-                <TextView android:id="@+id/noise_button" style="@style/CardText.Bold" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginStart="6dp" android:background="@drawable/noise_off" android:drawableStart="@drawable/ic_noise" android:drawablePadding="6dp" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="14dp" android:text="Noise" android:textSize="14sp" android:visibility="gone" />
+                <LinearLayout android:id="@+id/noise_area" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:gravity="center_horizontal" android:visibility="gone">
+                    <TextView android:id="@+id/noise_button" style="@style/CardText.Bold" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/noise_off" android:drawableStart="@drawable/ic_noise" android:drawablePadding="6dp" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="14dp" android:text="Noise" android:textSize="14sp" />
+                    <TextView android:id="@+id/noise_battery" style="@style/CardText.Bold" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:includeFontPadding="false" android:textSize="12.5sp" android:text="" />
+                </LinearLayout>
                 <ImageView android:id="@+id/music_queue" android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ic_music_queue" android:layout_marginStart="6dp" android:background="@drawable/card_button_quiet" android:contentDescription="Queue" android:padding="9dp" />
             </LinearLayout>
             <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical">

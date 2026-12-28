@@ -72,6 +72,7 @@ class RefreshJob : JobService() {
                 com.eldablos.crimson.core.SysLog.error("Refresh", "$name: ${e.javaClass.simpleName} ${e.message.orEmpty().take(100)}")
             }
             step("Steps") { if (Steps.hasPermission(context)) Steps.readToday(context)?.let { DashboardStore.setSteps(context, it) } }
+            step("Earbuds") { if (Noise.allowed(context)) Noise.read(context) }
             step("Clock widget") { CrimsonWidgetProvider.refreshAll(context) }
             // Newly installed apps: asks which folder they go in, if that wasn't noticed at the time.
             step("New apps") { NewApps.check(context) }

@@ -27,7 +27,7 @@ import kotlin.concurrent.thread
 
 /**
  * The main card's noise control button for Galaxy Buds: each tap goes to the next mode. It speaks to the earbuds only
- * for the few seconds that takes, so the Galaxy Wearable app keeps working and no notification stays up.
+ * for a few seconds at a time (a tap, or a look at the batteries), so the Galaxy Wearable app keeps working and no notification stays up.
  */
 object Noise {
     enum class Mode(val wire: Int, val label: String) { OFF(0, "Off"), ANC(1, "ANC"), AMBIENT(2, "Ambient") }
@@ -80,6 +80,100 @@ object Noise {
         return intArrayOf(0xFD, 4, 0, id, value, crc and 0xFF, crc shr 8, 0xDD).map { it.toByte() }.toByteArray()
     }
 
+    /** Battery percentages, null where there's nothing to show: a bud that's put away while the other's in use, or a case that isn't saying. */
+    data class Battery(val left: Int?, val right: Int?, val case: Int?)
+
+    /** The whole messages in [bytes], id and contents, and how many bytes they took up; the rest is still arriving. Pure. */
+    fun messages(bytes: ByteArray): Pair<List<Pair<Int, ByteArray>>, Int> {
+        fun at(i: Int) = bytes[i].toInt() and 0xFF
+        val out = ArrayList<Pair<Int, ByteArray>>()
+        var i = 0
+        while (i < bytes.size) {
+            if (at(i) != 0xFD) { i++; continue }
+            if (i + 2 >= bytes.size) break
+            val size = (at(i + 1) or (at(i + 2) shl 8)) and 0x3FF
+            val end = i + size + 3
+            if (size < 3) { i++; continue }
+            if (end >= bytes.size) break
+            if (at(end) != 0xDD) { i++; continue }
+            out += at(i + 3) to bytes.copyOfRange(i + 4, end - 2)
+            i = end + 1
+        }
+        return out to i
+    }
+
+    /** The batteries in a status message, or null if it isn't one. Pure. */
+    fun battery(id: Int, p: ByteArray): Battery? {
+        // The full status has one more byte in front than the short one.
+        val o = when (id) { 0x61 -> 2; 0x60 -> 1; else -> return null }
+        if (p.size < o + 6) return null
+        fun level(i: Int) = (p[i].toInt() and 0xFF).takeIf { it in 1..100 }
+        val place = p[o + 4].toInt() and 0xFF
+        // Where each one is: 1 in an ear, 2 out, 3 or 4 in the case. In the case, it only counts if both are.
+        fun away(n: Int) = n == 3 || n == 4
+        val l = place shr 4
+        val r = place and 15
+        val left = level(o).takeIf { l != 0 || r == 0 }
+        val right = level(o + 1).takeIf { r != 0 || l == 0 }
+        return Battery(left.takeIf { !away(l) || away(r) || right == null }, right.takeIf { !away(r) || away(l) || left == null }, level(o + 5))
+    }
+
+    /** The batteries as last heard, while they're recent enough to trust. */
+    fun battery(context: Context): Battery? = prefs(context).let { p ->
+        fun at(k: String) = p.getInt(k, 0).takeIf { it > 0 }
+        if (System.currentTimeMillis() - p.getLong("battery_at", 0) > 60 * 60_000L) null else Battery(at("left"), at("right"), at("case")).takeIf { it.left != null || it.right != null || it.case != null }
+    }
+
+    /** Takes in what the earbuds just said: their batteries, or a mode changed on the earbuds themselves. */
+    fun heard(context: Context, id: Int, p: ByteArray) {
+        val b = battery(id, p)
+        if (b != null) {
+            val new = b != battery(context)
+            prefs(context).edit().putInt("left", b.left ?: 0).putInt("right", b.right ?: 0).putInt("case", b.case ?: 0).putLong("battery_at", System.currentTimeMillis()).apply()
+            if (new) CrimsonWidgetProvider.refreshAll(context)
+        } else if (id == 0x77 && p.isNotEmpty()) Mode.entries.firstOrNull { it.wire == p[0].toInt() }?.let { if (it != mode(context)) setMode(context, it) }
+    }
+
+    /** The earbuds have gone: their batteries go with them. */
+    fun gone(context: Context) = prefs(context).edit().remove("battery_at").apply()
+
+    /** One conversation with the earbuds at a time. */
+    val line = java.util.concurrent.locks.ReentrantLock()
+    /** The button's waiting: a battery check hangs up at once. */
+    @Volatile var urgent = false
+    @Volatile private var checked = 0L
+
+    /** Asks the earbuds for their batteries, off the main thread, unless that was under [gap] ms ago. They say so by themselves on connecting. [after] runs when it's done. */
+    fun check(context: Context, gap: Long, after: () -> Unit = {}) {
+        val app = context.applicationContext
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!allowed(app) || now - checked < gap && checked != 0L) return after()
+        checked = now
+        thread(name = "buds-battery") { try { read(app) } finally { after() } }
+    }
+
+    /** Blocking. */
+    fun read(context: Context) {
+        val buds = buds(context)
+        if (buds == null) { gone(context); return }
+        if (urgent || !line.tryLock()) return
+        var link: Link? = null
+        try {
+            link = Link.open(buds) ?: return
+            var left = 40
+            while (left-- > 0 && !urgent) {
+                // A moment more once they've said, in case they correct themselves.
+                if (link.listen(context)) left = minOf(left, 8)
+                Thread.sleep(100)
+            }
+        } catch (e: Exception) {
+            // Next time.
+        } finally {
+            link?.close()
+            line.unlock()
+        }
+    }
+
     private fun prefs(context: Context) = context.getSharedPreferences("noise", Context.MODE_PRIVATE)
 
     /** The mode last set from here. Changed on the earbuds themselves, it catches up at the next tap. */
@@ -91,6 +185,44 @@ object Noise {
     }
 }
 
+/** An open line to the earbuds. */
+class Link private constructor(private val socket: BluetoothSocket) {
+    private var heard = ByteArray(0)
+
+    /** Takes in whatever they've said since last time, without waiting. True if that included their batteries. */
+    fun listen(context: Context): Boolean {
+        val n = socket.inputStream.available()
+        if (n <= 0) return false
+        val chunk = ByteArray(n)
+        val got = socket.inputStream.read(chunk)
+        if (got <= 0) return false
+        heard += chunk.copyOf(got)
+        val (messages, used) = Noise.messages(heard)
+        heard = heard.copyOfRange(used, heard.size)
+        messages.forEach { (id, p) -> Noise.heard(context, id, p) }
+        return messages.any { (id, p) -> Noise.battery(id, p) != null }
+    }
+
+    fun send(bytes: ByteArray) { socket.outputStream.write(bytes); socket.outputStream.flush() }
+
+    fun close() { runCatching { socket.close() } }
+
+    @SuppressLint("MissingPermission") // only used once it's allowed
+    companion object {
+        /** Blocking. */
+        fun open(buds: BluetoothDevice): Link? {
+            val has = buds.uuids?.map { it.uuid }.orEmpty()
+            // Newer Buds have their own service; older ones use the plain serial port.
+            for (id in listOf("2e73a4ad-332d-41fc-90e2-16bef06523f2", "00001101-0000-1000-8000-00805f9b34fb", "00001102-0000-1000-8000-00805f9b34fd").map { UUID.fromString(it) }.sortedByDescending { it in has }) {
+                val s = runCatching { buds.createRfcommSocketToServiceRecord(id) }.getOrNull() ?: continue
+                if (runCatching { s.connect() }.isSuccess) return Link(s)
+                runCatching { s.close() }
+            }
+            return null
+        }
+    }
+}
+
 /** One tap of the button: connects, sets the next mode, waits a moment for more taps and lets go. */
 @SuppressLint("MissingPermission") // only started once it's allowed
 class NoiseService : Service() {
@@ -98,7 +230,7 @@ class NoiseService : Service() {
     @Volatile private var wanted: Noise.Mode? = null
     @Volatile private var worker: Thread? = null
     @Volatile private var before: Noise.Mode? = null
-    @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var line: Link? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -127,23 +259,32 @@ class NoiseService : Service() {
     }
 
     private fun run(buds: BluetoothDevice) {
-        val ok = try {
-            val s = connect(buds)
-            if (s != null) {
+        var link: Link? = null
+        var ok = false
+        Noise.urgent = true
+        Noise.line.lock()
+        Noise.urgent = false
+        try {
+            link = Link.open(buds)
+            line = link
+            if (link != null) {
                 var quiet = 0
                 // A little longer after the last tap, so quick taps don't reconnect each time.
                 while (quiet < 12) {
                     val mode = wanted
                     wanted = null
-                    if (mode != null) { s.outputStream.write(Noise.message(mode, buds.name.orEmpty())); s.outputStream.flush(); before = mode; quiet = 0 } else quiet++
+                    if (mode != null) { link.send(Noise.message(mode, buds.name.orEmpty())); before = mode; quiet = 0 } else quiet++
                     Thread.sleep(250)
+                    // Not while a tap's waiting: what they say now is about the mode before it.
+                    if (wanted == null) link.listen(this)
                 }
+                ok = true
             }
-            s != null
         } catch (e: Exception) {
-            false
+            ok = false
         } finally {
-            runCatching { socket?.close() }
+            link?.close()
+            Noise.line.unlock()
         }
         main.post {
             worker = null
@@ -160,27 +301,23 @@ class NoiseService : Service() {
         }
     }
 
-    private fun connect(buds: BluetoothDevice): BluetoothSocket? {
-        val has = buds.uuids?.map { it.uuid }.orEmpty()
-        // Newer Buds have their own service; older ones use the plain serial port.
-        for (id in listOf("2e73a4ad-332d-41fc-90e2-16bef06523f2", "00001101-0000-1000-8000-00805f9b34fb", "00001102-0000-1000-8000-00805f9b34fd").map { UUID.fromString(it) }.sortedByDescending { it in has }) {
-            val s = runCatching { buds.createRfcommSocketToServiceRecord(id) }.getOrNull() ?: continue
-            if (runCatching { s.connect() }.isSuccess) return s.also { socket = it }
-            runCatching { s.close() }
-        }
-        return null
-    }
-
     override fun onDestroy() {
-        runCatching { socket?.close() }
+        line?.close()
         super.onDestroy()
     }
 }
 
-/** Earphones came or went: the button comes and goes with them. */
+/** Earphones came or went: the button and batteries come and go with them. */
 class EarphonesReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED || intent.action == BluetoothDevice.ACTION_ACL_DISCONNECTED) CrimsonWidgetProvider.refreshAll(context)
+        if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED || intent.action == BluetoothDevice.ACTION_ACL_DISCONNECTED) {
+            if (Noise.buds(context) == null) Noise.gone(context)
+            CrimsonWidgetProvider.refreshAll(context)
+            if (intent.action == BluetoothDevice.ACTION_ACL_CONNECTED && Noise.buds(context) != null) {
+                val pending = goAsync()
+                Noise.check(context, 0) { pending.finish() }
+            }
+        }
     }
 }
 

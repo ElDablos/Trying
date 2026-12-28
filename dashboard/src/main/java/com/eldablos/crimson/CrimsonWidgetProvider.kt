@@ -218,13 +218,23 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
         /** The noise control button, while the earbuds are connected: says the mode it's in, and a tap goes to the next. */
         private fun bindNoise(context: Context, views: RemoteViews) {
             val show = Noise.show(context)
-            views.setViewVisibility(R.id.noise_button, if (show) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.noise_area, if (show) View.VISIBLE else View.GONE)
             if (!show) return
+            // Only the ones in use: "L 82%  R 79%", with the case when it says.
+            val b = Noise.battery(context).takeIf { Noise.allowed(context) }
+            views.setViewVisibility(R.id.noise_battery, if (b != null) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.noise_battery, SpannableStringBuilder().apply {
+                for ((what, level) in listOf("L" to b?.left, "R" to b?.right, "Case" to b?.case)) if (level != null) {
+                    if (isNotEmpty()) append("   ")
+                    append("$what ", ForegroundColorSpan(WidgetTheme.color(context, R.color.dust)), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    append("$level%", ForegroundColorSpan(if (level <= 20) WidgetTheme.readable(WidgetTheme.color(SUNDAY)) else WidgetTheme.color(context, R.color.bone)), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            })
             val mode = Noise.mode(context).takeIf { Noise.allowed(context) }
             views.setTextViewText(R.id.noise_button, if (mode == Noise.Mode.OFF) "ANC off" else mode?.label ?: "ANC")
-            views.setContentDescription(R.id.noise_button, "Noise control: ${mode?.label ?: "not set yet"}. Tap to change.")
+            views.setContentDescription(R.id.noise_area, "Noise control: ${mode?.label ?: "not set yet"}. Tap to change.")
             views.setInt(R.id.noise_button, "setBackgroundResource", if (mode == null || mode == Noise.Mode.OFF) R.drawable.noise_off else R.drawable.noise_on)
-            views.setOnClickPendingIntent(R.id.noise_button, if (!Noise.allowed(context)) activity(context, 41, Intent(context, AllowNoiseActivity::class.java))
+            views.setOnClickPendingIntent(R.id.noise_area, if (!Noise.allowed(context)) activity(context, 41, Intent(context, AllowNoiseActivity::class.java))
                 else PendingIntent.getForegroundService(context, 40, Intent(context, NoiseService::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
 

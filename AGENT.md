@@ -72,7 +72,7 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### 3.0 (code 99, not released yet) — a money plan for each payday
+### 3.0 (code 99) — a money plan for each payday
 - `Budget.outlook` gives a `Plan` per payday: the one you're living on (if the plan had started by then), then the next six. Per-payday facts are
   keyed by the pay period's last day, so they survive a moved payday. `Budget.share(bill, end, setup)` decides what a bill takes from a payday:
   spread evenly, `parts` (1 or 2 paydays a month; a third payday is free of it), `forced` (skipped or named), one-offs shared up to their date,

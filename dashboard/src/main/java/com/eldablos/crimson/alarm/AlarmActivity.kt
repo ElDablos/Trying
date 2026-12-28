@@ -1,6 +1,7 @@
 package com.eldablos.crimson.alarm
 
 import android.app.Activity
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -26,7 +27,7 @@ import java.util.Locale
 /**
  * The alarm, full screen over the lock screen: the reactor dial with the time and the series, the morning in
  * three readouts (when to leave, your line, the weather), a big Snooze, and slide to stop. For a work series,
- * "I'm up" stops it and skips the rest. Volume keys snooze; Back does nothing. Reads only what the ringing
+ * "I'm up" stops it and skips the rest. Works whichever way the phone's held. Volume keys snooze; Back does nothing. Reads only what the ringing
  * service holds, so it works straight after a restart, before the phone's unlocked.
  */
 class AlarmActivity : Activity() {
@@ -53,44 +54,73 @@ class AlarmActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
+        setContentView(build())
+        show()
+    }
+
+    /** Turned, folded or resized: laid out again for the new shape, still ringing. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        setContentView(build())
+        show()
+    }
+
+    /**
+     * Upright: the dial over the buttons. Sideways: the dial on the left, the buttons on the right. Either way
+     * the buttons take the room they need first and the dial gets what's left, so Stop is always on the screen.
+     */
+    private fun build(): View {
         val d = resources.displayMetrics.density
+        val bounds = windowManager.currentWindowMetrics.bounds
+        val wide = bounds.width() > bounds.height()
+        val tall = bounds.height() / d
         val root = FrameLayout(this).apply { background = HudDrawable(HudDrawable.Kind.BACKDROP, d) }
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        root.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val all = LinearLayout(this).apply { orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        root.addView(all, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.setOnApplyWindowInsetsListener { _, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars())
-            col.setPadding(dp(20), bars.top + dp(18), dp(20), bars.bottom + dp(20))
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val edge = if (wide) dp(10) else dp(18)
+            all.setPadding(bars.left + dp(20), bars.top + edge, bars.right + dp(20), bars.bottom + edge)
             insets
         }
-        head = TextView(this).apply { textSize = 11f; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = .26f; gravity = Gravity.CENTER }
-        col.addView(head)
-        val w = resources.displayMetrics.widthPixels - dp(40)
+        fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL }
+        val face = column()
+        val controls = column()
+        if (wide) {
+            all.addView(face, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            all.addView(controls, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f).apply { marginStart = dp(20) })
+        } else {
+            all.addView(face, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            all.addView(controls, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        head = TextView(this).apply { textSize = 11f; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); letterSpacing = if (wide) .16f else .26f; gravity = Gravity.CENTER; maxLines = 1 }
+        face.addView(head)
         dial = ReactorClock(this, live = true)
-        col.addView(dial, LinearLayout.LayoutParams(w, (w * .92f).toInt()).apply { topMargin = dp(4) })
-        title = TextView(this).apply { textSize = 22f; setTextColor(Color.WHITE); typeface = Hud.MEDIUM; gravity = Gravity.CENTER }
-        col.addView(title)
-        readouts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        col.addView(readouts, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
-        col.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        face.addView(dial, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) })
+
+        // In a short window (split screen, a small pop-up) the words go before the buttons do.
+        val roomy = tall >= if (wide) 330 else 560
+        title = TextView(this).apply { textSize = if (wide) 20f else 22f; setTextColor(Color.WHITE); typeface = Hud.MEDIUM; gravity = Gravity.CENTER; maxLines = if (wide) 1 else 2; ellipsize = android.text.TextUtils.TruncateAt.END }
+        controls.addView(title)
+        readouts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = if (roomy) View.VISIBLE else View.GONE }
+        controls.addView(readouts, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (wide) 8 else 16) })
         // Snooze: big, the easy one to hit.
-        col.addView(TextView(this).apply {
+        controls.addView(TextView(this).apply {
             text = "SNOOZE  ${Alarms.snoozeMinutes(this@AlarmActivity)} MIN"
-            textSize = 17f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD); letterSpacing = .22f; gravity = Gravity.CENTER
+            textSize = 17f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif", Typeface.BOLD); letterSpacing = .22f; gravity = Gravity.CENTER; maxLines = 1
             background = HudDrawable(HudDrawable.Kind.OUTLINE, d)
-            setPadding(0, dp(20), 0, dp(20))
             setOnClickListener { AlarmService.send(this@AlarmActivity, AlarmService.ACTION_SNOOZE) }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (wide) 54 else 64)).apply { topMargin = dp(if (wide) 10 else if (roomy) 28 else 10) })
         // Stop: slide, so it can't happen by accident.
-        col.addView(SlideToStop(this) { AlarmService.send(this, AlarmService.ACTION_STOP) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76)).apply { topMargin = dp(14) })
+        controls.addView(SlideToStop(this) { AlarmService.send(this, AlarmService.ACTION_STOP) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (wide) 66 else 76)).apply { topMargin = dp(if (wide) 10 else 14) })
         skip = TextView(this).apply {
-            textSize = 14f; setTextColor(0xFFCDBFC1.toInt()); gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, 0)
+            textSize = 14f; setTextColor(0xFFCDBFC1.toInt()); gravity = Gravity.CENTER; maxLines = 1
+            setPadding(0, dp(if (wide) 8 else 14), 0, dp(4))
             setOnClickListener { AlarmService.send(this@AlarmActivity, AlarmService.ACTION_SKIP_REST) }
         }
-        col.addView(skip)
-        setContentView(root)
-        show()
+        controls.addView(skip)
+        return root
     }
 
     /** A readout: a small label over a value, in a cut-corner box. */
@@ -116,7 +146,7 @@ class AlarmActivity : Activity() {
 
     private fun show() {
         val r = AlarmService.current
-        if (r == null) { finish(); return }
+        if (r == null) { finishAndRemoveTask(); return }
         val today = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)).uppercase(Locale.UK)
         head.text = if (r.snoozed) "◆ SNOOZE OVER  // $today" else "◆ WAKE UP  // $today"
         head.setTextColor(HudKit.HOT)
@@ -132,6 +162,19 @@ class AlarmActivity : Activity() {
         }
         val left = r.of - r.index - 1
         skip.text = if (r.shift != null && left > 0) "I'm up · stop and skip the other $left" else ""
+        skip.visibility = if (skip.text.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AlarmService.onScreen = true
+    }
+
+    /** Swiped away or minimised while it's still ringing: Stop and Snooze go to the top of the screen instead. */
+    override fun onStop() {
+        AlarmService.onScreen = false
+        if (AlarmService.current != null && !isFinishing && getSystemService(android.os.PowerManager::class.java)?.isInteractive != false) AlarmService.send(this, AlarmService.ACTION_SHOW)
+        super.onStop()
     }
 
     override fun onResume() {

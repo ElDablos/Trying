@@ -109,6 +109,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        com.eldablos.crimson.alarm.AlarmService.bringUp(this)
         render()
         refreshWidget()
     }

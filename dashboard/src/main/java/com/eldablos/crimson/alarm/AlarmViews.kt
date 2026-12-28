@@ -134,6 +134,12 @@ class SlideToStop(context: Context, private val onDone: () -> Unit) : View(conte
     override fun onAttachedToWindow() { super.onAttachedToWindow(); anim.start() }
     override fun onDetachedFromWindow() { anim.cancel(); super.onDetachedFromWindow() }
 
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        // Sliding from the edge is for this, not the Back gesture.
+        systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, width, height))
+    }
+
     private fun knob() = height.toFloat()
     private fun maxX() = width - knob()
 

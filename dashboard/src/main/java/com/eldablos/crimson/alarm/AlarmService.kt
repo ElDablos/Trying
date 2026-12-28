@@ -50,16 +50,37 @@ class AlarmService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Foreground first, whatever happens next: Android stops a service that's late to say so.
-        foreground(current?.label ?: "Alarm", current?.shiftTimes)
+        // Foreground first, whatever happens next: Android stops a service that's late to say so. (Stop and
+        // Snooze come to one that's already there: showing it again would only flash up the notification.)
+        if (current == null || intent?.action == ACTION_RING) foreground(current?.label ?: "Alarm", current?.shiftTimes)
         when (intent?.action) {
             ACTION_RING -> start(intent.getIntExtra("id", 0), intent.getIntExtra("auto", 0))
             ACTION_STOP -> stop()
             ACTION_SNOOZE -> current?.let { snooze(it, auto = false) } ?: stop()
             ACTION_SKIP_REST -> { current?.let { Alarms.skipRest(this, it.shift) }; stop() }
+            // The alarm screen was left while it rings: Stop and Snooze pop up over whatever's there.
+            ACTION_SHOW -> again()
             else -> if (current == null) stopSelf()
         }
         return START_NOT_STICKY
+    }
+
+    /** Puts the notification up afresh (over the lock screen, the whole alarm), unless the alarm's in view already. */
+    private fun again() {
+        val r = current ?: return stopSelf()
+        if (!onScreen) foreground(r.label, r.shiftTimes)
+    }
+
+    /** The phone's been picked up again, or unlocked, and the alarm isn't in view. */
+    private val wokenUp = object : android.content.BroadcastReceiver() {
+        // A moment for the alarm screen to come back by itself first.
+        override fun onReceive(context: Context, intent: Intent) { main.postDelayed({ if (current != null) again() }, 400) }
+    }
+    private var listening = false
+
+    /** Swiped out of the recent apps: it's still ringing, so its buttons come back. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (rootIntent?.component?.className == AlarmActivity::class.java.name) { onScreen = false; if (current != null) again() }
     }
 
     private fun start(id: Int, autoSnoozes: Int) {
@@ -81,6 +102,10 @@ class AlarmService : Service() {
         Alarms.rang(this, id)
         if (!already) {
             wake = getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "crimson:alarm")?.apply { acquire(12 * 60_000L) }
+            if (!listening) {
+                registerReceiver(wokenUp, android.content.IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_USER_PRESENT) }, Context.RECEIVER_NOT_EXPORTED)
+                listening = true
+            }
             loud()
             play()
             buzz()
@@ -108,10 +133,21 @@ class AlarmService : Service() {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val screen = PendingIntent.getActivity(this, 4501, Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION), flags)
         fun act(a: String, code: Int) = PendingIntent.getService(this, code, Intent(this, AlarmService::class.java).setAction(a), flags)
+        val now = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) + (times?.let { " · shift $it" } ?: "")
+        // Closed up or popped over another app, it's one line with both buttons; opened out, the usual kind.
+        fun row() = android.widget.RemoteViews(packageName, R.layout.notif_ringing).apply {
+            setTextViewText(R.id.ring_title, label)
+            setTextViewText(R.id.ring_text, now)
+            setOnClickPendingIntent(R.id.ring_words, screen)
+            setOnClickPendingIntent(R.id.ring_snooze, act(ACTION_SNOOZE, 4502))
+            setOnClickPendingIntent(R.id.ring_stop, act(ACTION_STOP, 4503))
+        }
         val n = Notification.Builder(this, CHANNEL)
+            .setCustomContentView(row())
+            .setCustomHeadsUpContentView(row())
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(label)
-            .setContentText(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) + (times?.let { " · shift $it" } ?: ""))
+            .setContentText(now)
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -212,6 +248,8 @@ class AlarmService : Service() {
     }
 
     private fun quiet() {
+        if (listening) runCatching { unregisterReceiver(wokenUp) }
+        listening = false
         main.removeCallbacksAndMessages(null)
         runCatching { player?.stop() }
         runCatching { player?.release() }
@@ -254,11 +292,22 @@ class AlarmService : Service() {
         const val ACTION_STOP = "com.eldablos.crimson.alarm.STOP"
         const val ACTION_SNOOZE = "com.eldablos.crimson.alarm.SNOOZE"
         const val ACTION_SKIP_REST = "com.eldablos.crimson.alarm.SKIP_REST"
+        const val ACTION_SHOW = "com.eldablos.crimson.alarm.SHOW"
         private const val CHANNEL = "alarm_ring"
         private const val NOTIFICATION = 4500
 
         @Volatile var current: Ringing? = null
             private set
+
+        /** The alarm screen is in view. */
+        @Volatile var onScreen = false
+
+        /** From Crimson's other screens: while an alarm rings, opening any of them brings you to it. */
+        fun bringUp(activity: android.app.Activity): Boolean {
+            if (current == null) return false
+            activity.startActivity(Intent(activity, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return true
+        }
 
         /** The alarm screen listens for changes (stopped, snoozed, another alarm). */
         @Volatile var listener: (() -> Unit)? = null

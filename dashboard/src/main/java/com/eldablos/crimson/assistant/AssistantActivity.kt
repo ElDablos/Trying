@@ -149,6 +149,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
 
     override fun onResume() {
         super.onResume()
+        com.eldablos.crimson.alarm.AlarmService.bringUp(this)
         // Back to the screen: catch up with whatever Jarvis did while it was away, then follow along live.
         AgentRunner.ui = this
         AgentRunner.cancelNotification()

@@ -65,6 +65,7 @@ class AlarmsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (AlarmService.bringUp(this)) return
         Alarms.syncWork(this)
         render()
     }

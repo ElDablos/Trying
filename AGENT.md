@@ -72,6 +72,11 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### 2.8 (code 97, not released yet) — Arcade search
+- Search button on the "LIBRARY · A–Z" line opens `ArcadeSearchActivity` (a sheet; widgets can't be typed into): keyboard up,
+  most played first, narrows with each letter, tap or Enter plays straight away (owner agreed; in the widget a tap only selects).
+- `ArcadeSearch.find` (pure): word starts, then initials (2+ letters), then inside (3+); typos (4+ letters) only when nothing else fits.
+
 ### 2.7 (code 96) — folders ask about new apps, misclick fix, faster Arcade, buds gone, one look, holidays
 - **Owner's process**: plan first, wait for their go, then previews, and only push on "build it".
 - **No new widgets**: the owner's home screen is full and must keep its layout. Put new things inside widgets they have

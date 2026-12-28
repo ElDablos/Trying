@@ -297,9 +297,9 @@ object Arcade {
     /**
      * A game's card for the library: a rounded card in the game's own colour, its icon, its name, a NEW badge
      * when it's just installed, the letter on the first game under each letter, and a white outline when
-     * it's the one selected.
+     * it's the one selected. [mark] picks out the part of the name that was searched for.
      */
-    fun cardBitmap(icon: Bitmap?, accent: Int, label: String, wPx: Int, hPx: Int, selected: Boolean, new: Boolean, letter: Char?): Bitmap {
+    fun cardBitmap(icon: Bitmap?, accent: Int, label: String, wPx: Int, hPx: Int, selected: Boolean, new: Boolean, letter: Char?, mark: IntRange? = null): Bitmap {
         val bmp = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val w = wPx.toFloat()
@@ -332,7 +332,19 @@ object Arcade {
             color = Color.argb(240, 255, 255, 255); textSize = w * .118f; textAlign = Paint.Align.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         }
-        c.drawText(android.text.TextUtils.ellipsize(label, tp, box.width() - w * .1f, android.text.TextUtils.TruncateAt.END).toString(), w / 2, h - h * .11f, tp)
+        val name = android.text.TextUtils.ellipsize(label, tp, box.width() - w * .1f, android.text.TextUtils.TruncateAt.END).toString()
+        if (mark == null || mark.last >= name.length || !label.startsWith(name.substring(0, mark.last + 1))) {
+            c.drawText(name, w / 2, h - h * .11f, tp)
+        } else {
+            // In three parts: what matched in full white, the rest quieter.
+            val quiet = android.text.TextPaint(tp).apply { color = Color.argb(150, 255, 255, 255); textAlign = Paint.Align.LEFT }
+            val loud = android.text.TextPaint(tp).apply { color = Color.WHITE; textAlign = Paint.Align.LEFT }
+            var x = (w - tp.measureText(name)) / 2
+            for ((part, p) in listOf(name.substring(0, mark.first) to quiet, name.substring(mark.first, mark.last + 1) to loud, name.substring(mark.last + 1) to quiet)) {
+                c.drawText(part, x, h - h * .11f, p)
+                x += p.measureText(part)
+            }
+        }
         if (new) {
             val np = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = w * .085f; typeface = android.graphics.Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER; letterSpacing = .08f }
             val bw = np.measureText("NEW") + w * .09f

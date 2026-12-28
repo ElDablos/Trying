@@ -103,6 +103,7 @@ class ArcadeWidgetProvider : AppWidgetProvider() {
         private const val CODE_NOTHING = 2
         private const val CODE_TEMPLATE = 3
         private const val CODE_ACCESS = 4
+        private const val CODE_SEARCH = 5
         private const val CODE_REC = 10
         private const val CODE_RAIL = 20
         private const val CODES = 64
@@ -149,6 +150,11 @@ class ArcadeWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.arcade_bg, "setImageAlpha", DashboardStore.opacity(context) * 255 / 100)
             // Taps that miss everything do nothing, rather than opening this app.
             views.setOnClickPendingIntent(R.id.arcade_root, broadcast(context, widgetId, CODE_NOTHING, Intent(ACTION_NOTHING)))
+
+            views.setOnClickPendingIntent(
+                R.id.arcade_search_button,
+                CrimsonWidgetProvider.activity(context, widgetId * CODES + CODE_SEARCH, Intent(context, ArcadeSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)),
+            )
 
             val games = Arcade.games(context)
             bindPanel(context, manager, widgetId, views, games)

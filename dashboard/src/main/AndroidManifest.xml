@@ -301,6 +301,15 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!-- The Arcade's search, over the home screen with the keyboard up. -->
+        <activity
+            android:name=".ArcadeSearchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="com.eldablos.crimson.arcadesearch"
+            android:theme="@style/SheetTheme"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+
         <!-- The sheet that files a new app into a home-screen folder, and the buttons on its notification. -->
         <activity
             android:name=".FolderActivity"

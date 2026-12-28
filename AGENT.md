@@ -72,6 +72,9 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### Crimson Clean 1.1 (code 2, not released yet)
+- An app's page says what it is (`About`: a built-in list by package, else the app's own words) with a button to its shop page. Built in because the app has no internet.
+
 ### Crimson Clean 1.0 (new app, module `clean`, code 1)
 A separate app (`com.eldablos.crimsonclean`, `CrimsonClean.apk`) that finds what the owner doesn't use. Shares no code with `dashboard`. **No internet permission: keep it that way.**
 - Pure and tested: `Judge` (Remove / Your call / Keep, with reasons; money, sign-in, work, VPN, health and the like are never "Remove"), `Sorter` (each file offered once, only

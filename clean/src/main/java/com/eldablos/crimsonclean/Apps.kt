@@ -136,6 +136,13 @@ class AppActivity : Page() {
             for (m in j.more) addView(text(m, 14.5f, Kit.MUTED).apply { setLineSpacing(0f, 1.2f) }, lp(top = dp(8)))
             for (w in j.warnings) addView(text(w, 14.5f, Kit.GOLD).apply { setLineSpacing(0f, 1.2f) }, lp(top = dp(8)))
         })
+        val own = runCatching { packageManager.getApplicationInfo(pkg, 0).loadDescription(packageManager)?.toString() }.getOrNull()
+        val about = About.of(pkg, own); val page = About.page(a)
+        if (about != null || page != null) inner.addView(card().apply {
+            addView(label("What it is"))
+            addView(text(about ?: "I don't have a description of this one, but its ${a.source} page does.", 15f, if (about != null) Kit.TEXT else Kit.MUTED).apply { setLineSpacing(0f, 1.25f) }, lp(top = dp(10)))
+            page?.let { (url, shop) -> addView(button("Read more in the ${a.source}", small = true) { go(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(shop)) }, lp(top = dp(12))) }
+        }, lp(top = dp(12)))
         if (a.months.any { it >= 60_000 }) inner.addView(card().apply {
             addView(label("Time you've had it open"))
             addView(Months(context, a.months, (5 downTo 0).map { LocalDate.now().minusDays(it * 30L).month.getDisplayName(TextStyle.SHORT, Locale.UK) }), lp(h = dp(130), top = dp(10)))

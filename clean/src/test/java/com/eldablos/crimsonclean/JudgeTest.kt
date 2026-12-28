@@ -65,6 +65,12 @@ class JudgeTest {
         assertNull(Judge.snooping(one(app("Shazam", 2).copy(access = seen))))
     }
 
+    @Test fun saysWhatAnAppIs() {
+        assertEquals("Listens to a song and tells you what it is.", About.of("com.shazam.android", "Something else entirely"))
+        assertEquals("Counts your cells for you", About.of("a.b", " Counts your cells for you ")); assertNull(About.of("a.b", "Cells")); assertNull(About.of("a.b", null))
+        assertEquals("https://play.google.com/store/apps/details?id=x.y", About.page(app("Cells"))!!.first); assertNull(About.page(app("Cells").copy(source = null)))
+    }
+
     @Test fun words() {
         assertEquals("45 days", Judge.span(45)); assertEquals("6 months", Judge.span(190)); assertEquals("a year", Judge.span(400)); assertEquals("2 years", Judge.span(700))
         assertEquals("1.2 GB", Judge.size(1_240_000_000)); assertEquals("35 GB", Judge.size(35_200_000_000)); assertEquals("3 h 20 min", Judge.time(200 * 60_000L))

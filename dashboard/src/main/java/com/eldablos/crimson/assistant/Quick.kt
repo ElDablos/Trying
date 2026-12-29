@@ -90,6 +90,12 @@ object Quick {
             return call("add_reminder", "text" to words, "at" to at.toString().take(16))
         }
 
+        // About the last thing eaten: answered from the diary, never from what an AI remembers
+        val q = t.trimEnd('?', '.', '!', ' ')
+        if (Regex("(did|dis|have|has|is|was|are) (you|u|it|this|that|they) .*(count|log|add|put|in)\\w* .*(twice|once|both|double|two times|2 times)").matches(q) || Regex("(update|sync|refresh) (the |my )?(crimson )?kitchen( app)?|is (the |my )?kitchen (app )?up to date").matches(q)) return call("last_meal")
+        Regex("(no,? |but )?(i (had|ate) (it|this|that|them)|(count|log) (it|this|that|them)) (twice|two times|2 times|three times|3 times)|i (had|ate) (two|2|three|3) of (it|this|that|these|those|them)|count both").matchEntire(q)?.let { return call("last_meal", "portions" to if (Regex("three|3").containsMatchIn(q)) 3 else 2) }
+        if (Regex("(i (had|ate) )?(the )?same again|i (had|ate) (it|that|this) again|(count|log) (it|that|this) again").matches(q)) return call("last_meal", "more" to 1)
+
         return when (t) {
             "my alarms", "show my alarms", "what alarms have i got", "what alarms do i have", "list my alarms", "what alarms are set" -> call("list_alarms")
             "my reminders", "show my reminders", "what reminders have i got", "what reminders do i have", "list my reminders" -> call("list_reminders")

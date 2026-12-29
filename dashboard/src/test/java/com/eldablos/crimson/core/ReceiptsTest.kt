@@ -119,4 +119,33 @@ class ReceiptsTest {
         assertTrue(Receipts.prompt(1, JSONObject().put("egg", "Eggs")).contains("egg=Eggs"))
         assertFalse(Receipts.prompt(2, null).contains("Codes"))
     }
+
+    @Test fun portionsAreCountedByTheAppNotTheAi() {
+        for (t in listOf("I had this twice. Its beef cutlets with mash and cabbage and carrots mix", "two of these", "x2", "2 plates of this", "suvalgiau du kartus")) assertEquals(t, 2.0, Plates.times(t)!!, 0.0)
+        assertEquals(3.0, Plates.times("had it three times")!!, 0.0)
+        for (t in listOf("", "2 eggs and toast", "This is my food", "I have this twice a week", "twice cooked pork", "two sausages")) assertNull(t, Plates.times(t))
+        val ai = """{"food":true,"dish":"Beef cutlets","portions":2,"items":[{"name":"Beef cutlets","grams":190,"pieces":2,"kcal":341,"protein":25},{"name":"Mash","grams":180,"kcal":177}]}"""
+        val s = Plates.parse(ai, "I had this twice").seen!!
+        assertEquals(2.0, s.portions, 0.0)
+        val m = Plates.multiply(s.items, s.portions)
+        assertEquals(682, m.getJSONObject(0).getInt("kcal")); assertEquals(4, m.getJSONObject(0).getInt("pieces")); assertEquals(354, m.getJSONObject(1).getInt("kcal"))
+        assertEquals(341, s.items.getJSONObject(0).getInt("kcal"))
+        assertEquals(0.5, Plates.parse(ai.replace("\"portions\":2", "\"portions\":0.5"), "half of it").seen!!.portions, 0.0)
+        assertEquals(1.0, Plates.parse(ai.replace("\"portions\":2,", ""), "").seen!!.portions, 0.0)
+        assertTrue(Plates.prompt(1, "I had this twice").contains("numbers for ONE"))
+    }
+
+    @Test fun questionsAboutTheLastMealGoToTheDiary() {
+        val now = java.time.LocalDateTime.of(2027, 1, 5, 15, 46)
+        for (t in listOf("Dis you count this twice?", "Did you count this twice?", "have you logged it twice", "Update kitchen app", "is kitchen up to date?")) assertEquals(t, "last_meal", com.eldablos.crimson.assistant.Quick.parse(t, now)?.tool)
+        assertEquals(2, com.eldablos.crimson.assistant.Quick.parse("I had it twice", now)!!.args.getInt("portions"))
+        assertEquals(1, com.eldablos.crimson.assistant.Quick.parse("I had the same again", now)!!.args.getInt("more"))
+        for (t in listOf("add it again", "did you set my alarms twice", "open kitchen", "I had two eggs")) org.junit.Assert.assertNotEquals(t, "last_meal", com.eldablos.crimson.assistant.Quick.parse(t, now)?.tool)
+    }
+
+    @Test fun noClaimingWhatWasntDone() {
+        val c = com.eldablos.crimson.assistant.Agent
+        for (t in listOf("I\u2019ve added a second entry for the same meal. Your total today is now 2,552 kcal", "Yes \u2013 I logged the beef-cutlet meal twice", "Your alarm is set for 7.")) assertTrue(t, c.claims(t))
+        for (t in listOf("You're working Friday 9 to 6.", "Great. Let me know if you need anything else.", "I can add it if you like.", "I haven't logged that yet.", "You logged 640 kcal at lunch.")) assertFalse(t, c.claims(t))
+    }
 }

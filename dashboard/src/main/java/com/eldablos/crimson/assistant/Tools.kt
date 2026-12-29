@@ -205,9 +205,9 @@ class Tools(private val activity: android.content.Context, private val host: Hos
     private fun foodRow(o: JSONObject) = o.optString("name") + (o.optInt("grams").takeIf { it > 0 }?.let { " · $it g" } ?: "")
 
     /** Sends what was eaten to Kitchen and shows it. From a photo there's the [dish] it looked like and the [doubt] about it. */
-    private fun logFood(a: JSONObject, dish: String? = null, doubt: String? = null): Out {
+    private fun logFood(a: JSONObject, dish: String? = null, doubt: String? = null, portions: Double = 1.0): Out {
         val id = Kitchen.id("f")
-        val e = JSONObject().put("id", id).put("type", "food").put("at", System.currentTimeMillis()).put("items", a.optJSONArray("items") ?: JSONArray()).put("planned", a.optJSONArray("planned") ?: JSONArray())
+        val e = JSONObject().put("id", id).put("type", "food").put("at", System.currentTimeMillis()).put("items", Plates.multiply(a.optJSONArray("items") ?: JSONArray(), portions)).put("planned", a.optJSONArray("planned") ?: JSONArray())
         a.s("meal")?.let { e.put("meal", it) }
         val d = date(a.s("date"))
         d?.let { e.put("date", it.toString()) }
@@ -220,15 +220,21 @@ class Tools(private val activity: android.content.Context, private val host: Hos
         val ticked = r.optJSONArray("ticked")?.let { x -> (0 until x.length()).map { x.optString(it) } } ?: emptyList()
         val used = r.optJSONArray("used")?.let { x -> (0 until x.length()).map { x.optString(it).lowercase() }.distinct() } ?: emptyList()
         val other = d != null && d != LocalDate.now()
+        val many = Math.abs(portions - 1) > .01
+        if (!other && items.isNotEmpty()) Plates.remember(activity, Plates.Last(dish ?: items.joinToString(", ") { it.optString("name") }, Plates.multiply(JSONArray(items.map { i ->
+            // Kitchen's answer leaves out the carbs and fat, and checks the calories against them: put them back
+            val sent = a.optJSONArray("items")?.let { x -> (0 until x.length()).mapNotNull { x.optJSONObject(it) }.firstOrNull { it.optString("name").trim().equals(i.optString("name"), true) } }
+            JSONObject(i.toString()).apply { for (k in listOf("carbs", "fat", "pieces")) sent?.optDouble(k)?.takeIf { !it.isNaN() }?.let { put(k, it * portions) } }
+        }), 1 / portions), a.s("meal")))
         val said = listOfNotNull(
             "${ticked.joinToString(" and ")} ticked off.".takeIf { ticked.isNotEmpty() },
-            "Logged ${dish?.replaceFirstChar { it.lowercase() } ?: items.joinToString(", ") { it.optString("name").lowercase() }}: ${kc(r.optInt("kcal"))} kcal${if (other) " for ${dayName(d!!)}" else ""}.".takeIf { items.isNotEmpty() },
+            "Logged ${dish?.replaceFirstChar { it.lowercase() } ?: items.joinToString(", ") { it.optString("name").lowercase() }}${if (many) " " + Plates.count(portions) else ""}: ${kc(r.optInt("kcal"))} kcal${if (many) " (${kc(Math.round(r.optInt("kcal") / portions).toInt())} each)" else ""}${if (other) " for ${dayName(d!!)}" else ""}.".takeIf { items.isNotEmpty() },
             dayLine(k.report).takeIf { !other && it.isNotEmpty() },
             "Open Crimson Kitchen once to set your goal.".takeIf { k.report?.optBoolean("setup", true) == false },
         ).joinToString(" ")
-        return Out(ok("logged" to r, "dish" to dish, "estimate" to doubt, "day_now" to brief(k.report)), foodCard("✓ " + (dish ?: "Logged") + if (other) " for ${dayName(d!!)}" else "", k.report.takeIf { !other },
+        return Out(ok("logged" to r, "dish" to dish, "portions_counted" to portions, "estimate" to doubt, "day_now" to brief(k.report)), foodCard("✓ Logged" + (if (many) " ×${Plates.num(portions)}" else "") + if (other) " for ${dayName(d!!)}" else "", k.report.takeIf { !other },
             ticked.map { Card.Row(it, "as planned") } + items.map { Card.Row(foodRow(it), "${kc(it.optInt("kcal"))} kcal") } + (if (used.isEmpty()) emptyList() else listOf(Card.Row("Taken from your kitchen", used.joinToString(", ")))),
-            listOf(kitchenUndo(id, "Taken back out."))).let { c -> if (doubt == null) c else Card(c.title, c.big, c.rows, c.actions, good = true, note = listOfNotNull(doubt, c.note).joinToString("\n")) }, said)
+            listOf(kitchenUndo(id, "Taken back out."))).let { c -> if (doubt == null) c else Card(c.title, c.big, c.rows, c.actions, good = true, note = listOfNotNull(dish?.let { it + if (many) ", counted ${Plates.count(portions)}" else "" }, doubt, c.note).joinToString("\n")) }, said)
     }
 
     private fun scan(a: JSONObject): Out {
@@ -1159,13 +1165,14 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val seen = r.seen ?: return@Tool fail(r.error ?: "I couldn't make that out.")
             val doubt = if (seen.sure == "high" && seen.unsure == null) "Estimated from the photo" else "Estimated from the photo" + (seen.unsure?.let { ". Not sure about: $it" } ?: "")
             if (a.optBoolean("only_look")) {
-                val l = (0 until seen.items.length()).map { seen.items.getJSONObject(it) }
+                val all = Plates.multiply(seen.items, seen.portions)
+                val l = (0 until all.length()).map { all.getJSONObject(it) }
                 fun sum(k: String) = l.sumOf { it.optDouble(k, 0.0).takeIf { v -> !v.isNaN() } ?: 0.0 }.toInt()
-                return@Tool Out(ok("not_logged" to true, "dish" to seen.dish, "items" to seen.items, "unsure" to seen.unsure, "day_now" to brief(Kitchen.peek(activity))),
+                return@Tool Out(ok("not_logged" to true, "dish" to seen.dish, "items" to all, "unsure" to seen.unsure, "day_now" to brief(Kitchen.peek(activity))),
                     Card(seen.dish, "≈ ${kc(sum("kcal"))} kcal", l.map { Card.Row(foodRow(it), "${kc(it.optInt("kcal"))} kcal") }, listOf(Act("I'm having it, log it", "say", "I'm having it: log those with log_food")), note = "Protein ${sum("protein")} g · $doubt"),
                     "That looks like ${seen.dish.replaceFirstChar { it.lowercase() }}: about ${kc(sum("kcal"))} kcal and ${sum("protein")} g of protein.")
             }
-            logFood(JSONObject().put("items", seen.items).put("meal", a.s("meal") ?: seen.meal ?: JSONObject.NULL).put("date", a.s("date") ?: JSONObject.NULL), seen.dish, doubt)
+            logFood(JSONObject().put("items", seen.items).put("meal", a.s("meal") ?: seen.meal ?: JSONObject.NULL).put("date", a.s("date") ?: JSONObject.NULL), seen.dish, doubt, seen.portions)
         },
 
         Tool("change_food", "Corrects something already in the food diary: a different amount ('it was 3 eggs, not 2': times 1.5), different calories ('the packet says 420'), or takes it out ('I didn't eat the crisps', 'remove the latte').",
@@ -1181,6 +1188,27 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val names = (r.optJSONArray("removed") ?: r.optJSONArray("changed"))?.let { x -> (0 until x.length()).map { x.optString(it) } } ?: emptyList()
             val said = if (r.has("removed")) "${names.joinToString(", ")} taken out." else "${names.joinToString(", ")} is ${kc(r.optInt("kcal"))} kcal now."
             Out(ok("done" to true, "result" to r, "day_now" to brief(k.report)), foodCard("✓ Corrected", k.report, names.map { Card.Row(it, if (r.has("removed")) "removed" else "${kc(r.optInt("kcal"))} kcal") }, listOf(kitchenUndo(id, "Put back as it was."))), "$said ${dayLine(k.report)}")
+        },
+
+        Tool("last_meal", "The last thing logged in the food diary: checks in the diary itself how many times it's counted ('did you count that twice?', 'is it in Kitchen?'), and makes it more ('I had it twice': portions 2; 'I had the same again': more 1). Always use it for those; never answer them from memory.",
+            obj("portions" to num("How many they had in all, if it should be that many"), "more" to num("How many more to add"))) { a ->
+            val last = Plates.last(activity) ?: return@Tool fail("I haven't logged any food since midnight. Use food_today to see what's in the diary.")
+            val now = Kitchen.report(activity)
+            now.error?.let { return@Tool fail(it) }
+            val r = now.report ?: return@Tool fail("Kitchen didn't answer, so I can't check. Open it once and ask me again.")
+            val have = last.counted(r.optJSONArray("ate"))
+            fun n(k: String) = a.optDouble(k, 0.0).takeIf { !it.isNaN() && it > 0 && it <= 10 }
+            val want = n("portions") ?: n("more")?.let { have + it } ?: 0.0
+            val dish = last.dish.replaceFirstChar { it.lowercase() }
+            if (want > have + .05) return@Tool logFood(JSONObject().put("items", last.items).put("meal", last.meal ?: JSONObject.NULL), last.dish, null, want - have).let { o ->
+                if (o.json.has("error") || o.json.has("saved")) return@let o
+                Plates.remember(activity, last)
+                Out(o.json.put("counted_in_all", want), o.card, "Added ${if (Math.abs(want - have - 1) < .05) "one more" else Plates.num(want - have) + " more"} of $dish, so it's in ${Plates.count(want)}. ${dayLine((o.json.optJSONObject("day_now")))}")
+            }
+            val each = kc(Math.round(last.each).toInt())
+            val said = if (have < .04) "No: ${dish} isn't in your diary now. ${dayLine(r)}" else "In your diary, $dish is counted ${Plates.count(have)}: ${kc(Math.round(last.each * have).toInt())} kcal${if (Math.abs(have - 1) > .04) " ($each each)" else ""}. ${dayLine(r)}"
+            Out(ok("dish" to last.dish, "times_counted" to have, "kcal_each" to last.each, "day_now" to brief(r)), foodCard("In your diary", r, listOf(Card.Row(last.dish, if (have < .04) "not counted" else "×${Plates.num(Math.round(have * 10) / 10.0)}"), Card.Row("One portion", "$each kcal")),
+                listOf(Act("Add one more", "say", "I had the same again"))), said)
         },
 
         Tool("food_today", "How the user's food is going, from Crimson Kitchen: calories and protein eaten today against their goal and what's left, what they ate, what's planned, ideas for the next meal that fit what's left (use these for 'what should I eat?'), the last week day by day, what food is at home and what needs using up, the shopping list, and their weight.", obj()) { _ ->

@@ -124,6 +124,7 @@ object Groq {
 
     /** Tool groups, by the words that call for them. The core set always goes. */
     private val CORE = setOf("get_shifts", "set_shifts", "get_pay", "set_alarm", "set_work_alarms", "add_reminder", "remember")
+    private val FOOD = setOf("log_food", "log_food_photo", "change_food", "last_meal", "food_today")
     private val GROUPS = listOf(
         Regex("alarm|wake|snooze|ring") to setOf("set_alarm", "set_work_alarms", "skip_work_alarms", "list_alarms", "cancel_alarm", "show_alarms", "set_timer", "set_routine"),
         Regex("holiday|annual leave|vacation|time off|days off|\\baway\\b|back (at|to) work|i'?m back") to setOf("set_holiday", "get_shifts"),
@@ -134,7 +135,7 @@ object Groq {
         Regex("sav(e|ing)|aside|put away|goals?|\\bpot\\b|missed|skip|catch up|behind") to setOf("savings_goal"),
         Regex("budget|plan|bills?\\b|rent|afford|spend|food|entertainment|going out|subscription|direct debit|£") to setOf("money_plan", "savings_goal"),
         Regex("spent|spend|bought|left|balance|budget|cost") to setOf("spending", "set_balance"),
-        Regex("(?<!\\p{L})(ate|eat(en|ing)?|had|drank|drink|food|meal|breakfast|lunch|dinner|snack|supper|calor\\p{L}*|kcal|protein|hungry|fridge|cook\\p{L}*|kitchen|(su)?valgi\\p{L}*|gėri\\p{L}*|pusryči\\p{L}*|piet(us|ums)|vakarien\\p{L}*)(?!\\p{L})") to setOf("log_food", "log_food_photo", "change_food", "food_today"),
+        Regex("(?<!\\p{L})(ate|eat(en|ing)?|had|count(ed)?|twice|portions?|same again|drank|drink|food|meal|breakfast|lunch|dinner|snack|supper|calor\\p{L}*|kcal|protein|hungry|fridge|cook\\p{L}*|kitchen|(su)?valgi\\p{L}*|gėri\\p{L}*|pusryči\\p{L}*|piet(us|ums)|vakarien\\p{L}*)(?!\\p{L})") to FOOD,
         Regex("weigh|\\bkg\\b|kilos?|stone") to setOf("log_weight", "food_today"),
         Regex("receipt|groceries|shopping|čeki|kvit") to setOf("scan_receipt", "spending"),
         Regex("remind|reminder|don't forget|notify") to setOf("add_reminder", "list_reminders", "cancel_reminder"),
@@ -168,7 +169,10 @@ object Groq {
         for (i in maxOf(0, contents.length() - 8) until contents.length()) {
             val parts = contents.optJSONObject(i)?.optJSONArray("parts") ?: continue
             for (k in 0 until parts.length()) parts.optJSONObject(k)?.optJSONObject("functionCall")?.optString("name")?.let { want += it }
+            // What the phone did without the AI is only noted in words: "[log_food_photo {…}]"
+            for (k in 0 until parts.length()) Regex("\\[([a-z_]+) \\{").findAll(parts.optJSONObject(k)?.optString("text").orEmpty()).forEach { want += it.groupValues[1] }
         }
+        if (want.any { it in FOOD }) want += FOOD
         val out = JSONArray()
         for (i in 0 until decls.length()) {
             val d = decls.optJSONObject(i) ?: continue

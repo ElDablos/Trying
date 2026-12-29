@@ -147,7 +147,7 @@ class Agent(private val activity: android.content.Context, private val tools: To
         "get_shifts" to "Checking your shifts", "set_shifts" to "Saving shifts", "set_holiday" to "Setting your holiday", "remove_shifts" to "Removing shifts", "clock" to "Work clock", "get_pay" to "Working out pay",
         "set_work_alarms" to "Setting work alarms", "skip_work_alarms" to "Changing work alarms", "list_alarms" to "Checking your alarms", "cancel_alarm" to "Switching an alarm off", "set_alarm" to "Setting an alarm", "set_timer" to "Starting a timer", "show_alarms" to "Opening alarms",
         "add_reminder" to "Setting a reminder", "list_reminders" to "Checking reminders", "cancel_reminder" to "Cancelling a reminder", "get_calendar" to "Checking your calendar",
-        "add_calendar_event" to "Adding to your calendar", "notes" to "Notes", "habits" to "Habits", "countdowns" to "Countdowns", "spending" to "Spending", "scan_receipt" to "Reading your receipt", "log_food" to "Counting that up", "log_food_photo" to "Looking at your food", "change_food" to "Correcting your food", "food_today" to "Checking your food", "log_weight" to "Saving your weight",
+        "add_calendar_event" to "Adding to your calendar", "notes" to "Notes", "habits" to "Habits", "countdowns" to "Countdowns", "spending" to "Spending", "scan_receipt" to "Reading your receipt", "log_food" to "Counting that up", "log_food_photo" to "Looking at your food", "change_food" to "Correcting your food", "food_today" to "Checking your food", "last_meal" to "Checking your diary", "log_weight" to "Saving your weight",
         "search_files" to "Searching your files", "read_file" to "Reading the file", "open_file" to "Opening the file", "weather" to "Checking the weather", "tube" to "Checking TfL",
         "remember" to "Remembering", "forget" to "Forgetting", "set_routine" to "Saving your routine", "set_uni" to "Updating uni", "make_document" to "Making the document",
         "send_message" to "Writing the message", "open_app" to "Opening the app", "organise_folder" to "Sorting your folders", "web_search" to "Searching the web",
@@ -156,11 +156,17 @@ class Agent(private val activity: android.content.Context, private val tools: To
 
     /** Tools whose own words and card are the whole answer: no need to ask Gemini how to put it. */
     private val selfSpoken = setOf("set_work_alarms", "skip_work_alarms", "cancel_alarm", "set_alarm", "set_timer", "show_alarms", "add_reminder", "cancel_reminder", "set_shifts", "remove_shifts", "clock",
-        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "savings_goal", "move_payday", "money_plan", "set_clocked_times", "organise_folder", "scan_receipt", "log_food", "log_food_photo", "change_food", "log_weight")
+        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "savings_goal", "move_payday", "money_plan", "set_clocked_times", "organise_folder", "scan_receipt", "log_food", "log_food_photo", "change_food", "last_meal", "log_weight")
     /** Lists of food are full of "and": these speak for themselves even so. */
-    private val foody = setOf("scan_receipt", "log_food", "log_food_photo", "change_food", "log_weight")
+    private val foody = setOf("scan_receipt", "log_food", "log_food_photo", "change_food", "last_meal", "log_weight")
 
     companion object {
+        /** Whether an answer says something was just done ("I've added a second entry", "your total is now…"). Pure. */
+        fun claims(text: String): Boolean = text.replace('’', '\'').let { t ->
+            Regex("\\b(I've|I have|I)( just| now| also| already)* (added|logged|counted|recorded|updated|changed|corrected|doubled|removed|deleted|saved|set|moved|booked|cancelled|canceled|created|adjusted|scheduled|entered)\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) ||
+                Regex("\\b(total|intake|balance|alarm|reminder|shift)\\b[^.?!]{0,30}\\b(is now|has been|is set|are set)\\b", RegexOption.IGNORE_CASE).containsMatchIn(t)
+        }
+
         fun assistantName(context: Context): String = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).getString("name", null) ?: "Jarvis"
         fun setAssistantName(context: Context, name: String) = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).edit().putString("name", name.trim().take(24).ifBlank { "Jarvis" }).apply()
 
@@ -205,7 +211,7 @@ How to work:
 - "I've got £300 left till payday": set_balance. "I want to save £500 by 12 March", "I put £40 away", "how's my saving going": savings_goal (it keeps count; it can't move money). Whatever happens with that money goes there too, straight away, and it works the rest out again: put in late or between paydays (add, and on for the day), nothing put aside this week or payday (missed), taken out (add, negative), "I've actually got £200 in there" (saved), more time or a new amount (by, amount). When they're behind it suggests how to catch up: pass its figures on, and catch_up once they've picked.
 - Bills, budgeting, "how much can I spend on food?", "help me plan my money": money_plan. Several bills go in one call. It plans each payday on its own, so put anything they explain into it rather than just agreeing: "I pay rent in two halves" (paydays_a_month 2), "not from my 31 Dec pay, from the two in January" (one_payday: skip that one, use the others), a one-off bill (due), a rise ("goes up to £650 in March": new_amount, new_from), a contract ending (ends), a bonus or a smaller pay (one_payday, name pay). Then talk it through like a friend who's good with money: use its figures and suggestions, never your own sums, and offer the one change that would help most. Something bought ("I spent £12 on lunch") is still spending.
 - Payday is every other Friday. "We're paid a day early because of New Year", "payday's Thursday this time": move_payday. It moves just that one; the rest stay. "Payday's back to normal": usual. Next payday: ${payday(context, today)}.
-- Food goes through Crimson Kitchen, $user's food and health app. Anything they ate or drank ("today I've had…", English or Lithuanian): log_food at once, one item each, with your best careful estimate for the amounts (typical UK portions, oil, butter and sauces included; real figures for known brands and chains). Don't ask for weights. A photo of food, a takeaway, a packet or a food label, even with nothing said: log_food_photo at once (only_look if they're only asking about it). Different meals in one message: one call per meal. Eaten as planned: planned. Wrong or changed: change_food. "How many calories left?", "what should I eat?", "what have I got in?": food_today. Weight: log_weight. ${food(context)}
+- Food goes through Crimson Kitchen, $user's food and health app. Anything they ate or drank ("today I've had…", English or Lithuanian): log_food at once, one item each, with your best careful estimate for the amounts (typical UK portions, oil, butter and sauces included; real figures for known brands and chains). Don't ask for weights. A photo of food, a takeaway, a packet or a food label, even with nothing said: log_food_photo at once (only_look if they're only asking about it). Different meals in one message: one call per meal. Eaten as planned: planned. Wrong or changed: change_food. "Did you count that twice?", "I had it twice", "same again": last_meal. "How many calories left?", "what should I eat?", "what have I got in?": food_today. Weight: log_weight. ${food(context)}
 - A receipt photo (any shop, English or Lithuanian): scan_receipt at once. It logs the spending too, so never also call spending for it.
 - Clock times are always changeable: "I clocked in at 8:08", "I forgot to clock out, I left at 6", "change today's clock-in" → set_clocked_times (today by default). Never say a clock time can't be changed. Use clock only to clock in or out now.
 - Facts about $user's shifts, pay, calendar, files, notes and reminders come from tools, never from guesses. Never work out pay, tax, hours or alarm times yourself.
@@ -214,6 +220,7 @@ How to work:
 - Several things in one message: call all the tools needed together.
 - You can't press buttons inside other apps or send messages yourself: send_message opens the app with the text ready.
 - Tool results usually show $user a card already. Don't repeat it: add the one or two sentences that matter and the obvious next step.
+- Never say you've added, logged, counted, changed, saved or set anything unless a tool did it in this very answer, and never work out new totals yourself. Asked whether something was done: check with a tool.
 - If a tool returns an error, say plainly what went wrong and how to put it right.
 - Keep replies short. Plain sentences; **bold** for the one figure that matters; a short list only when it helps. No headings or tables.
 """.trim()
@@ -336,6 +343,7 @@ How to work:
         val single = !Regex("\\b(and|then|also|plus)\\b|,|;", RegexOption.IGNORE_CASE).containsMatchIn(said)
         var flattened = false
         var emptyTries = 0
+        var checkAt = -1
         fun via() = (Brains.lastModel ?: "AI") + " · " + "%.1fs".format(Locale.ROOT, (System.currentTimeMillis() - started) / 1000.0)
         for (step in 0 until 10) {
             if (cancel.get()) break
@@ -383,9 +391,19 @@ How to work:
                     val blocked = json.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
                     return Reply(if (blocked.isNotEmpty()) "Gemini wouldn't answer that one ($blocked)." else "I didn't get an answer to that. Try putting it another way.", via(), failed = true)
                 }
-                contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", text))))
+                // Says it did something, but did nothing: it's told so and has to do it or put it right. Its claim isn't kept.
+                val bluff = used.isEmpty() && claims(text)
+                if (bluff && checkAt < 0) {
+                    checkAt = contents.length()
+                    contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", "(Automatic check, not from the user: you were about to say something had been done, but no tool was called, so nothing has changed. If they want it done, call the tool now. If they're asking whether it was, look it up with a tool. Otherwise answer without claiming to have done anything.)"))))
+                    listener.partial("Checking…")
+                    continue
+                }
+                val honest = if (bluff) "$text\n\n(To be clear: nothing was changed just now.)" else text
+                if (checkAt in 0 until contents.length()) contents.remove(checkAt)
+                contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", honest))))
                 remember(contents)
-                return Reply(text, via(), tools = used.toList())
+                return Reply(honest, via(), tools = used.toList())
             }
             // Its turn goes back exactly as it came (it carries the model's own working that the next step needs).
             contents.put(JSONObject().put("role", "model").put("parts", parts))

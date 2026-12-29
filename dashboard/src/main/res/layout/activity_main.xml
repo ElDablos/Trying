@@ -100,32 +100,12 @@
             <TextView
                 android:id="@+id/place_text"
                 style="@style/BodyText" />
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <EditText
-                    android:id="@+id/city_input"
-                    style="@style/Input"
-                    android:hint="Town or city"
-                    android:imeOptions="actionDone"
-                    android:inputType="textCapWords" />
-
-                <Button
-                    android:id="@+id/search_button"
-                    style="@style/ButtonPrimary"
-                    android:layout_width="wrap_content"
-                    android:text="Search" />
-            </LinearLayout>
             <Button
                 android:id="@+id/my_location_button"
                 style="@style/ButtonOutline"
                 android:layout_width="match_parent"
                 android:layout_marginTop="10dp"
-                android:text="Use my location" />
+                android:text="Change place" />
 
             <Button
                 android:id="@+id/weather_app_button"

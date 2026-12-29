@@ -7,6 +7,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.util.Log
+import com.eldablos.crimson.weather.Where
 
 /** Refreshes weather and steps every 15 minutes, the shortest interval Android allows. */
 class RefreshJob : JobService() {
@@ -53,12 +54,16 @@ class RefreshJob : JobService() {
             val now = System.currentTimeMillis()
             val online = context.getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork != null
             val due = !background || (online && now - prefs.getLong("weather_at", 0) >= WEATHER_MS)
+            // Following you, and allowed to with the app closed: the place first, then its weather.
+            if (due && Where.following(context) && Where.always(context) && now - Where.checkedAt(context) > 10 * 60_000L) runCatching { Where.follow(context) }
             if (due) DashboardStore.place(context)?.let { place ->
                 try {
                     // One fetch for both: now, and the next hours. If the full forecast won't come, just the basics.
                     val f = Forecast.fetch(context)
-                    val day = f?.dayOf(java.time.LocalDate.now())
-                    DashboardStore.setWeather(context, if (f != null && day != null) WeatherNow(f.temp, f.code, f.isDay, day.high, day.low) else Weather.fetch(place.lat, place.lon))
+                    val day = f?.today
+                    val w = if (f != null && day != null) WeatherNow(f.temp, f.code, f.isDay, day.high, day.low) else Weather.fetch(place.lat, place.lon)
+                    // Unless the place was changed meanwhile: that brings its own refresh.
+                    if (DashboardStore.place(context) == place) DashboardStore.setWeather(context, w)
                     prefs.edit().putLong("weather_at", now).apply()
                 } catch (e: Exception) {
                     Log.w(TAG, "Weather fetch failed", e)

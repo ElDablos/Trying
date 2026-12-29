@@ -6,8 +6,6 @@ import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
-import android.location.Geocoder
-import android.location.LocationManager
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -19,7 +17,6 @@ class MainActivity : Activity() {
     private lateinit var placeText: TextView
     private lateinit var stepsStatus: TextView
     private lateinit var calendarStatus: TextView
-    private lateinit var cityInput: EditText
     private lateinit var goalInput: EditText
     private lateinit var weatherPill: TextView
     private lateinit var stepsPill: TextView
@@ -39,14 +36,12 @@ class MainActivity : Activity() {
         placeText = findViewById(R.id.place_text)
         stepsStatus = findViewById(R.id.steps_status)
         calendarStatus = findViewById(R.id.calendar_status)
-        cityInput = findViewById(R.id.city_input)
         goalInput = findViewById(R.id.goal_input)
         weatherPill = findViewById(R.id.weather_pill)
         stepsPill = findViewById(R.id.steps_pill)
         calendarPill = findViewById(R.id.calendar_pill)
 
-        findViewById<Button>(R.id.search_button).setOnClickListener { searchCity() }
-        findViewById<Button>(R.id.my_location_button).setOnClickListener { useMyLocation() }
+        findViewById<Button>(R.id.my_location_button).setOnClickListener { startActivity(com.eldablos.crimson.weather.PlaceActivity.intent(this)) }
         weatherAppButton = findViewById(R.id.weather_app_button)
         weatherAppButton.setOnClickListener { pickWeatherApp() }
         findViewById<Button>(R.id.folders_sort_button).setOnClickListener { startActivity(FolderActivity.intent(this, null)) }
@@ -116,16 +111,13 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_LOCATION && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            useMyLocation()
-        }
         render()
         refreshWidget()
     }
 
     private fun render() {
         val place = DashboardStore.place(this)
-        placeText.text = place?.let { "Showing weather for ${it.name}" } ?: "Search for your town, or use your location."
+        placeText.text = place?.let { "Showing weather for ${it.name}" } ?: "Choose your town, or let it follow you."
         setPill(weatherPill, if (place != null) Status.ON else Status.OFF)
         weatherAppButton.text = "Weather tap opens: ${weatherAppName() ?: "choose an app"}"
 
@@ -187,60 +179,6 @@ class MainActivity : Activity() {
         WidgetTheme.pill(pill, status == Status.ON, partly = status == Status.PARTIAL)
     }
 
-    private fun searchCity() {
-        val query = cityInput.text.toString().trim()
-        if (query.isEmpty()) return
-        Thread {
-            val results = try {
-                Weather.searchPlaces(query)
-            } catch (e: Exception) {
-                null
-            }
-            runOnUiThread {
-                when {
-                    results == null -> toast("Couldn't search. Check your internet connection.")
-                    results.isEmpty() -> toast("No places found for \"$query\"")
-                    else -> AlertDialog.Builder(this)
-                        .setTitle("Pick your place")
-                        .setItems(results.map { it.name }.toTypedArray()) { _, i -> setPlace(results[i]) }
-                        .show()
-                }
-            }
-        }.start()
-    }
-
-    private fun useMyLocation() {
-        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
-            return
-        }
-        val lm = getSystemService(LocationManager::class.java)
-        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { lm.isProviderEnabled(it) }
-        if (provider == null) {
-            toast("Turn on Location in quick settings, then try again")
-            return
-        }
-        toast("Finding you…")
-        lm.getCurrentLocation(provider, null, mainExecutor) { location ->
-            if (location == null) {
-                toast("Couldn't get your location. Try searching for your town instead.")
-                return@getCurrentLocation
-            }
-            Geocoder(this, java.util.Locale.getDefault()).getFromLocation(location.latitude, location.longitude, 1, object : Geocoder.GeocodeListener {
-                override fun onGeocode(addresses: MutableList<android.location.Address>) {
-                    val a = addresses.firstOrNull()
-                    val name = a?.locality ?: a?.subAdminArea ?: "My location"
-                    runOnUiThread { setPlace(Place(name, location.latitude, location.longitude)) }
-                }
-
-                override fun onError(errorMessage: String?) {
-                    runOnUiThread { setPlace(Place("My location", location.latitude, location.longitude)) }
-                }
-            })
-        }
-    }
-
     private fun weatherAppName(): String? {
         val saved = DashboardStore.weatherApp(this)?.let { android.content.ComponentName.unflattenFromString(it) }
             ?: return null
@@ -275,12 +213,6 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun setPlace(place: Place) {
-        DashboardStore.setPlace(this, place)
-        render()
-        refreshWidget()
-    }
-
     private fun saveGoal() {
         val goal = goalInput.text.toString().toIntOrNull()
         if (goal == null || goal <= 0) {
@@ -312,7 +244,6 @@ class MainActivity : Activity() {
         const val EXTRA_PICK_WEATHER_APP = "pick_weather_app"
         private const val REQ_STEPS = 1
         private const val REQ_CALENDAR = 2
-        private const val REQ_LOCATION = 3
         private const val REQ_NOTIFY = 4
     }
 }

@@ -1070,7 +1070,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
         },
 
         Tool("weather", "The weather forecast where the user is, for a date (defaults to today): highs, lows, rain chance, and through the day.", obj("date" to str("YYYY-MM-DD"))) { a ->
-            if (DashboardStore.place(activity) == null) return@Tool fail("No city is set for the weather yet: it's set in the Crimson Widget app.")
+            if (DashboardStore.place(activity) == null) return@Tool fail("No place is set for the weather yet: tap the place name at the top of the weather screen.")
             val f = Forecast.cached(activity)?.takeIf { System.currentTimeMillis() - it.fetchedAt < 45 * 60_000L } ?: runCatching { Forecast.fetch(activity) }.getOrNull() ?: Forecast.cached(activity)
                 ?: return@Tool fail("I couldn't get the forecast just now.")
             val d = date(a.s("date")) ?: LocalDate.now()

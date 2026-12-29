@@ -43,6 +43,10 @@ import kotlin.math.sin
 class WeatherView(context: Context, private val u: Float) : View(context) {
     var onClose: (() -> Unit)? = null
     var onSamsung: (() -> Unit)? = null
+    var onPlace: (() -> Unit)? = null
+    /** Looking for where you are. */
+    var finding = false
+        set(v) { field = v; invalidate() }
 
     private enum class Page { MAIN, HOUR, DAY }
 
@@ -108,13 +112,16 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
     }
 
     private fun refresh() {
-        if (loading) return
+        if (loading || DashboardStore.place(context) == null) return
         loading = true
         val app = context.applicationContext
+        val place = DashboardStore.place(app)
         Thread {
             val fresh = Forecast.fetch(app)
             main.post {
                 loading = false
+                // Moved while it was fetching: that was the last place's.
+                if (DashboardStore.place(app) != place) return@post load()
                 if (fresh != null) forecast = fresh
                 invalidate()
             }
@@ -186,8 +193,9 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
         })
         if (f == null) {
             drawHeader(canvas, null)
-            val msg = if (DashboardStore.place(context) == null) "SET YOUR CITY IN WIDGET SETTINGS" else if (loading) "SCANNING THE SKIES…" else "NO SIGNAL · TAP ⟳ TO RETRY"
+            val msg = if (DashboardStore.place(context) == null) (if (finding) "FINDING YOU…" else "TAP TO CHOOSE A PLACE") else if (loading) "SCANNING THE SKIES…" else "NO SIGNAL · TAP ⟳ TO RETRY"
             canvas.drawText(msg, width / 2f, 300 * u, Hud.text(9 * u, Hud.DUST, Hud.MONO, .16f, Paint.Align.CENTER))
+            if (DashboardStore.place(context) == null) hits += RectF(0f, 230 * u, width.toFloat(), 370 * u) to { onPlace?.invoke() }
             return
         }
         val now = SystemClock.uptimeMillis()
@@ -237,16 +245,25 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
         canvas.drawText("✕", width - 18 * u, 52 * u, right)
         hits += RectF(width - 40 * u, 26 * u, width.toFloat(), 72 * u) to { onClose?.invoke() }
         if (page == Page.MAIN) {
-            val place = DashboardStore.place(context)?.name?.substringBefore(',')?.uppercase() ?: "NO CITY SET"
+            val place = DashboardStore.place(context)?.name?.substringBefore(',')?.uppercase() ?: "CHOOSE A PLACE"
             val age = f?.let { Duration.ofMillis(System.currentTimeMillis() - it.fetchedAt).toMinutes() }
-            val status = if (loading) "⟳ UPDATING" else "⟳ " + (age?.let { if (it < 1) "NOW" else "${it}M AGO" } ?: "—")
+            val status = if (finding) "⟳ FINDING YOU" else if (loading) "⟳ UPDATING" else "⟳ " + (age?.let { if (it < 1) "NOW" else "${it}M AGO" } ?: "—")
             canvas.drawText("SAMSUNG ↗", width - 40 * u, 52 * u, right)
             val samsungW = right.measureText("SAMSUNG ↗")
             val statusW = right.measureText(status)
             canvas.drawText(status, width - 52 * u - samsungW, 52 * u, right)
             hits += RectF(width - 44 * u - samsungW, 26 * u, width - 40 * u, 72 * u) to { onSamsung?.invoke() }
             hits += RectF(width - 60 * u - samsungW - statusW, 26 * u, width - 46 * u - samsungW, 72 * u) to { refresh() }
-            canvas.drawText(Hud.ellipsize("◆ WEATHER // $place", crimson, width - 80 * u - samsungW - statusW), 18 * u, 52 * u, crimson)
+            // The place is a button: tap it to change where the weather is for. A ringed dot when it follows you.
+            val arrow = " ▾"
+            val big = Hud.text(11 * u, Hud.BONE, Hud.MONO_BOLD, .08f)
+            val mark = if (Where.following(context)) "◉ " else "◆ "
+            val x = 18 * u + crimson.measureText(mark)
+            val name = Hud.ellipsize(place, big, width - 70 * u - samsungW - statusW - x - big.measureText(arrow))
+            canvas.drawText(mark, 18 * u, 52 * u, crimson)
+            canvas.drawText(name, x, 52 * u, big)
+            canvas.drawText(arrow, x + big.measureText(name), 52 * u, Hud.text(11 * u, Hud.CRIMSON, Hud.MONO_BOLD, .08f))
+            hits += RectF(0f, 24 * u, x + big.measureText(name + arrow) + 6 * u, 74 * u) to { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); onPlace?.invoke() }
         } else {
             canvas.drawText("‹ BACK", 18 * u, 52 * u, Hud.text(10 * u, Hud.BONE, Hud.MONO_BOLD, .12f))
             hits += RectF(0f, 26 * u, 110 * u, 72 * u) to { back() }
@@ -374,7 +391,7 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
     }
 
     private fun currentHour(f: Forecast): Int {
-        val now = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
+        val now = LocalDateTime.now(forecast?.zone ?: java.time.ZoneId.systemDefault()).withMinute(0).withSecond(0).withNano(0)
         return f.hours.indexOfFirst { !it.time.isBefore(now) }.coerceAtLeast(0)
     }
 
@@ -523,7 +540,7 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
         val box = RectF(cx - r, baseY - r, cx + r, baseY + r)
         canvas.drawLine(cx - r - 14 * u, baseY, cx + r + 14 * u, baseY, Hud.stroke(Hud.alpha(Hud.CRIMSON, .4f), u))
         canvas.drawArc(box, 180f, 180f, false, Hud.stroke(Hud.alpha(Hud.CRIMSON, .35f), u, floatArrayOf(3 * u, 3 * u)))
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(forecast?.zone ?: java.time.ZoneId.systemDefault())
         val p = (Duration.between(rise, now).toMinutes().toFloat() / daylight.toMinutes().coerceAtLeast(1)).coerceIn(0f, 1f)
         canvas.drawArc(box, 180f, 180f * p, false, Hud.glow(Hud.stroke(Hud.GOLD, 2 * u), 6 * u))
         val a = Math.toRadians(180.0 + 180.0 * p)
@@ -539,7 +556,7 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
         val lo = days.minOf { it.low }
         val hi = days.maxOf { it.high }
         val rowH = 58 * u
-        val today = LocalDate.now()
+        val today = LocalDate.now(forecast?.zone ?: java.time.ZoneId.systemDefault())
         val dayName = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
         val dateF = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
         days.forEachIndexed { i, d ->
@@ -587,7 +604,7 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
 
     private fun drawHour(canvas: Canvas, f: Forecast): Float {
         val hour = f.hours.getOrNull(hourIndex) ?: return 0f
-        val now = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
+        val now = LocalDateTime.now(forecast?.zone ?: java.time.ZoneId.systemDefault()).withMinute(0).withSecond(0).withNano(0)
         var y = 14 * u
         val dayF = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault())
         val title = (if (hour.time == now) "NOW · " else "") + hour.time.format(DateTimeFormatter.ofPattern("HH:00")) + " · " + hour.time.format(dayF).uppercase()
@@ -715,7 +732,7 @@ class WeatherView(context: Context, private val u: Float) : View(context) {
 
     private fun drawDay(canvas: Canvas, f: Forecast): Float {
         val day = f.days.getOrNull(dayIndex) ?: return 0f
-        val today = LocalDate.now()
+        val today = LocalDate.now(forecast?.zone ?: java.time.ZoneId.systemDefault())
         var y = 12 * u
         // Every day as a chip, to jump straight to one.
         val chipW = (width - 28 * u) / f.days.size

@@ -6,7 +6,10 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import com.eldablos.crimson.CrimsonWidgetProvider
+import com.eldablos.crimson.DashboardStore
 import com.eldablos.crimson.OpenAppActivity
+import com.eldablos.crimson.Place
+import com.eldablos.crimson.RefreshJob
 import com.eldablos.crimson.core.Hud
 import com.eldablos.crimson.core.SysLog
 import com.eldablos.crimson.core.Theme
@@ -31,6 +34,7 @@ class WeatherActivity : Activity() {
         Hud.u = u
         view = WeatherView(this, u).apply {
             onClose = { finish() }
+            onPlace = { startActivity(PlaceActivity.intent(this@WeatherActivity)) }
             onSamsung = {
                 try { startActivity(OpenAppActivity.intent(this@WeatherActivity, "Weather", CrimsonWidgetProvider.WEATHER_APPS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
             }
@@ -40,6 +44,27 @@ class WeatherActivity : Activity() {
         view.translationY = -60 * u
         view.animate().alpha(1f).translationY(0f).setDuration(240).setInterpolator(android.view.animation.DecelerateInterpolator(1.5f)).start()
         view.load(intent.getStringExtra(EXTRA_DAY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() })
+    }
+
+    private var shown: Place? = null
+
+    /** Following you: looks again, at most every five minutes. Back from picking a place: shows that one. */
+    override fun onResume() {
+        super.onResume()
+        val now = DashboardStore.place(this)
+        if (shown != null && shown != now) view.load()
+        shown = now
+        if (!Where.following(this) || !Where.allowed(this) || view.finding || System.currentTimeMillis() - Where.checkedAt(this) < 5 * 60_000L) return
+        view.finding = true
+        val app = applicationContext
+        Thread {
+            val moved = Where.follow(app) == Where.Found.MOVED
+            runOnUiThread {
+                view.finding = false
+                if (moved) { shown = DashboardStore.place(app); view.load() }
+            }
+            if (moved) RefreshJob.refresh(app)
+        }.start()
     }
 
     @Deprecated("Deprecated in Java")

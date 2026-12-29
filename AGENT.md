@@ -72,6 +72,12 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### 3.4 (code 103, not released yet) — the weather follows you
+- Before: "Use my location" was one reading, saved for good, from one source with no time limit. Now `weather/Where`: following is a setting (`place_follow`); looked up again whenever the weather is opened
+  (at most every 5 min) and, if location is allowed all the time, with the half-hourly refresh. Asks all sources at once; readings older than 10 min or vaguer than 3 km don't win; moves only past 3 km. Stored to about 1 km.
+- `weather/PlaceActivity`: tap the place name at the top of the weather. Follow me, search as you type, towns used before. The settings screen's search box is gone; its button opens this.
+- Changing place drops the old forecast, and one still on its way is thrown away. `Forecast.zone`: hours and "today" are the place's own time.
+
 ### Crimson Kitchen 1.0 (new app, module `kitchen`, code 1) and Crimson 3.3 (code 102)
 A cooking app (`com.eldablos.crimsonkitchen`, `CrimsonKitchen.apk`): suggestions, recipes, a week's plan, shopping by the pack, calories, food money. One portion, air fryer and pan, tiny fridge.
 - The screens are web pages inside the app (`assets/www`): `data.js` (shop items `I`, dishes `R`, rateable foods `T`), `core.js` (all the thinking, no screens; tests: `node --test kitchen/src/test/js/core.test.js`,

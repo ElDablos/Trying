@@ -21,6 +21,8 @@ data class Forecast(
     val hours: List<Hour>,
     val days: List<Day>,
     val fetchedAt: Long,
+    /** The place's own time zone: its hours and days are in it. */
+    val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
 ) {
     data class Hour(
         val time: LocalDateTime,
@@ -53,7 +55,7 @@ data class Forecast(
     )
 
     /** Today's entry; the list also starts with yesterday. */
-    val today: Day? get() = dayOf(LocalDate.now()) ?: days.firstOrNull { it.date.isAfter(LocalDate.now()) } ?: days.lastOrNull()
+    val today: Day? get() = LocalDate.now(zone).let { d -> dayOf(d) ?: days.firstOrNull { it.date.isAfter(d) } ?: days.lastOrNull() }
 
     fun dayOf(date: LocalDate): Day? = days.firstOrNull { it.date == date }
 
@@ -92,6 +94,8 @@ data class Forecast(
             return try {
                 if (conn.responseCode != 200) return null
                 val json = conn.inputStream.bufferedReader().use { it.readText() }
+                // The place changed while this was coming: it's the wrong city's.
+                if (DashboardStore.place(context) != place) return null
                 val now = System.currentTimeMillis()
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString("json", json).putLong("at", now).apply()
@@ -167,6 +171,7 @@ data class Forecast(
                 hours = hours,
                 days = days,
                 fetchedAt = fetchedAt,
+                zone = runCatching { java.time.ZoneId.of(root.getString("timezone")) }.getOrDefault(java.time.ZoneId.systemDefault()),
             )
         }
 

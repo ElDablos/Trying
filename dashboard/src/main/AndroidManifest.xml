@@ -12,7 +12,10 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Your work shifts (from the Money widget or the assistant) are saved to your calendar. -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- For the weather only, and only if you let it follow you. In the background: optional, so the home screen keeps up. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Samsung Clock requires this before another app can open its alarm list. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -224,6 +227,15 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
             android:turnScreenOn="true" />
         <!-- Crimson Weather, from the launcher days, opened from the widgets' weather. -->
+        <activity
+            android:name=".weather.PlaceActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="Weather"
+            android:taskAffinity="com.eldablos.crimson.weather"
+            android:theme="@style/AppTheme.NoTitle"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
             android:name=".weather.WeatherActivity"
             android:exported="false"

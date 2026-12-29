@@ -150,7 +150,7 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
             // A card made smaller keeps what matters: a shorter clock, and no hours ahead or key to the marks.
             val roomy = size.second >= SMALL
             views.setViewLayoutHeight(R.id.clock_time, if (roomy) 80f else 56f, TypedValue.COMPLEX_UNIT_DIP)
-            if (roomy) bindHours(context, views, now.toLocalDateTime(), is24h, locale) else views.setViewVisibility(R.id.weather_hours, View.GONE)
+            if (roomy) bindHours(context, views, is24h, locale) else views.setViewVisibility(R.id.weather_hours, View.GONE)
             bindSteps(context, views, locale)
             bindCalendar(context, views, now.toLocalDate(), locale, size)
             bindMusic(context, views)
@@ -166,7 +166,7 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.weather_temp, "--°")
                 views.setTextViewText(R.id.weather_desc, "Tap to set your location")
                 views.setTextViewText(R.id.weather_place, "")
-                views.setOnClickPendingIntent(R.id.weather_row, openApp(context, 3))
+                views.setOnClickPendingIntent(R.id.weather_row, activity(context, 3, com.eldablos.crimson.weather.PlaceActivity.intent(context)))
                 return
             }
             val town = place.name.substringBefore(",")
@@ -187,8 +187,8 @@ class CrimsonWidgetProvider : AppWidgetProvider() {
         }
 
         /** The next few hours, three apart: time, sky and temperature. Hidden until there's a fresh forecast. */
-        private fun bindHours(context: Context, views: RemoteViews, now: java.time.LocalDateTime, is24h: Boolean, locale: Locale) {
-            val hours = if (DashboardStore.place(context) == null) emptyList() else Forecast.cached(context)?.hours.orEmpty().filter { it.time.isAfter(now) }.filterIndexed { i, _ -> i % 3 == 2 }.take(3)
+        private fun bindHours(context: Context, views: RemoteViews, is24h: Boolean, locale: Locale) {
+            val hours = if (DashboardStore.place(context) == null) emptyList() else Forecast.cached(context)?.let { f -> f.hours.filter { it.time.isAfter(java.time.LocalDateTime.now(f.zone)) } }.orEmpty().filterIndexed { i, _ -> i % 3 == 2 }.take(3)
             views.setViewVisibility(R.id.weather_hours, if (hours.size == 3) View.VISIBLE else View.GONE)
             hours.takeIf { it.size == 3 }?.forEachIndexed { i, h ->
                 views.setTextViewText(viewId(context, "hour_time_$i"), h.time.format(DateTimeFormatter.ofPattern(if (is24h) "HH:mm" else "h a", locale)))

@@ -72,12 +72,12 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### Crimson 3.6 (code 105, not released yet) — Jarvis can't say it did what it didn't
+### Crimson 3.6 (code 105) — Jarvis can't say it did what it didn't
 - Asked "did you count this twice?", the AI said it had added a second entry and made up a total. It hadn't been given the food tools (no food word in the question). Now: tools named in "[tool {…}]" notes stay available (`Groq.selectTools`), and
-  an answer that claims a change when no tool ran is sent back once, then marked (`Agent.claims`).
+  an answer that claims a change when no tool ran is sent back once, then replaced with the truth (`Agent.claims`). `Brains.stub` stands in for the AI in tests.
 - Portions are counted in code: the AI gives one portion, `Plates.times` reads "twice" and the app multiplies. The card shows "×2" and the calories each.
 - `last_meal`: how often the last food is counted, read from the diary, and "same again" / "I had it twice". Common wordings skip the AI (`Quick`).
-- Food photos: smaller upload, a quick look first, one more patient try by itself.
+- Food photos: smaller upload, the careful look first, a quicker second try by itself. The prompt has usual calories per 100 g to check against.
 
 ### Crimson 3.5 (code 104) and Kitchen 1.1 (code 2) — receipts and food through Jarvis
 3.4 was never built on its own: this holds its weather fix too.

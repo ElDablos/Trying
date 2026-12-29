@@ -157,6 +157,8 @@ class Agent(private val activity: android.content.Context, private val tools: To
     /** Tools whose own words and card are the whole answer: no need to ask Gemini how to put it. */
     private val selfSpoken = setOf("set_work_alarms", "skip_work_alarms", "cancel_alarm", "set_alarm", "set_timer", "show_alarms", "add_reminder", "cancel_reminder", "set_shifts", "remove_shifts", "clock",
         "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "savings_goal", "move_payday", "money_plan", "set_clocked_times", "organise_folder", "scan_receipt", "log_food", "log_food_photo", "change_food", "last_meal", "log_weight")
+    /** These only look: after them, nothing has changed. */
+    private val lookups = setOf("get_shifts", "get_pay", "get_payslips", "list_alarms", "show_alarms", "list_reminders", "get_calendar", "food_today", "weather", "search_files", "read_file")
     /** Lists of food are full of "and": these speak for themselves even so. */
     private val foody = setOf("scan_receipt", "log_food", "log_food_photo", "change_food", "last_meal", "log_weight")
 
@@ -392,14 +394,14 @@ How to work:
                     return Reply(if (blocked.isNotEmpty()) "Gemini wouldn't answer that one ($blocked)." else "I didn't get an answer to that. Try putting it another way.", via(), failed = true)
                 }
                 // Says it did something, but did nothing: it's told so and has to do it or put it right. Its claim isn't kept.
-                val bluff = used.isEmpty() && claims(text)
+                val bluff = used.all { it in lookups } && claims(text)
                 if (bluff && checkAt < 0) {
                     checkAt = contents.length()
                     contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", "(Automatic check, not from the user: you were about to say something had been done, but no tool was called, so nothing has changed. If they want it done, call the tool now. If they're asking whether it was, look it up with a tool. Otherwise answer without claiming to have done anything.)"))))
                     listener.partial("Checking…")
                     continue
                 }
-                val honest = if (bluff) "$text\n\n(To be clear: nothing was changed just now.)" else text
+                val honest = if (bluff) "I haven't changed anything just now. Tell me exactly what to add or change and I'll do it." else text
                 if (checkAt in 0 until contents.length()) contents.remove(checkAt)
                 contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", honest))))
                 remember(contents)
@@ -427,8 +429,9 @@ How to work:
             }
             contents.put(JSONObject().put("role", "user").put("parts", responses))
             // A plain request, done by tools that say it all themselves: their words are the answer (one trip, not two).
-            if (step == 0 && allSelf && (single || calls.all { it.optString("name") in foody })) {
+            if ((step == 0 || checkAt >= 0 && step == 1) && allSelf && (single || calls.all { it.optString("name") in foody })) {
                 val text = said2.joinToString(" ")
+                if (checkAt in 0 until contents.length()) contents.remove(checkAt)
                 contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", text))))
                 remember(contents)
                 return Reply(text, via(), tools = used.toList())

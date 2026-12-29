@@ -15,7 +15,7 @@ object Brains {
     fun first(c: Context): String = prefs(c).getString("brain_first", null) ?: if (Groq.key(c) != null) "groq" else "gemini"
     fun setFirst(c: Context, which: String) = prefs(c).edit().putString("brain_first", which).apply()
 
-    fun available(c: Context) = Groq.key(c) != null || Gemini.key(c) != null
+    fun available(c: Context) = stub != null || Groq.key(c) != null || Gemini.key(c) != null
 
     /** The brains to ask, in order: only those with a key. */
     fun order(c: Context): List<String> {
@@ -23,12 +23,16 @@ object Brains {
         return have.sortedBy { if (it == first(c)) 0 else 1 }
     }
 
+    /** Stands in for the AI in tests. */
+    var stub: ((JSONObject) -> Gemini.Result)? = null
+
     @Volatile var lastModel: String? = null
         private set
 
     fun name(which: String) = if (which == "groq") "Groq" else "Gemini"
 
     fun generate(c: Context, body: JSONObject, said: String, deep: Boolean, cancel: AtomicBoolean?, onSwitch: ((String, String) -> Unit)?, onText: ((String) -> Unit)?): Gemini.Result {
+        stub?.let { return it(body) }
         var last = Gemini.Result(null, "No AI key yet: add a free Groq or Gemini key in settings.")
         val list = order(c)
         for ((i, which) in list.withIndex()) {

@@ -17,6 +17,7 @@ Reply with JSON only:
 {"food":true,"dish":"Chicken doner kebab in flatbread","portions":1,"meal":"breakfast|lunch|snack|dinner|evening if the person says, else null","sure":"high|medium|low","unsure":"the one thing that could change the number most, in under 12 plain words, e.g. how much garlic sauce is inside; or null","items":[{"name":"Flatbread","grams":120,"pieces":1,"kcal":330,"protein":11,"carbs":64,"fat":3}]}
 - items: one per part, short plain English names, at most 10; numbers are for what the photo shows, ONCE. Never multiply them yourself.
 - portions: how many times they had what's shown: 1 unless they say otherwise (2 for \"twice\", 0.5 for \"half of it\").
+- Check every item's calories per 100 g before you answer. Usual ones: mash with butter and milk 110, boiled potatoes 80, cooked rice 130, cooked pasta 150, chips 270, bread 250, fried minced-meat cutlets or meatballs 230, doner meat 250, grilled chicken 165, breaded fried chicken 260, sausages 290, gravy 50, mayonnaise or garlic sauce 400 to 650, salad without dressing 25, cabbage or carrot salad with oil 90, pizza 270. Far from these needs a reason you can see.
 - Calories must fit protein x4 + carbs x4 + fat x9 (alcohol aside).
 - If there's no food or drink in it: {"food":false}""".trim()
 
@@ -71,12 +72,12 @@ Reply with JSON only:
         parts.put(JSONObject().put("text", prompt(photos.size.coerceAtMost(4), note)))
         val body = JSONObject().put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM))))
             .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
-        // The quick way first; if nobody answers, once more with more patience, so a blip or a swamped model isn't yours to deal with.
-        var r = Brains.generate(c, body, "look at the food", false, null, null, null)
+        // The careful way first, as the numbers matter; if nobody answers, a quicker one, so a blip or a swamped model isn't yours to deal with.
+        var r = Brains.generate(c, body, "look at the food", true, null, null, null)
         if (r.json == null && !r.quota) {
             SysLog.warn("Food", "First look failed (${r.code}): ${r.error.orEmpty().take(120)}")
             if (r.offline) Thread.sleep(2_500)
-            r = Brains.generate(c, body, "look at the food", true, null, null, null)
+            r = Brains.generate(c, body, "look at the food", false, null, null, null)
         }
         val said = r.json?.let { Gemini.text(it) }?.takeIf { it.isNotBlank() } ?: return Read(null, when {
             r.offline -> "I can't look at photos without a connection. Tell me what it is instead and send the photo later."

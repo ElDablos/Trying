@@ -572,12 +572,14 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         val tiles = listOf(
             Triple("🗓", "Rota screenshot", "Shifts and clock-ins") to { pickRota() },
             Triple("🧾", "Add a payslip", "The PDF, read for you") to { pickPayslip() },
+            Triple("🛒", "Scan a receipt", "English or Lithuanian") to { pickReceipt() },
+            Triple("🍽", "What I ate", "Calories, counted") to { prefill("Today I had ") },
             Triple("£", "My pay", "This payslip, in full") to { send("What's my next payslip? Show it in full.") },
             Triple("💷", "Left till payday", "A day's worth") to { prefill("I've got £") },
             Triple("🔔", "Remind me", "A notification later") to { prefill("Remind me to ") },
             Triple("🚇", "Tube & weather", nextLabel) to { send("How are the tube and the weather looking for my next shift?") },
         )
-        val tints = listOf(0xFF7C8CFF.toInt(), Ui.GOOD, Hud.HOT, Ui.WARN, Color.WHITE, 0xFF5FC8FF.toInt())
+        val tints = listOf(0xFF7C8CFF.toInt(), Ui.GOOD, 0xFFFFB05C.toInt(), 0xFF7FD6A0.toInt(), Hud.HOT, Ui.WARN, Color.WHITE, 0xFF5FC8FF.toInt())
         tiles.chunked(2).forEachIndexed { r, pair ->
             val tr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEachIndexed { i, (t, act) ->
@@ -640,6 +642,8 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         val tools = t?.optString("tools").orEmpty()
         return when {
             Chat.items.length() == 0 -> emptyArray()
+            "scan_receipt" in tools -> arrayOf("What can I cook with this?", "How much have I spent on food this week?")
+            "log_food" in tools || "food_today" in tools || "change_food" in tools -> arrayOf("What should I eat next?", "How has my week been for calories?", "What needs using up?")
             "save_payslip" in tools -> arrayOf("How did it compare to the estimate?", "Show all my payslips", "What's my next payslip?")
             "set_shifts" in tools -> arrayOf("What's my next payslip?", "Show my shifts this fortnight", "How's the tube tomorrow?")
             "set_work_alarms" in tools -> arrayOf("Remind me to pack my bag at 9", "How's the tube tomorrow?", "Do I need a coat?")
@@ -923,7 +927,10 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         card.rows.forEachIndexed { i, row ->
             if (i > 0 || card.chips.isNotEmpty()) body.addView(View(this).apply { setBackgroundColor(Color.argb(15, 255, 255, 255)) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(9), 0, dp(9)) }
-            line.addView(Ui.text(this, row.left, 14.5f, Ui.TEXT).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            // A second line (what the receipt itself said) is quieter
+            val left = row.left.indexOf('\n').let { n -> if (n < 0) row.left else android.text.SpannableString(row.left).apply {
+                setSpan(android.text.style.ForegroundColorSpan(Ui.FAINT), n, length, 0); setSpan(android.text.style.RelativeSizeSpan(.85f), n, length, 0) } }
+            line.addView(Ui.text(this, "", 14.5f, Ui.TEXT).apply { text = left }.apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             if (row.right.isNotEmpty()) line.addView(Ui.text(this, row.right, 13.5f, Ui.MUTED).apply { gravity = Gravity.END; maxWidth = (screenW * .46f).toInt() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(10) })
             row.act?.let { act ->
@@ -1178,6 +1185,14 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
     private fun pickRota() {
         pending = "Here's my rota: update my shifts and clock-in times from it."
         pickPhotos()
+    }
+
+    private fun pickReceipt() = sheet("Scan a receipt",
+        Triple("📸", "Take a photo", "Lay it flat, all of it in the picture"),
+        Triple("🖼", "Choose from gallery", "Up to 5: several receipts, or one long one"),
+    ) {
+        pending = "Here's my receipt: add it."
+        if (it == 0) takePhoto() else pickPhotos()
     }
 
     private fun pickPayslip() {

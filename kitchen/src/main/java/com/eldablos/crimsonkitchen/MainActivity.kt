@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -41,6 +42,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        Store.screen(this)
         window.setDecorFitsSystemWindows(false)
         go = intent.getStringExtra("tab")
         web = WebView(this)
@@ -75,6 +77,12 @@ class MainActivity : Activity() {
         run("document.documentElement.style.setProperty('--top','${top / d}px');document.documentElement.style.setProperty('--bot','${bottom / d}px')")
     }
 
+    /** Hands the screens what Crimson sent, and passes back their answer. Null when they aren't up yet. */
+    fun deliver(events: String, answer: (String?) -> Unit) {
+        if (!ready || isDestroyed) return answer(null)
+        web.evaluateJavascript("window.onInbox?JSON.stringify(onInbox($events)):null") { answer(Engine.plain(it)) }
+    }
+
     private fun run(js: String) = web.evaluateJavascript(js, null)
 
     override fun onNewIntent(intent: Intent) {
@@ -92,7 +100,7 @@ class MainActivity : Activity() {
     private var left = false
     override fun onPause() { super.onPause(); left = true; if (ready) run("onHide()") }
     override fun onResume() { super.onResume(); if (ready && left) run("onShow()"); left = false }
-    override fun onDestroy() { super.onDestroy(); pool.shutdown(); web.destroy() }
+    override fun onDestroy() { super.onDestroy(); Store.screenGone(this); pool.shutdown(); web.destroy() }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -136,6 +144,9 @@ class MainActivity : Activity() {
     inner class Phone {
         @JavascriptInterface fun load(): String = Store.load(applicationContext)
         @JavascriptInterface fun save(json: String) = Store.save(applicationContext, json)
+        @JavascriptInterface fun inbox(): String = Inbox.waiting(applicationContext).toString()
+        @JavascriptInterface fun took(ids: String) = Inbox.took(applicationContext, JSONArray(ids))
+        @JavascriptInterface fun report(json: String) = Inbox.saveReport(applicationContext, json)
         @JavascriptInterface fun reminders(json: String) { later { Bells.set(applicationContext, json) } }
         @JavascriptInterface fun timer(step: String, dish: String, at: Double) = Bells.timer(applicationContext, step, dish, at.toLong())
         @JavascriptInterface fun timerOff() = Bells.timerOff(applicationContext)
@@ -154,6 +165,8 @@ class MainActivity : Activity() {
                         answer(id, true, when (what) {
                             "crimson" -> Crimson.status(applicationContext, canNotify())
                             "spend" -> { Crimson.spend(applicationContext, a.getString("id"), a.getDouble("amount"), a.getString("what")); "ok" }
+                            "receipt" -> Crimson.receipt(applicationContext, Photos.receipt(applicationContext), a.optString("shelf"))
+                            "bill" -> Crimson.bill(applicationContext, a.getString("id"), a.getString("json"))
                             "ask" -> Crimson.ask(applicationContext, a.getString("system"), a.getString("text"), if (a.has("photo")) Photos.receipt(applicationContext) else null)
                             "fetch" -> Web.fetch(a.getString("url"))
                             else -> error("Unknown request")
@@ -189,7 +202,7 @@ class MainActivity : Activity() {
         later {
             try {
                 val to = if (d == null) Photos.receipt(this) else Photos.dish(this, d) ?: error("Unknown dish")
-                Photos.copy(from, to, if (d == null) 1800 else 900)
+                Photos.copy(from, to, if (d == null) 2600 else 900)
                 answer(id, true, to.name)
             } catch (e: Exception) {
                 answer(id, false, "I couldn't open that photo")

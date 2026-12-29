@@ -32,6 +32,8 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- For Crimson only: Door checks who's asking (same signing key) on every call. -->
+        <provider android:name=".Door" android:authorities="com.eldablos.crimsonkitchen.door" android:exported="true" />
         <!-- Where the camera app may put the one photo it was asked for. -->
         <provider android:name=".CameraShot" android:authorities="com.eldablos.crimsonkitchen.shot" android:exported="false" android:grantUriPermissions="true" />
     </application>

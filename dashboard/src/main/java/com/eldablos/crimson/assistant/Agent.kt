@@ -147,7 +147,7 @@ class Agent(private val activity: android.content.Context, private val tools: To
         "get_shifts" to "Checking your shifts", "set_shifts" to "Saving shifts", "set_holiday" to "Setting your holiday", "remove_shifts" to "Removing shifts", "clock" to "Work clock", "get_pay" to "Working out pay",
         "set_work_alarms" to "Setting work alarms", "skip_work_alarms" to "Changing work alarms", "list_alarms" to "Checking your alarms", "cancel_alarm" to "Switching an alarm off", "set_alarm" to "Setting an alarm", "set_timer" to "Starting a timer", "show_alarms" to "Opening alarms",
         "add_reminder" to "Setting a reminder", "list_reminders" to "Checking reminders", "cancel_reminder" to "Cancelling a reminder", "get_calendar" to "Checking your calendar",
-        "add_calendar_event" to "Adding to your calendar", "notes" to "Notes", "habits" to "Habits", "countdowns" to "Countdowns", "spending" to "Spending",
+        "add_calendar_event" to "Adding to your calendar", "notes" to "Notes", "habits" to "Habits", "countdowns" to "Countdowns", "spending" to "Spending", "scan_receipt" to "Reading your receipt", "log_food" to "Counting that up", "change_food" to "Correcting your food", "food_today" to "Checking your food", "log_weight" to "Saving your weight",
         "search_files" to "Searching your files", "read_file" to "Reading the file", "open_file" to "Opening the file", "weather" to "Checking the weather", "tube" to "Checking TfL",
         "remember" to "Remembering", "forget" to "Forgetting", "set_routine" to "Saving your routine", "set_uni" to "Updating uni", "make_document" to "Making the document",
         "send_message" to "Writing the message", "open_app" to "Opening the app", "organise_folder" to "Sorting your folders", "web_search" to "Searching the web",
@@ -156,7 +156,9 @@ class Agent(private val activity: android.content.Context, private val tools: To
 
     /** Tools whose own words and card are the whole answer: no need to ask Gemini how to put it. */
     private val selfSpoken = setOf("set_work_alarms", "skip_work_alarms", "cancel_alarm", "set_alarm", "set_timer", "show_alarms", "add_reminder", "cancel_reminder", "set_shifts", "remove_shifts", "clock",
-        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "savings_goal", "move_payday", "money_plan", "set_clocked_times", "organise_folder")
+        "remember", "forget", "set_routine", "open_file", "open_app", "send_message", "set_holiday", "save_payslip", "set_balance", "savings_goal", "move_payday", "money_plan", "set_clocked_times", "organise_folder", "scan_receipt", "log_food", "change_food", "log_weight")
+    /** Lists of food are full of "and": these speak for themselves even so. */
+    private val foody = setOf("scan_receipt", "log_food", "change_food", "log_weight")
 
     companion object {
         fun assistantName(context: Context): String = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).getString("name", null) ?: "Jarvis"
@@ -171,6 +173,13 @@ class Agent(private val activity: android.content.Context, private val tools: To
             val end = p.nextPaid(today, s).second
             p.payday(end, s).let { "$it" + if (it != p.usualPayday(end)) " (moved from ${p.usualPayday(end)})" else "" }
         }
+
+        /** Today's food in a line, from what Kitchen last said. */
+        private fun food(context: Context): String = runCatching { com.eldablos.crimson.core.Kitchen.peek(context) }.getOrNull()?.let { r ->
+            val plan = r.optJSONArray("planned")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.joinToString("; ") { "${it.optString("meal")}: ${it.optString("name")}" } }.orEmpty()
+            val goal = r.optJSONObject("goal")?.let { " of ${it.optInt("kcal")}" }.orEmpty()
+            "Today so far: ${r.optJSONObject("eaten")?.optInt("kcal") ?: 0}$goal kcal." + if (plan.isEmpty()) "" else " Still planned: $plan."
+        }.orEmpty()
 
         /** What every request starts with: who it is, the date, what it knows about you, and how to behave. */
         fun system(context: Context, now: LocalDateTime = LocalDateTime.now()): String {
@@ -196,6 +205,8 @@ How to work:
 - "I've got £300 left till payday": set_balance. "I want to save £500 by 12 March", "I put £40 away", "how's my saving going": savings_goal (it keeps count; it can't move money). Whatever happens with that money goes there too, straight away, and it works the rest out again: put in late or between paydays (add, and on for the day), nothing put aside this week or payday (missed), taken out (add, negative), "I've actually got £200 in there" (saved), more time or a new amount (by, amount). When they're behind it suggests how to catch up: pass its figures on, and catch_up once they've picked.
 - Bills, budgeting, "how much can I spend on food?", "help me plan my money": money_plan. Several bills go in one call. It plans each payday on its own, so put anything they explain into it rather than just agreeing: "I pay rent in two halves" (paydays_a_month 2), "not from my 31 Dec pay, from the two in January" (one_payday: skip that one, use the others), a one-off bill (due), a rise ("goes up to £650 in March": new_amount, new_from), a contract ending (ends), a bonus or a smaller pay (one_payday, name pay). Then talk it through like a friend who's good with money: use its figures and suggestions, never your own sums, and offer the one change that would help most. Something bought ("I spent £12 on lunch") is still spending.
 - Payday is every other Friday. "We're paid a day early because of New Year", "payday's Thursday this time": move_payday. It moves just that one; the rest stay. "Payday's back to normal": usual. Next payday: ${payday(context, today)}.
+- Food goes through Crimson Kitchen, $user's food and health app. Anything they ate or drank ("today I've had…", a photo of a plate or a food label; English or Lithuanian): log_food at once, one item each, with your best careful estimate for the amounts (typical UK portions, oil, butter and sauces included; real figures for known brands and chains). Don't ask for weights. Different meals in one message: one call per meal. Eaten as planned: planned. Wrong or changed: change_food. "How many calories left?", "what should I eat?", "what have I got in?": food_today. Weight: log_weight. ${food(context)}
+- A receipt photo (any shop, English or Lithuanian): scan_receipt at once. It logs the spending too, so never also call spending for it.
 - Clock times are always changeable: "I clocked in at 8:08", "I forgot to clock out, I left at 6", "change today's clock-in" → set_clocked_times (today by default). Never say a clock time can't be changed. Use clock only to clock in or out now.
 - Facts about $user's shifts, pay, calendar, files, notes and reminders come from tools, never from guesses. Never work out pay, tax, hours or alarm times yourself.
 - "Remind me…" is add_reminder (a notification on the phone), not the calendar. Appointments go in the calendar with add_calendar_event. Work shifts only ever go through set_shifts.
@@ -254,7 +265,10 @@ How to work:
         cancel.set(false)
         acted = false
         used.clear()
+        tools.fresh = attached
         if (attached.isEmpty()) quick(text)?.let { return it }
+        // A receipt, and nothing else asked: one trip to the AI, not three.
+        if (attached.isNotEmpty() && Quick.isReceipt(text)) return run(text, Quick.Call("scan_receipt"), keepFailure = true)!!
         // A payslip PDF the phone can read for itself never leaves it.
         attached.singleOrNull()?.takeIf { it.isPdf && Regex("payslip", RegexOption.IGNORE_CASE).containsMatchIn(text) && Regex("save|check", RegexOption.IGNORE_CASE).containsMatchIn(text) }
             ?.let { f -> if (runCatching { DocText.pdfText(f)?.let { com.eldablos.crimson.core.Payslips.parse(it) } }.getOrNull() != null) run(text, Quick.Call("save_payslip"))?.let { return it } }
@@ -289,13 +303,18 @@ How to work:
         return run(said, call)
     }
 
-    private fun run(said: String, call: Quick.Call): Reply? {
+    private fun run(said: String, call: Quick.Call, keepFailure: Boolean = false): Reply? {
         val started = System.currentTimeMillis()
+        val step = if (keepFailure) listener.step(labels[call.tool] ?: call.tool) else null
         val out = tools.run(call.tool, call.args)
-        if (out.json.has("error")) return null
+        if (out.json.has("error")) {
+            if (step == null) return null
+            listener.stepDone(step, false, out.said)
+            return Reply(out.said, "", failed = true, tools = listOf(call.tool))
+        }
         acted = true
         used += call.tool
-        listener.stepDone(listener.step(labels[call.tool] ?: call.tool.replace('_', ' ')), out.json.optBoolean("done", true), out.said)
+        listener.stepDone(step ?: listener.step(labels[call.tool] ?: call.tool.replace('_', ' ')), out.json.optBoolean("done", true), out.said)
         out.card?.let { listener.card(it) }
         val text = out.said.ifBlank { "Done." }
         // Kept in the conversation, so "make it ten minutes later" still makes sense to the AI.
@@ -388,7 +407,7 @@ How to work:
             }
             contents.put(JSONObject().put("role", "user").put("parts", responses))
             // A plain request, done by tools that say it all themselves: their words are the answer (one trip, not two).
-            if (step == 0 && single && allSelf) {
+            if (step == 0 && allSelf && (single || calls.all { it.optString("name") in foody })) {
                 val text = said2.joinToString(" ")
                 contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", text))))
                 remember(contents)
@@ -419,7 +438,7 @@ How to work:
     // --- On the phone ---
 
     private val localTools = listOf("get_shifts", "set_shifts", "set_holiday", "remove_shifts", "clock", "get_pay", "set_work_alarms", "set_alarm", "set_timer", "add_reminder", "list_reminders",
-        "notes", "habits", "spending", "weather", "remember", "set_routine", "search_files")
+        "notes", "habits", "spending", "food_today", "weather", "remember", "set_routine", "search_files")
 
     /** The model on the phone picks one tool (or just answers), knowing the conversation so far; the tool's own words are the reply. */
     private fun local(text: String): Reply? {

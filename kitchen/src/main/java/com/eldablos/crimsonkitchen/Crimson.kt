@@ -29,6 +29,14 @@ object Crimson {
         call(c, "spend", Bundle().apply { putString("id", id); putDouble("amount", amount); putString("what", what) })
     }
 
+    /** A receipt, read by Crimson: in English, with pounds worked out. [shelf] is what this app calls things. */
+    fun receipt(c: Context, photo: File, shelf: String): String = ParcelFileDescriptor.open(photo, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+        call(c, "receipt", Bundle().apply { putParcelable("photo", fd); putString("shelf", shelf) }).getString("json") ?: error("I couldn't read that one")
+    }
+
+    /** Puts a receipt's money in Crimson, once. */
+    fun bill(c: Context, id: String, json: String): String = call(c, "bill", Bundle().apply { putString("id", id); putString("json", json) }).getString("json") ?: "{}"
+
     /** Asks Crimson's AI. A picture goes as an open file: it would be too big to send along. */
     fun ask(c: Context, system: String, text: String, photo: File?): String {
         val fd = photo?.let { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }

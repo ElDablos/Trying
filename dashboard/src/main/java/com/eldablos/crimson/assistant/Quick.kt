@@ -93,10 +93,19 @@ object Quick {
         return when (t) {
             "my alarms", "show my alarms", "what alarms have i got", "what alarms do i have", "list my alarms", "what alarms are set" -> call("list_alarms")
             "my reminders", "show my reminders", "what reminders have i got", "what reminders do i have", "list my reminders" -> call("list_reminders")
+            "how many calories left", "how many calories have i got left", "how many calories do i have left", "calories today", "my calories", "how many calories have i had", "how many calories have i had today", "how many calories today",
+            "what have i eaten today", "food today", "my food today" -> call("food_today")
             "my pay", "my payslip", "what's my next payslip", "whats my next payslip", "what is my next payslip", "next payslip", "how much am i getting paid" -> call("get_pay")
             else -> Regex("open (?:up )?(?:the )?([\\w .&+'-]{2,24}?)(?: app)?").matchEntire(t)?.groupValues?.get(1)
                 ?.takeIf { a -> listOf(" and ", " then ", " file", "document", " in ", " my ").none { it in " $a " } && !a.startsWith("my ") }?.let { call("open_app", "name" to it) }
         }
+    }
+
+    /** A photo sent as a receipt, with nothing else asked of it. Pure. */
+    fun isReceipt(said: String): Boolean = said.lowercase().let { t ->
+        // Letters of any language: a plain word boundary only knows the English ones
+        Regex("(?<!\\p{L})(receipts?|kvit(as|ą|ai|us|o)|[čc]ek(is|į|i|iai|ius|io))(?!\\p{L})").containsMatchIn(t) &&
+            !Regex("(?<!\\p{L})(ate|eaten|eat|remind|expense|work|pdf|document|split|suvalg\\p{L}*)(?!\\p{L})|\\?\\s*$").containsMatchIn(t) && t.length < 120
     }
 
     private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")

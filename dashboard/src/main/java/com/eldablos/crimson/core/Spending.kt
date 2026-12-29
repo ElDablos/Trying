@@ -35,14 +35,15 @@ object Spending {
         return (0 until a.length()).map { a.getJSONObject(it) }.map { Item(it.getLong("at"), it.getDouble("a"), it.getString("w"), it.optString("c", "Other")) }
     }
 
+    @Synchronized
     private fun save(context: Context, list: List<Item>) {
         val a = JSONArray()
         list.forEach { a.put(JSONObject().put("at", it.at).put("a", it.amount).put("w", it.what).put("c", it.category)) }
         prefs(context).edit().putString("items", a.toString()).apply()
     }
 
-    fun add(context: Context, amount: Double, what: String): Item {
-        val item = Item(System.currentTimeMillis(), amount, what, categoryOf(what))
+    fun add(context: Context, amount: Double, what: String, at: Long = System.currentTimeMillis(), category: String = categoryOf(what)): Item {
+        val item = Item(at, amount, what, category)
         save(context, all(context) + item)
         return item
     }

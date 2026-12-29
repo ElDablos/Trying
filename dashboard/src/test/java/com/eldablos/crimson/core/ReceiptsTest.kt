@@ -1,0 +1,104 @@
+package com.eldablos.crimson.core
+
+import com.eldablos.crimson.assistant.Quick
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class ReceiptsTest {
+    private val today = LocalDate.of(2027, 1, 5)
+    private val rate = { cur: String, _: LocalDate -> when (cur) { "GBP" -> Money.Rate(1.0, true); "EUR" -> Money.Rate(.87, true); else -> Money.Rate(0.0, false) } }
+    private fun tidy(s: String) = Receipts.tidy(Receipts.parse(s)!!.first(), today, rate)
+
+    private val maxima = """Here you go: ```json
+{"receipts":[{"shop":"Maxima","date":"2027-01-04","time":"17:42","currency":"EUR","kind":"groceries","category":"Food & drink","total":10.00,"items":[
+{"original":"Kiaul. sprandinė","name":"Pork neck","price":3.79,"count":1,"grams":542,"food":true,"where":"fridge","days":3,"per100":[230,17,0,18],"same":null},
+{"original":"Kiaušiniai M10","name":"Eggs","price":"2,21","count":1,"pieces":10,"food":true,"same":"egg"},
+{"original":"Šiukšlių maišai","name":"Bin bags","price":3.90,"count":1,"food":false},
+{"original":"Užstatas","name":"Bottle deposit","price":0.10,"count":1,"food":false}]}]}
+```"""
+
+    @Test fun eurosBecomePoundsAndFoodIsKeptApart() {
+        val r = tidy(maxima)!!
+        assertEquals(8.70, r.getDouble("gbp"), .001)
+        assertEquals(5.22, r.getDouble("foodGbp"), .001)
+        assertEquals("€10.00 at £0.870 to €1", r.getString("was"))
+        assertEquals("", r.getString("warn"))
+        val i = r.getJSONArray("items")
+        assertEquals("Pork neck", i.getJSONObject(0).getString("name"))
+        assertEquals("Kiaul. sprandinė", i.getJSONObject(0).getString("original"))
+        assertEquals("a decimal comma", 1.92, i.getJSONObject(1).getDouble("gbp"), .001)
+        assertTrue("looked for, and none", i.getJSONObject(0).has("same") && i.getJSONObject(0).isNull("same"))
+        assertFalse(i.getJSONObject(2).getBoolean("food"))
+        val e = Receipts.event("j1", r)
+        assertFalse(e.getBoolean("gbpShop"))
+        assertEquals(5.22, e.getDouble("spent"), .001)
+    }
+
+    @Test fun poundsStayAsTheyAre() {
+        val r = tidy("""{"receipts":[{"shop":"Tesco","date":"2027-01-05","currency":"£","total":4.5,"items":[{"original":"Eggs","name":"Eggs","price":4.5}]}]}""")!!
+        assertEquals(4.5, r.getDouble("gbp"), 0.0)
+        assertEquals("", r.getString("was"))
+        assertFalse("same words aren't shown twice", r.getJSONArray("items").getJSONObject(0).has("original"))
+    }
+
+    @Test fun saysWhenTheSumsDontMeet() {
+        assertTrue(tidy("""{"receipts":[{"currency":"GBP","total":20,"items":[{"name":"Milk","price":2}]}]}""")!!.getString("warn").contains("misread"))
+        val none = tidy("""{"receipts":[{"currency":"GBP","total":null,"items":[{"name":"Milk","price":2},{"name":"Bread","price":1.5}]}]}""")!!
+        assertEquals(3.5, none.getDouble("gbp"), .001)
+        assertTrue(none.getString("warn").contains("added the lines up"))
+    }
+
+    @Test fun datesThatCantBeRightAreToday() {
+        for (d in listOf("2029-01-04", "2019-01-04", "rubbish")) assertEquals(today.toString(), tidy("""{"receipts":[{"date":"$d","total":3,"items":[]}]}""")!!.getString("date"))
+    }
+
+    @Test fun notAReceipt() {
+        assertNull(Receipts.parse("Sorry, I can't see one."))
+        assertEquals(0, Receipts.parse("""{"receipts":[]}""")!!.size)
+        assertNull("money nobody knows the worth of", tidy("""{"receipts":[{"currency":"XYZ","total":3,"items":[]}]}"""))
+        assertNull(tidy("""{"receipts":[{"items":[]}]}"""))
+    }
+
+    @Test fun restaurantsArentStocked() {
+        val r = tidy("""{"receipts":[{"shop":"Pizza place","kind":"restaurant","currency":"EUR","total":20,"items":[{"name":"Pizza","price":20,"food":true}]}]}""")!!
+        assertTrue(r.getBoolean("out"))
+        assertEquals(17.4, r.getDouble("foodGbp"), .001)
+        assertFalse(r.getJSONArray("items").getJSONObject(0).getBoolean("food"))
+    }
+
+    @Test fun sameReceiptSameKey() {
+        val a = tidy(maxima)!!
+        val b = tidy(maxima.replace("\"Maxima\"", "\"MAXIMA LT\"").replace("Eggs", "Egg"))!!
+        assertEquals(Receipts.key(a), Receipts.key(b))
+        assertFalse(Receipts.key(a) == Receipts.key(tidy(maxima.replace("17:42", "18:10"))!!))
+    }
+
+    @Test fun rates() {
+        assertEquals(.8712, Money.frankfurter("""{"amount":1.0,"base":"EUR","date":"2027-01-04","rates":{"GBP":0.8712}}""")!!, 0.0)
+        val xml = "<Cube time='2027-01-04'><Cube currency='USD' rate='1.2'/><Cube currency='GBP' rate='0.87'/></Cube>"
+        assertEquals(.87, Money.ecb(xml, "EUR")!!, 0.0)
+        assertEquals(.725, Money.ecb(xml, "USD")!!, .0001)
+        assertNull(Money.ecb(xml, "ZZZ"))
+    }
+
+    @Test fun whatCountsAsSendingAReceipt() {
+        for (s in listOf("Here's my receipt: add it.", "receipt", "Štai čekis", "mano kvitas is Maximos", "add these receipts")) assertTrue(s, Quick.isReceipt(s))
+        for (s in listOf("Is this receipt right?", "I ate everything on this receipt", "make a pdf of this receipt", "here's my rota")) assertFalse(s, Quick.isReceipt(s))
+    }
+
+    /** Without this Android hides Kitchen from Crimson, and nothing reaches it. */
+    @Test fun manifestAsksToSeeKitchen() {
+        val m = listOf("src/main/AndroidManifest.xml", "dashboard/src/main/AndroidManifest.xml").map { java.io.File(it) }.first { it.exists() }.readText()
+        assertTrue(m.substringAfter("<queries>").substringBefore("</queries>").contains("\"com.eldablos.crimsonkitchen\""))
+    }
+
+    @Test fun promptAsksForKitchensOwnNames() {
+        assertTrue(Receipts.prompt(1, JSONObject().put("egg", "Eggs")).contains("egg=Eggs"))
+        assertFalse(Receipts.prompt(2, null).contains("Codes"))
+    }
+}

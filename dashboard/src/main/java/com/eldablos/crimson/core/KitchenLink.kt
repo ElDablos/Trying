@@ -31,6 +31,8 @@ class KitchenLink : ContentProvider() {
             when (method) {
                 "status" -> Bundle().apply { putString("json", status(c).toString()) }
                 "spend" -> spend(c, extras?.getString("id").orEmpty(), extras?.getDouble("amount") ?: 0.0, extras?.getString("what").orEmpty())
+                "receipt" -> receipt(c, extras?.getParcelable("photo", ParcelFileDescriptor::class.java), extras?.getString("shelf"))
+                "bill" -> bill(c, extras?.getString("id").orEmpty(), JSONObject(extras?.getString("json") ?: "{}"))
                 "ask" -> ask(c, extras?.getString("system").orEmpty(), extras?.getString("text").orEmpty(), extras?.getParcelable("photo", ParcelFileDescriptor::class.java))
                 else -> problem("Update Crimson first")
             }
@@ -83,6 +85,21 @@ class KitchenLink : ContentProvider() {
                 runCatching { MoneyWidget.refresh(c) }
             }
             return Bundle().apply { putBoolean("ok", true) }
+        }
+
+        private fun receipt(c: Context, photo: ParcelFileDescriptor?, shelf: String?): Bundle {
+            val bytes = photo?.let { f -> ParcelFileDescriptor.AutoCloseInputStream(f).use { it.readBytes() } } ?: return problem("There's no photo to read.")
+            val r = Receipts.read(c, listOf(bytes), shelf?.let { runCatching { JSONObject(it) }.getOrNull() })
+            return r.receipts.firstOrNull()?.let { Bundle().apply { putString("json", it.toString()) } } ?: problem(r.error ?: "I couldn't read that one.")
+        }
+
+        /** Logs a receipt's money, unless this receipt is in already (from Jarvis, or an earlier photo). */
+        @Synchronized
+        fun bill(c: Context, id: String, r: JSONObject): Bundle {
+            if (id.isBlank() || !(r.optDouble("gbp") > 0 && r.optDouble("gbp") < 5000)) return problem("That amount doesn't look right")
+            val again = Receipts.seen(c, r)
+            if (!again) Receipts.log(c, r)
+            return Bundle().apply { putString("json", JSONObject().put("again", again).toString()) }
         }
 
         private fun ask(c: Context, system: String, text: String, photo: ParcelFileDescriptor?): Bundle {

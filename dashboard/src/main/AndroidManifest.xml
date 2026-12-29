@@ -54,6 +54,8 @@
         <package android:name="com.spotify.music" />
         <!-- The App Strip borrows its icons from Crimson Icons. -->
         <package android:name="com.eldablos.crimsonicons" />
+        <!-- Jarvis tells Crimson Kitchen what you ate and bought. -->
+        <package android:name="com.eldablos.crimsonkitchen" />
         <package android:name="com.sec.android.app.clockpackage" />
         <package android:name="com.samsung.android.calendar" />
         <package android:name="com.sec.android.daemonapp" />

@@ -18,6 +18,16 @@ object Store {
     @Synchronized
     fun load(c: Context): String = runCatching { file(c).readFully().toString(Charsets.UTF_8) }.getOrDefault("null")
 
+    /** The app's screens, while they exist: they hold the newest state, so nothing else may save over them. */
+    @Volatile private var front: java.lang.ref.WeakReference<MainActivity>? = null
+    @Synchronized fun screen(a: MainActivity) { front = java.lang.ref.WeakReference(a) }
+    @Synchronized fun screenGone(a: MainActivity) { if (front?.get() === a) front = null }
+    fun screen(): MainActivity? = front?.get()
+
+    /** Saves from the engine, unless the screens came up meanwhile. */
+    @Synchronized
+    fun saveBehind(c: Context, json: String): Boolean = if (screen() != null) false else { save(c, json); true }
+
     @Synchronized
     fun save(c: Context, json: String) {
         if (json.isBlank()) return

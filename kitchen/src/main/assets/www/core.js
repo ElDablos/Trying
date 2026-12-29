@@ -7,7 +7,7 @@ const dt=(k=0)=>{const d=clock();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);r
 const SLOT={b:'Morning, on the go',l:'Lunch',s:'Snack',d:'Dinner',e:'Evening top-up'},ORDER=['b','l','s','d','e'];
 const TASTE={quick:'Quick',bacon:'Bacon',takeaway:'Like a takeaway',crispy:'Crispy',spicy:'Spicy',rice:'Rice',potato:'Potatoes',pasta:'Pasta',protein:'High protein',sweet:'Sweet'};
 const fresh=()=>({v:2,setup:false,tab:'today',sex:'x',body:{kg:75,cm:175,age:25,goal:80,act:1.55,pace:.3},adj:0,skip:true,shake:false,week:[1,1,1,1,1,0,0],days:{},plan:{},eat:{},extra:{},log:[],taste:{mushroom:-1,fish:-1,salmon:-1,tuna:-1,anchovy:-1,avocado:-1,raisin:-1,cookedfruit:-1},
- learn:{f:{},g:{}},like:[],no:[],have:{},got:{},price:{},weights:[],spends:[],tried:[],online:{},made:{},onlineAt:'',seen:{},crave:'',limit:40,span:1,sort:'best',from:'all',photo:{},link:{},rem:{lunch:true,shop:true,cook:true,useby:true,topup:true,weigh:true,dinnerAt:'19:00'},own:[]});
+ learn:{f:{},g:{}},like:[],no:[],have:{},got:{},price:{},weights:[],spends:[],tried:[],online:{},made:{},onlineAt:'',seen:{},crave:'',limit:40,span:1,sort:'best',from:'all',photo:{},link:{},rem:{lunch:true,shop:true,cook:true,useby:true,topup:true,weigh:true,dinnerAt:'19:00'},own:[],ate:{},foods:{},done:{}});
 let S=fresh();
 
 // --- What food is this? ---
@@ -21,7 +21,7 @@ const plainWords=/^(water|boiling water|cold water|warm water|hot water|salt|sea
 const cache={};
 const ings=id=>{const r=R[id];if(Array.isArray(r[5]))return r[5];return cache[id]=cache[id]||r[5].split(' ').map(x=>{const m=x.match(/^([a-z]+)([\d.]+)$/);return[m[1],+m[2]]})};
 const priceOf=i=>S.price[i]||I[i][5];
-const nut=id=>{if(id==='TA')return{kcal:1100,p:45,c:120,f:48,cost:25};const t={kcal:0,p:0,c:0,f:0,cost:0};for(const[i,q]of ings(id)){const g=I[i],u=g[3]?q/100:q;t.kcal+=g[6]*u;t.p+=g[7]*u;t.c+=g[8]*u;t.f+=g[9]*u;t.cost+=q/g[4]*priceOf(i)}return t};
+const nut=id=>{if(id==='OWN')return{kcal:0,p:0,c:0,f:0,cost:0};if(id==='TA')return{kcal:1100,p:45,c:120,f:48,cost:25};const t={kcal:0,p:0,c:0,f:0,cost:0};for(const[i,q]of ings(id)){const g=I[i],u=g[3]?q/100:q;t.kcal+=g[6]*u;t.p+=g[7]*u;t.c+=g[8]*u;t.f+=g[9]*u;t.cost+=q/g[4]*priceOf(i)}return t};
 const foods=id=>[...new Set(ings(id).map(x=>foodI(x[0])).filter(Boolean))];
 const extra=id=>R[id][8]||{};
 const got=i=>S.have[i]?S.have[i].q:0,daysLeft=i=>S.have[i]&&S.have[i].by?gap(dk(0),S.have[i].by):99;
@@ -68,7 +68,7 @@ function invented(o){if(!o||typeof o.name!=='string'||!Array.isArray(o.ingredien
  if(f.some(x=>['chicken','turkey','pork','sausage'].includes(x))||f.includes('beef')&&items.some(x=>/mince|ground|burger|meatball/i.test(x[0])))steps.push(['Check the meat before you eat','No pink in the thickest part, and any juices run clear. If not, cook it longer.',0,'']);
  return dish({name:s(o.name).slice(0,60),items,steps,serves:1,minutes:clamp(Math.round(+o.minutes||25),2,120),kit:s(o.kit).slice(0,40)||'Air fryer',tags:(Array.isArray(o.tags)?o.tags:[]).filter(t=>TASTE[t]),moments:[...s(o.meals)].filter(c=>'lsdeb'.includes(c)).join('')||'ld',travels:!!o.travels,src:'ai'})}
 /** Puts saved internet and invented dishes back among the rest. */
-function load(){for(const id in R)if(extra(id).src)delete R[id];for(const k of['online','made'])for(const id in S[k]){const d=k==='online'?meal(S[k][id]):invented(S[k][id]);if(d&&k==='made'&&/^https:\/\/www\.themealdb\.com\/images\//.test(S[k][id].pic||''))d[8].img=S[k][id].pic;if(d)R[id]=d;else delete S[k][id]}}
+function load(){for(const i in S.foods)if(Array.isArray(S.foods[i])&&S.foods[i].length===11){I[i]=S.foods[i];delete memo[i]}else delete S.foods[i];for(const id in R)if(extra(id).src)delete R[id];for(const k of['online','made'])for(const id in S[k]){const d=k==='online'?meal(S[k][id]):invented(S[k][id]);if(d&&k==='made'&&/^https:\/\/www\.themealdb\.com\/images\//.test(S[k][id].pic||''))d[8].img=S[k][id].pic;if(d)R[id]=d;else delete S[k][id]}}
 
 // --- Taste: what you've said, and what the app has noticed ---
 const rated=f=>S.taste[f];
@@ -96,13 +96,13 @@ const P=k=>S.plan[dk(k)]=S.plan[dk(k)]||{},E=k=>S.eat[dk(k)]=S.eat[dk(k)]||{};
 const shift=k=>S.link.shifts&&S.link.shifts[dk(k)]||null;
 const work=k=>{const d=dk(k);if(d in S.days)return!!S.days[d];if(S.link.shifts&&S.link.until>=d)return!!shift(k);return!!S.week[(dt(k).getDay()+6)%7]};
 const EX={milk:['Big glass of milk',190,10,.35],nuts:['Handful of cashews',180,6,.35],pbt:['Spoon of peanut butter',120,5,.15],ban:['Banana',100,1,.2]};
-function dayN(k,eaten){const t={kcal:0,p:0,c:0,f:0,cost:0};for(const s of slots()){const id=P(k)[s];if(id&&(id==='TA'||R[id])&&(!eaten||E(k)[s])){const n=nut(id);for(const x in t)t[x]+=n[x]}}for(const e of S.extra[dk(k)]||[]){t.kcal+=EX[e][1];t.p+=EX[e][2];t.cost+=EX[e][3]}return t}
+function dayN(k,eaten){const t={kcal:0,p:0,c:0,f:0,cost:0};for(const s of slots()){const id=P(k)[s];if(id&&(id==='TA'||R[id])&&(!eaten||E(k)[s])){const n=nut(id);for(const x in t)t[x]+=n[x]}}for(const e of S.extra[dk(k)]||[]){t.kcal+=EX[e][1];t.p+=EX[e][2];t.cost+=EX[e][3]}for(const e of S.ate[dk(k)]||[]){t.kcal+=e.kcal;t.p+=e.p;t.c+=e.c;t.f+=e.f}return t}
 
 // --- Suggestions ---
 function rank(s,k,o={}){const today=dk(k),close={},open={},buying={};for(let d=k-6;d<=k+6;d++){const p=S.plan[dk(d)];if(p)for(const z in p)if(p[z]&&!(d===k&&z===s))close[p[z]]=Math.max(close[p[z]]||0,Math.abs(d-k)<2?2:1)}
  for(const d of[k-2,k-1,k,k+1])for(const z in S.plan[dk(d)]||{}){const id=S.plan[dk(d)][z];if(id&&R[id]&&!(d===k&&z===s))for(const[i,q]of ings(id)){buying[i]=1;if(I[i][10]<8&&q%I[i][4]&&(d<k||d===k))open[i]=1}}
  const left=s==='l'&&k>0&&S.plan[dk(k-1)]&&S.plan[dk(k-1)].d,lo=left&&left!=='TA'&&R[left]&&(R[left][7]||'').includes('k')?left:null;
- const tg=target(s),w=work(k),out=[];for(const id in R){const r=R[id],x=extra(id),fl=r[7]||'';if(!r[3].includes(s)||!allowed(id)||o.limit&&r[1]>o.limit||o.crave&&!r[4].split(' ').includes(o.crave))continue;const pack=s==='l'&&w;if(pack&&!fl.includes('t')&&id!==lo)continue;if(o.food&&!foods(id).includes(o.food))continue;
+ const tg=aim(s,k),w=work(k),out=[];for(const id in R){const r=R[id],x=extra(id),fl=r[7]||'';if(!r[3].includes(s)||!allowed(id)||o.limit&&r[1]>o.limit||o.crave&&!r[4].split(' ').includes(o.crave))continue;const pack=s==='l'&&w;if(pack&&!fl.includes('t')&&id!==lo)continue;if(o.food&&!foods(id).includes(o.food))continue;
   const list=ings(id),n=nut(id),why=[];let p=40-Math.min(1.4,Math.abs(n.kcal-tg)/tg)*42;const have=list.filter(([i,q])=>got(i)>=q).length,soon=list.find(([i])=>got(i)>0&&daysLeft(i)<=2),use=list.find(([i])=>open[i]);p+=have/list.length*18;
   // A tiny fridge: every new thing to buy counts against a dish, less so if it keeps
   const fresh=list.filter(([i,q])=>got(i)<q&&!buying[i]);p-=Math.min(26,sum(fresh.map(([i])=>I[i][10]<15&&I[i][2]==='fridge'?4:I[i][10]<15?3:2)));if(!fresh.length&&have<list.length)why.push('Uses what you\'re already buying');
@@ -114,7 +114,7 @@ function rank(s,k,o={}){const today=dk(k),close={},open={},buying={};for(let d=k
  out.sort((a,b)=>b.p-a.p);
  // Third place goes to something you haven't had before, or it would only ever repeat itself
  if(o.mix&&out.length>6){const eaten=new Set(S.log.map(l=>l.id)),i=out.findIndex((x,n)=>n>2&&n<24&&!eaten.has(x.id)&&!S.like.includes(x.id)&&(extra(x.id).src||S.log.length>8));if(i>2){const[x]=out.splice(i,1);x.why.unshift(extra(x.id).src?'New idea for you':'You haven\'t tried this yet');out.splice(2,0,x)}}return out}
-function fill(from=0,to=7){for(let k=from;k<to;k++)for(const s of['d','l','s','e','b'].filter(z=>slots().includes(z))){const p=P(k);if(p[s]&&p[s]!=='TA'&&(!R[p[s]]||!allowed(p[s])&&!E(k)[s]))p[s]=null;if(!p[s]){const b=rank(s,k)[0];if(b)p[s]=b.id}}}
+function fill(from=0,to=7){for(let k=from;k<to;k++)for(const s of['d','l','s','e','b'].filter(z=>slots().includes(z))){const p=P(k);if(p[s]&&p[s]!=='TA'&&p[s]!=='OWN'&&(!R[p[s]]||!allowed(p[s])&&!E(k)[s]))p[s]=null;if(!p[s]){const b=rank(s,k)[0];if(b)p[s]=b.id}}}
 const nowSlot=()=>{const n=clock(),h=n.getHours()+n.getMinutes()/60,l=slots().filter(s=>!E(0)[s]),by={b:11,l:15.5,s:17.5,d:21.5,e:25};return l.find(s=>h<by[s])||l[l.length-1]||null};
 /** What to buy for the next so many days, in packs. Food for a work day is made the night before, so the last day brings tomorrow's lunch too. */
 function need(span=S.span){const w={},u={};for(let k=0;k<=span;k++)for(const s of slots()){if(k===span&&!(work(k)&&(s==='b'||s==='l'||s==='s')))continue;const id=P(k)[s];if(!id||id==='TA'||!R[id]||E(k)[s])continue;for(const[i,q]of ings(id)){w[i]=(w[i]||0)+q;(u[i]=u[i]||new Set).add(R[id][0])}}
@@ -138,11 +138,89 @@ function reminders(){const out=[],now=clock().getTime(),r=S.rem,at=(k,h,m)=>{con
  return out.sort((a,b)=>a.at-b.at).slice(0,40)}
 const R_=d=>d?R[d][1]*6e4:0;
 /** Drops what's too old to matter. */
-function tidy(){for(const k of['plan','eat','extra','days'])for(const d in S[k])if(gap(d,dk(0))>21)delete S[k][d];S.log=S.log.slice(-400);S.weights=S.weights.slice(-200);S.spends=S.spends.slice(-300);S.tried=S.tried.slice(-900);for(const d in S.seen)if(S.seen[d]!==dk(0))delete S.seen[d];for(const i in S.have)if(!I[i]||!S.have[i].q)delete S.have[i]}
+function tidy(){for(const k of['plan','eat','extra','days','ate'])for(const d in S[k])if(gap(d,dk(0))>21)delete S[k][d];S.log=S.log.slice(-400);S.weights=S.weights.slice(-200);S.spends=S.spends.slice(-300);S.tried=S.tried.slice(-900);for(const d in S.seen)if(S.seen[d]!==dk(0))delete S.seen[d];for(const i in S.have)if(!I[i]||!S.have[i].q)delete S.have[i];const old=Object.keys(S.foods).filter(i=>!S.have[i]);for(const i of old.slice(0,Math.max(0,old.length-150)))delete S.foods[i]}
 /** Reads a saved state, filling in anything newer versions added. */
 function open(j){const f=fresh();if(j&&j.v===2){S={...f,...j,body:{...f.body,...j.body},rem:{...f.rem,...j.rem},learn:{...f.learn,...j.learn}}}else S=f;load();tidy();return S}
 /** Which shop item a line on a receipt is. */
 const RECEIPT=[[/drumstick/i,'drum'],[/chick.*(thigh)/i,'thigh'],[/chick.*(wing)/i,'wings'],[/chick.*(brst|breast|fillet|mini)/i,'chk'],[/(beef|steak).*(mince|ground)|mince.*beef/i,'mince'],[/sirloin|rump|ribeye|rib eye/i,'steak'],[/bacon|rasher/i,'bacon'],[/pork.*(loin|steak|chop)/i,'pork'],[/pork belly|belly slice/i,'belly'],[/egg(?!.*noodle)/i,'egg'],[/tortilla chip|dorito/i,'torts'],[/tortilla|wrap/i,'wrap'],[/oven chip|chips|fries/i,'chips'],[/(micro|pouch|uncle|ben'?s|tilda).*rice|rice.*(pouch|micro)/i,'rice']];
 const receiptItem=n=>{const r=RECEIPT.find(([x])=>x.test(n));if(r)return r[1];const l=n.toLowerCase(),d=Object.keys(I).filter(i=>i[0]!=='_').find(i=>l.includes(I[i][0].toLowerCase()));if(d)return d;const f=foodOf(n);return f?Object.keys(I).find(i=>i[0]!=='_'&&foodI(i)===f&&!/sauce|season|soup|crisps/i.test(n))||null:null};
-return{sum,clamp,dk,dt,ymd,gap,SLOT,ORDER,TASTE,EX,fresh,open,load,get S(){return S},set S(x){S=x},set clock(f){clock=f},now:()=>clock(),foodOf,foodI,grams,dish,meal,invented,ings,nut,foods,extra,priceOf,got,daysLeft,rated,near,uses,guesses,cookedVeg,allowed,taste,learn,goal,slots,share,target,P,E,shift,work,dayN,rank,fill,nowSlot,need,useUp,stock,trend,reminders,receiptItem,tidy}})();
+// --- The diary: what you really ate, what a receipt brought home, and what Jarvis sent (see Door.kt) ---
+// OWN in a day's plan means "had something of my own": what it was is in S.ate.
+const num=(v,a,b)=>{v=+v;return Number.isFinite(v)?clamp(v,a,b):0},txt=(s,n=60)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,n),plain=s=>txt(s,80).toLowerCase().replace(/[^a-z0-9à-žà-ÿ ]/g,' ').replace(/\s+/g,' ').trim();
+const mealOf=m=>({breakfast:'b',morning:'b',lunch:'l',snack:'s',dinner:'d',tea:'d',supper:'e',evening:'e'})[String(m||'').toLowerCase()]||(ORDER.includes(m)?m:null);
+const hourMeal=()=>{const h=clock().getHours();return h<4?'e':h<11?'b':h<15?'l':h<17?'s':h<22?'d':'e'};
+/** One thing eaten, with sums that can't be nonsense: no food holds more than 900 kcal in 100 g. */
+function bite(x){const n=txt(x.name);if(!n)return null;const g=num(x.grams,0,3000),pc=num(x.pieces,0,60);let p=num(x.protein,0,400),c=num(x.carbs,0,900),f=num(x.fat,0,400),k=num(x.kcal,0,6000);
+ if(g&&p+c+f>g*1.05){const z=g/(p+c+f);p*=z;c*=z;f*=z}const m=p*4+c*4+f*9;
+ // Alcohol has calories that aren't in the three, so only numbers that are far out give way to them
+ if(m>30&&(!k||k<m*.6||k>m*1.7&&!/beer|wine|vodka|gin|rum|whisk|cider|cocktail|spirit|liqueur|lager|ale\b/i.test(n)))k=m;if(g&&k>g*9)k=g*9;
+ return{n:n[0].toUpperCase()+n.slice(1),g:Math.round(g),pc,kcal:Math.round(k),p:+p.toFixed(1),c:+c.toFixed(1),f:+f.toFixed(1)}}
+const ateOn=d=>S.ate[d]=S.ate[d]||[],dayOk=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')&&gap(d,dk(0))>=0&&gap(d,dk(0))<=20,offset=d=>-gap(d,dk(0));
+/** What at home this most likely came from. */
+function fromHome(n){const l=plain(n),own=Object.keys(S.have).filter(i=>I[i]&&got(i)>0),hit=own.find(i=>plain(I[i][0])===l)||own.find(i=>i[0]==='x'&&(l.includes(plain(I[i][0]))||plain(I[i][0]).includes(l)&&l.length>3));if(hit)return hit;const i=receiptItem(n);return i&&got(i)>0?i:null}
+function takeHome(i,g,pc){const u=I[i][3],want=u?g:pc||(I[i][6]&&g?Math.max(.25,Math.round(g/(T[foodI(i)]?T[foodI(i)].e:50)*4)/4):1),q=Math.min(got(i),want);if(q>0)S.have[i].q=+(S.have[i].q-q).toFixed(2);return q}
+const giveBack=(i,q)=>{if(!I[i]||!q)return;if(S.have[i])S.have[i].q=+(S.have[i].q+q).toFixed(2);else stock(i,q)};
+function tickOff(d,s,on){const k=offset(d),id=P(k)[s];E(k)[s]=on;if(on){S.log.push({d,s,id,k:Math.round(nut(id).kcal)});learn(id,1);if(k===0)useUp(id,1)}else{const i=S.log.findLastIndex(l=>l.d===d&&l.s===s&&l.id===id);if(i>=0)S.log.splice(i,1);learn(id,-1);if(k===0)useUp(id,-1)}}
+const real=id=>id&&id!=='OWN'&&(id==='TA'||R[id]);
+const DO={
+ food(ev){const d=ev.date||dk(0);if(!dayOk(d))return{error:'That day is out of reach: only today and the last 20 days.'};const k=offset(d),u={t:'food',d,ids:[],ticks:[],slots:[]},done=[],used=[];
+  const tick=s=>{const id=P(k)[s];if(id&&R[id]&&!E(k)[s]){tickOff(d,s,true);u.ticks.push(s);done.push(R[id][0]);return true}return false};
+  for(const m of ev.planned||[]){const s=mealOf(m);if(s)tick(s)}
+  const m=mealOf(ev.meal)||(k===0?hourMeal():'d');let kcal=0,n=0;
+  (Array.isArray(ev.items)?ev.items:[]).slice(0,25).forEach((x,i)=>{const b=bite(x);if(!b)return;
+   // Said by name, and it's the dish on the plan: tick that, its numbers are better
+   const s=ORDER.find(z=>P(k)[z]&&R[P(k)[z]]&&!E(k)[z]&&plain(R[P(k)[z]][0])===plain(b.n));if(s&&tick(s))return;if(done.some(z=>plain(z)===plain(b.n)))return;
+   const e={id:ev.id+'.'+i,m,at:ev.at||clock().getTime(),...b};if(k>-2){const h=fromHome(b.n);if(h){const q=takeHome(h,b.g,b.pc);if(q){e.h=[h,q];used.push(I[h][0])}}}
+   ateOn(d).push(e);u.ids.push(e.id);kcal+=e.kcal;n++;const f=foodOf(b.n);if(f&&T[f].g!=='Flavours')learnFood(f,.3)});
+  if(!n&&!done.length)return{error:'There was nothing in that to log.'};
+  // A proper lunch of your own takes the place of the planned one
+  if(n&&slots().includes(m)&&!E(k)[m]&&!u.ticks.includes(m)&&kcal>=target(m)*(m==='l'||m==='d'?.35:.6)){u.slots.push([m,P(k)[m]||null]);P(k)[m]='OWN';E(k)[m]=true}
+  return{out:{ok:true,kcal,items:ateOn(d).filter(e=>u.ids.includes(e.id)).map(e=>({name:e.n,grams:e.g,kcal:e.kcal,protein:e.p})),ticked:done,used,meal:SLOT[m]},undo:u}},
+ receipt(ev){const u={t:'receipt',have:[],own:[],spend:null,got:[]},names=[],ago=ev.date&&dayOk(ev.date)?gap(ev.date,dk(0)):0;
+  for(const x of(Array.isArray(ev.items)?ev.items:[]).slice(0,80)){if(x.food===false)continue;const n=txt(x.name,40);if(!n)continue;const cnt=num(x.count,1,60)||1,g=num(x.grams,0,30000),pc=num(x.pieces,0,200),paid=num(x.gbp,0,500);
+   let i=x.same&&Object.hasOwn(I,x.same)&&x.same[0]!=='_'?x.same:null;if(!i&&x.same===undefined)i=receiptItem(n);let q;
+   if(i){q=I[i][3]?g||cnt*I[i][4]:pc||cnt*I[i][4];if(ev.gbpShop&&paid>0){const one=paid/(q/I[i][4]),was=priceOf(i);if(one>was*.4&&one<was*2.5)S.price[i]=+one.toFixed(2)}}
+   else{const sl=plain(n).normalize('NFD').replace(/[^a-z0-9]/g,'').slice(0,24);if(!sl)continue;i='x'+sl;const w=['fridge','freezer','cupboard'].includes(x.where)?x.where:'cupboard',v=Array.isArray(x.per100)?x.per100:[];q=g||cnt*300;
+    I[i]=S.foods[i]=[n[0].toUpperCase()+n.slice(1),w==='fridge'?'Fridge':w==='freezer'?'Frozen':'Cupboard',w,x.drink?'ml':'g',Math.max(1,Math.round(q/cnt)),+(paid/cnt||1).toFixed(2),num(v[0],0,900),num(v[1],0,100),num(v[2],0,100),num(v[3],0,100),num(x.days,1,99)||(w==='fridge'?6:60)];delete memo[i]}
+   const was=S.have[i]?{...S.have[i]}:null;stock(i,q);if(ago&&S.have[i].by&&!S.have[i].frozen)S.have[i].by=dk((I[i][10]||5)-ago);u.have.push([i,q,was]);names.push(I[i][0]);if(S.got[i]){u.got.push(i);delete S.got[i]}
+   const o=S.own.findIndex(o=>{const a=plain(o.t),b=plain(n);return a.length>2&&(b.includes(a)||a.includes(b))});if(o>=0)u.own.push(...S.own.splice(o,1))}
+  const pay=num(ev.spent,0,2000);if(pay>0){S.spends.push({id:ev.id,d:ago?ev.date:dk(0),a:+pay.toFixed(2),k:ev.out?'t':'h'});u.spend=ev.id}
+  if(!names.length&&!pay)return{error:'There was nothing for the kitchen on it.'};return{out:{ok:true,stocked:names},undo:u}},
+ weight(ev){const d=ev.date||dk(0),kg=num(ev.kg,0,400);if(!dayOk(d))return{error:'That day is out of reach.'};if(kg<35||kg>250)return{error:'That weight doesn\'t look right.'};const u={t:'weight',list:S.weights.map(w=>({...w})),kg:S.body.kg};S.weights=S.weights.filter(w=>w.d!==d).concat({d,kg:+kg.toFixed(1)}).sort((a,b)=>a.d<b.d?-1:1);S.body.kg=S.weights[S.weights.length-1].kg;const t=trend();return{out:{ok:true,kg:+kg.toFixed(1),aWeek:t?+t.week.toFixed(2):null,wanted:t?+t.want.toFixed(2):null},undo:u}},
+ /** Corrects something already logged: gone, or a different amount. */
+ fix(ev){const d=ev.date||dk(0);if(!dayOk(d))return{error:'That day is out of reach.'};const k=offset(d),l=ateOn(d),w=plain(ev.which),u={t:'fix',d,ate:JSON.stringify(l),have:[],slot:[]},all=ev.which==='all'&&ev.remove,words=w.split(' ').filter(z=>z.length>2);
+  const hit=all?[...l]:ev.entry?l.filter(e=>e.id===ev.entry):(()=>{const e=l.findLast(e=>plain(e.n)===w)||l.findLast(e=>w&&(plain(e.n).includes(w)||w.includes(plain(e.n))))||l.findLast(e=>words.some(z=>plain(e.n).includes(z)));return e?[e]:[]})();
+  if(!hit.length){const s=ORDER.find(z=>E(k)[z]&&R[P(k)[z]]&&(plain(R[P(k)[z]][0]).includes(w)||words.some(y=>plain(R[P(k)[z]][0]).includes(y))));if(s&&ev.remove){tickOff(d,s,false);u.tick=s;return{out:{ok:true,removed:[R[P(k)[s]][0]]},undo:u}}return{error:`I can't see ${txt(ev.which)||'that'} in the diary for that day.`}}
+  const names=hit.map(e=>e.n);for(const e of hit){if(ev.remove){l.splice(l.indexOf(e),1);if(e.h){giveBack(...e.h);u.have.push([e.h[0],e.h[1]])}continue}
+   const x=num(ev.times,0,20)||(num(ev.grams,0,3000)&&e.g?num(ev.grams,0,3000)/e.g:0)||(num(ev.kcal,0,6000)&&e.kcal?num(ev.kcal,0,6000)/e.kcal:0);if(!x)return{error:'I need the new amount.'};if(!ev.kcal||ev.times||ev.grams)e.g=Math.round(e.g*x);if(e.pc&&(ev.times||ev.grams))e.pc=+(e.pc*x).toFixed(2);for(const z of['p','c','f'])e[z]=+(e[z]*x).toFixed(1);e.kcal=Math.round(e.kcal*x);
+   if(e.h&&!ev.kcal){const more=+(e.h[1]*x-e.h[1]).toFixed(2),q=more>0?Math.min(got(e.h[0]),more):more;if(q>0)S.have[e.h[0]].q=+(S.have[e.h[0]].q-q).toFixed(2);else giveBack(e.h[0],-q);e.h=[e.h[0],+(e.h[1]+q).toFixed(2)];u.have.push([e.h[0],-q])}}
+  // Nothing of your own left in that meal: the plan is open again
+  for(const s of ORDER)if(P(k)[s]==='OWN'&&!l.some(e=>e.m===s)){u.slot.push(s);P(k)[s]=null;E(k)[s]=false}if(k===0&&u.slot.length)fill(0,1);
+  return{out:{ok:true,[ev.remove?'removed':'changed']:names,kcal:ev.remove?undefined:hit[0].kcal},undo:u}},
+ undo(ev){const x=S.done[ev.of],u=x&&x.u;if(!u)return{error:'That can\'t be undone any more.'};x.u=null;
+  if(u.t==='food'){const k=offset(u.d);for(const e of ateOn(u.d).filter(e=>u.ids.includes(e.id)))if(e.h)giveBack(...e.h);S.ate[u.d]=ateOn(u.d).filter(e=>!u.ids.includes(e.id));for(const s of u.ticks)if(E(k)[s]&&R[P(k)[s]])tickOff(u.d,s,false);for(const[s,id]of u.slots)if(P(k)[s]==='OWN'){P(k)[s]=id;E(k)[s]=false}}
+  else if(u.t==='receipt'){for(const[i,q,was]of u.have)if(S.have[i]){const left=+(S.have[i].q-q).toFixed(2);if(left>0)S.have[i]={...(was||S.have[i]),q:left};else delete S.have[i]}if(u.spend)S.spends=S.spends.filter(z=>z.id!==u.spend);S.own.push(...u.own);for(const i of u.got)S.got[i]=true}
+  else if(u.t==='weight'){S.weights=u.list;S.body.kg=u.kg}
+  else if(u.t==='fix'){const k=offset(u.d);S.ate[u.d]=JSON.parse(u.ate);for(const[i,q]of u.have){if(q>0&&S.have[i])S.have[i].q=Math.max(0,+(S.have[i].q-q).toFixed(2));else if(q<0)giveBack(i,-q)}for(const s of u.slot){P(k)[s]='OWN';E(k)[s]=true}if(u.tick)tickOff(u.d,u.tick,true)}
+  return{out:{ok:true}}}};
+const learnFood=(f,by)=>S.learn.f[f]=clamp((S.learn.f[f]||0)+by,-8,8);
+/** Takes in what was sent, each thing once however often it comes. Gives back what happened to each. */
+function receive(list){const res={};for(const ev of Array.isArray(list)?list:[]){if(!ev||typeof ev.id!=='string'||!Object.hasOwn(DO,ev.type))continue;if(S.done[ev.id]){res[ev.id]=S.done[ev.id].r;continue}let r;try{r=DO[ev.type](ev)}catch(e){r={error:'The kitchen couldn\'t take that in.'}}const out=r.out||{error:r.error};S.done[ev.id]={at:clock().getTime(),r:out,u:r.undo||null};res[ev.id]=out}
+ const ids=Object.keys(S.done).sort((a,b)=>S.done[b].at-S.done[a].at);for(const i of ids.slice(80))delete S.done[i];return res}
+/** Today's aim for a meal, once what you've already had is counted. */
+function aim(s,k=0){const t=target(s);if(k!==0)return t;const open=slots().filter(z=>!E(0)[z]),sm=sum(open.map(target));return sm?t*clamp((goal().kcal-dayN(0,1).kcal)/sm,.6,1.4):t}
+const r1=n=>Math.round(n);
+/** Where things stand, for Jarvis. */
+function report(){if(!S.setup){const e=dayN(0,1);return{date:dk(0),setup:false,eaten:{kcal:r1(e.kcal),protein:r1(e.p)},ate:day(0)}}const g=goal(),e=dayN(0,1),s=nowSlot(),open=slots().filter(z=>!E(0)[z]),t=trend(),w=S.weights[S.weights.length-1];
+ return{date:dk(0),setup:true,goal:{kcal:g.kcal,protein:g.p,carbs:g.c,fat:g.f},eaten:{kcal:r1(e.kcal),protein:r1(e.p),carbs:r1(e.c),fat:r1(e.f)},left:Math.max(0,r1(g.kcal-e.kcal)),proteinLeft:Math.max(0,r1(g.p-e.p)),ate:day(0),planned:open.filter(z=>R[P(0)[z]]).map(z=>({meal:SLOT[z],code:z,name:R[P(0)[z]][0],kcal:r1(nut(P(0)[z]).kcal)})),
+  next:s?{meal:SLOT[s],aim:Math.round(aim(s)/10)*10,ideas:rank(s,0,{mix:true}).slice(0,4).map(x=>({name:R[x.id][0],minutes:R[x.id][1],kcal:r1(nut(x.id).kcal),protein:r1(nut(x.id).p),why:x.why[0]}))}:null,
+  week:[-7,-6,-5,-4,-3,-2,-1,0].map(k=>({date:dk(k),kcal:r1(dayN(k,1).kcal),protein:r1(dayN(k,1).p)})),home:Object.keys(S.have).filter(i=>I[i]&&got(i)>0).sort((a,b)=>daysLeft(a)-daysLeft(b)).slice(0,40).map(i=>({name:I[i][0],amount:I[i][3]?r1(got(i))+' '+I[i][3]:String(got(i)),daysLeft:daysLeft(i)<40?daysLeft(i):undefined})),
+  shopping:need().slice(0,25).map(z=>I[z.i][0]),weight:w?{kg:w.kg,date:w.d,goal:S.body.goal,aWeek:t?+t.week.toFixed(2):undefined}:null,shelf:Object.fromEntries(Object.keys(I).filter(i=>i[0]!=='_'&&i[0]!=='x').map(i=>[i,I[i][0]]))}}
+/** Everything eaten on a day, dishes from the plan included. */
+function day(k){const p=P(k),e=E(k);return[...ORDER.filter(s=>e[s]&&real(p[s])).map(s=>({name:p[s]==='TA'?'Takeaway':R[p[s]][0],meal:SLOT[s],kcal:r1(nut(p[s]).kcal)})),...(S.extra[dk(k)]||[]).map(x=>({name:EX[x][0],meal:'Extra',kcal:EX[x][1]})),...(S.ate[dk(k)]||[]).map(x=>({name:x.n,meal:x.m==='b'?'Breakfast':SLOT[x.m],kcal:x.kcal,protein:r1(x.p),grams:x.g||undefined}))]}
+/** Things you've had lately, to log again with a tap. */
+function usual(){const seen={},l=[];for(const d of Object.keys(S.ate).sort().reverse())for(const e of[...S.ate[d]].reverse()){const n=plain(e.n);if(seen[n])seen[n].n++;else l.push(seen[n]={e,n:1})}return l.sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.e)}
+/** The app without its screens, for when something is sent while it's shut: opens the saved state, takes it in, hands back what to save. */
+function run(state,inbox){let j=null;try{j=JSON.parse(state)}catch(e){}open(j);const results=receive(JSON.parse(inbox));if(S.setup)fill();return JSON.stringify({state:JSON.stringify(S),reminders:JSON.stringify(S.setup?reminders():[]),report:JSON.stringify(report()),results})}
+return{receive,report,aim,usual,run,mealOf,sum,clamp,dk,dt,ymd,gap,SLOT,ORDER,TASTE,EX,fresh,open,load,get S(){return S},set S(x){S=x},set clock(f){clock=f},now:()=>clock(),foodOf,foodI,grams,dish,meal,invented,ings,nut,foods,extra,priceOf,got,daysLeft,rated,near,uses,guesses,cookedVeg,allowed,taste,learn,goal,slots,share,target,P,E,shift,work,dayN,rank,fill,nowSlot,need,useUp,stock,trend,reminders,receiptItem,tidy}})();
 if(typeof module!=='undefined')module.exports=C;

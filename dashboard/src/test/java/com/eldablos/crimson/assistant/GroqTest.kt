@@ -34,6 +34,16 @@ class GroqTest {
     private fun decl(name: String) = JSONObject().put("name", name).put("description", "d").put("parameters", JSONObject("""{"type":"OBJECT","properties":{"x":{"type":"STRING"}}}"""))
 
     @Test
+    fun foodInEitherLanguageGetsTheFoodTools() {
+        val decls = JSONArray(listOf("log_food", "change_food", "food_today", "scan_receipt", "log_weight", "tube").map { decl(it) })
+        fun names(t: String, pic: Boolean = false) = Groq.selectTools(decls, t, JSONArray(), pic).let { a -> (0 until a.length()).map { a.getJSONObject(it).getJSONObject("function").getString("name") } }
+        for (t in listOf("I had two eggs", "what should I eat?", "Šiandien suvalgiau du kiaušinius", "pietums valgiau")) assertTrue(t, "log_food" in names(t))
+        assertTrue("log_weight" in names("I weighed 72.4 kg today"))
+        assertTrue("scan_receipt" in names("have a look", pic = true))
+        assertFalse("log_food" in names("how's the tube?"))
+    }
+
+    @Test
     fun onlyTheToolsARequestNeedsAreSent() {
         val decls = JSONArray(listOf("get_shifts", "set_shifts", "get_pay", "set_alarm", "set_work_alarms", "add_reminder", "remember", "weather", "notes", "send_message", "spending", "skip_work_alarms").map { decl(it) })
         fun names(a: JSONArray) = (0 until a.length()).map { a.getJSONObject(it).getJSONObject("function").getString("name") }.toSet()

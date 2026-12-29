@@ -72,6 +72,16 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### Crimson 3.5 (code 104, not released yet) and Kitchen 1.1 (code 2, not released yet) — receipts and food through Jarvis
+3.4 was never built on its own: this holds its weather fix too.
+- `core/Receipts`: one AI pass over the photo(s), any language, names in English; the sums, dates, currency (`Money.rate`: frankfurter.dev, then the ECB, then the last known) and warnings are done in code (`tidy`). `log` puts it in Spending once (`key`: date, time, total), food apart from household. Kitchen's own scanner calls the same reader (`KitchenLink` "receipt" and "bill").
+- `core/Kitchen` talks to Kitchen's `Door` provider (same signing key both ways; needs the `<queries>` line). Events: food, receipt, weight, fix, undo; each has an id and counts once.
+- Kitchen: `C.receive`/`C.report`/`C.run` in core.js are the only logic. `Inbox` keeps events until taken in; `Engine` runs core.js in an unseen WebView when the app is shut, or hands it to the open screens (`onInbox`), which always win over a background save.
+- Diary in `S.ate`; own food replaces the planned dish (`OWN`); `C.aim` spreads what's left of the day over the meals to come; foods Kitchen didn't know are kept in `S.foods`.
+- Jarvis tools: `scan_receipt`, `log_food`, `change_food`, `food_today`, `log_weight`. A photo sent with "receipt" (any wording in `Quick.isReceipt`) skips the chat AI.
+- Groq models that can't see pictures are no longer sent any (they made things up).
+- Untested off a real phone: the unseen WebView, and real receipts through the AI.
+
 ### 3.4 (code 103, not released yet) — the weather follows you
 - Before: "Use my location" was one reading, saved for good, from one source with no time limit. Now `weather/Where`: following is a setting (`place_follow`); looked up again whenever the weather is opened
   (at most every 5 min) and, if location is allowed all the time, with the half-hourly refresh. Asks all sources at once; readings older than 10 min or vaguer than 3 km don't win; moves only past 3 km. Stored to about 1 km.

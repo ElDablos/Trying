@@ -72,6 +72,19 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### Crimson Kitchen 1.0 (new app, module `kitchen`, code 1) and Crimson 3.3 (code 102)
+A cooking app (`com.eldablos.crimsonkitchen`, `CrimsonKitchen.apk`): suggestions, recipes, a week's plan, shopping by the pack, calories, food money. One portion, air fryer and pan, tiny fridge.
+- The screens are web pages inside the app (`assets/www`): `data.js` (shop items `I`, dishes `R`, rateable foods `T`), `core.js` (all the thinking, no screens; tests: `node --test kitchen/src/test/js/core.test.js`,
+  also run by the build), `app.js` (screens). `MainActivity` shows them in a locked-down WebView; `Phone` is what they can ask of it. Outside text always goes through `esc()`. `Web` lists the only addresses allowed.
+- Dishes from TheMealDB (free test key "1"; a few a day, on foods you like) and from the AI become the same shape as ours (`meal`, `invented` -> `dish`): sums are always worked out here, foods rated No are refused, and
+  invented meat dishes get a safety step added by code. Raw answers are what's saved, so better reading improves old ones too.
+- Taste: ratings in `S.taste` (2 love, 1 OK, "f" fresh only, -1 no); `S.learn` is what it noticed (ate, swapped, loved, skipped), slowly fading. `guesses()` = might like / probably not.
+- `rank()` marks a dish down for every new thing to buy: that's what keeps shops small. Work lunches travel, or are last night's dinner doubled; they're bought the day before (`need`).
+- Reminders for a week ahead are worked out in `core.js` and handed to `Bells` (exact alarms; set again after a restart). The timer rings through Android, not the page. It must not use `setAlarmClock`: that would change the next alarm the widgets show.
+- Personal numbers (weight, height, age) are asked for on first run and never in the code: this repository is public.
+- Crimson side: `core/KitchenLink`, a provider only Kitchen with the same signing key may call: `status` (shifts, food money since payday), `spend` (once per id), `ask` (the AI; keys never leave Crimson). No layout or widget changes.
+- Photos: Open Images, CC BY 2.0, credited in the app under You (`credits.js`).
+
 ### Crimson Clean 1.1 (code 2)
 - An app's page says what it is (`About`: a built-in list by package, else the app's own words) with a button to its shop page. Built in because the app has no internet.
 

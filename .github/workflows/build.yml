@@ -20,6 +20,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Test Crimson Kitchen's logic
+        run: node --test kitchen/src/test/js/core.test.js
+
       - name: Test and build
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
@@ -29,6 +32,7 @@ jobs:
           cp icons/build/outputs/apk/debug/icons-debug.apk CrimsonIcons.apk
           cp live/build/outputs/apk/debug/live-debug.apk CrimsonLive.apk
           cp clean/build/outputs/apk/debug/clean-debug.apk CrimsonClean.apk
+          cp kitchen/build/outputs/apk/debug/kitchen-debug.apk CrimsonKitchen.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -50,6 +54,11 @@ jobs:
           name: CrimsonClean-apk
           path: CrimsonClean.apk
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrimsonKitchen-apk
+          path: CrimsonKitchen.apk
+
       # A fixed download link you can open straight from your phone.
       - name: Publish latest build
         uses: softprops/action-gh-release@v2
@@ -63,3 +72,4 @@ jobs:
             CrimsonIcons.apk
             CrimsonLive.apk
             CrimsonClean.apk
+            CrimsonKitchen.apk

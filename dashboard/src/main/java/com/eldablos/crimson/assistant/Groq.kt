@@ -31,7 +31,7 @@ object Groq {
 
     /** Preference for an assistant that calls tools: strongest first, the small high-allowance one last. Pure. */
     fun rank(ids: List<String>): List<String> {
-        val skip = Regex("whisper|guard|tts|playai|distil|prompt|safeguard|compound|allam|saba|orpheus|embed", RegexOption.IGNORE_CASE)
+        val skip = SKIP
         val chat = ids.filter { !skip.containsMatchIn(it) }
         val prefs = listOf(
             Regex("gpt-oss-120b"), Regex("kimi-k2"), Regex("llama-3\\.3-70b"), Regex("llama-4-maverick"), Regex("llama-4-scout"),
@@ -41,8 +41,17 @@ object Groq {
         return chat.sortedWith(compareBy({ score(it) }, { it.length })).filter { score(it) < prefs.size || Regex("llama|gpt|qwen|kimi|mistral|deepseek").containsMatchIn(it.lowercase()) }
     }
 
+    private val SKIP = Regex("whisper|guard|tts|playai|distil|prompt|safeguard|compound|allam|saba|orpheus|embed", RegexOption.IGNORE_CASE)
+
     /** Models that can look at pictures. Pure. */
-    fun sees(id: String) = Regex("llama-4|vision|scout|maverick", RegexOption.IGNORE_CASE).containsMatchIn(id)
+    fun sees(id: String) = Regex("llama-4|vision|scout|maverick|qwen-?3\\.[5-9]|qwen-?[4-9]|-vl\\b|muse-spark|gemma-?[3-9]", RegexOption.IGNORE_CASE).containsMatchIn(id)
+    private val BLIND = Regex("gpt-oss|kimi-k2|llama-?3|qwen3?-?32b|qwq|deepseek", RegexOption.IGNORE_CASE)
+
+    /**
+     * Who to show a picture to: the models known to see, then any this app hasn't heard of. Groq swaps its models every
+     * few months, and one that can't see says so (it's sent the picture, never just told there was one). Pure.
+     */
+    fun lookers(ids: List<String>): List<String> = ids.filter { !SKIP.containsMatchIn(it) && !BLIND.containsMatchIn(it) }.sortedBy { if (sees(it)) 0 else 1 }
 
     /** The web-searching model (Groq Compound), if the key has it. */
     fun searcher(ids: List<String>): String? = ids.firstOrNull { Regex("^(groq/)?compound(-beta)?$").matches(it) } ?: ids.firstOrNull { it.contains("compound") && !it.contains("mini") }
@@ -281,7 +290,9 @@ object Groq {
         /** As Gemini would have sent it: text and functionCall parts (with the call ids kept). Pure. */
         fun gemini(): JSONObject {
             val parts = JSONArray()
-            if (text.isNotBlank()) parts.put(JSONObject().put("text", text.toString()))
+            // Some models think out loud first: that's not the answer
+            val said = text.toString().replace(Regex("(?s)<think>.*?(</think>|$)"), "").trim()
+            if (said.isNotEmpty()) parts.put(JSONObject().put("text", said))
             calls.values.forEach { (id, name, args) ->
                 if (name.isBlank()) return@forEach
                 val a = runCatching { JSONObject(args.toString().ifBlank { "{}" }) }.getOrDefault(JSONObject())
@@ -317,27 +328,31 @@ object Groq {
         val ids = available(c)
         var models = rank(ids)
         // A model that can't see would make the picture up: better no answer (or Gemini's) than that
-        if (hasImage(contents)) models = models.filter { sees(it) }.ifEmpty { return Gemini.Result(null, "None of Groq's models here can see pictures.", code = 503) }
+        if (hasImage(contents)) models = lookers(ids).ifEmpty { return Gemini.Result(null, "None of Groq's models here can see pictures.", code = 503) }
         models = models.sortedBy { if (restingUntil(c, it) > now) 1 else 0 }
         val started = System.currentTimeMillis()
         var last = Gemini.Result(null, "Groq didn't answer.")
         // History trimmed to the last dozen turns (Groq's per-minute token limit), starting on something you said.
         val trimmed = Chat.trimmed(contents, 14)
+        val pictures = hasImage(contents)
+        var plain = false
         for ((n, model) in models.take(4).withIndex()) {
             if (cancel?.get() == true) return Gemini.Result(null, "Stopped.")
             if (System.currentTimeMillis() - started > 50_000) break
             if (n > 0) onSwitch?.invoke(pretty(models[n - 1]), pretty(model))
             var tries = 0
             while (true) {
-                val msgs = messages(system, trimmed, sees(model)) { b64 -> pdfText(c, b64) }
+                val msgs = messages(system, trimmed, pictures) { b64 -> pdfText(c, b64) }
                 val req = JSONObject().put("model", model).put("messages", msgs).put("stream", true).put("temperature", 0.4)
                 if (tools.length() > 0) req.put("tools", tools).put("tool_choice", "auto")
                 if (model.contains("gpt-oss")) req.put("reasoning_effort", if (deep) "medium" else "low")
-                if (model.contains("qwen3")) req.put("reasoning_effort", if (deep) "default" else "none")
+                if (model.contains("qwen3") && !plain) req.put("reasoning_effort", if (deep) "default" else "none")
                 val r = stream(key, req, cancel, onText, if (deep) 40_000 else 20_000)
                 if (r.json != null) { lastModel = pretty(model); return r }
                 last = r
                 if (r.offline || cancel?.get() == true) return r
+                // It doesn't know that setting: once more without it.
+                if (r.code == 400 && !plain && r.error.orEmpty().contains("reasoning", true)) { plain = true; continue }
                 // A garbled tool call (the model's fault): once more, then the next model.
                 if (r.code == 400 && r.error.orEmpty().contains("tool", true) && tries++ == 0) continue
                 break
@@ -393,7 +408,7 @@ object Groq {
                         val data = line.removePrefix("data:").trim()
                         if (data == "[DONE]") break
                         runCatching { acc.add(JSONObject(data)) }
-                        if (acc.text.isNotEmpty()) onText?.invoke(acc.text.toString())
+                        if (acc.text.isNotEmpty() && !acc.text.startsWith("<think>")) onText?.invoke(acc.text.toString())
                     }
                 }
                 if (cancel?.get() == true) Gemini.Result(null, "Stopped.") else Gemini.Result(acc.gemini(), null)
@@ -415,7 +430,7 @@ object Groq {
     fun ask(c: Context, system: String, question: String, imageB64: String? = null, mime: String = "image/jpeg"): String? {
         val key = key(c) ?: return null
         val ids = available(c)
-        val model = (if (imageB64 != null) rank(ids).firstOrNull { sees(it) } else rank(ids).firstOrNull()) ?: return null
+        val model = (if (imageB64 != null) lookers(ids).firstOrNull() else rank(ids).firstOrNull()) ?: return null
         val content: Any = if (imageB64 == null) question else JSONArray()
             .put(JSONObject().put("type", "text").put("text", question))
             .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:$mime;base64,$imageB64")))

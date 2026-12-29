@@ -1053,7 +1053,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         show(item)
         updateSend()
         refreshStatus()
-        if (reply.failed && !Brains.available(this)) suggest(OPEN_SETTINGS) else suggest(*lastSuggestions())
+        if (reply.failed && !Brains.available(this)) suggest(OPEN_SETTINGS) else if (reply.failed && Agent.sent?.failed == true) suggest("Try again") else suggest(*lastSuggestions())
     }
 
     // --- What Jarvis does while he works (from his own thread: everything's posted to the screen) ---

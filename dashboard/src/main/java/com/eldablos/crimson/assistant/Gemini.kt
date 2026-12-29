@@ -155,11 +155,12 @@ object Gemini {
         var last = Result(null, "Gemini didn't answer.")
         val started = System.currentTimeMillis()
         // A model that's said nothing by then is skipped (it's swamped): short for everyday requests.
-        val wait = if (deep || mode == "smart") 40_000 else 15_000
-        val models = candidates(context, simple = !deep).take(4)
+        val wait = if (deep || mode == "smart") 30_000 else 15_000
+        // Whatever the mode, a Lite one gets a turn: it has by far the most free requests
+        val models = candidates(context, simple = !deep).let { l -> (l.take(2) + listOfNotNull(l.firstOrNull { it.contains("lite") }) + l).distinct().take(4) }
         for ((n, model) in models.withIndex()) {
             // The whole reply has a budget: past it, say so rather than keep trying.
-            if (System.currentTimeMillis() - started > 50_000) break
+            if (System.currentTimeMillis() - started > 70_000) break
             if (n > 0) onSwitch?.invoke(pretty(models[n - 1]), pretty(model))
             var tries = 0
             while (true) {
@@ -192,7 +193,8 @@ object Gemini {
                 r.quota -> rest(context, model, 60 * 60_000L)          // out of free requests: an hour off
                 r.code == 404 -> rest(context, model, 24 * 3_600_000L)
                 r.code == 503 || r.code == 500 || r.code == 408 -> rest(context, model, 10 * 60_000L)
-                else -> return r
+                r.code == 401 || r.code == 403 || r.error.orEmpty().contains("API key", true) -> return r
+                n == models.lastIndex -> return r
             }
         }
         return last

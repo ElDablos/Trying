@@ -1163,7 +1163,7 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             val files = fresh.ifEmpty { host.attachments().takeLast(1) }.filter { !it.isPdf }
             val r = Plates.read(activity, files.map { it.file.readBytes() }, a.s("note").orEmpty())
             val seen = r.seen ?: return@Tool fail(r.error ?: "I couldn't make that out.")
-            val doubt = if (seen.sure == "high" && seen.unsure == null) "Estimated from the photo" else "Estimated from the photo" + (seen.unsure?.let { ". Not sure about: $it" } ?: "")
+            val doubt = if (seen.fromWords) "Worked out from your words: the photo couldn't be looked at" else if (seen.sure == "high" && seen.unsure == null) "Estimated from the photo" else "Estimated from the photo" + (seen.unsure?.let { ". Not sure about: $it" } ?: "")
             if (a.optBoolean("only_look")) {
                 val all = Plates.multiply(seen.items, seen.portions)
                 val l = (0 until all.length()).map { all.getJSONObject(it) }

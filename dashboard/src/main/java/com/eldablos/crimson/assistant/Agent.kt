@@ -169,6 +169,10 @@ class Agent(private val activity: android.content.Context, private val tools: To
                 Regex("\\b(total|intake|balance|alarm|reminder|shift)\\b[^.?!]{0,30}\\b(is now|has been|is set|are set)\\b", RegexOption.IGNORE_CASE).containsMatchIn(t)
         }
 
+        class Sent(val text: String, val files: List<DocText.Picked>, val failed: Boolean)
+        /** The last message with files, for trying it again. */
+        @Volatile var sent: Sent? = null
+
         fun assistantName(context: Context): String = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).getString("name", null) ?: "Jarvis"
         fun setAssistantName(context: Context, name: String) = context.getSharedPreferences("assistant", Context.MODE_PRIVATE).edit().putString("name", name.trim().take(24).ifBlank { "Jarvis" }).apply()
 
@@ -270,6 +274,17 @@ How to work:
 
     /** Sends what you said (with any [attached] files) and returns the answer. Blocking: call off the main thread. */
     fun send(text: String, attached: List<DocText.Picked>): Reply {
+        // "Try again", or the Retry button: the photo goes with it again.
+        val before = sent
+        val again = attached.isEmpty() && before != null && (text == before.text || before.failed && Quick.isAgain(text))
+        val files = if (again) before!!.files.filter { it.file.exists() } else attached
+        val ask = if (again && files.isNotEmpty()) before!!.text else text
+        val r = answer(ask, files)
+        if (files.isNotEmpty()) sent = Sent(ask, files, r.failed)
+        return r
+    }
+
+    private fun answer(text: String, attached: List<DocText.Picked>): Reply {
         Chat.load(activity)
         cancel.set(false)
         acted = false
@@ -302,7 +317,8 @@ How to work:
         // Once it has done something, a failure isn't retried on the phone's model (that would do it twice).
         if (reply != null && (!reply.failed || acted)) return reply
         // Gemini couldn't (no key, no signal, out of free requests, overloaded): the model on the phone, if there is one.
-        if (LocalBrain.installed(activity)) {
+        // It can't see, so a photo is never its business: better to say what went wrong.
+        if (attached.isEmpty() && LocalBrain.installed(activity)) {
             local(text)?.let { return it }
         }
         return reply ?: Reply("I need a Gemini key to think with: it's free, and takes a minute to set up in settings.", "", failed = true)
@@ -321,6 +337,9 @@ How to work:
         if (out.json.has("error")) {
             if (step == null) return null
             listener.stepDone(step, false, out.said)
+            // Remembered, so the answer to "what is it?" makes sense
+            remember(JSONArray(Chat.contents.toString()).put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", "$said (with a photo)"))))
+                .put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", "${out.said} [${call.tool} failed, nothing logged]")))))
             return Reply(out.said, "", failed = true, tools = listOf(call.tool))
         }
         acted = true
@@ -351,7 +370,7 @@ How to work:
             if (cancel.get()) break
             val body = JSONObject().put("systemInstruction", system).put("contents", contents).put("tools", toolSpec)
             val r = Brains.generate(activity, body, said, deep, cancel, onSwitch = { from, to ->
-                listener.stepDone(listener.step("$from busy · trying $to"), true, "")
+                listener.stepDone(listener.step("$from couldn't · trying $to"), true, "")
             }) { listener.partial(it) }
             val json = r.json
             if (json == null) {

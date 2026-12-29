@@ -112,9 +112,12 @@ object Quick {
 
     /** Said with a photo of food: "my lunch", "having this kebab", "suvalgiau pusę". Another day, or a question, is for the AI. Pure. */
     fun isMeal(said: String): Boolean = said.lowercase().let { t ->
-        Regex("(?<!\\p{L})(my (food|meal|breakfast|lunch|dinner|snack|tea|supper|plate)|i'?m (eating|having|drinking)|(eating|having|ate|had|log|count) (this|that|it|half|all|some|a|an|the|my)|this is what i|(su)?valg(au|iau|ysiu)|mano (maistas|pietūs|pietus|vakarienė|pusryčiai))(?!\\p{L})").containsMatchIn(t) &&
+        Regex("(?<!\\p{L})(my (food|meal|breakfast|lunch|dinner|snack|tea|supper|plate)|i'?m (eating|having|drinking)|(eating|having|ate|had|log|count) (this|that|it|half|all|some|a|an|the|my)|this is what i|(will|gonna|going to|about to|'ll) (eat|have)|(making|made|cooking|cooked|ordered) (this|these|it|some|a|my)|for (breakfast|lunch|dinner|tea|supper)|(su)?valg(au|iau|ysiu)|mano (maistas|pietūs|pietus|vakarienė|pusryčiai))(?!\\p{L})").containsMatchIn(t) &&
             !Regex("(?<!\\p{L})(yesterday|vakar|(mon|tues|wednes|thurs|fri|satur|sun)day|receipts?|recipe|cook|remind|menu|pdf|should|shift|rota|meeting|allerg\\p{L}*)(?!\\p{L})|\\?").containsMatchIn(t) && t.length < 240
     }
+
+    /** "Try again", after something that didn't work. Pure. */
+    fun isAgain(said: String): Boolean = Regex("(please |ok(ay)?,? )?((try|do|look at|check)( it| that| this| the photo)? again|retry|again|one more time|have another (go|look)|try now)( please| now)?").matches(said.lowercase().trim().trimEnd('.', '!', '?'))
 
     /** A photo sent as a receipt, with nothing else asked of it. Pure. */
     fun isReceipt(said: String): Boolean = said.lowercase().let { t ->

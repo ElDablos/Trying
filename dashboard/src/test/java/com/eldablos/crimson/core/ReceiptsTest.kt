@@ -121,9 +121,9 @@ class ReceiptsTest {
     }
 
     @Test fun portionsAreCountedByTheAppNotTheAi() {
-        for (t in listOf("I had this twice. Its beef cutlets with mash and cabbage and carrots mix", "two of these", "x2", "2 plates of this", "suvalgiau du kartus")) assertEquals(t, 2.0, Plates.times(t)!!, 0.0)
+        for (t in listOf("I had this twice. Its beef cutlets with mash and cabbage and carrots mix", "x2", "2 plates of this", "suvalgiau du kartus")) assertEquals(t, 2.0, Plates.times(t)!!, 0.0)
         assertEquals(3.0, Plates.times("had it three times")!!, 0.0)
-        for (t in listOf("", "2 eggs and toast", "This is my food", "I have this twice a week", "twice cooked pork", "two sausages")) assertNull(t, Plates.times(t))
+        for (t in listOf("", "two of them", "around 35 of them with sour cream", "2 eggs and toast", "This is my food", "I have this twice a week", "twice cooked pork", "two sausages")) assertNull(t, Plates.times(t))
         val ai = """{"food":true,"dish":"Beef cutlets","portions":2,"items":[{"name":"Beef cutlets","grams":190,"pieces":2,"kcal":341,"protein":25},{"name":"Mash","grams":180,"kcal":177}]}"""
         val s = Plates.parse(ai, "I had this twice").seen!!
         assertEquals(2.0, s.portions, 0.0)
@@ -141,6 +141,14 @@ class ReceiptsTest {
         assertEquals(2, com.eldablos.crimson.assistant.Quick.parse("I had it twice", now)!!.args.getInt("portions"))
         assertEquals(1, com.eldablos.crimson.assistant.Quick.parse("I had the same again", now)!!.args.getInt("more"))
         for (t in listOf("add it again", "did you set my alarms twice", "open kitchen", "I had two eggs")) org.junit.Assert.assertNotEquals(t, "last_meal", com.eldablos.crimson.assistant.Quick.parse(t, now)?.tool)
+    }
+
+    @Test fun foodPhotosAreKnownHoweverItsSaid() {
+        val q = com.eldablos.crimson.assistant.Quick
+        for (t in listOf("Im making this for dinner, will eat around 35 of them with Grietine 30%", "This and i will eat around 35 of them with Grietine 30%", "gonna have this", "ordered this for lunch")) assertTrue(t, q.isMeal(t))
+        for (t in listOf("what is this?", "should I eat this?", "here's my rota", "my new shift")) assertFalse(t, q.isMeal(t))
+        for (t in listOf("Try again", "try again please", "retry", "again!")) assertTrue(t, q.isAgain(t))
+        for (t in listOf("remind me again tomorrow", "same again")) assertFalse(t, q.isAgain(t))
     }
 
     @Test fun noClaimingWhatWasntDone() {

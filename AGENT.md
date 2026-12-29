@@ -72,6 +72,14 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
+### Crimson 3.7 (code 106, not released yet) — photos get looked at again
+- Groq swapped its picture model (Llama 4 to `qwen/qwen3.6-27b` and later); `Groq.sees` only knew the old names, so no photo ever reached Groq and all fell to Gemini's small free allowance. `Groq.lookers` now also tries models it
+  hasn't heard of (one that can't see answers with an error). `<think>` text is cut; a refused `reasoning_effort` is dropped. At most 3 photos.
+- Gemini: a Flash-Lite model always gets a turn, and one odd error no longer ends the search.
+- The on-phone model never answers for a photo. "Try again" and Retry send the same photo again (`Agent.sent`). If nobody can look but the words say what the food is, it's worked out from those, and the card says so (`Plates`).
+- More ways of saying it go straight to the food reader ("making this for dinner, will eat 35 of them"). A number of pieces is not a number of portions.
+- Not checked against the live Groq: its site can't be reached from the build machine.
+
 ### Crimson 3.6 (code 105) — Jarvis can't say it did what it didn't
 - Asked "did you count this twice?", the AI said it had added a second entry and made up a total. It hadn't been given the food tools (no food word in the question). Now: tools named in "[tool {…}]" notes stay available (`Groq.selectTools`), and
   an answer that claims a change when no tool ran is sent back once, then replaced with the truth (`Agent.claims`). `Brains.stub` stands in for the AI in tests.

@@ -22,6 +22,14 @@ class GroqTest {
     }
 
     @Test
+    fun picturesGoToWhoeverCanSee() {
+        assertEquals(listOf("qwen/qwen3.6-27b"), Groq.lookers(listOf("openai/gpt-oss-120b", "whisper-large-v3", "qwen/qwen3.6-27b", "llama-3.3-70b-versatile", "groq/compound", "qwen/qwen3-32b")))
+        assertEquals(listOf("qwen/qwen3.8-27b", "someone/brand-new"), Groq.lookers(listOf("someone/brand-new", "openai/gpt-oss-20b", "qwen/qwen3.8-27b")))
+        val a = Groq.Acc().apply { text.append("<think>Is it {food}? Yes.</think>\n{\"food\":true}") }
+        assertEquals("{\"food\":true}", Gemini.text(a.gemini()))
+    }
+
+    @Test
     fun geminiSchemaBecomesJsonSchema() {
         val g = JSONObject("""{"type":"OBJECT","properties":{"shifts":{"type":"ARRAY","items":{"type":"OBJECT","properties":{"date":{"type":"STRING"}}}},"n":{"type":"NUMBER"}},"required":["shifts"]}""")
         val s = Groq.schema(g)

@@ -41,5 +41,8 @@ object Kitchen {
     /** The last report, if it's today's, without waking anything up. */
     fun peek(c: Context): JSONObject? = if (!installed(c)) null else call(c, "peek").report?.takeIf { it.optString("date") == java.time.LocalDate.now().toString() }
 
+    /** What's on Kitchen's shopping list, as last saved. Quick: nothing is worked out. */
+    fun shopping(c: Context): List<String> = if (!installed(c)) emptyList() else call(c, "peek").report?.optJSONArray("shopping")?.let { a -> (0 until minOf(a.length(), 15)).map { a.optString(it) } } ?: emptyList()
+
     fun id(kind: String) = "j$kind${System.currentTimeMillis()}${(100..999).random()}"
 }

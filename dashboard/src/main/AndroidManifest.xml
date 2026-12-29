@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Your work shifts (from the Money widget or the assistant) are saved to your calendar. -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
-    <!-- For the weather only, and only if you let it follow you. In the background: optional, so the home screen keeps up. -->
+    <!-- For the weather if you let it follow you, and for reminders you ask for near a shop. In the background: optional. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
@@ -47,6 +47,7 @@
     <!-- The main card's noise control button for Galaxy Buds. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <queries>
@@ -263,6 +264,12 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Runs only while a reminder waits for you to come near a shop. -->
+        <service
+            android:name=".assistant.NearShopService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Reminders: rings them, handles Done and Snooze, and sets them again after a restart or an update. -->
         <receiver

@@ -7,28 +7,64 @@ const dt=(k=0)=>{const d=clock();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);r
 const SLOT={b:'Morning, on the go',l:'Lunch',s:'Snack',d:'Dinner',e:'Evening top-up'},ORDER=['b','l','s','d','e'];
 const TASTE={quick:'Quick',bacon:'Bacon',takeaway:'Like a takeaway',crispy:'Crispy',spicy:'Spicy',rice:'Rice',potato:'Potatoes',pasta:'Pasta',protein:'High protein',sweet:'Sweet'};
 const fresh=()=>({v:2,setup:false,tab:'today',sex:'x',body:{kg:75,cm:175,age:25,goal:80,act:1.55,pace:.3},adj:0,skip:true,shake:false,week:[1,1,1,1,1,0,0],days:{},plan:{},eat:{},extra:{},log:[],taste:{mushroom:-1,fish:-1,salmon:-1,tuna:-1,anchovy:-1,avocado:-1,raisin:-1,cookedfruit:-1},
- learn:{f:{},g:{}},like:[],no:[],have:{},got:{},price:{},weights:[],spends:[],tried:[],online:{},made:{},onlineAt:'',seen:{},crave:'',limit:40,span:1,sort:'best',from:'all',photo:{},link:{},rem:{lunch:true,shop:true,cook:true,useby:true,topup:true,weigh:true,dinnerAt:'19:00'},own:[],ate:{},foods:{},done:{}});
+ learn:{f:{},g:{}},like:[],no:[],have:{},got:{},price:{},weights:[],spends:[],tried:[],online:{},made:{},onlineAt:'',seen:{},crave:'',limit:40,span:1,sort:'best',from:'all',photo:{},link:{},rem:{lunch:true,shop:true,cook:true,useby:true,topup:true,weigh:true,dinnerAt:'19:00'},own:[],ate:{},foods:{},done:{},about:{}});
 let S=fresh();
 
 // --- What food is this? ---
 const W=[];for(const id in T)for(const w of T[id].w)W.push([w,id]);W.sort((a,b)=>b[0].length-a[0].length);
 const RX=W.map(([w,id])=>[new RegExp('(^|[^a-zà-ÿ])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(e?s)?(?![a-zà-ÿ])','i'),id]);
 const foodOf=name=>{const m=RX.find(([r])=>r.test(name));return m?m[1]:null},memo={};
-const foodI=i=>i in memo?memo[i]:memo[i]=(i[0]==='_'?i.slice(1).split('~')[0]:foodOf(I[i][0]));
+const foodI=i=>i in memo?memo[i]:memo[i]=i==='jsalt'||i==='jpepper'?null:(i[0]==='_'?i.slice(1).split('~')[0]:foodOf(I[i][0]));
 const plainWords=/^(water|boiling water|cold water|warm water|hot water|salt|sea salt|pepper|black pepper|salt and pepper|ice|to taste|ground black pepper|white pepper)$/i;
 
 // --- Dishes: built in, from the internet and invented ones look the same from here on ---
+// --- Spices and seasonings: shop items like the rest, kept apart because every jar lasts for weeks ---
+// id: name, grams in a jar, price, kcal per 100 g, how a recipe or a receipt might say it (the first that fits wins)
+const JARS={
+ jgarlic:['Garlic powder',50,1,331,/garlic (powder|granules|salt)|(powdered|granulated|dried) garlic/i],
+ jonion:['Onion powder',50,1,341,/onion (powder|granules|salt)/i],
+ jflakes:['Chilli flakes',35,1,282,/(chill?i|chile|red pepper|pepper) flakes|crushed (red )?(chill?i|pepper)/i],
+ jchilli:['Chilli powder',45,1,282,/(chill?i|chile) powder|cayenne|ground chill?i/i],
+ jsmoke:['Smoked paprika',45,1,282,/smoked (sweet )?paprika/i],
+ jpaprika:['Paprika',45,1,282,/paprika/i],
+ jgcor:['Ground coriander',40,1,298,/(ground|powdered) coriander|coriander (powder|seeds?)/i],
+ jcumin:['Ground cumin',45,1,375,/cumin/i],
+ jturm:['Turmeric',45,1,312,/turmeric/i],
+ jgaram:['Garam masala',45,1,379,/garam masala/i],
+ jcurry:['Curry powder',80,1.2,325,/curry powder|(madras|korma|tikka|tandoori)( masala)? powder/i],
+ jfive:['Chinese five spice',45,1,350,/five[- ]spice/i],
+ jcajun:['Cajun seasoning',45,1,250,/cajun|creole/i],
+ jginger:['Ground ginger',40,1,335,/(ground|powdered|dried) ginger|ginger powder/i],
+ jcinn:['Ground cinnamon',40,1,247,/cinnamon/i],
+ jnut:['Ground nutmeg',40,1.2,525,/nutmeg/i],
+ jall:['Allspice',40,1.2,263,/allspice/i],
+ jclove:['Cloves',30,1.2,274,/^(ground |whole )?cloves?$/i],
+ jcard:['Cardamom',30,1.7,311,/cardamom/i],
+ joreg:['Dried oregano',12,1,265,/oregano/i],
+ jthyme:['Dried thyme',15,1,276,/(dried|ground) thyme/i],
+ jrose:['Dried rosemary',20,1,331,/dried rosemary/i],
+ jbasil:['Dried basil',15,1,233,/dried basil/i],
+ jpars:['Dried parsley',10,1,292,/dried parsley/i],
+ jbay:['Bay leaves',4,1,313,/bay lea(f|ves)/i],
+ jherbs:['Mixed herbs',15,1,265,/(mixed|italian|dried) (herbs?|seasoning)|herbes de provence/i],
+ jpepper:['Black pepper',50,1.4,0,/^(freshly |fresh |coarsely |coarse )*(ground |cracked |crushed )*(black |white )?pepper(corns)?( to taste)?$|(ground|black|white) pepper(?!s)|peppercorns/i],
+ jsalt:['Salt',750,.7,0,/^((sea|table|cooking|kosher|rock|flaky|coarse|fine) )*salt( to taste)?$|(sea|table|cooking|kosher|rock) salt|salt flakes/i]};
+for(const j in JARS){const[n,g,p,k]=JARS[j];I[j]=[n,'Spices','cupboard','g',g,p,k,k?10:0,k?55:0,k?10:0,99]}
+const isJar=i=>i in JARS,jarOf=n=>/^salt (and|&) (freshly ground )?(black )?pepper$/i.test(n)?null:Object.keys(JARS).find(j=>JARS[j][4].test(n))||null;
+/** What our own dishes' steps say to season with, so it's on their lists too. A portion's worth, in grams. */
+const SEASONED={};for(const id in R){const t=R[id][6].map(s=>s[0]+'. '+s[1]).join(' '),l=[];if(/garlic powder/i.test(t))l.push(['jgarlic',1]);if(/paprika/i.test(t))l.push(['jpaprika',1]);if(/\bsalt\b|\bseason (it|the|them)\b/i.test(t))l.push(['jsalt',/kettle water and salt/i.test(t)?4:1]);if(/\band pepper\b|salt, pepper|(dry|pat it dry) and season\b/i.test(t))l.push(['jpepper',.5]);SEASONED[id]=l}
 const cache={};
-const ings=id=>{const r=R[id];if(Array.isArray(r[5]))return r[5];return cache[id]=cache[id]||r[5].split(' ').map(x=>{const m=x.match(/^([a-z]+)([\d.]+)$/);return[m[1],+m[2]]})};
+const ings=id=>{const r=R[id];if(Array.isArray(r[5]))return r[5];return cache[id]=cache[id]||r[5].split(' ').map(x=>{const m=x.match(/^([a-z]+)([\d.]+)$/);return[m[1],+m[2]]}).concat(SEASONED[id]||[])};
 const priceOf=i=>S.price[i]||I[i][5];
 const nut=id=>{if(id==='OWN')return{kcal:0,p:0,c:0,f:0,cost:0};if(id==='TA')return{kcal:1100,p:45,c:120,f:48,cost:25};const t={kcal:0,p:0,c:0,f:0,cost:0};for(const[i,q]of ings(id)){const g=I[i],u=g[3]?q/100:q;t.kcal+=g[6]*u;t.p+=g[7]*u;t.c+=g[8]*u;t.f+=g[9]*u;t.cost+=q/g[4]*priceOf(i)}return t};
-const foods=id=>[...new Set(ings(id).map(x=>foodI(x[0])).filter(Boolean))];
+/** What a dish is made of, for your taste. In our own dishes the seasoning is a pinch you can leave out, so it doesn't count. */
+const foods=id=>[...new Set(ings(id).filter(x=>!SEASONED[id]||!isJar(x[0])).map(x=>foodI(x[0])).filter(Boolean))];
 const extra=id=>R[id][8]||{};
 const got=i=>S.have[i]?S.have[i].q:0,daysLeft=i=>S.have[i]&&S.have[i].by?gap(dk(0),S.have[i].by):99;
 const BG={Meat:1.1,Seafood:1.4,'Dairy and eggs':.8,Vegetables:.3,Fruit:.4,Filling:.25,Nuts:1.2,Flavours:.6},SEC={Meat:['Meat','fridge',3,300],Seafood:['Meat','fridge',2,250],'Dairy and eggs':['Fridge','fridge',7,200],Vegetables:['Fresh','fridge',5,200],Fruit:['Fresh','fridge',5,200],Filling:['Cupboard','cupboard',30,400],Nuts:['Cupboard','cupboard',99,150],Flavours:['Cupboard','cupboard',99,100]};
 // Which shop item an internet ingredient is, so stock and shopping join up
 const SAME={bacon:['bacon',30],egg:['egg',55],cheddar:['cheese'],mozz:['mozz'],milk:['milk'],yog:['yog'],butter:['butter'],cucumber:['cuc',300],lettuce:['lett',100],potato:['pot'],pasta:['pasta'],noodle:['nood'],oil:['oil'],soy:['soy'],mayo:['mayo'],pb:['pb'],honey:['honey'],oats:['oats'],flour:['flour'],creamch:['crcheese'],chorizo:['chor'],bbq:['bbq']};
-function shopItem(name,food,grams){const n=name.toLowerCase();
+function shopItem(name,food,grams){const n=name.toLowerCase(),j=jarOf(n);if(j)return[j,grams];
  if(food==='chicken'){const i=/drum|leg/.test(n)?'drum':/thigh/.test(n)?'thigh':/wing/.test(n)?'wings':/stock/.test(n)?null:'chk';if(i)return[i,grams]}
  if(food==='beef'){const i=/mince|ground/.test(n)?'mince':/steak|sirloin/.test(n)?'steak':null;if(i)return[i,grams]}
  if(food==='pork'&&/mince|ground/.test(n)===false&&/loin|chop|steak|fillet/.test(n))return['pork',grams];
@@ -45,13 +81,13 @@ function grams(measure,food){let m=String(measure||'').toLowerCase().replace(/[�
 
 const FRY=/oven|bake|roast|grill/i;
 /** Turns an internet or invented recipe into a dish of ours, one portion of it. Null when too little of it is understood. */
-function dish(o){const known=[];let all=0,skipped=0;for(const[name,measure]of o.items){const nm=String(name||'').trim();if(!nm||plainWords.test(nm))continue;all++;const f=foodOf(nm),g=f?(typeof measure==='number'?measure:grams(measure,f)):null;if(!f||g==null){skipped++;continue}const dry=/cooked|leftover|boiled/i.test(nm)&&['rice','pasta','noodle'].includes(f);known.push([dry?nm.replace(/(pre-?)?cooked|leftovers?|boiled/ig,'').trim().replace(/^./,c=>c.toUpperCase()):nm,f,dry?g*.38:g])}
+function dish(o){const known=[],jars={};let all=0,skipped=0;for(const[name,measure]of o.items){const nm=String(name||'').trim();if(!nm)continue;if(/^salt|pepper$|^pepper| salt$|peppercorns/i.test(nm)){const a=/salt/i.test(nm)&&!/unsalted|salted/i.test(nm),b=jarOf(nm)==='jpepper'||/salt (and|&).*pepper/i.test(nm);if(a)jars.jsalt=1;if(b)jars.jpepper=.5;if(a||b)continue}if(plainWords.test(nm))continue;all++;const f=foodOf(nm),jar=jarOf(nm),g0=f?(typeof measure==='number'?measure:grams(measure,f)):null,g=f&&jar?Math.min(g0??2,40):g0;if(!f||g==null){skipped++;continue}const dry=/cooked|leftover|boiled/i.test(nm)&&['rice','pasta','noodle'].includes(f);known.push([dry?nm.replace(/(pre-?)?cooked|leftovers?|boiled/ig,'').trim().replace(/^./,c=>c.toUpperCase()):nm,f,dry?g*.38:g])}
  if(all<3||skipped/all>.3)return null;let kcal=0;for(const[,f,g]of known)kcal+=T[f].m[0]*g/100;
  // Oil for deep frying isn't eaten
  for(const k of known)if(k[1]==='oil'&&k[2]>60*Math.max(1,kcal/3000)){kcal-=T.oil.m[0]*(k[2]-40)/100;k[2]=40}
  const serves=o.serves||clamp(Math.round(kcal/750),1,10);if(kcal/serves<250||kcal/serves>1700)return null;
  const merged={};for(const[n,f,g]of known){const[i,q]=shopItem(n,f,g/serves);merged[i]=(merged[i]||0)+q}
- const list=Object.entries(merged).map(([i,q])=>[i,I[i][3]?Math.max(1,Math.round(q)):Math.max(.25,Math.round(q*4)/4)]),txt=o.steps.map(s=>s.join(' ')).join(' '),fs=new Set(known.map(k=>k[1])),name=o.name;
+ for(const j in jars)merged[j]=jars[j];const list=Object.entries(merged).map(([i,q])=>[i,isJar(i)?clamp(Math.round(q*2)/2,.5,8):I[i][3]?Math.max(1,Math.round(q)):Math.max(.25,Math.round(q*4)/4)]),txt=o.steps.map(s=>s.join(' ')).join(' '),fs=new Set(known.map(k=>k[1])),name=o.name;
  let mins=o.minutes;if(!mins){mins=10;for(const m of txt.matchAll(/(\d+)(?:\s*(?:-|to|–)\s*(\d+))?\s*(hours?|hrs?|minutes?|mins?)\b/gi))mins+=(+(m[2]||m[1]))*(/^h/i.test(m[3])?60:1);if(mins===10)mins=/stew|casserole|slow|tender|braise|curry/i.test(name+' '+txt)?90:35;mins=clamp(Math.round(mins/5)*5,15,300)}
  const tags=new Set(o.tags||[]);if(fs.has('bacon')||fs.has('pancetta'))tags.add('bacon');if(fs.has('rice'))tags.add('rice');if(fs.has('potato'))tags.add('potato');if(fs.has('pasta'))tags.add('pasta');if(fs.has('chilli')||fs.has('curry'))tags.add('spicy');if(mins<=20)tags.add('quick');if(/crisp|crunch|fried|schnitzel|katsu/i.test(name))tags.add('crispy');if(/burger|pizza|curry|kebab|taco|burrito|chow mein|katsu|teriyaki|fried rice|masala|kung|general/i.test(name))tags.add('takeaway');if(fs.has('chocolate')||/pancake|toast|waffle/i.test(name))tags.add('sweet');
  const kit=o.kit||[/microwave/i.test(txt)&&'Microwave',FRY.test(txt)&&'Oven or air fryer',/pan|fry|wok|skillet/i.test(txt)&&'Pan'].filter(Boolean).join(', ')||'Pan';
@@ -103,7 +139,7 @@ function rank(s,k,o={}){const today=dk(k),close={},open={},buying={};for(let d=k
  for(const d of[k-2,k-1,k,k+1])for(const z in S.plan[dk(d)]||{}){const id=S.plan[dk(d)][z];if(id&&R[id]&&!(d===k&&z===s))for(const[i,q]of ings(id)){buying[i]=1;if(I[i][10]<8&&q%I[i][4]&&(d<k||d===k))open[i]=1}}
  const left=s==='l'&&k>0&&S.plan[dk(k-1)]&&S.plan[dk(k-1)].d,lo=left&&left!=='TA'&&R[left]&&(R[left][7]||'').includes('k')?left:null;
  const tg=aim(s,k),w=work(k),out=[];for(const id in R){const r=R[id],x=extra(id),fl=r[7]||'';if(!r[3].includes(s)||!allowed(id)||o.limit&&r[1]>o.limit||o.crave&&!r[4].split(' ').includes(o.crave))continue;const pack=s==='l'&&w;if(pack&&!fl.includes('t')&&id!==lo)continue;if(o.food&&!foods(id).includes(o.food))continue;
-  const list=ings(id),n=nut(id),why=[];let p=40-Math.min(1.4,Math.abs(n.kcal-tg)/tg)*42;const have=list.filter(([i,q])=>got(i)>=q).length,soon=list.find(([i])=>got(i)>0&&daysLeft(i)<=2),use=list.find(([i])=>open[i]);p+=have/list.length*18;
+  const list=ings(id).filter(x=>!isJar(x[0])),n=nut(id),why=[];let p=40-Math.min(1.4,Math.abs(n.kcal-tg)/tg)*42;const have=list.filter(([i,q])=>got(i)>=q).length,soon=list.find(([i])=>got(i)>0&&daysLeft(i)<=2),use=list.find(([i])=>open[i]);p+=have/list.length*18;
   // A tiny fridge: every new thing to buy counts against a dish, less so if it keeps
   const fresh=list.filter(([i,q])=>got(i)<q&&!buying[i]);p-=Math.min(26,sum(fresh.map(([i])=>I[i][10]<15&&I[i][2]==='fridge'?4:I[i][10]<15?3:2)));if(!fresh.length&&have<list.length)why.push('Uses what you\'re already buying');
   if(have===list.length)why.push('You have everything');else if(have/list.length>=.6)why.push('You have most of it');if(soon){p+=14;why.push('Uses up your '+I[soon[0]][0].toLowerCase())}else if(use){p+=10;why.push(`Finishes the ${I[use[0]][0].toLowerCase()} pack`)}
@@ -117,7 +153,7 @@ function rank(s,k,o={}){const today=dk(k),close={},open={},buying={};for(let d=k
 function fill(from=0,to=7){for(let k=from;k<to;k++)for(const s of['d','l','s','e','b'].filter(z=>slots().includes(z))){const p=P(k);if(p[s]&&p[s]!=='TA'&&p[s]!=='OWN'&&(!R[p[s]]||!allowed(p[s])&&!E(k)[s]))p[s]=null;if(!p[s]){const b=rank(s,k)[0];if(b)p[s]=b.id}}}
 const nowSlot=()=>{const n=clock(),h=n.getHours()+n.getMinutes()/60,l=slots().filter(s=>!E(0)[s]),by={b:11,l:15.5,s:17.5,d:21.5,e:25};return l.find(s=>h<by[s])||l[l.length-1]||null};
 /** What to buy for the next so many days, in packs. Food for a work day is made the night before, so the last day brings tomorrow's lunch too. */
-function need(span=S.span){const w={},u={};for(let k=0;k<=span;k++)for(const s of slots()){if(k===span&&!(work(k)&&(s==='b'||s==='l'||s==='s')))continue;const id=P(k)[s];if(!id||id==='TA'||!R[id]||E(k)[s])continue;for(const[i,q]of ings(id)){w[i]=(w[i]||0)+q;(u[i]=u[i]||new Set).add(R[id][0])}}
+function need(span=S.span){const w={},u={};for(let k=0;k<=span;k++)for(const s of slots()){if(k===span&&!(work(k)&&(s==='b'||s==='l'||s==='s')))continue;const id=P(k)[s];if(!id||id==='TA'||!R[id]||E(k)[s])continue;for(const[i,q]of ings(id)){if(isJar(i)&&rated(foodI(i))===-1)continue;w[i]=(w[i]||0)+q;(u[i]=u[i]||new Set).add(R[id][0])}}
  const l=Object.keys(w).filter(i=>w[i]>got(i)+.01).map(i=>{const packs=Math.max(1,Math.ceil((w[i]-got(i))/I[i][4]-.001));return{i,packs,cost:packs*priceOf(i),uses:[...u[i]]}});return l}
 const useUp=(id,sign)=>{if(id!=='TA'&&R[id])for(const[i,q]of ings(id))if(S.have[i]){S.have[i].q=Math.max(0,+(S.have[i].q-q*sign).toFixed(2))}};
 function stock(i,q,frozen){const h=S.have[i],d=frozen?60:I[i][10];S.have[i]={q:+((h?h.q:0)+q).toFixed(2),by:d<99?dk(d):null,frozen:!!frozen||I[i][2]==='freezer'}}
@@ -138,12 +174,12 @@ function reminders(){const out=[],now=clock().getTime(),r=S.rem,at=(k,h,m)=>{con
  return out.sort((a,b)=>a.at-b.at).slice(0,40)}
 const R_=d=>d?R[d][1]*6e4:0;
 /** Drops what's too old to matter. */
-function tidy(){for(const k of['plan','eat','extra','days','ate'])for(const d in S[k])if(gap(d,dk(0))>21)delete S[k][d];S.log=S.log.slice(-400);S.weights=S.weights.slice(-200);S.spends=S.spends.slice(-300);S.tried=S.tried.slice(-900);for(const d in S.seen)if(S.seen[d]!==dk(0))delete S.seen[d];for(const i in S.have)if(!I[i]||!S.have[i].q)delete S.have[i];const old=Object.keys(S.foods).filter(i=>!S.have[i]);for(const i of old.slice(0,Math.max(0,old.length-150)))delete S.foods[i]}
+function tidy(){for(const k of['plan','eat','extra','days','ate'])for(const d in S[k])if(gap(d,dk(0))>21)delete S[k][d];S.log=S.log.slice(-400);S.weights=S.weights.slice(-200);S.spends=S.spends.slice(-300);S.tried=S.tried.slice(-900);for(const d in S.seen)if(S.seen[d]!==dk(0))delete S.seen[d];for(const i in S.have)if(!I[i]||!S.have[i].q)delete S.have[i];for(const i in S.about)if(!R[i])delete S.about[i];const old=Object.keys(S.foods).filter(i=>!S.have[i]);for(const i of old.slice(0,Math.max(0,old.length-150)))delete S.foods[i]}
 /** Reads a saved state, filling in anything newer versions added. */
-function open(j){const f=fresh();if(j&&j.v===2){S={...f,...j,body:{...f.body,...j.body},rem:{...f.rem,...j.rem},learn:{...f.learn,...j.learn}}}else S=f;load();tidy();return S}
+function open(j){const f=fresh();if(j&&j.v===2){S={...f,...j,body:{...f.body,...j.body},rem:{...f.rem,...j.rem},learn:{...f.learn,...j.learn}}}else S=f;for(const i in S.have)if(/^_(spice|curry|herbs|garlic|chilli|ginger)~/.test(i)){const j=jarOf(i.split('~')[1].replace(/-/g,' '));if(j){if(!S.have[j])S.have[j]=S.have[i];delete S.have[i]}}load();tidy();return S}
 /** Which shop item a line on a receipt is. */
 const RECEIPT=[[/drumstick/i,'drum'],[/chick.*(thigh)/i,'thigh'],[/chick.*(wing)/i,'wings'],[/chick.*(brst|breast|fillet|mini)/i,'chk'],[/(beef|steak).*(mince|ground)|mince.*beef/i,'mince'],[/sirloin|rump|ribeye|rib eye/i,'steak'],[/bacon|rasher/i,'bacon'],[/pork.*(loin|steak|chop)/i,'pork'],[/pork belly|belly slice/i,'belly'],[/egg(?!.*noodle)/i,'egg'],[/tortilla chip|dorito/i,'torts'],[/tortilla|wrap/i,'wrap'],[/oven chip|chips|fries/i,'chips'],[/(micro|pouch|uncle|ben'?s|tilda).*rice|rice.*(pouch|micro)/i,'rice']];
-const receiptItem=n=>{const r=RECEIPT.find(([x])=>x.test(n));if(r)return r[1];const l=n.toLowerCase(),d=Object.keys(I).filter(i=>i[0]!=='_').find(i=>l.includes(I[i][0].toLowerCase()));if(d)return d;const f=foodOf(n);return f?Object.keys(I).find(i=>i[0]!=='_'&&foodI(i)===f&&!/sauce|season|soup|crisps/i.test(n))||null:null};
+const receiptItem=n=>{const j=/crisp|sauce|chicken|chips|butter|bread|peanut|nuts/i.test(n)?null:jarOf(n.trim());if(j)return j;const r=RECEIPT.find(([x])=>x.test(n));if(r)return r[1];const l=n.toLowerCase(),d=Object.keys(I).filter(i=>i[0]!=='_'&&!isJar(i)).find(i=>l.includes(I[i][0].toLowerCase()));if(d)return d;const f=foodOf(n);return f?Object.keys(I).find(i=>i[0]!=='_'&&!isJar(i)&&foodI(i)===f&&!/sauce|season|soup|crisps/i.test(n))||null:null};
 // --- The diary: what you really ate, what a receipt brought home, and what Jarvis sent (see Door.kt) ---
 // OWN in a day's plan means "had something of my own": what it was is in S.ate.
 const num=(v,a,b)=>{v=+v;return Number.isFinite(v)?clamp(v,a,b):0},txt=(s,n=60)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,n),plain=s=>txt(s,80).toLowerCase().replace(/[^a-z0-9à-žà-ÿ ]/g,' ').replace(/\s+/g,' ').trim();
@@ -189,14 +225,14 @@ const DO={
  weight(ev){const d=ev.date||dk(0),kg=num(ev.kg,0,400);if(!dayOk(d))return{error:'That day is out of reach.'};if(kg<35||kg>250)return{error:'That weight doesn\'t look right.'};const u={t:'weight',list:S.weights.map(w=>({...w})),kg:S.body.kg};S.weights=S.weights.filter(w=>w.d!==d).concat({d,kg:+kg.toFixed(1)}).sort((a,b)=>a.d<b.d?-1:1);S.body.kg=S.weights[S.weights.length-1].kg;const t=trend();return{out:{ok:true,kg:+kg.toFixed(1),aWeek:t?+t.week.toFixed(2):null,wanted:t?+t.want.toFixed(2):null},undo:u}},
  /** Corrects something already logged: gone, or a different amount. */
  fix(ev){const d=ev.date||dk(0);if(!dayOk(d))return{error:'That day is out of reach.'};const k=offset(d),l=ateOn(d),w=plain(ev.which),u={t:'fix',d,ate:JSON.stringify(l),have:[],slot:[]},all=ev.which==='all'&&ev.remove,words=w.split(' ').filter(z=>z.length>2);
-  const hit=all?[...l]:ev.entry?l.filter(e=>e.id===ev.entry):(()=>{const e=l.findLast(e=>plain(e.n)===w)||l.findLast(e=>w&&(plain(e.n).includes(w)||w.includes(plain(e.n))))||l.findLast(e=>words.some(z=>plain(e.n).includes(z)));return e?[e]:[]})();
+  const lately=l.reduce((a,e)=>!a||e.at>=a.at?e:a,null),of=e=>e.id.slice(0,e.id.lastIndexOf('.'));const hit=all?[...l]:ev.which==='last'?l.filter(e=>of(e)===of(lately)):ev.entry?l.filter(e=>e.id===ev.entry):(()=>{const e=l.findLast(e=>plain(e.n)===w)||l.findLast(e=>w&&(plain(e.n).includes(w)||w.includes(plain(e.n))))||l.findLast(e=>words.some(z=>plain(e.n).includes(z)));return e?[e]:[]})();
   if(!hit.length){const s=ORDER.find(z=>E(k)[z]&&R[P(k)[z]]&&(plain(R[P(k)[z]][0]).includes(w)||words.some(y=>plain(R[P(k)[z]][0]).includes(y))));if(s&&ev.remove){tickOff(d,s,false);u.tick=s;return{out:{ok:true,removed:[R[P(k)[s]][0]]},undo:u}}return{error:`I can't see ${txt(ev.which)||'that'} in the diary for that day.`}}
-  const names=hit.map(e=>e.n);for(const e of hit){if(ev.remove){l.splice(l.indexOf(e),1);if(e.h){giveBack(...e.h);u.have.push([e.h[0],e.h[1]])}continue}
-   const x=num(ev.times,0,20)||(num(ev.grams,0,3000)&&e.g?num(ev.grams,0,3000)/e.g:0)||(num(ev.kcal,0,6000)&&e.kcal?num(ev.kcal,0,6000)/e.kcal:0);if(!x)return{error:'I need the new amount.'};if(!ev.kcal||ev.times||ev.grams)e.g=Math.round(e.g*x);if(e.pc&&(ev.times||ev.grams))e.pc=+(e.pc*x).toFixed(2);for(const z of['p','c','f'])e[z]=+(e[z]*x).toFixed(1);e.kcal=Math.round(e.kcal*x);
+  const names=hit.map(e=>e.n),had=z=>sum(hit.map(e=>e[z])),x=ev.remove?1:num(ev.times,0,20)||(num(ev.grams,0,3000)&&had('g')?num(ev.grams,0,3000)/had('g'):0)||(num(ev.kcal,0,6000)&&had('kcal')?num(ev.kcal,0,6000)/had('kcal'):0);if(!x)return{error:'I need the new amount.'};for(const e of hit){if(ev.remove){l.splice(l.indexOf(e),1);if(e.h){giveBack(...e.h);u.have.push([e.h[0],e.h[1]])}continue}
+   if(!ev.kcal||ev.times||ev.grams)e.g=Math.round(e.g*x);if(e.pc&&(ev.times||ev.grams))e.pc=+(e.pc*x).toFixed(2);for(const z of['p','c','f'])e[z]=+(e[z]*x).toFixed(1);e.kcal=Math.round(e.kcal*x);
    if(e.h&&!ev.kcal){const more=+(e.h[1]*x-e.h[1]).toFixed(2),q=more>0?Math.min(got(e.h[0]),more):more;if(q>0)S.have[e.h[0]].q=+(S.have[e.h[0]].q-q).toFixed(2);else giveBack(e.h[0],-q);e.h=[e.h[0],+(e.h[1]+q).toFixed(2)];u.have.push([e.h[0],-q])}}
   // Nothing of your own left in that meal: the plan is open again
   for(const s of ORDER)if(P(k)[s]==='OWN'&&!l.some(e=>e.m===s)){u.slot.push(s);P(k)[s]=null;E(k)[s]=false}if(k===0&&u.slot.length)fill(0,1);
-  return{out:{ok:true,[ev.remove?'removed':'changed']:names,kcal:ev.remove?undefined:hit[0].kcal},undo:u}},
+  return{out:{ok:true,[ev.remove?'removed':'changed']:names,kcal:ev.remove?undefined:had('kcal')},undo:u}},
  undo(ev){const x=S.done[ev.of],u=x&&x.u;if(!u)return{error:'That can\'t be undone any more.'};x.u=null;
   if(u.t==='food'){const k=offset(u.d);for(const e of ateOn(u.d).filter(e=>u.ids.includes(e.id)))if(e.h)giveBack(...e.h);S.ate[u.d]=ateOn(u.d).filter(e=>!u.ids.includes(e.id));for(const s of u.ticks)if(E(k)[s]&&R[P(k)[s]])tickOff(u.d,s,false);for(const[s,id]of u.slots)if(P(k)[s]==='OWN'){P(k)[s]=id;E(k)[s]=false}}
   else if(u.t==='receipt'){for(const[i,q,was]of u.have)if(S.have[i]){const left=+(S.have[i].q-q).toFixed(2);if(left>0)S.have[i]={...(was||S.have[i]),q:left};else delete S.have[i]}if(u.spend)S.spends=S.spends.filter(z=>z.id!==u.spend);S.own.push(...u.own);for(const i of u.got)S.got[i]=true}
@@ -222,5 +258,5 @@ function day(k){const p=P(k),e=E(k);return[...ORDER.filter(s=>e[s]&&real(p[s])).
 function usual(){const seen={},l=[];for(const d of Object.keys(S.ate).sort().reverse())for(const e of[...S.ate[d]].reverse()){const n=plain(e.n);if(seen[n])seen[n].n++;else l.push(seen[n]={e,n:1})}return l.sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.e)}
 /** The app without its screens, for when something is sent while it's shut: opens the saved state, takes it in, hands back what to save. */
 function run(state,inbox){let j=null;try{j=JSON.parse(state)}catch(e){}open(j);const results=receive(JSON.parse(inbox));if(S.setup)fill();return JSON.stringify({state:JSON.stringify(S),reminders:JSON.stringify(S.setup?reminders():[]),report:JSON.stringify(report()),results})}
-return{receive,report,aim,usual,run,mealOf,sum,clamp,dk,dt,ymd,gap,SLOT,ORDER,TASTE,EX,fresh,open,load,get S(){return S},set S(x){S=x},set clock(f){clock=f},now:()=>clock(),foodOf,foodI,grams,dish,meal,invented,ings,nut,foods,extra,priceOf,got,daysLeft,rated,near,uses,guesses,cookedVeg,allowed,taste,learn,goal,slots,share,target,P,E,shift,work,dayN,rank,fill,nowSlot,need,useUp,stock,trend,reminders,receiptItem,tidy}})();
+return{isJar,JARS,receive,report,aim,usual,run,mealOf,sum,clamp,dk,dt,ymd,gap,SLOT,ORDER,TASTE,EX,fresh,open,load,get S(){return S},set S(x){S=x},set clock(f){clock=f},now:()=>clock(),foodOf,foodI,grams,dish,meal,invented,ings,nut,foods,extra,priceOf,got,daysLeft,rated,near,uses,guesses,cookedVeg,allowed,taste,learn,goal,slots,share,target,P,E,shift,work,dayN,rank,fill,nowSlot,need,useUp,stock,trend,reminders,receiptItem,tidy}})();
 if(typeof module!=='undefined')module.exports=C;

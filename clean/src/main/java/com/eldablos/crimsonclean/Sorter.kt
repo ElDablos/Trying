@@ -43,6 +43,9 @@ object Sorter {
     /** The owner's own folders. A copy anywhere else may be there because an app put it there. */
     private val own = setOf("DCIM", "Pictures", "Download", "Documents", "Movies", "Music", "Recordings")
 
+    /** Many apps' things side by side: being in the same one says nothing. */
+    private val shared = setOf("Android", "WhatsApp")
+
     /** Something people regret deleting, going by its name. */
     fun important(name: String) = important.containsMatchIn(name.replace('_', ' ').replace('-', ' '))
 
@@ -51,9 +54,9 @@ object Sorter {
     fun whatsapp(i: Item) = "/com.whatsapp/" in i.path || "/WhatsApp/Media/" in i.path
     private fun camera(i: Item) = "/DCIM/" in i.path
 
-    /** Which of some identical files to keep: a favourite, then the camera's own, then the earliest with the plainest name. */
+    /** Which of some identical files to keep: a favourite, then the camera's own, then one an app has in its own folder before one in Downloads, then the earliest with the plainest name. */
     fun original(same: List<Item>, root: String): Item = same.sortedWith(
-        compareBy<Item>({ !it.fav }, { !camera(it) }, { top(it.path, root) !in own }, { top(it.path, root) == "Download" }, { Regex("\\(\\d+\\)|copy|~\\d", RegexOption.IGNORE_CASE).containsMatchIn(it.name) }, { it.time }, { it.path.length }, { it.path }),
+        compareBy<Item>({ !it.fav }, { !camera(it) }, { top(it.path, root) == "Download" }, { top(it.path, root) !in own }, { Regex("\\(\\d+\\)|copy|~\\d", RegexOption.IGNORE_CASE).containsMatchIn(it.name) }, { it.time }, { it.path.length }, { it.path }),
     ).first()
 
     /** [copies]: files already shown to be identical, in groups. [installer] reads an installer file. [folders]: every folder there is, for zips. */
@@ -67,7 +70,9 @@ object Sorter {
             val keep = original(same, root)
             taken += same.map { it.path }
             Group(keep.name, "${same.size} copies, ${Judge.size(keep.size)} each", listOf(Pick(keep, "Keep · in ${keep.folder}", best = true)) + (same - keep).map {
-                val mine = top(it.path, root) in own && !it.fav
+                // In the owner's folders, or a second one in the very folder the kept one is in: nothing misses it
+                val at = top(it.path, root)
+                val mine = !it.fav && (at in own || at == top(keep.path, root) && at !in shared && !whatsapp(it))
                 Pick(it, if (whatsapp(it)) "In a WhatsApp chat" else "In ${it.folder}", sure = mine)
             }, keepOne = true)
         }.sortedByDescending { g -> g.extras.sumOf { it.item.size } }
@@ -122,6 +127,27 @@ object Sorter {
     private fun byAge(p: List<Pick>, now: Long) = p.sortedBy { it.item.taken }.groupBy { val d = (now - it.item.taken) / DAY; if (d >= 365) "Over a year old" else if (d >= 180) "6 to 12 months old" else "1 to 6 months old" }.map { (t, l) -> Group(t, null, l) }
 
     fun length(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
+
+    /** What's worth ticking in [cat] without looking at each: what's spare, finished with or very old, and never anything that might matter. */
+    fun recommended(cat: Cat, groups: List<Group>): Set<String> = groups.flatMap { g -> g.extras }.filter { p ->
+        !p.item.fav && when (cat) {
+            Cat.COPIES, Cat.APKS -> p.sure
+            Cat.ALIKE, Cat.LEFTOVERS, Cat.SHOTS -> true
+            Cat.DOWNLOADS -> !important(p.item.name)
+            Cat.BLURRY, Cat.VIDEOS, Cat.WHATSAPP, Cat.BIG -> false
+        }
+    }.map { it.item.path }.toSet()
+
+    /**
+     * [ticked] after tapping [path]. In a group where one has to stay, ticking the last one left swaps: the one to
+     * keep, or else the first, is unticked instead.
+     */
+    fun tap(g: Group, ticked: Set<String>, path: String): Set<String> {
+        if (path in ticked) return ticked - path
+        if (allowed(g, ticked, path)) return ticked + path
+        val stay = (g.picks.firstOrNull { it.best && it.item.path != path } ?: g.picks.firstOrNull { it.item.path != path }) ?: return ticked
+        return ticked + path - stay.item.path
+    }
 
     /** What to tick: never all of a [Group.keepOne] group. */
     fun allowed(g: Group, ticked: Set<String>, tapped: String): Boolean = !g.keepOne || tapped in ticked || g.picks.count { it.item.path !in ticked } > 1

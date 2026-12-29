@@ -95,10 +95,19 @@ object Quick {
             "my reminders", "show my reminders", "what reminders have i got", "what reminders do i have", "list my reminders" -> call("list_reminders")
             "how many calories left", "how many calories have i got left", "how many calories do i have left", "calories today", "my calories", "how many calories have i had", "how many calories have i had today", "how many calories today",
             "what have i eaten today", "food today", "my food today" -> call("food_today")
+            "i only had half of that", "i only had half", "i only ate half", "i only ate half of that", "i had half of that" -> call("change_food", "which" to "last", "times" to .5)
+            "it was a bigger portion", "it was bigger", "it was a big one" -> call("change_food", "which" to "last", "times" to 1.3)
+            "it was a smaller portion", "it was smaller", "it was a small one" -> call("change_food", "which" to "last", "times" to .75)
             "my pay", "my payslip", "what's my next payslip", "whats my next payslip", "what is my next payslip", "next payslip", "how much am i getting paid" -> call("get_pay")
             else -> Regex("open (?:up )?(?:the )?([\\w .&+'-]{2,24}?)(?: app)?").matchEntire(t)?.groupValues?.get(1)
                 ?.takeIf { a -> listOf(" and ", " then ", " file", "document", " in ", " my ").none { it in " $a " } && !a.startsWith("my ") }?.let { call("open_app", "name" to it) }
         }
+    }
+
+    /** Said with a photo of food: "my lunch", "having this kebab", "suvalgiau pusę". Another day, or a question, is for the AI. Pure. */
+    fun isMeal(said: String): Boolean = said.lowercase().let { t ->
+        Regex("(?<!\\p{L})(my (food|meal|breakfast|lunch|dinner|snack|tea|supper|plate)|i'?m (eating|having|drinking)|(eating|having|ate|had|log|count) (this|that|it|half|all|some|a|an|the|my)|this is what i|(su)?valg(au|iau|ysiu)|mano (maistas|pietūs|pietus|vakarienė|pusryčiai))(?!\\p{L})").containsMatchIn(t) &&
+            !Regex("(?<!\\p{L})(yesterday|vakar|(mon|tues|wednes|thurs|fri|satur|sun)day|receipts?|recipe|cook|remind|menu|pdf|should|shift|rota|meeting|allerg\\p{L}*)(?!\\p{L})|\\?").containsMatchIn(t) && t.length < 240
     }
 
     /** A photo sent as a receipt, with nothing else asked of it. Pure. */

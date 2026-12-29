@@ -48,8 +48,15 @@ class PickActivity : Page() {
     private val cat by lazy { Cat.valueOf(intent.getStringExtra("cat")!!) }
     private val ticked = HashSet<String>()
     private var groups: List<Group> = emptyList()
+    /** The very list on screen, to tell whether a new one is any different. */
+    private var shown: List<Group>? = null
     private var rows: List<Any> = emptyList()
+    private var all: Map<String, Pick> = emptyMap()
+    private var advised: Set<String> = emptySet()
     private val adapter = Rows()
+    private lateinit var list: android.widget.ListView
+    private val top by lazy { Recommended(this) { if (ticked.containsAll(advised)) ticked.clear() else for (g in groups) { ticked += g.extras.map { it.item.path }.filter { it in advised }; spare(g) }; show() } }
+    private val bar by lazy { TickBar(this, { s, main, tap -> button(s, main, onClick = tap) }, { Store.keepFiles(this, ticked.toSet()); Scan.forget(ticked.toSet()); say("Kept. They won't be offered again.") }) { remove(ticked.mapNotNull { all[it] }) } }
     private var working = false
     private class Head(val g: Group)
     private class Line(val g: Group, val picks: List<Pick>, val grid: Boolean)
@@ -57,8 +64,10 @@ class PickActivity : Page() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val c = column()
-        c.addView(head(cat.label, cat.about + if (cat.media) " Hold one to see it properly." else " Tap a name to open it."))
-        c.addView(list().also { it.adapter = adapter }, lp(h = 0, weight = 1f))
+        c.addView(head(cat.label, cat.about + " Tap to tick, hold to open."))
+        c.addView(top)
+        list = list().also { it.adapter = adapter }
+        c.addView(list, lp(h = 0, weight = 1f))
         body.addView(c)
         val had = savedInstanceState?.getStringArrayList("ticked")
         ticked += had ?: Scan.files[cat].orEmpty().flatMap { it.picks }.filter { it.sure && !it.best }.map { it.item.path }
@@ -68,27 +77,45 @@ class PickActivity : Page() {
     // Only the first few thousand: more than that is too much to hand to Android at once.
     override fun onSaveInstanceState(s: Bundle) { super.onSaveInstanceState(s); if (ticked.size < 3000) s.putStringArrayList("ticked", ArrayList(ticked)) }
 
+    /** The check going on in the background says so often; the list is only laid out again when it's really different, and stays where it was. */
     override fun changed() {
         if (working) return
-        groups = Scan.files[cat].orEmpty()
-        ticked.retainAll(groups.flatMap { g -> g.picks.map { it.item.path } }.toSet())
+        val now = Scan.files[cat].orEmpty()
+        if (now === shown && now.isNotEmpty()) return
+        val first = list.firstVisiblePosition
+        val at = rows.drop(first).firstNotNullOfOrNull { r -> (r as? Line)?.picks?.firstOrNull()?.item?.path?.let { it to rows.indexOf(r) } }
+        val y = at?.let { list.getChildAt(it.second - first)?.top }
+        shown = now; groups = now
+        all = groups.flatMap { it.picks }.associateBy { it.item.path }
+        advised = Sorter.recommended(cat, groups)
+        ticked.retainAll(all.keys)
         rows = groups.flatMap { g ->
             val (pics, files) = g.picks.partition { it.item.media > 0 && cat != Cat.DOWNLOADS && cat != Cat.WHATSAPP || it.item.media > 0 && it.item.let { i -> i.image || i.video } }
             listOf(Head(g)) + pics.chunked(3).map { Line(g, it, true) } + files.map { Line(g, listOf(it), false) }
         }
         adapter.notifyDataSetChanged()
+        if (at != null && y != null) rows.indexOfFirst { r -> r is Line && r.picks.any { it.item.path == at.first } }.let { if (it >= 0) list.setSelectionFromTop(it, y) }
+        show()
+    }
+
+    /** The ticks on screen, and the bars above and below. Nothing is laid out again, so nothing moves. */
+    private fun show() {
+        for (i in 0 until list.childCount) (rows.getOrNull(list.firstVisiblePosition + i))?.let { r ->
+            when (val v = list.getChildAt(i)) { is GridRow -> v.mark(ticked); is FileRow -> v.mark(ticked); is HeadRow -> if (r is Head) v.mark(r.g) }
+        }
+        val size = advised.sumOf { all[it]?.item?.size ?: 0 }
+        top.show("${"%,d".format(advised.size)} recommended · ${Judge.size(size)}", if (advised.isEmpty()) (if (ticked.isEmpty()) null else "Untick all") else if (ticked.containsAll(advised)) "Untick all" else "Tick all")
         foot()
     }
 
     private fun foot() {
-        foot.removeAllViews()
-        foot.visibility = if (ticked.isEmpty()) View.GONE else View.VISIBLE
-        val picks = groups.flatMap { it.picks }.filter { it.item.path in ticked }.distinctBy { it.item.path }
-        foot.addView(row().apply {
-            addView(button("Keep these") { Store.keepFiles(context, ticked.toSet()); Scan.forget(ticked.toSet()); say("Kept. They won't be offered again.") }, lp(Kit.W))
-            addView(button("Bin ${"%,d".format(picks.size)} · ${Judge.size(picks.sumOf { it.item.size })}", true) { remove(picks) }, lp(0, weight = 1f, start = dp(8)))
-        })
+        if (foot.getChildAt(0) !== bar) { foot.removeAllViews(); foot.addView(bar) }
+        foot.visibility = if (groups.isEmpty()) View.GONE else View.VISIBLE
+        bar.show(ticked.size, if (ticked.isEmpty()) "Nothing ticked" else "Bin ${"%,d".format(ticked.size)} · ${Judge.size(ticked.sumOf { all[it]?.item?.size ?: 0 })}")
     }
+
+    /** Of versions of one thing, one always stays. */
+    private fun spare(g: Group) { if (g.keepOne && g.picks.all { it.item.path in ticked }) ticked -= (g.picks.firstOrNull { it.best } ?: g.picks[0]).item.path }
 
     private fun remove(picks: List<Pick>) {
         val matter = picks.filter { Sorter.important(it.item.name) && cat != Cat.COPIES && cat != Cat.APKS }
@@ -105,7 +132,7 @@ class PickActivity : Page() {
         thread {
             val done = Scan.remove(app, from, go) { n -> if (n % 10 == 0) runOnUiThread { note.text = "Moving to the bin · $n of $total" } }
             runOnUiThread {
-                working = false
+                working = false; shown = null
                 if (isDestroyed) return@runOnUiThread
                 ticked.clear(); changed()
                 if (done.failed > 0) say("${done.failed} couldn't be moved, or had changed since the check, so they were left alone.")
@@ -123,10 +150,11 @@ class PickActivity : Page() {
     private fun undo(e: List<Bin.Entry>) = BinActivity.restore(this, e) { back -> say("$back put back."); Scan.start(this); foot.visibility = View.GONE }
 
     private fun tap(g: Group, p: Pick) {
-        val path = p.item.path
-        if (!Sorter.allowed(g, ticked, path)) return say("One of these has to stay.")
-        if (!ticked.remove(path)) ticked += path
-        adapter.notifyDataSetChanged(); foot()
+        val next = Sorter.tap(g, ticked, p.item.path)
+        if (next.size == ticked.size) say("One has to stay, so I've kept the other.")
+        ticked.retainAll(next); ticked += next
+        list.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        show()
     }
 
     private fun open(i: Item) {
@@ -147,34 +175,62 @@ class PickActivity : Page() {
         override fun isEnabled(p: Int) = false
 
         override fun getView(p: Int, old: View?, parent: ViewGroup): View = when (val r = rows.getOrNull(p)) {
-            is Head -> header(r.g)
-            is Line -> if (r.grid) (old as? GridRow ?: GridRow(this@PickActivity)).also { v -> v.show(r.picks, ticked, { tap(r.g, it) }, { open(it.item) }) } else file(r.g, r.picks[0])
+            is Head -> (old as? HeadRow ?: HeadRow()).also { it.show(r.g) }
+            is Line -> if (r.grid) (old as? GridRow ?: GridRow(this@PickActivity)).also { v -> v.show(r.picks, ticked, { tap(r.g, it) }, { open(it.item) }) } else (old as? FileRow ?: FileRow()).also { it.show(r.g, r.picks[0]) }
             else -> text(if (Scan.step != null) "Still looking…" else "Nothing left here.", 15f, Kit.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, dp(48), 0, 0) }
         }
+    }
 
-        private fun header(g: Group) = row().apply {
-            setPadding(dp(16), dp(16), dp(10), dp(6))
-            addView(column().apply { addView(text(g.title, 15.5f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }); addView(text(g.sub ?: "${"%,d".format(g.picks.size)} · ${Judge.size(g.picks.sumOf { it.item.size })}", 13f, Kit.MUTED), lp(top = dp(3))) }, lp(0, weight = 1f))
+    /** A group's name, and its own tick-all. */
+    private inner class HeadRow : LinearLayout(this) {
+        private val name = text("", 15.5f, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }
+        private val sub = text("", 13f, Kit.MUTED)
+        private val act = text("", 14f, Kit.HOT, true).apply { gravity = Gravity.CENTER; minHeight = dp(44); minWidth = dp(92); setPadding(dp(10), 0, dp(10), 0) }
+        init {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(16), dp(10), dp(6))
+            addView(column().apply { addView(name); addView(sub, lp(top = dp(3))) }, lp(0, weight = 1f)); addView(act, lp(Kit.W, start = dp(8)))
+        }
+
+        fun show(g: Group) {
+            name.text = g.title; sub.text = g.sub ?: "${"%,d".format(g.picks.size)} · ${Judge.size(g.picks.sumOf { it.item.size })}"
             val out = g.extras.map { it.item.path }
             // Everything but the best; or, once they are, none.
-            val all = out.isNotEmpty() && ticked.containsAll(out)
-            addView(text(if (all) "Untick" else if (g.keepOne) "Tick extras" else "Tick all", 14f, Kit.HOT, true).apply { gravity = Gravity.CENTER; minHeight = dp(44); setPadding(dp(10), 0, dp(10), 0); press {
-                if (all) ticked -= out.toSet() else { ticked += if (g.keepOne && g.picks.none { it.best }) out.drop(1) else out; if (g.keepOne) g.picks.firstOrNull { it.best }?.let { ticked -= it.item.path } }
-                this@Rows.notifyDataSetChanged(); foot()
-            } }, lp(Kit.W, start = dp(8)))
+            act.press {
+                if (out.isNotEmpty() && ticked.containsAll(out)) ticked -= out.toSet() else { ticked += out; if (g.keepOne) g.picks.firstOrNull { it.best }?.let { ticked -= it.item.path }; spare(g) }
+                show()
+            }
+            mark(g)
+        }
+        fun mark(g: Group) { val s = if (g.extras.isNotEmpty() && g.extras.all { it.item.path in ticked }) "Untick" else if (g.keepOne) "Tick extras" else "Tick all"; if (act.text.toString() != s) act.text = s }
+        private fun show() = this@PickActivity.show()
+    }
+
+    /** One file. The whole line ticks it; holding opens it. */
+    private inner class FileRow : LinearLayout(this) {
+        private val kind = text("", 11f, Kit.MUTED, true).apply { gravity = Gravity.CENTER; background = Panel(d, 0x12FFFFFF, 0x30FFFFFF, 6f) }
+        private val name = text("", 15f, bold = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }
+        private val note = text("", 13f, Kit.MUTED).apply { setLineSpacing(0f, 1.15f) }
+        private val size = text("", 14f, bold = true)
+        private val tick = Tick(this@PickActivity)
+        private var path = ""
+        init {
+            gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(64); setPadding(dp(16), dp(8), dp(6), dp(8))
+            addView(kind, lp(dp(44), dp(40)))
+            addView(column().apply { addView(name); addView(note, lp(top = dp(4))) }, lp(0, weight = 1f, start = dp(12)))
+            addView(size, lp(Kit.W, start = dp(8))); addView(tick, lp(dp(48), dp(48)))
         }
 
-        private fun file(g: Group, k: Pick) = row().apply {
-            minimumHeight = dp(64); setPadding(dp(16), dp(8), dp(6), dp(8))
-            addView(text(if (k.item.dir) "DIR" else k.item.ext.take(4).uppercase().ifEmpty { "FILE" }, 11f, Kit.MUTED, true).apply { gravity = Gravity.CENTER; background = Panel(d, 0x12FFFFFF, 0x30FFFFFF, 6f) }, lp(dp(44), dp(40)))
-            addView(column().apply {
-                addView(text(k.item.name, 15f, bold = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE })
-                addView(text(k.note, 13f, if (k.note.startsWith("Might matter")) Kit.GOLD else if (k.best) Kit.GOOD else Kit.MUTED).apply { setLineSpacing(0f, 1.15f) }, lp(top = dp(4)))
-                press { open(k.item) }
-            }, lp(0, weight = 1f, start = dp(12)))
-            if (!k.item.dir) addView(text(Judge.size(k.item.size), 14f, bold = true), lp(Kit.W, start = dp(8)))
-            addView(Tick(context).apply { on = k.item.path in ticked; contentDescription = "Tick ${k.item.name}"; setOnClickListener { tap(g, k) } }, lp(dp(48), dp(48)))
+        fun show(g: Group, k: Pick) {
+            path = k.item.path
+            kind.text = if (k.item.dir) "DIR" else k.item.ext.take(4).uppercase().ifEmpty { "FILE" }
+            name.text = k.item.name
+            note.text = k.note; note.setTextColor(if (k.note.startsWith("Might matter")) Kit.GOLD else if (k.best) Kit.GOOD else Kit.MUTED)
+            size.text = Judge.size(k.item.size); size.visibility = if (k.item.dir) View.GONE else View.VISIBLE
+            press { tap(g, k) }
+            setOnLongClickListener { open(k.item); true }
+            mark(ticked)
         }
+        fun mark(ticked: Set<String>) { tick.on = path in ticked; contentDescription = "${name.text}, ${if (tick.on) "ticked" else "not ticked"}" }
     }
 
     companion object { fun intent(c: Context, cat: Cat) = Intent(c, PickActivity::class.java).putExtra("cat", cat.name) }
@@ -195,19 +251,28 @@ class GridRow(context: Context) : LinearLayout(context) {
 
     init { setPadding(context.dp(16), context.dp(2), context.dp(16), context.dp(2)) }
 
-    fun show(picks: List<Pick>, ticked: Set<String>, onTap: (Pick) -> Unit, onHold: (Pick) -> Unit) = cells.forEachIndexed { i, c ->
+    private var picks: List<Pick> = emptyList()
+
+    /** Just the ticks, for the same photos. */
+    fun mark(ticked: Set<String>) = cells.forEachIndexed { i, c ->
+        val p = picks.getOrNull(i) ?: return@forEachIndexed
+        val on = p.item.path in ticked
+        c.pic.alpha = if (on) .45f else 1f
+        c.tick.on = on
+        c.box.contentDescription = p.item.name + if (on) ", ticked" else ""
+    }
+
+    fun show(picks: List<Pick>, ticked: Set<String>, onTap: (Pick) -> Unit, onHold: (Pick) -> Unit) { this.picks = picks; bind(picks, onTap, onHold); mark(ticked) }
+
+    private fun bind(picks: List<Pick>, onTap: (Pick) -> Unit, onHold: (Pick) -> Unit) = cells.forEachIndexed { i, c ->
         val p = picks.getOrNull(i)
         c.box.visibility = if (p == null) INVISIBLE else VISIBLE
         if (p == null) return@forEachIndexed
-        val on = p.item.path in ticked
         Pics.photo(c.pic, p.item)
-        c.pic.alpha = if (on) .45f else 1f
-        c.tick.on = on
         val s = if (p.best) p.note.substringBefore(" ·") else if (p.item.video) "${Judge.size(p.item.size)}" + (if (p.item.length > 0) " · ${Sorter.length(p.item.length)}" else "") else p.note
         c.note.text = s; c.note.visibility = if (s.isEmpty()) GONE else VISIBLE
         c.note.setTextColor(if (p.best) 0xFF06210F.toInt() else Kit.TEXT)
         c.note.setBackgroundColor(if (p.best) Kit.GOOD else 0xB0000000.toInt())
-        c.box.contentDescription = p.item.name + if (on) ", ticked" else ""
         c.box.setOnClickListener { onTap(p) }
         c.box.setOnLongClickListener { onHold(p); true }
     }

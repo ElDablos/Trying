@@ -26,6 +26,8 @@ import com.eldablos.crimson.core.Kitchen
 import com.eldablos.crimson.core.Lists
 import com.eldablos.crimson.core.Memory
 import com.eldablos.crimson.core.Pay
+import com.eldablos.crimson.core.Plates
+import com.eldablos.crimson.weather.Where
 import com.eldablos.crimson.core.Receipts
 import com.eldablos.crimson.core.Savings
 import com.eldablos.crimson.core.Payslips
@@ -198,6 +200,35 @@ class Tools(private val activity: android.content.Context, private val host: Hos
     private fun foodCard(title: String, r: JSONObject?, rows: List<Card.Row>, acts: List<Act>): Card {
         val p = r?.optJSONObject("goal")?.let { g -> "Protein ${r.optJSONObject("eaten")?.optInt("protein")} of ${g.optInt("protein")} g" }
         return Card(title, bar(r), rows, acts, good = true, note = listOfNotNull(p, nextLine(r)?.let { "Next, $it" }).joinToString(" · ").ifBlank { null })
+    }
+
+    private fun foodRow(o: JSONObject) = o.optString("name") + (o.optInt("grams").takeIf { it > 0 }?.let { " · $it g" } ?: "")
+
+    /** Sends what was eaten to Kitchen and shows it. From a photo there's the [dish] it looked like and the [doubt] about it. */
+    private fun logFood(a: JSONObject, dish: String? = null, doubt: String? = null): Out {
+        val id = Kitchen.id("f")
+        val e = JSONObject().put("id", id).put("type", "food").put("at", System.currentTimeMillis()).put("items", a.optJSONArray("items") ?: JSONArray()).put("planned", a.optJSONArray("planned") ?: JSONArray())
+        a.s("meal")?.let { e.put("meal", it) }
+        val d = date(a.s("date"))
+        d?.let { e.put("date", it.toString()) }
+        val k = Kitchen.send(activity, e)
+        k.error?.let { return fail(it) }
+        if (k.later) return Out(ok("saved" to true, "note" to later), said = "Noted. $later")
+        val r = k.result(id) ?: return fail("Kitchen didn't take that in.")
+        r.s("error")?.let { return fail(it) }
+        val items = r.optJSONArray("items")?.let { x -> (0 until x.length()).map { x.getJSONObject(it) } } ?: emptyList()
+        val ticked = r.optJSONArray("ticked")?.let { x -> (0 until x.length()).map { x.optString(it) } } ?: emptyList()
+        val used = r.optJSONArray("used")?.let { x -> (0 until x.length()).map { x.optString(it).lowercase() }.distinct() } ?: emptyList()
+        val other = d != null && d != LocalDate.now()
+        val said = listOfNotNull(
+            "${ticked.joinToString(" and ")} ticked off.".takeIf { ticked.isNotEmpty() },
+            "Logged ${dish?.replaceFirstChar { it.lowercase() } ?: items.joinToString(", ") { it.optString("name").lowercase() }}: ${kc(r.optInt("kcal"))} kcal${if (other) " for ${dayName(d!!)}" else ""}.".takeIf { items.isNotEmpty() },
+            dayLine(k.report).takeIf { !other && it.isNotEmpty() },
+            "Open Crimson Kitchen once to set your goal.".takeIf { k.report?.optBoolean("setup", true) == false },
+        ).joinToString(" ")
+        return Out(ok("logged" to r, "dish" to dish, "estimate" to doubt, "day_now" to brief(k.report)), foodCard("✓ " + (dish ?: "Logged") + if (other) " for ${dayName(d!!)}" else "", k.report.takeIf { !other },
+            ticked.map { Card.Row(it, "as planned") } + items.map { Card.Row(foodRow(it), "${kc(it.optInt("kcal"))} kcal") } + (if (used.isEmpty()) emptyList() else listOf(Card.Row("Taken from your kitchen", used.joinToString(", ")))),
+            listOf(kitchenUndo(id, "Taken back out."))).let { c -> if (doubt == null) c else Card(c.title, c.big, c.rows, c.actions, good = true, note = listOfNotNull(doubt, c.note).joinToString("\n")) }, said)
     }
 
     private fun scan(a: JSONObject): Out {
@@ -927,18 +958,25 @@ class Tools(private val activity: android.content.Context, private val host: Hos
             Out(ok("opened" to true), said = "Opened your alarms.")
         },
 
-        Tool("add_reminder", "Sets a reminder: a notification on the phone at that time (not a calendar event). Can repeat.",
-            obj("text" to str("What to remind them of"), "at" to str("When: YYYY-MM-DDTHH:MM, local time"), "repeat" to choice("How it repeats", "none", "daily", "weekdays", "weekly"), required = listOf("text", "at"))) { a ->
-            val at = runCatching { LocalDateTime.parse(a.optString("at").take(16)) }.getOrNull() ?: return@Tool fail("I couldn't read the time \"${a.optString("at")}\".")
-            val repeat = a.s("repeat") ?: "none"
-            if (repeat == "none" && !at.isAfter(LocalDateTime.now())) return@Tool fail("That time has already passed.")
-            val first = if (at.isAfter(LocalDateTime.now())) at else Reminders.next(at, repeat, LocalDateTime.now()) ?: at
-            val r = Reminders.add(activity, a.optString("text"), first, repeat)
+        Tool("add_reminder", "Sets a reminder: a notification on the phone (not a calendar event) at a time, or when the user comes near a shop, whichever is first. Can repeat (by time only). For food shopping their Kitchen shopping list is put in it by itself.",
+            obj("text" to str("What to remind them of"), "at" to str("When: YYYY-MM-DDTHH:MM, local time. With near it's the latest it should wait; leave it out if they gave no time"),
+                "near" to str("Only to remind them when they're close to a shop: 'any' for any food shop, or the chain they named (Lidl)"), "repeat" to choice("How it repeats", "none", "daily", "weekdays", "weekly"), required = listOf("text"))) { a ->
+            val now = LocalDateTime.now()
+            val near = a.s("near")?.let { NearShop.wanted(it) }
+            val at = a.s("at")?.let { runCatching { LocalDateTime.parse(it.take(16)) }.getOrNull() ?: return@Tool fail("I couldn't read the time \"$it\".") } ?: (if (near != null) NearShop.fallback(now) else return@Tool fail("When should I remind you? Give me a time, or say when you're near a shop."))
+            val repeat = if (near != null) "none" else a.s("repeat") ?: "none"
+            if (repeat == "none" && !at.isAfter(now)) return@Tool fail("That time has already passed.")
+            val first = if (at.isAfter(now)) at else Reminders.next(at, repeat, now) ?: at
+            val r = Reminders.add(activity, a.optString("text"), first, repeat, near = near)
             if (!Reminders.canNotify(activity)) host.requestPermission(Manifest.permission.POST_NOTIFICATIONS)
+            val snag = near?.let { NearShop.problem(activity, later = first.toLocalDate() != now.toLocalDate()) }
+            if (near != null && !Where.allowed(activity)) host.requestPermission(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             val undo = undoable { Reminders.cancel(activity, r.id); "Reminder cancelled." }
-            Out(ok("id" to r.id, "when" to Reminders.describe(r), "notifications_allowed" to Reminders.canNotify(activity)),
-                Card("✓ Reminder set", null, listOf(Card.Row(r.text, Reminders.describe(r))), listOf(Act("My reminders", "say", "What reminders have I got?"), undo), good = true),
-                "I'll remind you ${Reminders.describe(r)}.")
+            val clock = first.format(hm) + if (first.toLocalDate() == now.toLocalDate()) "" else " on ${dayName(first.toLocalDate())}"
+            val rows = if (near == null) listOf(Card.Row(r.text, Reminders.describe(r))) else listOf(Card.Row(r.text, ""), Card.Row("When you're near", NearShop.called(near)), Card.Row("If you don't pass one", clock))
+            Out(ok("id" to r.id, "when" to Reminders.describe(r), "notifications_allowed" to Reminders.canNotify(activity), "in_the_way" to snag),
+                Card("✓ Reminder set", null, rows, listOf(Act("My reminders", "say", "What reminders have I got?"), undo), good = true, note = snag),
+                (if (near == null) "I'll remind you ${Reminders.describe(r)}." else "I'll remind you when you're near ${NearShop.called(near)}, or at $clock if you haven't passed one.") + (snag?.let { " $it" } ?: ""))
         },
 
         Tool("list_reminders", "The reminders that are set.", obj()) {
@@ -1105,38 +1143,33 @@ class Tools(private val activity: android.content.Context, private val host: Hos
         Tool("scan_receipt", "Reads the shop, supermarket or restaurant receipt(s) the user has attached (English, Lithuanian or any language; pounds, euros or other money), and does everything with it: names each item in English, turns it into pounds at that day's rate, logs the spending, and puts the food in their Crimson Kitchen (stock, shopping list, prices). Call it straight away for any receipt; don't read it out yourself.",
             obj("again" to bool("True only if it said the receipt was already in and the user says to add it anyway"))) { a -> scan(a) },
 
-        Tool("log_food", "Logs what the user ate or drank in their Crimson Kitchen food diary, which counts calories and protein against their daily goal, uses up what they have at home and adjusts the rest of the day. For anything they say they had ('I had 2 eggs on toast and a latte', in English or Lithuanian) or a photo of their plate or a food label. You estimate the numbers.",
+        Tool("log_food", "Logs what the user ate or drank in their Crimson Kitchen food diary, which counts calories and protein against their daily goal, uses up what they have at home and adjusts the rest of the day. For anything they say they had ('I had 2 eggs on toast and a latte', in English or Lithuanian). You estimate the numbers. For a photo of food use log_food_photo instead.",
             obj("items" to list("One per food or drink", obj("name" to str("Short plain English name"), "grams" to num("Weight or millilitres eaten; a normal UK adult portion if not said"), "pieces" to num("How many, for things you count (eggs, slices, rashers)"),
                 "kcal" to num("Calories in all of it"), "protein" to num("Grams in all of it"), "carbs" to num("Grams in all of it"), "fat" to num("Grams in all of it"), required = listOf("name", "grams", "kcal", "protein", "carbs", "fat"))),
                 "planned" to list("Meals they ate just as planned in Kitchen (then don't repeat those in items)", choice("Meal", "breakfast", "lunch", "snack", "dinner", "evening")),
                 "meal" to choice("Which meal; leave out if it's just now or not clear", "breakfast", "lunch", "snack", "dinner", "evening"), "date" to str("YYYY-MM-DD if it wasn't today"))) { a ->
-            val id = Kitchen.id("f")
-            val e = JSONObject().put("id", id).put("type", "food").put("at", System.currentTimeMillis()).put("items", a.optJSONArray("items") ?: JSONArray()).put("planned", a.optJSONArray("planned") ?: JSONArray())
-            a.s("meal")?.let { e.put("meal", it) }
-            val d = date(a.s("date"))
-            d?.let { e.put("date", it.toString()) }
-            val k = Kitchen.send(activity, e)
-            k.error?.let { return@Tool fail(it) }
-            if (k.later) return@Tool Out(ok("saved" to true, "note" to later), said = "Noted. $later")
-            val r = k.result(id) ?: return@Tool fail("Kitchen didn't take that in.")
-            r.s("error")?.let { return@Tool fail(it) }
-            val items = r.optJSONArray("items")?.let { x -> (0 until x.length()).map { x.getJSONObject(it) } } ?: emptyList()
-            val ticked = r.optJSONArray("ticked")?.let { x -> (0 until x.length()).map { x.optString(it) } } ?: emptyList()
-            val used = r.optJSONArray("used")?.let { x -> (0 until x.length()).map { x.optString(it).lowercase() }.distinct() } ?: emptyList()
-            val other = d != null && d != LocalDate.now()
-            val said = listOfNotNull(
-                "${ticked.joinToString(" and ")} ticked off.".takeIf { ticked.isNotEmpty() },
-                "Logged ${items.joinToString(", ") { it.optString("name").lowercase() }}: ${kc(r.optInt("kcal"))} kcal${if (other) " for ${dayName(d!!)}" else ""}.".takeIf { items.isNotEmpty() },
-                dayLine(k.report).takeIf { !other && it.isNotEmpty() },
-                "Open Crimson Kitchen once to set your goal.".takeIf { k.report?.optBoolean("setup", true) == false },
-            ).joinToString(" ")
-            Out(ok("logged" to r, "day_now" to brief(k.report)), foodCard(if (other) "✓ Logged for ${dayName(d!!)}" else "✓ Logged", k.report.takeIf { !other },
-                ticked.map { Card.Row(it, "as planned") } + items.map { Card.Row(it.optString("name") + (it.optInt("grams").takeIf { g -> g > 0 }?.let { g -> " · $g g" } ?: ""), "${kc(it.optInt("kcal"))} kcal") } + (if (used.isEmpty()) emptyList() else listOf(Card.Row("Taken from your kitchen", used.joinToString(", ")))),
-                listOf(kitchenUndo(id, "Taken back out."))), said)
+            logFood(a)
+        },
+
+        Tool("log_food_photo", "Looks at the photo(s) the user attached of food or drink (a plate, a takeaway, a kebab, a packet or its label), works out what it is and its calories, protein, carbs and fat part by part, and logs it in their Crimson Kitchen food diary. Call it straight away for any photo of food; don't estimate from the photo yourself. Pass on anything they said about it.",
+            obj("note" to str("What the user said about it: what it is, how much of it they had, where from"), "meal" to choice("Only if they said", "breakfast", "lunch", "snack", "dinner", "evening"), "date" to str("YYYY-MM-DD if it wasn't today"),
+                "only_look" to bool("True if they only want to know what's in it ('how many calories is this?', 'should I eat this?') and haven't said they're eating it"))) { a ->
+            val files = fresh.ifEmpty { host.attachments().takeLast(1) }.filter { !it.isPdf }
+            val r = Plates.read(activity, files.map { it.file.readBytes() }, a.s("note").orEmpty())
+            val seen = r.seen ?: return@Tool fail(r.error ?: "I couldn't make that out.")
+            val doubt = if (seen.sure == "high" && seen.unsure == null) "Estimated from the photo" else "Estimated from the photo" + (seen.unsure?.let { ". Not sure about: $it" } ?: "")
+            if (a.optBoolean("only_look")) {
+                val l = (0 until seen.items.length()).map { seen.items.getJSONObject(it) }
+                fun sum(k: String) = l.sumOf { it.optDouble(k, 0.0).takeIf { v -> !v.isNaN() } ?: 0.0 }.toInt()
+                return@Tool Out(ok("not_logged" to true, "dish" to seen.dish, "items" to seen.items, "unsure" to seen.unsure, "day_now" to brief(Kitchen.peek(activity))),
+                    Card(seen.dish, "≈ ${kc(sum("kcal"))} kcal", l.map { Card.Row(foodRow(it), "${kc(it.optInt("kcal"))} kcal") }, listOf(Act("I'm having it, log it", "say", "I'm having it: log those with log_food")), note = "Protein ${sum("protein")} g · $doubt"),
+                    "That looks like ${seen.dish.replaceFirstChar { it.lowercase() }}: about ${kc(sum("kcal"))} kcal and ${sum("protein")} g of protein.")
+            }
+            logFood(JSONObject().put("items", seen.items).put("meal", a.s("meal") ?: seen.meal ?: JSONObject.NULL).put("date", a.s("date") ?: JSONObject.NULL), seen.dish, doubt)
         },
 
         Tool("change_food", "Corrects something already in the food diary: a different amount ('it was 3 eggs, not 2': times 1.5), different calories ('the packet says 420'), or takes it out ('I didn't eat the crisps', 'remove the latte').",
-            obj("which" to str("The food, in its words from the diary; 'all' with remove clears the day"), "remove" to bool("True to take it out"), "times" to num("Multiply the amount by this"), "grams" to num("The right weight"), "kcal" to num("The right calories"), "date" to str("YYYY-MM-DD if not today"), required = listOf("which"))) { a ->
+            obj("which" to str("The food, in its words from the diary; 'last' is everything in the last thing logged ('I only had half of that': last, times 0.5); 'all' with remove clears the day"), "remove" to bool("True to take it out"), "times" to num("Multiply the amount by this"), "grams" to num("The right weight"), "kcal" to num("The right calories"), "date" to str("YYYY-MM-DD if not today"), required = listOf("which"))) { a ->
             val id = Kitchen.id("c")
             val e = JSONObject().put("id", id).put("type", "fix")
             for (k in listOf("which", "remove", "times", "grams", "kcal", "date")) if (!a.isNull(k)) e.put(k, a.get(k))

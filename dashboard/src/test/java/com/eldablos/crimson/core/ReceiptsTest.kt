@@ -97,6 +97,24 @@ class ReceiptsTest {
         assertTrue(m.substringAfter("<queries>").substringBefore("</queries>").contains("\"com.eldablos.crimsonkitchen\""))
     }
 
+    @Test fun platesAreRead() {
+        val s = Plates.parse("""```json
+{"food":true,"dish":"Chicken doner kebab in flatbread","meal":null,"sure":"medium","unsure":"how much garlic sauce is inside.","items":[{"name":"Flatbread","grams":120,"kcal":330,"protein":11,"carbs":64,"fat":3},{"name":""},{"name":"Doner meat","grams":180,"kcal":430,"protein":40,"carbs":6,"fat":27}]}```""").seen!!
+        assertEquals("Chicken doner kebab in flatbread", s.dish)
+        assertEquals(2, s.items.length())
+        assertNull(s.meal)
+        assertEquals("how much garlic sauce is inside", s.unsure)
+        assertTrue(Plates.parse("""{"food":false}""").error!!.contains("can't see any food"))
+        assertTrue(Plates.parse("Sorry!").error!!.contains("brighter"))
+        assertTrue(Plates.prompt(1, "only ate half").contains("only ate half"))
+    }
+
+    @Test fun whatCountsAsMyMeal() {
+        for (s in listOf("This is my food: work out the calories and log it.", "I'm eating this", "my lunch", "having a kebab", "I ate half of it", "suvalgiau pusę", "mano vakarienė")) assertTrue(s, Quick.isMeal(s))
+        for (s in listOf("What did I eat yesterday", "is this ok to eat?", "had this yesterday", "a recipe for this", "my rota", "Have a look at what I've attached.", "should I have this")) assertFalse(s, Quick.isMeal(s))
+        assertEquals("change_food", Quick.parse("I only had half of that", java.time.LocalDateTime.of(2027, 1, 5, 12, 0))?.tool)
+    }
+
     @Test fun promptAsksForKitchensOwnNames() {
         assertTrue(Receipts.prompt(1, JSONObject().put("egg", "Eggs")).contains("egg=Eggs"))
         assertFalse(Receipts.prompt(2, null).contains("Codes"))

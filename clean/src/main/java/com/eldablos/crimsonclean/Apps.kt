@@ -26,6 +26,11 @@ class AppsActivity : Page() {
     private lateinit var tabs: LinearLayout
     private var rows: List<Judged> = emptyList()
     private val adapter = Rows()
+    private lateinit var list: android.widget.ListView
+    /** The ones to go: said to be removable, with nothing to be careful about. */
+    private val advised get() = rows.filter { it.verdict == Verdict.REMOVE && !it.app.system && it.kind.careful == null }.map { it.app.pkg }
+    private val top by lazy { Recommended(this) { val a = advised; if (a.isNotEmpty() && !ticked.containsAll(a)) ticked += a else ticked.clear(); show() } }
+    private val bar by lazy { TickBar(this, { s, main, tap -> button(s, main, onClick = tap) }, null) { review() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,7 +38,9 @@ class AppsActivity : Page() {
         c.addView(head("Apps", "Tap one to see why, or tick the ones to go."))
         tabs = row().apply { setPadding(dp(16), 0, dp(16), dp(8)) }
         c.addView(tabs)
-        c.addView(list().also { it.adapter = adapter }, lp(h = 0, weight = 1f))
+        c.addView(top)
+        list = list().also { it.adapter = adapter }
+        c.addView(list, lp(h = 0, weight = 1f))
         body.addView(c)
         if (Scan.apps.none { it.verdict == Verdict.REMOVE } && Scan.apps.any { it.verdict == Verdict.CALL }) tab = Verdict.CALL
         changed()
@@ -47,20 +54,24 @@ class AppsActivity : Page() {
             tabs.addView(text("${v.label} · ${Scan.apps.count { it.verdict == v }}", 14f, if (on) Kit.TEXT else Kit.MUTED, true).apply {
                 gravity = Gravity.CENTER; minHeight = dp(44)
                 background = Panel(d, if (on) Kit.alpha(Kit.verdict(v), .16f) else 0x0CFFFFFF, if (on) Kit.verdict(v) else 0x22FFFFFF, 8f)
-                press { tab = v; changed() }
+                press { tab = v; changed(); list.setSelection(0) }
             }, lp(0, weight = 1f, start = if (i > 0) dp(8) else 0))
         }
         // Built-in ones last: they can only be switched off.
-        rows = Scan.apps.filter { it.verdict == tab }.sortedWith(compareBy({ it.app.system }, { -it.app.size }))
-        adapter.notifyDataSetChanged()
-        foot()
+        val now = Scan.apps.filter { it.verdict == tab }.sortedWith(compareBy({ it.app.system }, { -it.app.size }))
+        if (now.size != rows.size || now.isEmpty() || now.indices.any { now[it] !== rows[it] }) { rows = now; adapter.notifyDataSetChanged() }
+        show()
     }
 
-    private fun foot() {
-        foot.removeAllViews()
-        foot.visibility = if (ticked.isEmpty()) View.GONE else View.VISIBLE
-        val size = Scan.apps.filter { it.app.pkg in ticked }.sumOf { it.app.size }
-        foot.addView(button("Remove ${ticked.size} app${if (ticked.size == 1) "" else "s"} · ${Judge.size(size)}", true) { review() })
+    /** The ticks on screen and the bars, without laying the list out again. */
+    private fun show() {
+        for (i in 0 until list.childCount) (list.getChildAt(i) as? AppRow)?.let { v -> rows.getOrNull(list.firstVisiblePosition + i)?.let { v.tick.on = it.app.pkg in ticked } }
+        val a = advised; val by = Scan.apps.associateBy { it.app.pkg }
+        fun size(l: Collection<String>) = Judge.size(l.sumOf { by[it]?.app?.size ?: 0 })
+        top.show("${a.size} recommended · ${size(a)}", if (a.isEmpty()) (if (ticked.isEmpty()) null else "Untick all") else if (ticked.containsAll(a)) "Untick all" else "Tick all")
+        if (foot.getChildAt(0) !== bar) { foot.removeAllViews(); foot.addView(bar) }
+        foot.visibility = View.VISIBLE
+        bar.show(ticked.size, if (ticked.isEmpty()) "Nothing ticked" else "Remove ${ticked.size} app${if (ticked.size == 1) "" else "s"} · ${size(ticked)}")
     }
 
     /** Anything there's a warning about is spelled out before it starts. */
@@ -82,7 +93,7 @@ class AppsActivity : Page() {
             val v = old as? AppRow ?: AppRow(this@AppsActivity)
             v.show(j, j.app.pkg in ticked)
             v.setOnClickListener { startActivity(AppActivity.intent(this@AppsActivity, j.app.pkg)) }
-            v.tick.setOnClickListener { if (!ticked.remove(j.app.pkg)) ticked += j.app.pkg; v.tick.on = j.app.pkg in ticked; foot() }
+            v.tick.setOnClickListener { if (!ticked.remove(j.app.pkg)) ticked += j.app.pkg; show() }
             return v
         }
     }

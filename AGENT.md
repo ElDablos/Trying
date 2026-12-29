@@ -72,7 +72,7 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### Crimson 3.5 (code 104, not released yet) and Kitchen 1.1 (code 2, not released yet) — receipts and food through Jarvis
+### Crimson 3.5 (code 104) and Kitchen 1.1 (code 2) — receipts and food through Jarvis
 3.4 was never built on its own: this holds its weather fix too.
 - `core/Receipts`: one AI pass over the photo(s), any language, names in English; the sums, dates, currency (`Money.rate`: frankfurter.dev, then the ECB, then the last known) and warnings are done in code (`tidy`). `log` puts it in Spending once (`key`: date, time, total), food apart from household. Kitchen's own scanner calls the same reader (`KitchenLink` "receipt" and "bill").
 - `core/Kitchen` talks to Kitchen's `Door` provider (same signing key both ways; needs the `<queries>` line). Events: food, receipt, weight, fix, undo; each has an id and counts once.
@@ -80,9 +80,14 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 - Diary in `S.ate`; own food replaces the planned dish (`OWN`); `C.aim` spreads what's left of the day over the meals to come; foods Kitchen didn't know are kept in `S.foods`.
 - Jarvis tools: `scan_receipt`, `log_food`, `change_food`, `food_today`, `log_weight`. A photo sent with "receipt" (any wording in `Quick.isReceipt`) skips the chat AI.
 - Groq models that can't see pictures are no longer sent any (they made things up).
-- Untested off a real phone: the unseen WebView, and real receipts through the AI.
+- Food photos: `core/Plates` reads one (parts, grams, kcal, what it's unsure of), tool `log_food_photo` logs it; `Quick.isMeal` skips the chat AI. `change_food` with `which:'last'` fixes everything last logged ("I only had half").
+- Shopping reminders: `add_reminder` with `near`. `assistant/NearShop` finds shops (OpenStreetMap, asked for with the place rounded to about 1 km, kept a month; if that fails, the phone's own place search) and
+  `NearShopService` watches the location, with a notification, only while one is waiting. If no shop comes by, or location isn't allowed, it goes off at its time (20:00 unless said). The notification has Kitchen's shopping list.
+- Kitchen: `about.js` describes our dishes; for others the AI writes one, once (`S.about`). Spices are shop items (`JARS`, ids start with j): recipes use them, they go on the list, stock runs down. Ours are read from the steps
+  (`SEASONED`). They don't count towards which dishes are suggested or "you have everything".
+- Untested off a real phone: the unseen WebView, real receipts and food photos through the AI, and real shops nearby (the map couldn't be reached from the build machine).
 
-### 3.4 (code 103, not released yet) — the weather follows you
+### 3.4 (code 103, never released on its own) — the weather follows you
 - Before: "Use my location" was one reading, saved for good, from one source with no time limit. Now `weather/Where`: following is a setting (`place_follow`); looked up again whenever the weather is opened
   (at most every 5 min) and, if location is allowed all the time, with the half-hourly refresh. Asks all sources at once; readings older than 10 min or vaguer than 3 km don't win; moves only past 3 km. Stored to about 1 km.
 - `weather/PlaceActivity`: tap the place name at the top of the weather. Follow me, search as you type, towns used before. The settings screen's search box is gone; its button opens this.
@@ -100,6 +105,12 @@ A cooking app (`com.eldablos.crimsonkitchen`, `CrimsonKitchen.apk`): suggestions
 - Personal numbers (weight, height, age) are asked for on first run and never in the code: this repository is public.
 - Crimson side: `core/KitchenLink`, a provider only Kitchen with the same signing key may call: `status` (shifts, food money since payday), `spend` (once per id), `ask` (the AI; keys never leave Crimson). No layout or widget changes.
 - Photos: Open Images, CC BY 2.0, credited in the app under You (`credits.js`).
+
+### Crimson Clean 1.2 (code 3)
+- Ticking never moves the list: rows are reused and only their ticks change (`show`), the bars above and below keep their size, and the background check only lays the list out again when it's really different (then keeps its place).
+  Don't bring back `notifyDataSetChanged` on a tap, or fast scroll (its strip lay over the ticks).
+- Tap anywhere ticks, hold opens. One tap ticks all that's recommended (`Sorter.recommended`: never favourites or anything that might matter). Ticking the last copy swaps instead of refusing (`Sorter.tap`).
+- Copies: an app's own folder is kept before Downloads.
 
 ### Crimson Clean 1.1 (code 2)
 - An app's page says what it is (`About`: a built-in list by package, else the app's own words) with a button to its shop page. Built in because the app has no internet.

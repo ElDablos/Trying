@@ -57,4 +57,36 @@ class SorterTest {
         // The outermost empty one; never a main folder, or one of an app's.
         assertEquals(listOf("Half/empty", "Old/a", "Trips/Paris"), rel(empty)); assertTrue("${root.path}/Trips/Rome" in folders)
     }
+
+    private fun file(p: String, fav: Boolean = false) = Item("/s/$p", 100 * Judge.MB, 1_000, fav = fav)
+    private fun copies(vararg p: String) = Sorter.sort(emptyList(), listOf(p.map { file(it) }), emptyList(), emptySet(), 90 * DAY, "/s") { null }.getValue(Cat.COPIES)[0]
+
+    @Test fun theAppsOwnCopyStaysAndTheDownloadGoes() {
+        val g = copies("Download/Game (USA)/game.iso", "PPSSPP/game.iso")
+        assertEquals("/s/PPSSPP/game.iso", g.picks.first { it.best }.item.path)
+        assertEquals(setOf("/s/Download/Game (USA)/game.iso"), Sorter.recommended(Cat.COPIES, listOf(g)))
+        assertEquals("twice in one app's folder", 1, Sorter.recommended(Cat.COPIES, listOf(copies("PPSSPP/a.iso", "PPSSPP/b/a.iso"))).size)
+        assertEquals("two apps, each with its own", 0, Sorter.recommended(Cat.COPIES, listOf(copies("AppA/a.iso", "AppB/a.iso"))).size)
+        assertEquals(0, Sorter.recommended(Cat.COPIES, listOf(copies("Android/media/a/x.jpg", "Android/media/b/x.jpg"))).size)
+        assertEquals("/s/Pictures/x.jpg", copies("Android/media/a/x.jpg", "Pictures/x.jpg").picks.first { it.best }.item.path)
+    }
+
+    @Test fun tickingTheLastOneSwaps() {
+        val g = copies("PPSSPP/a.iso", "Download/a.iso", "Download/b/a.iso")
+        val (keep, x, y) = g.picks.map { it.item.path }
+        assertEquals(setOf(x), Sorter.tap(g, emptySet(), x))
+        assertEquals(setOf(x, y), Sorter.tap(g, setOf(x), y))
+        assertEquals(setOf(x), Sorter.tap(g, setOf(x, y), y))
+        val swapped = Sorter.tap(g, setOf(x, y), keep)
+        assertEquals("one always stays", 2, swapped.size)
+        assertTrue(keep in swapped)
+        assertEquals(setOf(x, y), Sorter.tap(g, setOf(keep, y), x))
+    }
+
+    @Test fun nothingThatMightMatterIsRecommended() {
+        fun g(vararg p: String) = listOf(Group("x", null, p.map { Pick(file(it), "") }))
+        assertEquals(setOf("/s/Download/map.pdf"), Sorter.recommended(Cat.DOWNLOADS, g("Download/map.pdf", "Download/Payslip-fortnightly.pdf")))
+        assertEquals(0, Sorter.recommended(Cat.VIDEOS, g("DCIM/a.mp4")).size)
+        assertEquals(0, Sorter.recommended(Cat.ALIKE, listOf(Group("x", null, listOf(Pick(file("a"), "Best", best = true), Pick(file("b", fav = true), "Favourite")), true))).size)
+    }
 }

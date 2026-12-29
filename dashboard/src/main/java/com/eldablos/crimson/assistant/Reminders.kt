@@ -25,7 +25,8 @@ import java.util.Locale
  * is woken by Android's own alarm clock service, so nothing runs in between.
  */
 object Reminders {
-    class Reminder(val id: Int, val text: String, val at: Long, val repeat: String, val ask: String? = null) {
+    /** [near]: also rings on coming near that kind of shop (see NearShop), [at] being when it rings if you don't. */
+    class Reminder(val id: Int, val text: String, val at: Long, val repeat: String, val ask: String? = null, val near: String? = null) {
         val time: LocalDateTime get() = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDateTime()
     }
 
@@ -36,27 +37,28 @@ object Reminders {
     fun all(context: Context): List<Reminder> {
         val a = runCatching { JSONArray(prefs(context).getString("list", "[]")) }.getOrDefault(JSONArray())
         return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map {
-            Reminder(it.optInt("id"), it.optString("text"), it.optLong("at"), it.optString("repeat", "none"), it.optString("ask").takeIf { s -> s.isNotBlank() })
+            Reminder(it.optInt("id"), it.optString("text"), it.optLong("at"), it.optString("repeat", "none"), it.optString("ask").takeIf { s -> s.isNotBlank() }, it.optString("near").takeIf { s -> s.isNotBlank() })
         }.sortedBy { it.at }
     }
 
     @Synchronized
     private fun save(context: Context, list: List<Reminder>) {
         val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.id).put("text", it.text).put("at", it.at).put("repeat", it.repeat).put("ask", it.ask.orEmpty())) }
+        list.forEach { a.put(JSONObject().put("id", it.id).put("text", it.text).put("at", it.at).put("repeat", it.repeat).put("ask", it.ask.orEmpty()).put("near", it.near.orEmpty())) }
         prefs(context).edit().putString("list", a.toString()).apply()
     }
 
     /** Adds a reminder for [at]; [repeat] is none, daily, weekdays or weekly. [ask] is sent to the assistant when it's tapped. */
     @Synchronized
-    fun add(context: Context, text: String, at: LocalDateTime, repeat: String = "none", ask: String? = null): Reminder {
+    fun add(context: Context, text: String, at: LocalDateTime, repeat: String = "none", ask: String? = null, near: String? = null): Reminder {
         val p = prefs(context)
         val id = p.getInt("next_id", 1)
         p.edit().putInt("next_id", id + 1).apply()
         val r = Reminder(id, text.trim().take(200), at.withSecond(0).withNano(0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
-            repeat.lowercase().takeIf { it in setOf("daily", "weekdays", "weekly") } ?: "none", ask)
+            repeat.lowercase().takeIf { it in setOf("daily", "weekdays", "weekly") } ?: "none", ask, near)
         save(context, all(context) + r)
         schedule(context, r)
+        if (near != null) NearShop.arm(context)
         return r
     }
 
@@ -66,6 +68,7 @@ object Reminders {
         save(context, all(context).filter { it.id != id })
         context.getSystemService(AlarmManager::class.java)?.cancel(fire(context, id))
         context.getSystemService(NotificationManager::class.java)?.cancel(id)
+        if (r.near != null) NearShop.arm(context)
         return r
     }
 
@@ -111,7 +114,15 @@ object Reminders {
         } catch (e: Exception) {
             SysLog.warn("Reminders", "Couldn't re-arm: ${e.javaClass.simpleName}")
         }
+        NearShop.arm(context)
     }
+
+    /** Stops looking for a shop for [id]: it rings at its time. */
+    @Synchronized
+    fun onlyTime(context: Context, id: Int) = save(context, all(context).map { if (it.id == id) Reminder(it.id, it.text, it.at, it.repeat, it.ask) else it })
+
+    /** Is it about buying food? Then what Crimson Kitchen's list says goes with it. Pure. */
+    fun aboutShopping(text: String) = Regex("(?<!\\p{L})(shop|shopping|grocer\\p{L}*|supermarket|food shop\\p{L}*|buy food|tesco|lidl|aldi|sainsbury\\p{L}*|asda|maxima|iki|rimi|norfa)(?!\\p{L})").containsMatchIn(text.lowercase())
 
     fun canNotify(context: Context) = context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
 
@@ -125,17 +136,20 @@ object Reminders {
 
     /** Shows reminder [id] now; a repeating one is set for its next time, a one-off waits for Done or Snooze. */
     @Synchronized
-    fun ring(context: Context, id: Int) {
+    fun ring(context: Context, id: Int, place: String? = null) {
         val r = all(context).firstOrNull { it.id == id } ?: return
         channel(context)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         fun action(what: String) = PendingIntent.getBroadcast(context, id * 10 + what.length, Intent(context, ReminderReceiver::class.java).setAction(what).putExtra("id", id), flags)
         val open = PendingIntent.getActivity(context, id, Intent(context, AssistantActivity::class.java)
             .putExtra(AssistantActivity.EXTRA_ASK, r.ask).putExtra(AssistantActivity.EXTRA_REMINDER, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+        val list = if (r.near != null || aboutShopping(r.text)) runCatching { com.eldablos.crimson.core.Kitchen.shopping(context) }.getOrDefault(emptyList()) else emptyList()
+        val line = place ?: if (r.ask != null) "Tap to do it" else "Reminder · " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
         val n = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(r.text)
-            .setContentText(if (r.ask != null) "Tap to do it" else "Reminder · " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())))
+            .setContentText(line)
+            .apply { if (list.isNotEmpty()) setStyle(Notification.BigTextStyle().bigText("$line\nTo get: ${list.joinToString(", ")}")) }
             .setCategory(Notification.CATEGORY_REMINDER)
             .setShowWhen(true)
             .setAutoCancel(true)
@@ -157,7 +171,11 @@ object Reminders {
             schedule(context, moved)
         } else {
             // A one-off stays on the list (shown as due) until it's dealt with from its notification.
-            save(context, rest + Reminder(r.id, r.text, r.at, "rung", r.ask))
+            save(context, rest + Reminder(r.id, r.text, if (place != null) System.currentTimeMillis() else r.at, "rung", r.ask))
+            if (r.near != null) {
+                context.getSystemService(AlarmManager::class.java)?.cancel(fire(context, id))
+                NearShop.arm(context)
+            }
         }
     }
 
@@ -192,7 +210,8 @@ object Reminders {
             else -> t.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
         }
         val every = when (r.repeat) { "daily" -> "every day, next "; "weekdays" -> "weekdays, next "; "weekly" -> "every ${t.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}, next "; "rung" -> "due since "; else -> "" }
-        return "$every$day at ${t.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+        val time = "$every$day at ${t.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+        return if (r.near != null && r.repeat != "rung") "near ${NearShop.called(r.near)}, or $time" else time
     }
 }
 
@@ -203,6 +222,7 @@ class ReminderReceiver : BroadcastReceiver() {
         try {
             when (intent.action) {
                 FIRE -> Reminders.ring(context, id)
+                WATCH -> NearShop.arm(context)
                 DONE -> Reminders.done(context, id)
                 SNOOZE -> Reminders.snooze(context, id, 10)
                 HOUR -> Reminders.snooze(context, id, 60)
@@ -215,6 +235,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val FIRE = "com.eldablos.crimson.reminder.FIRE"
+        const val WATCH = "com.eldablos.crimson.reminder.WATCH"
         const val DONE = "com.eldablos.crimson.reminder.DONE"
         const val SNOOZE = "com.eldablos.crimson.reminder.SNOOZE"
         const val HOUR = "com.eldablos.crimson.reminder.HOUR"

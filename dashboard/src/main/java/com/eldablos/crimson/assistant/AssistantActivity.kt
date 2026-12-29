@@ -151,6 +151,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
     override fun onResume() {
         super.onResume()
         com.eldablos.crimson.alarm.AlarmService.bringUp(this)
+        if (NearShop.waiting(this).isNotEmpty()) NearShop.arm(this)
         // Back to the screen: catch up with whatever Jarvis did while it was away, then follow along live.
         AgentRunner.ui = this
         AgentRunner.cancelNotification()
@@ -573,7 +574,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
             Triple("🗓", "Rota screenshot", "Shifts and clock-ins") to { pickRota() },
             Triple("🧾", "Add a payslip", "The PDF, read for you") to { pickPayslip() },
             Triple("🛒", "Scan a receipt", "English or Lithuanian") to { pickReceipt() },
-            Triple("🍽", "What I ate", "Calories, counted") to { prefill("Today I had ") },
+            Triple("🍽", "What I ate", "Snap it or say it") to { pickFood() },
             Triple("£", "My pay", "This payslip, in full") to { send("What's my next payslip? Show it in full.") },
             Triple("💷", "Left till payday", "A day's worth") to { prefill("I've got £") },
             Triple("🔔", "Remind me", "A notification later") to { prefill("Remind me to ") },
@@ -643,6 +644,7 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         return when {
             Chat.items.length() == 0 -> emptyArray()
             "scan_receipt" in tools -> arrayOf("What can I cook with this?", "How much have I spent on food this week?")
+            "log_food_photo" in tools -> arrayOf("I only had half of that", "It was a bigger portion", "What should I eat next?")
             "log_food" in tools || "food_today" in tools || "change_food" in tools -> arrayOf("What should I eat next?", "How has my week been for calories?", "What needs using up?")
             "save_payslip" in tools -> arrayOf("How did it compare to the estimate?", "Show all my payslips", "What's my next payslip?")
             "set_shifts" in tools -> arrayOf("What's my next payslip?", "Show my shifts this fortnight", "How's the tube tomorrow?")
@@ -1187,6 +1189,16 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         pickPhotos()
     }
 
+    private fun pickFood() = sheet("What did you have?",
+        Triple("📸", "Take a photo of it", "I work out what it is and count it"),
+        Triple("🖼", "Choose from gallery", "One you took earlier today"),
+        Triple("✏", "Type it", "\"2 eggs, toast and a latte\""),
+    ) {
+        if (it == 2) return@sheet prefill("Today I had ")
+        pending = "This is my food: work out the calories and log it."
+        if (it == 0) takePhoto() else pickPhotos()
+    }
+
     private fun pickReceipt() = sheet("Scan a receipt",
         Triple("📸", "Take a photo", "Lay it flat, all of it in the picture"),
         Triple("🖼", "Choose from gallery", "Up to 5: several receipts, or one long one"),
@@ -1281,7 +1293,11 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
             val uri = shot ?: return
             shot = null
             // Cancelled: the empty picture made for it goes again.
-            if (resultCode == RESULT_OK) attach(uri, "image/jpeg") else runCatching { contentResolver.delete(uri, null, null) }
+            if (resultCode == RESULT_OK) attach(uri, "image/jpeg") else {
+                // The next picture isn't a receipt just because this one would have been
+                pending = null
+                runCatching { contentResolver.delete(uri, null, null) }
+            }
             return
         }
         if (resultCode != RESULT_OK || data == null) {
@@ -1325,6 +1341,8 @@ class AssistantActivity : Activity(), AgentRunner.Ui {
         asking = false
         // Calendar just allowed: the shifts saved a moment ago go in now.
         if (Shifts.canWrite(this)) Work.changed(this)
+        // Location just allowed: a reminder waiting for a shop starts looking
+        NearShop.arm(this)
         askNext()
     }
 

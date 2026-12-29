@@ -134,7 +134,7 @@ object Groq {
         Regex("sav(e|ing)|aside|put away|goals?|\\bpot\\b|missed|skip|catch up|behind") to setOf("savings_goal"),
         Regex("budget|plan|bills?\\b|rent|afford|spend|food|entertainment|going out|subscription|direct debit|£") to setOf("money_plan", "savings_goal"),
         Regex("spent|spend|bought|left|balance|budget|cost") to setOf("spending", "set_balance"),
-        Regex("(?<!\\p{L})(ate|eat(en|ing)?|had|drank|drink|food|meal|breakfast|lunch|dinner|snack|supper|calor\\p{L}*|kcal|protein|hungry|fridge|cook\\p{L}*|kitchen|(su)?valgi\\p{L}*|gėri\\p{L}*|pusryči\\p{L}*|piet(us|ums)|vakarien\\p{L}*)(?!\\p{L})") to setOf("log_food", "change_food", "food_today"),
+        Regex("(?<!\\p{L})(ate|eat(en|ing)?|had|drank|drink|food|meal|breakfast|lunch|dinner|snack|supper|calor\\p{L}*|kcal|protein|hungry|fridge|cook\\p{L}*|kitchen|(su)?valgi\\p{L}*|gėri\\p{L}*|pusryči\\p{L}*|piet(us|ums)|vakarien\\p{L}*)(?!\\p{L})") to setOf("log_food", "log_food_photo", "change_food", "food_today"),
         Regex("weigh|\\bkg\\b|kilos?|stone") to setOf("log_weight", "food_today"),
         Regex("receipt|groceries|shopping|čeki|kvit") to setOf("scan_receipt", "spending"),
         Regex("remind|reminder|don't forget|notify") to setOf("add_reminder", "list_reminders", "cancel_reminder"),
@@ -163,7 +163,7 @@ object Groq {
         val t = text.lowercase()
         val want = HashSet(CORE)
         GROUPS.forEach { (rx, names) -> if (rx.containsMatchIn(t)) want += names }
-        if (attached) want += setOf("scan_receipt", "log_food", "save_payslip", "set_shifts", "read_file", "search_files", "make_document")
+        if (attached) want += setOf("scan_receipt", "log_food", "log_food_photo", "save_payslip", "set_shifts", "read_file", "search_files", "make_document")
         // Tools already in play in this conversation stay available for follow-ups ("undo that", "and Sunday").
         for (i in maxOf(0, contents.length() - 8) until contents.length()) {
             val parts = contents.optJSONObject(i)?.optJSONArray("parts") ?: continue

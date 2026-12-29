@@ -92,9 +92,32 @@ class Backdrop(private val dp: Float) : Drawable() {
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.OPAQUE
 }
 
+/** The bar under a list of ticks. It's always there and only its words change, so the list never moves under a finger. */
+class TickBar(page: Page, make: (String, Boolean, () -> Unit) -> android.widget.TextView, keep: (() -> Unit)?, go: () -> Unit) : LinearLayout(page) {
+    private val main = make("", true, go)
+    private val side = keep?.let { make("Keep these", false, it) }
+    init { side?.let { addView(it, lp(Kit.W)) }; addView(main, lp(0, weight = 1f, start = if (side != null) page.dp(8) else 0)) }
+    fun show(n: Int, words: String) {
+        if (main.text.toString() != words) main.text = words
+        for (b in listOfNotNull(main, side)) { b.isEnabled = n > 0; b.alpha = if (n > 0) 1f else .4f }
+    }
+}
+
+/** Above a list: what's recommended, and one tap to tick or untick all of it. */
+class Recommended(page: Page, tap: () -> Unit) : LinearLayout(page) {
+    private val what = context.text("", 13.5f, Kit.MUTED).apply { setLineSpacing(0f, 1.15f) }
+    private val act = context.text("", 14.5f, Kit.HOT, true).apply { gravity = Gravity.CENTER; minHeight = context.dp(44); minWidth = context.dp(104); setPadding(context.dp(12), 0, context.dp(12), 0); background = Panel(resources.displayMetrics.density, 0x12FFFFFF, Kit.alpha(Kit.RED, .8f), 8f); press(tap) }
+    init { gravity = Gravity.CENTER_VERTICAL; setPadding(context.dp(16), context.dp(2), context.dp(16), context.dp(8)); addView(what, lp(0, weight = 1f)); addView(act, lp(Kit.W, start = context.dp(10))) }
+    fun show(words: String, button: String?) {
+        visibility = if (button == null) GONE else VISIBLE
+        if (what.text.toString() != words) what.text = words
+        if (button != null && act.text.toString() != button) act.text = button
+    }
+}
+
 /** A round tick: on, off, or (for the best of a group) a star that says it stays. */
 class Tick(context: Context) : View(context) {
-    var on = false; set(v) { field = v; invalidate() }
+    var on = false; set(v) { if (field != v) { field = v; invalidate() } }
     /** Over a photo it needs its own dark backing to show up. */
     var over = false
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -226,7 +249,7 @@ abstract class Page : Activity() {
     }
 
     protected fun scroll(content: View) = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(content) }
-    protected fun list() = ListView(this).apply { divider = null; selector = android.graphics.drawable.ColorDrawable(0); isVerticalScrollBarEnabled = true; isFastScrollEnabled = true; clipToPadding = false; setPadding(0, 0, 0, dp(16)) }
+    protected fun list() = ListView(this).apply { divider = null; selector = android.graphics.drawable.ColorDrawable(0); isVerticalScrollBarEnabled = true; /* No fast scroll: its strip lies over the ticks and takes their taps for a drag. */ clipToPadding = false; setPadding(0, 0, 0, dp(16)) }
 
     protected fun say(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
     protected fun appInfo(pkg: String) = go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))

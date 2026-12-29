@@ -96,11 +96,11 @@ bcrice:['Chorizo and egg rice',14,'Pan','ld','rice spicy quick','rice1 chor60 eg
 
 // Foods you can rate: name | group | families (what it's like) | words that mean it | kcal, protein, carbs, fat per 100 g | grams each | grams a cup
 const T={},FAM={cured:'salty and smoky',mild:'mild meat',rich:'rich meat',melty:'melty and creamy',crunch:'fresh and crunchy',soft:'soft when cooked',sea:'from the sea',starch:'filling',nutty:'nutty',tang:'tangy',heat:'spicy',sweet:'sweet',juicy:'fresh and juicy',dried:'dried fruit',herb:'herby',strong:'strong tasting',green:'leafy',beany:'beany'};
-`bacon|Bacon|Meat|cured|bacon,streaky,lardon|215,16,0,17|30|140
+`bacon|Bacon|Meat|cured|bacon,streaky,lardon,lardons|215,16,0,17|30|140
 chicken|Chicken|Meat|mild|chicken,poussin|120,22,0,4|150|140
 beef|Beef|Meat|rich|beef,steak,brisket,sirloin,mince,burger,meatball,oxtail|180,21,0,10|200|220
 pork|Pork|Meat|mild rich|pork,tenderloin|170,21,0,9|150|140
-sausage|Sausages|Meat|cured rich|sausage,bratwurst,kielbasa,frankfurter,black pudding|260,14,7,20|57|140
+sausage|Sausages|Meat|cured rich|sausage,bratwurst,kielbasa,frankfurter,black pudding,morcilla|260,14,7,20|57|140
 ham|Ham|Meat|cured mild|ham,gammon,prosciutto,parma ham|120,20,1,4|20|140
 turkey|Turkey|Meat|mild|turkey|115,24,0,2|150|140
 chorizo|Chorizo|Meat|cured heat|chorizo|450,24,2,38|60|140
@@ -136,7 +136,7 @@ wrap|Wraps and naan|Filling|starch|tortilla,wrap,naan,flatbread,pita,pitta,taco|
 sweetpot|Sweet potato|Filling|starch sweet soft|sweet potato|86,1.6,20,.1|200|135
 oats|Oats|Filling|starch|oats,oatmeal,porridge|375,11,60,8|40|90
 couscous|Couscous and bulgur|Filling|starch|couscous,bulgur,quinoa,barley|360,13,70,2|75|180
-flour|Flour and pastry|Filling|starch|flour,pastry,cornflour,cornstarch,corn flour,starch,yeast,baking powder,polenta|355,9,74,2|100|125
+flour|Flour and pastry|Filling|starch|flour,pastry,cornflour,cornstarch,cornmeal,corn flour,starch,yeast,baking powder,polenta|355,9,74,2|100|125
 cucumber|Cucumber|Vegetables|crunch juicy|cucumber|15,.7,3,.1|300|120
 lettuce|Lettuce|Vegetables|crunch green|lettuce,little gem,romaine,iceberg|15,1.3,2,.2|100|40
 tomato|Fresh tomatoes|Vegetables|juicy|tomato,tomatoes,cherry tomato|20,1,4,.2|90|180
@@ -177,7 +177,7 @@ almond|Other nuts|Nuts|nutty crunch|almond,walnut,pecan,hazelnut,pistachio,pine 
 coconut|Coconut|Nuts|sweet nutty|coconut,coconut milk,coconut cream|190,2,4,19|200|230
 garlic|Garlic|Flavours|strong|garlic,garlic powder|149,6,33,.5|4|136
 ginger|Ginger|Flavours|heat strong|ginger,galangal,lemongrass|80,2,18,.8|15|100
-chilli|Fresh chilli|Flavours|heat|chilli,chili,chile,jalapeno,jalapeño,scotch bonnet,cayenne,sriracha,hot sauce,harissa,gochujang|60,2,12,.8|10|100
+chilli|Fresh chilli|Flavours|heat|chilli,chili,chile,jalapeno,jalapeño,scotch bonnet,cayenne,sriracha,hot sauce,hotsauce,harissa,gochujang|60,2,12,.8|10|100
 curry|Curry spice|Flavours|heat|curry,curry powder,garam masala,turmeric,cumin,coriander seed,cardamom,korma,tikka,katsu,tandoori|300,12,50,13|5|100
 bbq|BBQ sauce|Flavours|sweet cured|bbq,barbecue sauce,barbeque sauce|150,1,36,.3|15|280
 soy|Soy and teriyaki|Flavours|sweet strong|soy,soy sauce,teriyaki,hoisin,oyster sauce,korean bbq,mirin|100,6,18,0|15|255
@@ -187,13 +187,13 @@ mayo|Mayonnaise|Flavours|melty tang|mayo,mayonnaise,caesar dressing|700,1,2,76|1
 mustard|Mustard|Flavours|strong tang|mustard,horseradish,wasabi|120,7,8,6|5|250
 gravy|Gravy and stock|Flavours|rich|gravy,stock,beef stock,chicken stock,vegetable stock,bouillon,broth|8,.8,.8,.2|10|240
 vinegar|Vinegar and pickles|Flavours|tang strong|vinegar,pickle,gherkin,sauerkraut,kimchi|25,.5,3,.1|15|240
-honey|Honey and syrup|Flavours|sweet|honey,syrup,maple syrup,treacle,golden syrup|320,.2,80,0|15|330
+honey|Honey and syrup|Flavours|sweet|honey,syrup,maple syrup,treacle,molasses,golden syrup|320,.2,80,0|15|330
 sugar|Sugar|Flavours|sweet|sugar,brown sugar,icing sugar|395,0,99,0|4|200
-herbs|Fresh herbs|Flavours|herb|basil,parsley,coriander,cilantro,thyme,rosemary,mint,dill,oregano,sage,bay leaf,bay leaves,tarragon,mixed herbs,herbs|35,3,5,.8|5|30
+herbs|Fresh herbs|Flavours|herb|basil,parsley,coriander,cilantro,thyme,rosemary,mint,dill,oregano,sage,bay leaf,bay leaves,tarragon,mixed herbs,herbs,marjoram,chimichurri|35,3,5,.8|5|30
 pesto|Pesto|Flavours|herb nutty|pesto|450,5,6,45|15|240
 choc|Chocolate|Flavours|sweet|chocolate,cocoa|530,6,55,31|25|120
 van|Vanilla and milkshake|Flavours|sweet|vanilla,milkshake,milk powder|370,16,75,1|10|120
 oil|Cooking oil|Flavours|mild|oil,olive oil,vegetable oil,sunflower oil,sesame oil,lard,cooking spray|820,0,0,91|10|215
-spice|Everyday spices|Flavours|mild|paprika,cinnamon,nutmeg,allspice,cloves,star anise,fennel,five spice,seasoning,bicarbonate,mustard seed,saffron,msg,worcestershire|250,8,45,8|2|100
+spice|Everyday spices|Flavours|mild|paprika,cinnamon,nutmeg,allspice,cloves,star anise,fennel,five spice,seasoning,bicarbonate,mustard seed,caraway,saffron,msg,worcestershire|250,8,45,8|2|100
 wine|Wine and beer in cooking|Flavours|strong|wine,beer,sherry,stout,brandy,sake,cider,rum|80,0,3,0|15|240`.split('\n').forEach(l=>{const[id,n,g,f,w,m,e,c]=l.split('|');T[id]={n,g,f:f.split(' '),w:w.split(','),m:m.split(',').map(Number),e:+e,c:+c}});
 if(typeof module!=='undefined')module.exports={I,R,T,FAM};

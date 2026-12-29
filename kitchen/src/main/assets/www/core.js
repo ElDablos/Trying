@@ -52,7 +52,7 @@ function dish(o){const known=[];let all=0,skipped=0;for(const[name,measure]of o.
  const serves=o.serves||clamp(Math.round(kcal/750),1,10);if(kcal/serves<250||kcal/serves>1700)return null;
  const merged={};for(const[n,f,g]of known){const[i,q]=shopItem(n,f,g/serves);merged[i]=(merged[i]||0)+q}
  const list=Object.entries(merged).map(([i,q])=>[i,I[i][3]?Math.max(1,Math.round(q)):Math.max(.25,Math.round(q*4)/4)]),txt=o.steps.map(s=>s.join(' ')).join(' '),fs=new Set(known.map(k=>k[1])),name=o.name;
- let mins=o.minutes;if(!mins){mins=10;for(const m of txt.matchAll(/(\d+)(?:\s*(?:-|to|–)\s*(\d+))?\s*(hours?|hrs?|minutes?|mins?)\b/gi))mins+=(+(m[2]||m[1]))*(/^h/i.test(m[3])?60:1);mins=clamp(Math.round(mins/5)*5,15,300)}
+ let mins=o.minutes;if(!mins){mins=10;for(const m of txt.matchAll(/(\d+)(?:\s*(?:-|to|–)\s*(\d+))?\s*(hours?|hrs?|minutes?|mins?)\b/gi))mins+=(+(m[2]||m[1]))*(/^h/i.test(m[3])?60:1);if(mins===10)mins=/stew|casserole|slow|tender|braise|curry/i.test(name+' '+txt)?90:35;mins=clamp(Math.round(mins/5)*5,15,300)}
  const tags=new Set(o.tags||[]);if(fs.has('bacon')||fs.has('pancetta'))tags.add('bacon');if(fs.has('rice'))tags.add('rice');if(fs.has('potato'))tags.add('potato');if(fs.has('pasta'))tags.add('pasta');if(fs.has('chilli')||fs.has('curry'))tags.add('spicy');if(mins<=20)tags.add('quick');if(/crisp|crunch|fried|schnitzel|katsu/i.test(name))tags.add('crispy');if(/burger|pizza|curry|kebab|taco|burrito|chow mein|katsu|teriyaki|fried rice|masala|kung|general/i.test(name))tags.add('takeaway');if(fs.has('chocolate')||/pancake|toast|waffle/i.test(name))tags.add('sweet');
  const kit=o.kit||[/microwave/i.test(txt)&&'Microwave',FRY.test(txt)&&'Oven or air fryer',/pan|fry|wok|skillet/i.test(txt)&&'Pan'].filter(Boolean).join(', ')||'Pan';
  return[name,mins,kit,o.moments||'ld',[...tags].join(' '),list,o.steps,(o.travels?'t':'')+(serves>1?'k':''),{src:o.src,url:o.url,img:o.img,serves,est:true,orig:o.src==='meal'?o.items:null,pot:/saucepan|stockpot|large pot|casserole|slow cooker|dutch oven|simmer/i.test(txt),oven:o.src==='meal'&&FRY.test(txt)}]}
@@ -81,7 +81,9 @@ function guesses(){const l=Object.keys(T).filter(f=>rated(f)===undefined&&!['oil
  const g={},mixed=up.filter(x=>(g[T[x.f].g]=(g[T[x.f].g]||0)+1)<=3);return{like:mixed.slice(0,8).map(x=>({f:x.f,n:x.n,why:say(x,1)})),not:down.slice(0,6).map(x=>({f:x.f,n:x.n,why:say(x,-1)}))}}
 /** False when a dish has something you said no to, or is mostly cooked veg you only eat fresh. */
 const cookedVeg=id=>extra(id).src==='meal'?foods(id).filter(f=>rated(f)==='f'):[];
-const allowed=id=>!S.no.includes(id)&&!foods(id).some(f=>rated(f)===-1)&&cookedVeg(id).length<2;
+// Fruit in an internet recipe is nearly always cooked; seafood you haven't rated counts as a No when you've said no to fish
+const sneaky=id=>extra(id).src?foods(id).some(f=>extra(id).src==='meal'&&T[f].g==='Fruit'&&!['lemon','orange'].includes(f)&&rated('cookedfruit')===-1||T[f].g==='Seafood'&&rated(f)===undefined&&rated('fish')===-1):false;
+const allowed=id=>!S.no.includes(id)&&!sneaky(id)&&!foods(id).some(f=>rated(f)===-1)&&cookedVeg(id).length<2;
 const taste=id=>{let v=0;const fs=foods(id);for(const f of fs){const r=rated(f);v+=r===2?6:r===1?1.5:0;v+=clamp(S.learn.f[f]||0,-6,6)*1.3}v=clamp(v,-24,20);for(const g of R[id][4].split(' '))v+=clamp(S.learn.g[g]||0,-6,6)*1.2;if(S.like.includes(id))v+=14;return clamp(v,-34,34)};
 /** Something happened with a dish: remember it, with older things slowly fading. only: just these foods. */
 function learn(id,by,only){if(id==='TA'||!R[id])return;for(const k of['f','g'])for(const x in S.learn[k])S.learn[k][x]*=.985;const add=(o,x,v)=>o[x]=clamp((o[x]||0)+v,-8,8);

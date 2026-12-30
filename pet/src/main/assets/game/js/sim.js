@@ -300,7 +300,7 @@
     if (p.brat) { return { ok: false, why: 'brat' }; }
     if (p.food > 94) return { ok: false, why: 'full' };
     const like = foodLove(p, id), rep = p.brain.ate.filter(a => a === id).length;
-    if (like < -.7 && p.food > 35 && p.disc < 60) { p.brain.known[id] = like; return { ok: false, why: 'yuck', like }; }
+    if (like < -.7 && p.stage !== 'baby' && p.food > 35 && p.disc < 60) { p.brain.known[id] = like; return { ok: false, why: 'yuck', like }; }
     S.inv[id]--; if (!S.inv[id]) delete S.inv[id];
     p.food = clamp(p.food + f.f); p.fun = clamp(p.fun + f.j * (1 + like) - rep * 3); p.love = clamp(p.love + 2 + like * 3);
     p.weight += f.w * .5; p.health = clamp(p.health + (f.h || 0)); p.bladder = clamp(p.bladder + 6);

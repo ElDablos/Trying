@@ -23,13 +23,13 @@
   }
   function teach(S, word, i, good) {
     const p = S.pet, w = p.brain.cues[word]; if (!w) return 0;
-    const before = mastery(S, word), lr = (.75 + p.smart / 160 + p.g.curious / 250) * (SIM.mood(p) > 40 ? 1 : .6);
+    const before = mastery(S, word), lr = (.6 + p.smart / 160 + p.g.curious / 250) * (SIM.mood(p) > 40 ? 1 : .6);
     if (good) { w[i] += lr; w.forEach((v, j) => { if (j !== i) w[j] = v - lr * .16; }); } else w[i] -= lr * 1.1;
     w.forEach((v, j) => w[j] = clamp(v, -5, 5));
     p.smart += good ? .7 : .35; p.disc = clamp(p.disc + .4); p.bond = clamp(p.bond + (good ? .4 : 0)); p.fun = clamp(p.fun + (good ? 3 : -2)); p.energy = clamp(p.energy - .6);
     const after = mastery(S, word);
     if (good) SIM.wish(S, 'trick');
-    if (after.p >= .85 && !(p.brain.mastered ||= {})[word]) { p.brain.mastered[word] = after.trick; S.count.tricks++; SIM.note(S, 'trick', `When you say "${word}", I ${DATA.TRICK_NAMES[after.trick].toLowerCase()}. I am a genius.`); SIM.award(S, 'trick1'); if (new Set(Object.values(p.brain.mastered)).size >= 5) SIM.award(S, 'trick5'); return 'mastered'; }
+    if (after.p >= .9 && !(p.brain.mastered ||= {})[word]) { p.brain.mastered[word] = after.trick; S.count.tricks++; SIM.note(S, 'trick', `When you say "${word}", I ${DATA.TRICK_NAMES[after.trick].toLowerCase()}. I am a genius.`); SIM.award(S, 'trick1'); if (new Set(Object.values(p.brain.mastered)).size >= 5) SIM.award(S, 'trick5'); return 'mastered'; }
     return after.p > before.p ? 'up' : 'down';
   }
   function mastery(S, word) { const pr = softmax(S.pet.brain.cues[word]), m = Math.max(...pr); return { p: m, trick: T[pr.indexOf(m)] }; }

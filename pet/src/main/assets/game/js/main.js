@@ -102,7 +102,7 @@ const any = a => a[Math.random() * a.length | 0];
 function fetchBall() {
   const b = G.ball; ACTOR.go(b.x - 6, 'carry', { run: true, d: .2, then: () => {
     if (!G.ball || G.ball.held) return ACTOR.setAct('idle'); const S = G.S, p = S.pet; if (Math.random() > .55 + p.disc / 250 + p.bond / 400) { b.live = false; react('jump', { d: 1 }); G.ball.vx = (Math.random() - .5) * 90; G.ball.vz = 110; fx('bounce'); return; }
-    b.carry = true; ACTOR.go(V.W / 2, 'love', { then: null }); A.act = 'carry'; const th = A.then; A.then = () => { b.carry = false; b.live = false; b.x = A.x + 14; b.z = 0; SIM.play(S, 9, 'fit', 1.2); SIM.wish(S, 'ball'); WORLD.puff('heart', A.x, V.ground - 50, 3); fx('good'); th && th(); react('love'); if (p.energy < 15) talk(BRAIN.say(p, 'sleep')); changed(); };
+    b.carry = true; ACTOR.go(V.W / 2, 'love', { then: null }); A.act = 'carry'; const th = A.then; A.then = () => { b.carry = false; b.live = false; b.x = A.x + (A.x < V.W / 2 + 4 ? 34 : -34); b.z = 0; SIM.play(S, 9, 'fit', 1.2); SIM.wish(S, 'ball'); WORLD.puff('heart', A.x, V.ground - 50, 3); fx('good'); th && th(); react('love'); if (p.energy < 15) talk(BRAIN.say(p, 'sleep')); changed(); };
   } });
 }
 function ballStep(dt) {
@@ -161,7 +161,7 @@ cv.addEventListener('pointerdown', e => {
   if (!alive()) return; const p = S.pet;
   const plop = p.poops.findIndex((q, i) => Math.abs(poopX(q, i) - x) < 12 && Math.abs(V.ground + 4 - y) < 16); if (plop >= 0) { SIM.cleanMess(S, plop); fx('pop'); buzz(15); WORLD.puff('spark', x, y, 6); D = null; if (awake()) react('love', { d: .8 }); return changed(); }
   if (G.tool === 'sponge' || G.tool === 'shower' || G.tool === 'brush') { D.k = 'tool'; return; }
-  if (G.ball && ['living', 'garden'].includes(G.room) && Math.hypot(G.ball.x - x, V.ground - 6 - G.ball.z - y) < 14) { D.k = 'ball'; G.ball.held = true; G.ball.carry = false; return; }
+  if (G.ball && S.use.toy === 'ball' && ['living', 'garden'].includes(G.room) && Math.hypot(G.ball.x - x, V.ground - 6 - G.ball.z - y) < 14) { D.k = 'ball'; G.ball.held = true; G.ball.carry = false; return; }
   if (G.tool === 'toy' && S.use.toy === 'wand') { D.k = 'wand'; G.feather = [x, y]; return; }
   if (awake() && onPet(x, y)) { D.k = 'pet'; return; }
   if (p.asleep && G.room === 'bedroom' && inR(WORLD.spot.bed, x, y)) { D.k = 'bed'; return; }

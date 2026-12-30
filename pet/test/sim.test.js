@@ -85,3 +85,8 @@ test('pacing: bond, character and coins cannot be rushed in one sitting', () => 
   SIM.advance(S, S.last + SIM.DAY); const c = S.pet.bond; for (let i = 0; i < 5000; i++) { SIM.stroke(S); SIM.settle(S); } assert.ok(S.pet.bond > c + 5, 'grows again the next day');
   SIM.newDay(S); const m = S.coins; for (let i = 0; i < 40; i++) SIM.earn(S, 30); assert.ok(S.coins - m <= 6 * 30 + 34 * 8);
 });
+test('a behaviour that is resting is never chosen, however much it was praised', () => {
+  const S = start(); S.pet.stage = 'child'; S.pet.brain.habit.sing = 1.6; S.pet.fun = S.pet.love = S.pet.food = 95; const seen = new Set();
+  for (let i = 0; i < 4000; i++) seen.add(BRAIN.decide(S, { room: 'living', last: '', fresh: k => k === 'sing' ? 0 : 1 }));
+  assert.ok(!seen.has('sing')); assert.ok(seen.size > 12, 'plenty of other things to do');
+});

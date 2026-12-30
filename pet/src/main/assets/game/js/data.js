@@ -110,7 +110,16 @@ globalThis.DATA = {
     ruins: ['found a door drawn in starlight', 'read a wall and understood half of it', 'met its own echo', 'watched two moons rise'],
   },
 
+  // Small treasures the pet finds and gives you: [name, what it says about it]
+  KEEPSAKES: {
+    button: ['A red button', 'It does not press anything.'], shell: ['A humming shell', 'You can hear the bath in it.'], plume: ['A blue feather', 'Dropped by somebody important.'], marble: ['A swirly marble', 'There is weather inside.'],
+    key: ['A tiny key', 'It opens nothing. Yet.'], acorn: ['An acorn', 'Tree, some assembly required.'], bolt: ['A lost bolt', 'Something somewhere is wobbling.'], clover: ['A lucky clover', 'Four leaves. Counted twice.'],
+    bell: ['A small bell', 'It rings when you smile.'], boat: ['A paper boat', 'Seaworthy in puddles.'], tooth: ['A baby tooth', 'Nobody is saying whose.'], domino: ['A domino', 'Its friends all fell over.'],
+    pebble: ['A heart pebble', 'Heavier than it looks.'], ticket: ['Half a ticket', 'It was a very good show.'], moonrock: ['A bit of moon', 'Please do not tell the moon.'], fossil: ['A curly fossil', 'Older than you. Just about.'],
+  },
+
   ACHIEVEMENTS: {
+    seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],
     trick1: ['Good listener', 'Teach a trick until it sticks', 40], trick5: ['Star pupil', 'Teach 5 tricks', 120],
     adult: ['All grown up', 'Raise an adult', 80], elder: ['Golden years', 'Raise an elder', 150],

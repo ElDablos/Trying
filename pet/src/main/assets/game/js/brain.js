@@ -46,6 +46,7 @@
   const dream = S => any(memories(S));
   function drawPicture(S) { const last = (S.art ||= [])[0], m = memories(S).filter(o => !last || o.text !== last.text), d = { ...any(m), t: S.last, by: S.pet.name, me: S.pet.g, sp0: S.pet.species, st: S.pet.stage, seed: R() * 1e6 | 0 }; S.art.unshift(d); S.art.length = Math.min(12, S.art.length); SIM.note(S, 'art', `Drew a picture: "${d.text}".`); return d; }
 
+  const kid = p => p.stage === 'baby' || p.stage === 'child';
   // ---- free will: score every behaviour, then choose with some randomness ----
   function decide(S, ctx) {
     const p = S.pet, g = p.g, m = SIM.mood(p), low = n => Math.max(0, 40 - p[n]) / 40, B = p.brain, U = {};
@@ -58,8 +59,9 @@
     U.draw = ctx.room === 'living' && p.stage !== 'baby' && m > 45 && S.last - (S.art?.[0]?.t || 0) > 6 * SIM.HOUR ? 1.6 + g.curious / 60 : 0;
     U.help = ctx.room === 'garden' && p.stage !== 'baby' && ctx.thirsty && p.disc + p.bond / 2 > 45 ? 2.5 : 0;
     U.chase = ctx.room === 'garden' ? .5 + g.curious / 80 : 0; U.babble = .35 + g.brave / 300;
-    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help']) U[k] = (U[k] || 0) * .2;
-    for (const k in U) if (U[k] > 0) U[k] *= Math.exp(B.habit[k] || 0);       // habits you praised or scolded
+    U.explore = 1.1 + g.curious / 70; U.dig = ctx.room === 'garden' ? .4 + g.curious / 160 : 0; U.tail = .15 + g.energy / 260; U.feet = p.stage === 'baby' ? 1 : .1; U.topple = p.stage === 'baby' ? .8 : 0; U.rasp = kid(p) ? .45 : .08; U.roll = m > 55 && kid(p) ? .6 : 0; U.sneeze = .12; U.nod = low('energy') * 1.6 + (ctx.night ? .7 : 0);
+    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll']) U[k] = (U[k] || 0) * .2;
+    for (const k in U) if (U[k] > 0) U[k] *= Math.exp(clamp(B.habit[k] || 0, -1.6, .7)) * (ctx.fresh ? ctx.fresh(k) : 1);       // habits you praised or scolded
     if (ctx.last) U[ctx.last] = (U[ctx.last] || 0) * .3;
     let s = 0; for (const k in U) s += Math.max(0, U[k]) ** 1.4; let r = R() * s; for (const k in U) if ((r -= Math.max(0, U[k]) ** 1.4) <= 0) return k; return 'idle';
   }

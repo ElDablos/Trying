@@ -72,7 +72,7 @@ lead, count, gap) kept; reminders are notifications, not calendar; it must remem
 
 ## Release log (newest first)
 
-### Crimson 3.7 (code 106, not released yet) — photos get looked at again
+### Crimson 3.7 (code 106) — photos get looked at again
 - Groq swapped its picture model (Llama 4 to `qwen/qwen3.6-27b` and later); `Groq.sees` only knew the old names, so no photo ever reached Groq and all fell to Gemini's small free allowance. `Groq.lookers` now also tries models it
   hasn't heard of (one that can't see answers with an error). `<think>` text is cut; a refused `reasoning_effort` is dropped. At most 3 photos.
 - Gemini: a Flash-Lite model always gets a turn, and one odd error no longer ends the search.

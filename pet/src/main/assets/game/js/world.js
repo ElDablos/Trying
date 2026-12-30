@@ -78,6 +78,7 @@
       }), 0, 0);
       const wh = Math.min(34, f - top - 74); const s = wh > 14 ? win(x, 16, f - 68 - wh, 44, wh, now, t, '#f3b13f') : { dark: skyAt(now).dark, wx: SIM.weather(now) };
       box(x, W - 46, f - 92, 38, 92, '#7cc7bd'); x.fillStyle = '#4f9a92'; x.fillRect(W - 45, f - 58, 36, 1); x.fillStyle = '#e8f6f2'; x.fillRect(W - 42, f - 82, 2, 16); x.fillRect(W - 42, f - 52, 2, 22); box(x, W - 26, f - 80, 8, 9, '#fff3dc'); x.fillStyle = '#e0605e'; x.fillRect(W - 24, f - 77, 4, 3);   // fridge
+      spot.fridge = [W - 46, f - 92, 38, 92]; (S.art || []).slice(0, 2).forEach((d, i) => { const X = W - 43 + i * 4, Y = f - (i ? 53 : 85); x.fillStyle = '#2a1a38'; x.fillRect(X - 1, Y - 1, 30, 23); x.drawImage(ART.doodle(d), X, Y, 28, 21); x.fillStyle = i ? '#ffc145' : '#e0605e'; x.fillRect(X + 12, Y - 2, 4, 4); });
       box(x, 4, f - 30, W - 56, 32, '#c07a4a'); box(x, 2, f - 34, W - 52, 5, '#fff3dc'); for (const i of [0, 1, 2]) { const X = 8 + i * ((W - 60) / 3 | 0); box(x, X, f - 25, (W - 76) / 3 | 0, 20, '#d79460'); x.fillStyle = '#7a4c34'; x.fillRect(X + 4, f - 21, 5, 1); }
       x.drawImage(pb('pot', 30, 24, B => { B.e(14, 14, 10, 7, C.red, { n: 3.4 }); B.e(14, 8, 11, 2.2, C.red); B.e(14, 5, 2, 1.6, C.dark); B.e(3, 12, 2, 1.6, C.dark); B.e(25, 12, 2, 1.6, C.dark); }), 58, f - 55); for (let i = 0; i < 3; i++) { const q = (t * .5 + i / 3) % 1; x.globalAlpha = (1 - q) * .5; x.fillStyle = '#fff'; x.fillRect(70 + Math.sin(q * 6 + i) * 3 | 0, f - 54 - q * 20 | 0, 3, 3); } x.globalAlpha = 1;
       x.drawImage(pb('fruit', 28, 22, B => { B.e(9, 9, 4, 4, C.red); B.e(16, 7, 4, 4, C.orange); B.e(20, 10, 3.6, 3.6, C.leaf); B.e(14, 15, 10, 4, C.blue, { n: 2.6 }); }), 16, f - 52);
@@ -117,6 +118,7 @@
       const pw = Math.min(34, (W - 14) / 4 | 0), py = bottom - 17; spot.plots = []; for (let i = 0; i < 4; i++) { const X = Math.round(W / 2 + (i - 2) * (pw + 2) + 1), b = S.garden[i]; spot.plots.push([X, py - 22, pw, 38]); const wet = b && b.wet > now;
         x.drawImage(pb('soil' + wet + pw, 40, 18, B => { const R = wet ? ART.ramp(20, 45, 26) : C.brown; B.e(pw / 2, 8, pw / 2 - 1.5, 6, R, { n: 3 }); for (const q of [-8, 0, 8]) B.box(pw / 2 + q - 2, 7, 4, 1, R[1]); }), X, py);
         if (b) { const g = b.grow, cx = X + pw / 2 - 9 | 0, sw = Math.round(Math.sin(t * 1.5 + i)); if (g >= 1) { x.drawImage(pb('stem', 20, 20, B => { B.l(10, 19, 10, 9, 1, C.leaf); B.e(5, 13, 4, 2, C.leaf, { rot: .5 }); B.e(15, 13, 4, 2, C.leaf, { rot: -.5 }); }), cx - 1, py - 9); x.drawImage(ART.icon(b.crop), cx + sw, py - 18 + Math.round(Math.sin(t * 3 + i))); } else x.drawImage(pb('sp' + (g * 4 | 0), 20, 22, B => { const q = g * 4 | 0; if (!q) { B.e(10, 19, 2, 1.4, C.tan); return; } B.l(10, 21, 10, 19 - q * 4, .9, C.leaf); for (let k = 0; k < q; k++) { B.e(6, 18 - k * 5, 4, 1.8, C.leaf, { rot: .5 }); B.e(14, 18 - k * 5, 4, 1.8, C.leaf, { rot: -.5 }); } }), cx + (g > .5 ? sw : 0), py - 14);
+          if (g < 1) { x.fillStyle = '#2a1a38'; x.fillRect(X + 4, py + 11, pw - 8, 4); x.fillStyle = '#b6e487'; x.fillRect(X + 5, py + 12, Math.max(1, Math.round((pw - 10) * g)), 2); }
           if (!wet && g < 1 && Math.sin(t * 3) > 0) x.drawImage(ART.icon('clean'), 2, 1, 14, 14, cx + 4, py - 26, 10, 10); } }
       return s;
     },
@@ -125,6 +127,12 @@
   // Front of the bed, drawn over a sleeping pet.
   function blanket(x, t) { x.drawImage(pb('blanket', 122, 40, B => { const i = B.e(66, 20, 42, 15, C.red, { n: 4.5 }); for (const [a, b] of [[36, 12], [54, 20], [72, 12], [90, 20], [44, 28], [80, 28]]) B.e(a, b, 3, 3, C.yellow, { on: i, tone: 4 }); B.e(66, 7, 43, 3.4, C.cream, { n: 4 }); }), 6, bedY() - 14 + (Math.sin(t * 1.6) > .3 ? -1 : 0)); }
 
+  // A thought cloud above the bed, showing whatever is on its mind.
+  function dreamCloud(x, S, d, t) {
+    const y = bedY() - 92 + Math.round(Math.sin(t) * 1.5), X = 62; x.globalAlpha = Math.min(1, t * 1.5) * .95; x.drawImage(pb('dream', 74, 62, B => { B.e(36, 27, 27, 19, C.white, { tone: 4 }); for (const [a, b, q] of [[14, 24, 11], [26, 13, 12], [47, 14, 12], [59, 27, 11], [46, 39, 12], [25, 40, 11]]) B.e(a, b, q, q * .85, C.white, { tone: 4, sep: false }); B.e(8, 52, 4, 3.4, C.white, { tone: 4 }); B.e(2.5, 59, 2, 2, C.white, { tone: 4 }); }), X, y);
+    const p = S.pet; if (d.k === 'food') x.drawImage(ART.icon(d.f), X + 18, y + 8, 36, 36); else { const g = d.g || p.g, c = cached('dr' + d.text + p.species, () => { const k = cvs(80, 84); k.getContext('2d').drawImage(ART.portrait(d.sp || p.species, g, { stage: d.sp ? '' : p.stage, eye: 'happy', mouth: 'open', arms: 'up', hat: d.k === 'king' ? 'crown' : null }), 0, 0); return k; }); x.drawImage(c, 6, 8, 68, 72, X + 17, y + 6, 34, 36); if (d.k === 'you') x.drawImage(ART.icon('love'), X + 46, y + 6); if (d.k === 'home') x.drawImage(ART.icon('living'), X + 46, y + 20); if (d.k === 'trip') x.drawImage(ART.icon('trip'), X + 46, y + 20); }
+    x.globalAlpha = 1; spot.dream = [X, y, 74, 56];
+  }
   function room(x, name, S, now, t) { for (const k in spot) delete spot[k]; const s = ROOMS[name](x, S, now, t); return s; }
   // Lighting on top of everything in the room.
   function light(x, name, S, s, t) {
@@ -141,5 +149,5 @@
   function puff(kind, x, y, n = 1, o = {}) { const col = { heart: ['#ff5f7e', '#ff9ab0'], note: ['#6d5bb0', '#e0605e'], z: ['#ffffff'], spark: ['#ffe27a', '#ffffff'], drop: ['#8fd3ff'], bub: ['#ffffff', '#bfe8ff'], crumb: ['#e8b878', '#c98f5c'], sq: ['#ff6b5e', '#ffc145', '#2bb3a3', '#8a6ad0', '#ff9ec0'], q: ['#ffffff'], anger: ['#e23b3b'], stink: ['#9db04a'] }[kind]; for (let i = 0; i < n; i++) P.push({ kind, x: x + (Math.random() - .5) * (o.w || 10), y: y + (Math.random() - .5) * (o.h || 6), vx: (Math.random() - .5) * (o.vx ?? 14), vy: (o.vy ?? -18) * (.7 + Math.random() * .6), g: o.g || 0, t: 0, d: (o.d || 1.2) * (.7 + Math.random() * .6), c: o.c || col[Math.random() * col.length | 0], s: Math.random() * 6 }); if (P.length > 160) P.splice(0, P.length - 160); }
   function particles(x, dt) { for (const p of P) { p.t += dt; p.vy += p.g * dt; p.x += (p.vx + (p.g ? 0 : Math.sin(p.t * 5 + p.s) * 6)) * dt; p.y += p.vy * dt; if (p.t > p.d * .75 && ((p.t * 20) & 1)) continue; const m = SHAPE[p.kind], X = Math.round(p.x - m[0].length / 2), Y = Math.round(p.y - m.length / 2); if (['heart', 'note', 'z', 'q', 'anger'].includes(p.kind)) { x.fillStyle = '#2a1a38'; m.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '1') x.fillRect(X + i - 1, Y + j - 1, 3, 3); }); } x.fillStyle = p.c; m.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '1') x.fillRect(X + i, Y + j, 1, 1); }); } P = P.filter(p => p.t < p.d); }
 
-  globalThis.WORLD = { V, layout, room, light, sky, skyAt, puff, particles, spot, bedY, blanket, pb, mix, clearFx: () => { P = []; } };
+  globalThis.WORLD = { dreamCloud, V, layout, room, light, sky, skyAt, puff, particles, spot, bedY, blanket, pb, mix, clearFx: () => { P = []; } };
 })();

@@ -9,7 +9,7 @@
 
   // Points lost per waking hour (bladder fills instead).
   const RATE = {
-    baby:  { food: 50, energy: 22, clean: 14, fun: 42, love: 38, bladder: 60 },
+    baby:  { food: 40, energy: 18, clean: 12, fun: 34, love: 30, bladder: 50 },
     child: { food: 13, energy: 5.4, clean: 5, fun: 13, love: 9, bladder: 15 },
     teen:  { food: 10.5, energy: 5, clean: 5, fun: 11, love: 7, bladder: 12 },
     adult: { food: 8.5, energy: 4.8, clean: 4, fun: 8.5, love: 6.5, bladder: 10 },
@@ -186,6 +186,8 @@
       if ((night && now > p.awakeUntil) || p.energy < 4) fallAsleep(S, on, now);
     } else p.energy = clamp(p.energy - R.energy * h * .5);
 
+    settle(S);
+
     // health
     const eff = z ? .5 : 1;
     const risk = (.0015 + (p.clean < 20 ? .035 : 0) + p.poops.length * .012 + (p.weight > idealWeight(p) * 1.5 ? .01 : 0) + (mood(p) < 20 ? .02 : 0) + (p.stage === 'elder' ? .004 : 0)) * h * eff;
@@ -247,6 +249,17 @@
     on && on('evolve', form);
   }
   function die(S, on, why) { const p = S.pet; p.dead = S.last; p.cause = why; p.asleep = false; S.trip = null; on && on('die', why); }
+
+  // ---- pacing: closeness and character build over days, not in one sitting ----
+  const DAILY = { bond: 10, disc: 22, smart: 12, fit: 12, charm: 12, wild: 14 };
+  function settle(S) {
+    const p = S.pet; if (!p) return; const day = new Date(S.last).getDate();
+    if (!p.today || p.today.day !== day) { p.today = { day }; for (const k in DAILY) p.today[k] = p[k]; }
+    for (const k in DAILY) { p[k] = Math.min(p[k], p.today[k] + DAILY[k]); if (p[k] < p.today[k]) p.today[k] = p[k]; }
+  }
+  const grown = (S, k) => S.pet.today && S.pet[k] >= S.pet.today[k] + DAILY[k] - .01;   // had enough of this for one day
+  const PAID_GAMES = 6;
+  function earn(S, coins) { const n = S.daily.games = (S.daily.games || 0) + 1; const c = n > PAID_GAMES ? Math.ceil(coins / 4) : coins; S.coins += c; if (S.pet) S.pet.energy = clamp(S.pet.energy - 4); return { c, full: n <= PAID_GAMES }; }
 
   // ---- moving time forward ----
   function advance(S, now, on) {
@@ -314,7 +327,7 @@
     return { ok: true, like, bored: rep >= 3, first };
   }
   function stroke(S, amt = 1) {
-    const p = S.pet, k = .6 + p.g.cuddly / 125; p.love = clamp(p.love + 1.6 * amt * k); p.fun = clamp(p.fun + .3 * amt); p.charm += .06 * amt; p.bond = clamp(p.bond + .05 * amt * k); wish(S, 'pet');
+    const p = S.pet, k = .6 + p.g.cuddly / 125; p.love = clamp(p.love + 1.1 * amt * k); p.fun = clamp(p.fun + .3 * amt); p.charm += .06 * amt; p.bond = clamp(p.bond + .05 * amt * k); wish(S, 'pet');
   }
   function play(S, fun, attr, amt = 1) {
     const p = S.pet; p.fun = clamp(p.fun + fun); p.energy = clamp(p.energy - fun * .12); if (attr) p[attr] += amt; p.weight = Math.max(idealWeight(p) * .7, p.weight - fun * .015); p.bond = clamp(p.bond + fun * .02);
@@ -345,6 +358,8 @@
   // garden
   function plant(S, i, crop) { if (!S.seeds[crop] || S.garden[i]) return false; S.seeds[crop]--; if (!S.seeds[crop]) delete S.seeds[crop]; S.garden[i] = { crop, grow: 0, wet: 0 }; return true; }
   function water(S, i) { const b = S.garden[i]; if (!b) return false; b.wet = S.last + 8 * HOUR; return true; }
+  // Milliseconds until a plant is ripe if nobody waters it again: full speed while damp, 30% once dry.
+  function ripeIn(S, i) { const b = S.garden[i]; if (!b) return 0; const need = (1 - b.grow) * DATA.CROPS[b.crop].hours * HOUR, damp = Math.max(0, b.wet - S.last); return need <= damp ? need : damp + (need - damp) / .3; }
   function harvest(S, i) {
     const b = S.garden[i]; if (!b || b.grow < 1) return null; const c = DATA.CROPS[b.crop]; S.garden[i] = null;
     S.inv[b.crop] = (S.inv[b.crop] || 0) + c.yield; S.count.harvest++; if (S.pet) { S.pet.harvests = (S.pet.harvests || 0) + 1; S.pet.fun = clamp(S.pet.fun + 5); }
@@ -400,5 +415,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
 
-  globalThis.SIM = { MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

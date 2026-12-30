@@ -7,7 +7,7 @@ No ads, no purchases, no accounts. The app does not have Android's internet perm
 
 ## Install
 
-On your phone, open this repo's **Releases** page, download `Blipkin.apk` from the latest build and open it.
+On your phone, open this repo's **Releases** page, download `Blipkin.apk` from **Blipkin (latest build)** and open it.
 Android asks you to allow installs from your browser the first time.
 
 ## The idea
@@ -17,6 +17,8 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
 - **It decides for itself.** Every few seconds it weighs up its needs, personality, mood, habits, the room and the weather.
 - **It learns from you.** Teach any word to mean any trick by praising the right guess. Praise a dance and it dances more;
   scold it and it stops. It picks up words you use, remembers your name and what you like, and shifts its bedtime to suit your hours.
+- **It has an inner life.** It dreams about things that really happened (tap the cloud to look), draws them in crayon for the
+  fridge, waters your plants if you raised it well, and has friends who drop by.
 - **It is an individual.** Coat, pattern, voice, favourite foods and six personality traits come from its genes, and are passed on.
 
 ## What there is to do
@@ -28,8 +30,8 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
 | **Talk** | Type or speak. It answers according to age, mood and memory |
 | **Play** | Fruit Drop, Cloud Hop, Echo Song, and Mind Reader, which predicts your rock-paper-scissors moves |
 | **Grow** | Garden with five crops, solo expeditions, real steps earn coins, 12 outfits, wallpapers and floors |
-| **Family** | Swap friend codes, have an egg together, retire to the meadow, keep an album of ancestors |
-| **Collect** | 18 forms (3 secret), 3 rare coats, 18 trophies |
+| **Family** | Invite friends over, swap friend codes, have an egg together, retire to the meadow, keep an album of ancestors |
+| **Collect** | 18 forms (3 secret), 3 rare coats, 18 trophies, a fridge full of drawings |
 | **On your phone** | Home-screen widget and notifications that match what is really happening |
 
 **Classic** mode can end in loss after days of neglect (never in under a day). **Gentle** mode never takes a pet except by old age.
@@ -39,6 +41,15 @@ A **Babysitter** switch pauses everything for holidays.
 
 Egg, baby (1 hour), child (to day 2), teen (to day 5), adult (to day 18), elder (to roughly day 21 to 32, longer with good care).
 What it becomes depends on what you did together (clever, fit, charming or wild) and how many calls went unanswered.
+
+## Pacing
+
+Made for a few short visits a day over three to four weeks, not one long sitting.
+
+- Closeness and character have a daily limit, so they build over days. Reaching full closeness takes more than a week.
+- A trick takes about 16 tries to teach, usually between 10 and 26.
+- The first six minigames each day pay in full, then a quarter. Playing also tires the pet.
+- The limits are in `DAILY` and `PAID_GAMES` in `sim.js`.
 
 ## How it is built
 

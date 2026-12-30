@@ -23,7 +23,7 @@
   }
   function teach(S, word, i, good) {
     const p = S.pet, w = p.brain.cues[word]; if (!w) return 0;
-    const before = mastery(S, word), lr = (.6 + p.smart / 160 + p.g.curious / 250) * (SIM.mood(p) > 40 ? 1 : .6);
+    const before = mastery(S, word), lr = (.42 + p.smart / 160 + p.g.curious / 250) * (SIM.mood(p) > 40 ? 1 : .6);
     if (good) { w[i] += lr; w.forEach((v, j) => { if (j !== i) w[j] = v - lr * .16; }); } else w[i] -= lr * 1.1;
     w.forEach((v, j) => w[j] = clamp(v, -5, 5));
     p.smart += good ? .7 : .35; p.disc = clamp(p.disc + .4); p.bond = clamp(p.bond + (good ? .4 : 0)); p.fun = clamp(p.fun + (good ? 3 : -2)); p.energy = clamp(p.energy - .6);
@@ -34,6 +34,18 @@
   }
   function mastery(S, word) { const pr = softmax(S.pet.brain.cues[word]), m = Math.max(...pr); return { p: m, trick: T[pr.indexOf(m)] }; }
 
+  // ---- inner life: dreams and drawings are made from things that really happened ----
+  function memories(S) {
+    const p = S.pet, B = p.brain, o = [{ k: 'you', text: S.owner ? `${S.owner} and me` : 'My human and me' }, { k: 'home', text: 'Our house' }];
+    for (const f in B.known) if (B.known[f] > .3) o.push({ k: 'food', f, text: `${DATA.FOODS[f].name}. The best one` });
+    for (const f of S.friends.slice(0, 3)) o.push({ k: 'friend', g: f.g, sp: f.species, text: `My friend ${f.name}` });
+    if (S.album[0]) o.push({ k: 'friend', g: S.album[0].g, sp: S.album[0].species, text: `${S.album[0].name}, who lived here before me` });
+    if (p.diary.some(d => d.kind === 'trip')) o.push({ k: 'trip', text: 'My big adventure' }); if (S.count.harvest) o.push({ k: 'food', f: 'carrot', text: 'Our garden' });
+    const w = SIM.weather(S.last).sky; if (w === 'rain' || w === 'snow') o.push({ k: w, text: w === 'rain' ? 'A very wet day' : 'SNOW' }); if (p.g.brave > 60 || p.stage === 'teen') o.push({ k: 'king', text: 'Me, as a king' }); return o;
+  }
+  const dream = S => any(memories(S));
+  function drawPicture(S) { const last = (S.art ||= [])[0], m = memories(S).filter(o => !last || o.text !== last.text), d = { ...any(m), t: S.last, by: S.pet.name, me: S.pet.g, sp0: S.pet.species, st: S.pet.stage, seed: R() * 1e6 | 0 }; S.art.unshift(d); S.art.length = Math.min(12, S.art.length); SIM.note(S, 'art', `Drew a picture: "${d.text}".`); return d; }
+
   // ---- free will: score every behaviour, then choose with some randomness ----
   function decide(S, ctx) {
     const p = S.pet, g = p.g, m = SIM.mood(p), low = n => Math.max(0, 40 - p[n]) / 40, B = p.brain, U = {};
@@ -43,8 +55,10 @@
     U.near = g.cuddly / 110 + low('love') * 2; U.beg = low('food') * 3; U.bored = low('fun') * 2.4; U.yawn = low('energy') * 2.6 + (ctx.night ? 1 : 0);
     U.squirm = p.bladder > 68 ? (p.bladder - 60) / 10 : 0; U.scratch = low('clean') * 2.2; U.sulk = m < 30 ? 1.6 : 0; U.tantrum = p.brat ? 7 : 0; U.shiver = p.sick ? 5 : 0;
     U.toy = ctx.room === 'living' ? low('fun') + g.energy / 160 : 0; U.window = ctx.room !== 'garden' && ctx.rain ? g.curious / 100 : 0;
+    U.draw = ctx.room === 'living' && p.stage !== 'baby' && m > 45 && S.last - (S.art?.[0]?.t || 0) > 6 * SIM.HOUR ? 1.6 + g.curious / 60 : 0;
+    U.help = ctx.room === 'garden' && p.stage !== 'baby' && ctx.thirsty && p.disc + p.bond / 2 > 45 ? 2.5 : 0;
     U.chase = ctx.room === 'garden' ? .5 + g.curious / 80 : 0; U.babble = .35 + g.brave / 300;
-    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing']) U[k] = (U[k] || 0) * .2;
+    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help']) U[k] = (U[k] || 0) * .2;
     for (const k in U) if (U[k] > 0) U[k] *= Math.exp(B.habit[k] || 0);       // habits you praised or scolded
     if (ctx.last) U[ctx.last] = (U[ctx.last] || 0) * .3;
     let s = 0; for (const k in U) s += Math.max(0, U[k]) ** 1.4; let r = R() * s; for (const k in U) if ((r -= Math.max(0, U[k]) ** 1.4) <= 0) return k; return 'idle';
@@ -146,5 +160,5 @@
   }
   function foodIn(s) { return Object.keys(DATA.FOODS).find(k => { const n = DATA.FOODS[k].name.toLowerCase(); return s.includes(n) || s.includes(k === 'icecream' ? 'ice cream' : k === 'star' ? 'starfruit' : k); }); }
 
-  globalThis.BRAIN = { softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm };
+  globalThis.BRAIN = { dream, drawPicture, memories, softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm };
 })();

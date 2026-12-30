@@ -76,3 +76,12 @@ test('garden, trips and wishes', () => {
   const S = start(); assert.ok(SIM.plant(S, 0, 'carrot')); assert.equal(SIM.harvest(S, 0), null); SIM.water(S, 0); live(S, .3, 30); assert.equal(SIM.harvest(S, 0).n, 3);
   Object.assign(S.pet, { asleep: false, sick: 0, energy: 80, food: 80 }); assert.ok(SIM.startTrip(S, 'park')); assert.equal(SIM.endTrip(S), null); SIM.advance(S, S.last + 21 * SIM.MIN); assert.ok(SIM.endTrip(S).tale); SIM.newDay(S); assert.equal(S.daily.wishes.length, 3); assert.ok(SIM.gift(S)); assert.equal(SIM.gift(S), null);
 });
+test('ripeIn predicts harvest time, and pictures come from real memories', () => {
+  const S = start(); assert.ok(SIM.plant(S, 0, 'carrot')); SIM.water(S, 0); const ms = SIM.ripeIn(S, 0); SIM.advance(S, S.last + ms + 5 * SIM.MIN); assert.ok(S.garden[0].grow >= 1); assert.ok(ms < 20 * SIM.HOUR);
+  S.owner = 'Sam'; assert.ok(BRAIN.memories(S).some(m => m.text === 'Sam and me')); for (let i = 0; i < 20; i++) BRAIN.drawPicture(S); assert.equal(S.art.length, 12); assert.notEqual(S.art[0].text, S.art[1].text);
+});
+test('pacing: bond, character and coins cannot be rushed in one sitting', () => {
+  const S = start(); S.pet.stage = 'child'; SIM.settle(S); const b = S.pet.bond; for (let i = 0; i < 5000; i++) { SIM.stroke(S); SIM.settle(S); } assert.ok(S.pet.bond <= b + 10 && S.pet.charm <= 12);
+  SIM.advance(S, S.last + SIM.DAY); const c = S.pet.bond; for (let i = 0; i < 5000; i++) { SIM.stroke(S); SIM.settle(S); } assert.ok(S.pet.bond > c + 5, 'grows again the next day');
+  SIM.newDay(S); const m = S.coins; for (let i = 0; i < 40; i++) SIM.earn(S, 30); assert.ok(S.coins - m <= 6 * 30 + 34 * 8);
+});

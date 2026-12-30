@@ -272,5 +272,21 @@
   function portrait(species, g, pose = {}, silhouette) {
     const B = new PB(W, H); pet(species, g, pose, B); if (silhouette) for (let i = 0; i < B.d.length; i++) if (B.d[i]) B.d[i] = hex('#4a3860'); return B.canvas();
   }
-  globalThis.ART = { PB, C, INK, ramp, hsl, hex, pet, egg, icon, url, portrait, palette, ICONS, RIG, W, H, GROUND };
+  // A crayon drawing, 56 by 42, made of the pet's own memories. Pixels are dropped to look like wax on paper.
+  const doodles = {};
+  function doodle(d) {
+    const key = d.seed + d.text; if (doodles[key]) return doodles[key]; const c = document.createElement('canvas'); c.width = 56; c.height = 42; const x = c.getContext('2d'); let s = d.seed; const r = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
+    x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 56, 42); const dot = (X, Y, col) => { if (r() < .8) { x.fillStyle = col; x.fillRect(X | 0, Y | 0, 1, 1); if (r() < .4) x.fillRect((X | 0) + 1, Y | 0, 1, 1); } };
+    const line = (a, b2, e, f, col, w = 1) => { const n = Math.hypot(e - a, f - b2) * 1.3, wb = r() * 6; for (let i = 0; i <= n; i++) { const k = i / n; for (let j = 0; j < w; j++) dot(a + (e - a) * k + Math.sin(k * 5 + wb) * .8, b2 + (f - b2) * k + j, col); } }, ring = (X, Y, R2, col) => { for (let a = 0; a < 6.5; a += .8 / R2) dot(X + Math.cos(a) * R2, Y + Math.sin(a) * R2, col); };
+    const stamp = (src, sx, sy, sw, sh, X, Y, w, h) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const q = t.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(src, sx, sy, sw, sh, 0, 0, w, h); const m = q.getImageData(0, 0, w, h).data; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (m[k + 3] > 99 && r() < .84) { x.fillStyle = `rgb(${m[k]},${m[k + 1]},${m[k + 2]})`; x.fillRect(X + i + (j % 7 === 0 ? 1 : 0), Y + j, 1, 1); } } };
+    const pet2 = (sp, g, X, o = {}) => stamp(portrait(sp, g, { eye: 'happy', mouth: 'open', ...o }), 8, 2, 64, 78, X, 8, 26, 32), G2 = '#5aa845', heart2 = (X, Y) => { for (const [i, j] of [[0, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [1, 3]]) { x.fillStyle = '#e8434f'; x.fillRect(X + i, Y + j, 1, 1); } };
+    if (!['rain', 'snow'].includes(d.k)) { ring(4, 3, 6, '#f2a71b'); for (let a = .2; a < 1.6; a += .35) line(4 + Math.cos(a) * 8, 3 + Math.sin(a) * 8, 4 + Math.cos(a) * 12, 3 + Math.sin(a) * 12, '#f2a71b'); } for (let i = 0; i < 3; i++) line(0, 38 + i, 56, 38 + i + r(), G2);
+    const me = (X, o) => pet2(d.sp0, d.me, X, { stage: d.st, ...o });
+    if (d.k === 'you') { ring(15, 15, 4, '#3b3b6b'); dot(13, 14, '#3b3b6b'); dot(17, 14, '#3b3b6b'); line(13, 17, 17, 17, '#d8434f'); line(15, 19, 15, 29, '#3f7fd0', 2); line(15, 22, 8, 26, '#3b3b6b'); line(15, 22, 27, 25, '#3b3b6b'); line(15, 30, 11, 38, '#3b3b6b'); line(15, 30, 19, 38, '#3b3b6b'); me(27); heart2(24, 9); heart2(48, 5); }
+    if (d.k === 'food') { stamp(icon(d.f), 0, 0, 18, 18, 22, 5, 32, 32); me(0); } if (d.k === 'friend') { me(2, { arms: 'up' }); pet2(d.sp, d.g, 28, { arms: 'up' }); heart2(27, 6); }
+    if (d.k === 'king') { me(17, { hat: 'crown', arms: 'up' }); for (const [X, Y] of [[44, 8], [48, 20], [12, 24]]) { line(X - 3, Y, X + 3, Y, '#f2a71b'); line(X, Y - 3, X, Y + 3, '#f2a71b'); } } if (d.k === 'home') { for (let i = 0; i < 16; i++) line(30, 22 + i, 50, 22 + i, '#f0a58a'); line(27, 22, 40, 9, '#c8423c', 2); line(40, 9, 53, 22, '#c8423c', 2); line(38, 29, 38, 38, '#7a4c34', 1); line(42, 29, 42, 38, '#7a4c34', 1); line(38, 29, 42, 29, '#7a4c34'); me(2); }
+    if (d.k === 'trip') { line(22, 38, 36, 12, '#6b7f9e', 2); line(36, 12, 55, 38, '#6b7f9e', 2); line(33, 17, 40, 17, '#8fb7d8', 2); me(1, { walk: .25, dir: 1 }); } if (d.k === 'rain' || d.k === 'snow') { for (let i = 0; i < 26; i++) { const X = r() * 56, Y = r() * 34; d.k === 'rain' ? line(X, Y, X - 1, Y + 4, '#4a8fd8') : ring(X, Y, 1, '#9cc4e8'); } me(15, { eye: d.k === 'rain' ? 'sad' : 'happy' }); }
+    return doodles[key] = c;
+  }
+  globalThis.ART = { doodle, PB, C, INK, ramp, hsl, hex, pet, egg, icon, url, portrait, palette, ICONS, RIG, W, H, GROUND };
 })();

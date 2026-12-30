@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.RecognitionListener
@@ -27,6 +28,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -72,6 +74,17 @@ class MainActivity : Activity(), SensorEventListener {
                 override fun onPageFinished(view: WebView, url: String) {
                     ready = true
                     view.requestApplyInsets()
+                }
+
+                // Android may end the page's process when memory is short. The save is on disk, so start the page again.
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    Log.w("Blipkin", "Page process ended, crashed=${detail.didCrash()}")
+                    ready = false
+                    val now = SystemClock.elapsedRealtime()
+                    val again = now - lastGone > 30_000
+                    lastGone = now
+                    if (again) recreate() else finish()
+                    return true
                 }
             }
             addJavascriptInterface(Bridge(), "Android")
@@ -272,6 +285,7 @@ class MainActivity : Activity(), SensorEventListener {
 
     companion object {
         @Volatile var visible = false
+        private var lastGone = -60_000L
         private const val ASK_MIC = 1
         private const val ASK_STEPS = 2
         private const val ASK_NOTIFY = 3

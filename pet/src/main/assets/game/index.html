@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blipkin</title>
+<meta name="claude:search" content="Blipkin is a 16-bit style virtual pet game. Hatch an egg, feed, wash, teach, chat to and play with a pixel creature that lives in real time, evolves into one of 18 forms and has babies. Four minigames, a garden and a shop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="fonts/font.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="cv" aria-label="Your pet's home"></canvas>
+  <header id="hud" hidden>
+    <div class="row">
+      <button id="who" aria-label="Check-up"><b id="nm"></b><span id="st"></span></button>
+      <span id="coins"><img alt="Coins"><b></b></span>
+      <button id="menu" class="sq" aria-label="Menu"></button>
+    </div>
+    <div id="needs"></div>
+  </header>
+  <div id="hint" role="status" hidden></div>
+  <div id="bubble" role="status" hidden></div>
+  <div id="judge" hidden><button data-j="1" aria-label="Praise"></button><button data-j="0" aria-label="Scold"></button></div>
+  <div id="score" hidden><b></b><button id="quit">Quit</button></div>
+  <footer id="foot" hidden><div id="tray"></div><nav id="nav"></nav></footer>
+  <div id="toasts" role="status"></div>
+  <div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div>
+</main>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/art.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/games.js"></script>
+<script src="js/actor.js"></script>
+<script src="js/main.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

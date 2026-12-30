@@ -1,0 +1,78 @@
+// Run with: node --test pet/test/*.test.js
+const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
+for (const f of ['data', 'sim', 'brain']) require(path.join(__dirname, '../src/main/assets/game/js', f + '.js'));
+const T0 = new Date(2026, 5, 1, 9, 0).getTime();
+const start = (seed = 1, mode) => { const S = SIM.newGame(T0, mode, seed); SIM.hatch(S, 'Test'); return S; };
+
+// A stand-in player who checks in every `gap` minutes and looks after everything.
+function live(S, days, gap, extra) {
+  const log = []; const on = (e, a) => log.push([e, a, S.last]);
+  for (let t = 0; t < days * 1440 && !S.pet.dead; t += gap) {
+    SIM.advance(S, S.last + gap * SIM.MIN, on); const p = S.pet; if (p.dead) break; SIM.present(S);
+    if (p.asleep) { SIM.setLight(S, false); continue; }
+    while (p.poops.length) SIM.cleanMess(S, 0); while (p.sick) SIM.medicine(S); if (p.brat) SIM.scold(S);
+    for (let i = 0; i < 6 && p.food < 85; i++) { const f = ['rice', 'apple', 'fish', 'corn'][i % 4]; S.inv[f] = 5; SIM.feed(S, f); }
+    if (p.bladder > 30) SIM.toilet(S); if (p.clean < 75) { SIM.scrub(S, 100); SIM.rinse(S, 100); }
+    while (p.fun < 85) SIM.play(S, 15, null); while (p.love < 85) { p.love += 5; }
+    extra && extra(S);
+  }
+  return log;
+}
+
+test('a cared-for pet reaches every stage and dies of old age after three weeks or more', () => {
+  const S = start(3), log = live(S, 60, 60, S => { S.pet.smart += 1; });
+  assert.deepEqual(log.filter(l => l[0] === 'evolve').length, 4); assert.equal(S.pet.cause, 'age'); assert.equal(S.pet.species, 'hootle');
+  const d = S.pet.age / SIM.DAY; assert.ok(d >= 21 && d <= 33, 'lived ' + d);
+});
+test('an abandoned pet survives a full day but not a week; gentle mode never kills', () => {
+  for (let s = 1; s < 25; s++) {
+    const S = start(s); live(S, 3, 60); SIM.advance(S, S.last + 26 * SIM.HOUR); assert.ok(!S.pet.dead, 'one day away killed it, seed ' + s);
+    SIM.advance(S, S.last + 7 * SIM.DAY); assert.equal(S.pet.cause, 'neglect');
+    const Q = start(s, 'gentle'); SIM.advance(Q, Q.last + 10 * SIM.DAY); assert.ok(!Q.pet.dead);
+  }
+});
+test('checking in three or four times a day is enough to raise a happy adult', () => {
+  let good = 0; for (let s = 1; s <= 20; s++) { const S = start(s); live(S, .1, 15); live(S, 6, 240, S => S.pet.charm++); assert.equal(S.pet.stage, 'adult'); if (S.pet.species === 'petalyn') good++; }
+  assert.ok(good >= 14, good + '/20');
+});
+test('every adult form can be reached', () => {
+  const got = new Set(); const run = (fn, days = 5.2) => { const S = start(7); live(S, days, 60, fn); got.add(S.pet.species); };
+  for (const a of ['smart', 'fit', 'charm', 'wild']) { run(S => { S.pet[a] += 2; }); run(S => { S.pet[a] += 2; if (S.pet.stage === 'teen') S.pet.stageMiss = 4; }); }
+  run(S => { S.pet.wild += 2; S.pet.stageMiss = 7; }); run(S => { S.pet.harvests = 12; }); run(S => { S.pet.nightTime = 900; S.pet.dayTime = 100; });
+  run(S => { S.pet.smart = S.pet.fit = S.pet.charm = 50; S.pet.disc = 90; });
+  const all = Object.keys(DATA.SPECIES).filter(k => DATA.SPECIES[k].stage === 'adult'); assert.deepEqual([...got].sort(), all.sort());
+});
+test('the forecast matches what really happens', () => {
+  for (let s = 1; s < 15; s++) {
+    const S = start(s); live(S, 1.3, 60); S.sitter = false; const f = SIM.forecast(S, 30), before = JSON.stringify(S); assert.equal(before, JSON.stringify(S));
+    const real = []; SIM.advance(S, S.last + 30 * SIM.HOUR, (e, a) => real.push([e === 'need' ? 'need-' + a : e, S.last]));
+    for (const n of f.out.filter(n => !/trip|garden/.test(n.key))) assert.ok(real.some(r => r[0] === n.key && r[1] === n.at), n.key);
+    assert.ok(f.out.length > 0 && f.line.length > 30);
+  }
+});
+test('time catches up the same way in one jump or many', () => {
+  const A = start(5), B = start(5); SIM.advance(A, A.last + 9 * SIM.HOUR); for (let i = 0; i < 540; i++) SIM.advance(B, B.last + SIM.MIN); assert.equal(JSON.stringify(A), JSON.stringify(B));
+});
+test('turning the clock back does not break the save', () => { const S = start(); SIM.advance(S, S.last - SIM.DAY); assert.equal(SIM.advance(S, S.last + SIM.HOUR), 60); });
+test('tricks are learned from praise', () => {
+  let tries = []; for (let s = 1; s <= 40; s++) { const S = start(s); S.pet.stage = 'child'; S.pet.fun = 100; BRAIN.addCue(S, 'hop'); let n = 0; for (; n < 400; n++) { S.pet.energy = S.pet.fun = 100; const r = BRAIN.obey(S, 'hop'); if (r.trick && BRAIN.teach(S, 'hop', r.i, r.trick === 'jump') === 'mastered') break; } assert.equal(BRAIN.mastery(S, 'hop').trick, 'jump'); tries.push(n); }
+  tries.sort((a, b) => a - b); assert.ok(tries[20] >= 5 && tries[20] <= 40, 'median tries ' + tries[20]);
+});
+test('Mind Reader learns a predictable player', () => { const S = start(); S.pet.smart = 60; let w = 0; for (let i = 0; i < 200; i++) { const you = i % 3, it = BRAIN.rpsGuess(S); if (i > 40 && it === (you + 1) % 3) w++; BRAIN.rpsLearn(S, you); } assert.ok(w > 110, w); });
+test('friend codes survive a round trip and reject typos', () => {
+  for (let s = 1; s < 60; s++) { const S = start(s); S.pet.name = 'Bean ' + s; const c = SIM.encodeFriend(S.pet), f = SIM.decodeFriend(c); assert.deepEqual(f.g, S.pet.g); assert.equal(f.name, S.pet.name); assert.equal(f.species, 'blip'); }
+  const S = start(2), c = SIM.encodeFriend(S.pet); assert.equal(SIM.decodeFriend('ZZZ'), null); assert.equal(SIM.decodeFriend(c.slice(0, 4) + (c[4] === 'A' ? 'B' : 'A') + c.slice(5)), null); assert.equal(SIM.decodeFriend('💥'), null);
+});
+test('families: pairing makes an egg with inherited genes and the parent goes in the album', () => {
+  const S = start(4); live(S, 6, 60); S.pet.bond = 80; const f = SIM.stranger(S); assert.ok(SIM.pair(S, f)); const a = S.pet.g, k = S.next.g; assert.ok(['coat', 'accent', 'pattern', 'eye'].filter(x => k[x] === a[x] || k[x] === f.g[x]).length >= 2);
+  SIM.nextGeneration(S); assert.equal(S.album[0].how, 'retired'); assert.equal(S.egg.gen, 2); SIM.hatch(S, 'Two'); assert.equal(S.pet.gen, 2);
+});
+test('chat remembers names, facts and words', () => {
+  const S = start(); S.pet.stage = 'adult'; BRAIN.chat(S, 'My name is Zoë'); assert.equal(S.owner, 'Zoë'); assert.match(BRAIN.chat(S, 'who am i?').text, /Zoë/);
+  BRAIN.chat(S, 'I like rainy sundays'); assert.equal(S.pet.brain.facts.like, 'rainy sundays'); BRAIN.chat(S, 'spaceship'); BRAIN.chat(S, 'spaceship'); assert.equal(S.pet.brain.words.spaceship, 2);
+  BRAIN.addCue(S, 'hop'); assert.equal(BRAIN.chat(S, 'hop please').cue, 'hop'); assert.ok(BRAIN.chat(S, '(((').text);
+});
+test('garden, trips and wishes', () => {
+  const S = start(); assert.ok(SIM.plant(S, 0, 'carrot')); assert.equal(SIM.harvest(S, 0), null); SIM.water(S, 0); live(S, .3, 30); assert.equal(SIM.harvest(S, 0).n, 3);
+  Object.assign(S.pet, { asleep: false, sick: 0, energy: 80, food: 80 }); assert.ok(SIM.startTrip(S, 'park')); assert.equal(SIM.endTrip(S), null); SIM.advance(S, S.last + 21 * SIM.MIN); assert.ok(SIM.endTrip(S).tale); SIM.newDay(S); assert.equal(S.daily.wishes.length, 3); assert.ok(SIM.gift(S)); assert.equal(SIM.gift(S), null);
+});

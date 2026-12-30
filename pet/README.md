@@ -1,0 +1,57 @@
+# Blipkin
+
+A free virtual pet for Android in 16-bit pixel art. It hatches in your phone, lives in real time, learns from how
+you treat it, grows into one of 18 forms and has babies that take after both parents.
+
+No ads, no purchases, no accounts. The app does not have Android's internet permission, so it cannot connect to anything.
+
+## Install
+
+On your phone, open this repo's **Releases** page, download `Blipkin.apk` from the latest build and open it.
+Android asks you to allow installs from your browser the first time.
+
+## The idea
+
+The original keychain pets worked because the pet needed *you*, on its schedule. Blipkin keeps that and adds a mind:
+
+- **It decides for itself.** Every few seconds it weighs up its needs, personality, mood, habits, the room and the weather.
+- **It learns from you.** Teach any word to mean any trick by praising the right guess. Praise a dance and it dances more;
+  scold it and it stops. It picks up words you use, remembers your name and what you like, and shifts its bedtime to suit your hours.
+- **It is an individual.** Coat, pattern, voice, favourite foods and six personality traits come from its genes, and are passed on.
+
+## What there is to do
+
+| | |
+| --- | --- |
+| **Care** | Feed, scrub and rinse, brush, toilet training, medicine, lights out, lullabies |
+| **Touch** | Stroke, tickle, pick up, toss (gently), shake the phone, throw a ball, blow bubbles, tease with a feather |
+| **Talk** | Type or speak. It answers according to age, mood and memory |
+| **Play** | Fruit Drop, Cloud Hop, Echo Song, and Mind Reader, which predicts your rock-paper-scissors moves |
+| **Grow** | Garden with five crops, solo expeditions, real steps earn coins, 12 outfits, wallpapers and floors |
+| **Family** | Swap friend codes, have an egg together, retire to the meadow, keep an album of ancestors |
+| **Collect** | 18 forms (3 secret), 3 rare coats, 18 trophies |
+| **On your phone** | Home-screen widget and notifications that match what is really happening |
+
+**Classic** mode can end in loss after days of neglect (never in under a day). **Gentle** mode never takes a pet except by old age.
+A **Babysitter** switch pauses everything for holidays.
+
+## Life cycle
+
+Egg, baby (1 hour), child (to day 2), teen (to day 5), adult (to day 18), elder (to roughly day 21 to 32, longer with good care).
+What it becomes depends on what you did together (clever, fit, charming or wild) and how many calls went unanswered.
+
+## How it is built
+
+- `src/main/assets/game/` is the game: plain JavaScript and canvas, no libraries, no build step. Open `index.html` through any web server to play in a browser.
+  - `sim.js` life rules, genetics, forecasting. `brain.js` decisions, learning, speech. `data.js` all content and prices.
+  - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `games.js` minigames. `audio.js` synthesised sound.
+  - `main.js` loop, input, saving. `ui.js` panels.
+- `src/main/java/` is a small Kotlin shell: save file, alarms, notifications, widget, vibration, shake, steps, speech.
+- Nothing runs in the background. The simulation is deterministic, so on leaving the app it plays the next 36 hours forward and schedules alarms for the moments that matter.
+
+```
+./gradlew :pet:assembleDebug        # build the APK
+node --test pet/test/*.test.js      # test the rules, including whole simulated lifetimes
+```
+
+Font: Jersey 15 (SIL Open Font License, `assets/game/fonts/OFL.txt`).

@@ -1,0 +1,276 @@
+// Pixel art made in code. Shapes are lit from the top left, snapped to a six-tone ramp and outlined,
+// so pets, food, hats and icons all share one 16-bit look, and genes can recolour anything.
+(() => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function hsl(h, s, l) {
+    h = ((h % 360) + 360) % 360; s = clamp(s, 0, 100) / 100; l = clamp(l, 0, 100) / 100;
+    const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return (0xff000000 | f(4) << 16 | f(8) << 8 | f(0)) >>> 0;
+  }
+  const toward = (h, t, a) => { const d = ((t - h + 540) % 360) - 180; return h + d * a; };
+  // [line, deep shade, shade, base, light, shine]. Shades lean violet and lights lean yellow.
+  function ramp(h, s, l) {
+    return [hsl(toward(h, 270, .35), s * .55, l * .24 + 4), hsl(toward(h, 270, .22), s * .75, l * .56), hsl(toward(h, 275, .1), s * .88, l * .78), hsl(h, s, l),
+      hsl(toward(h, 55, .12), s, Math.min(95, l + (100 - l) * .36)), hsl(toward(h, 55, .2), s, Math.min(98, l + (100 - l) * .72))];
+  }
+  const hex = c => { const n = parseInt(c.slice(1), 16); return (0xff000000 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
+  const C = {
+    red: ramp(4, 80, 58), green: ramp(110, 48, 48), leaf: ramp(95, 52, 52), orange: ramp(26, 92, 58), yellow: ramp(46, 95, 60), brown: ramp(24, 48, 40), tan: ramp(33, 62, 70),
+    white: ramp(230, 25, 93), grey: ramp(230, 12, 62), dark: ramp(250, 22, 30), blue: ramp(210, 75, 58), pink: ramp(340, 80, 74), purple: ramp(272, 52, 60), teal: ramp(175, 55, 50), cream: ramp(40, 70, 88), gold: ramp(45, 95, 56), rose: ramp(350, 70, 62),
+  };
+  const INK = hex('#2a1a38'), WHITE = hex('#ffffff');
+
+  class PB {
+    constructor(w, h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h); this.m = new Uint8Array(w * h); this.part = 0; this.cv = null; }
+    clear() { this.d.fill(0); this.m.fill(0); this.part = 0; return this; }
+    dot(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) { this.d[y * this.w + x] = c; } return this; }
+    box(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.dot(x + i, y + j, c); return this; }
+    // Superellipse. o: n squareness, rot radians, on: only paint over this part id, tone: flat tone, sep: false to skip the inner line
+    e(cx, cy, rx, ry, R, o = {}) {
+      const { w, h, d, m } = this, n = o.n || 2.2, co = Math.cos(o.rot || 0), si = Math.sin(o.rot || 0), M = Math.max(rx, ry) + 2, id = o.on || ++this.part, sep = !o.on && o.sep !== false;
+      const x0 = Math.max(0, Math.floor(cx - M)), x1 = Math.min(w - 1, Math.ceil(cx + M)), y0 = Math.max(0, Math.floor(cy - M)), y1 = Math.min(h - 1, Math.ceil(cy + M));
+      const inside = (x, y, g) => { const a = x - cx, b = y - cy, u = (a * co + b * si) / (rx + g), v = (-a * si + b * co) / (ry + g); return Math.abs(u) ** n + Math.abs(v) ** n <= 1; };
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = y * w + x;
+        if (!inside(x, y, .2)) { if (sep && d[i] && m[i] !== id && inside(x, y, 1.1)) d[i] = R[1]; continue; }
+        if (o.on && m[i] !== o.on) continue;
+        let t = o.tone;
+        if (t === undefined) { const u = (x - cx) / (rx + .2), v = (y - cy) / (ry + .2), z = Math.sqrt(Math.max(0, 1 - Math.min(1, u * u + v * v))), l = -u * .42 - v * .68 + z * .6; t = l > .97 && Math.min(rx, ry) > 5 ? 5 : l > .62 ? 4 : l > .02 ? 3 : l > -.42 ? 2 : 1; }
+        d[i] = R[t]; m[i] = id;
+      }
+      return id;
+    }
+    // Polygon with a lighter left half.
+    p(pts, R, o = {}) {
+      const { w, h, d, m } = this, id = o.on || ++this.part, xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const inside = (x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+      for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(h - 1, Math.ceil(Math.max(...ys))); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(w - 1, Math.ceil(Math.max(...xs))); x++) {
+        const i = y * w + x; if (!inside(x + .01, y + .01)) { if (o.sep !== false && !o.on && d[i] && m[i] !== id && (inside(x - .99, y + .01) || inside(x + 1.01, y + .01) || inside(x + .01, y + 1.01) || inside(x + .01, y - .99))) d[i] = R[1]; continue; }
+        if (o.on && m[i] !== o.on) continue; d[i] = R[o.tone ?? (x < mx - 1 ? 4 : x > mx + 1 ? 2 : 3)]; m[i] = id;
+      }
+      return id;
+    }
+    // Stroke from a to b, r thick, tapering to r2.
+    l(x0, y0, x1, y1, r, R, r2 = r, o = {}) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) || 1, id = ++this.part; for (let i = 0; i <= n; i++) { const k = i / n; this.part = id - 1; this.e(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, r + (r2 - r) * k, r + (r2 - r) * k, R, { sep: false, ...o }); } this.part = id; return id; }
+    outline(c = INK) {
+      const { w, h, d } = this, s = d.slice();
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!s[i] && ((x && s[i - 1]) || (x < w - 1 && s[i + 1]) || (y && s[i - w]) || (y < h - 1 && s[i + w]))) d[i] = c; }
+      return this;
+    }
+    canvas() {
+      if (!this.cv) { this.cv = document.createElement('canvas'); this.cv.width = this.w; this.cv.height = this.h; this.cx = this.cv.getContext('2d'); this.im = this.cx.createImageData(this.w, this.h); this.u = new Uint32Array(this.im.data.buffer); }
+      this.u.set(this.d); this.cx.putImageData(this.im, 0, 0); return this.cv;
+    }
+  }
+
+  // ---------------------------------------------------------------- pets
+  // plan 'blob' is one body with a face; 'chibi' has a big head on a small body.
+  const RIG = {
+    blip:     { plan: 'blob', rx: 10, ry: 9.5, eye: [3, 4], gap: 4.5, feet: 0, sprout: 1 },
+    bibi:     { plan: 'blob', rx: 14, ry: 13, eye: [4, 5], gap: 6, feet: 3, arms: 1, ears: 'round' },
+    grub:     { plan: 'blob', rx: 15, ry: 11, eye: [3, 4], gap: 5.5, feet: 3, arms: 1, ears: 'nub', fang: 1 },
+    pippin:   { plan: 'chibi', h: [15, 12.5], b: [9, 8], leg: 4, eye: [5, 6], gap: 7, ears: 'tuft', tail: 'nub', brow: 1 },
+    zoomy:    { plan: 'chibi', h: [13.5, 12], b: [8.5, 9], leg: 6, eye: [4, 5], gap: 6, ears: 'rabbitS', tail: 'puff' },
+    lulu:     { plan: 'chibi', h: [14.5, 12.5], b: [9, 8.5], leg: 4, eye: [5, 6], gap: 6.5, ears: 'cat', tail: 'long', lash: 1 },
+    scruff:   { plan: 'chibi', h: [15, 12], b: [9.5, 8.5], leg: 5, eye: [4, 5], gap: 6, ears: 'fox', tail: 'fox', spikes: 1, fang: 1 },
+    hootle:   { plan: 'blob', rx: 17, ry: 18, eye: [6, 7], gap: 7.5, feet: 4, wings: 'fold', ears: 'horn', beak: 1, rings: 1, chest: 1, ey: -4 },
+    tinkit:   { plan: 'chibi', h: [17, 14], b: [11, 10], leg: 5, eye: [4, 7], gap: 7, ears: 'antenna', hn: 5, screen: 1, bolt: 1 },
+    drakko:   { plan: 'chibi', h: [16, 14], b: [12, 12], leg: 5, eye: [5, 6], gap: 7.5, ears: 'horns', tail: 'drake', wings: 'bat', snout: 1, ridge: 1, fang: 1 },
+    bunbolt:  { plan: 'chibi', h: [15, 13], b: [10.5, 11], leg: 7, eye: [5, 6], gap: 6.5, ears: 'rabbit', tail: 'puff', bolt: 1 },
+    petalyn:  { plan: 'chibi', h: [15, 13], b: [10.5, 11], leg: 7, eye: [5, 7], gap: 6.5, ears: 'deer', tail: 'nub', lash: 1, dots: 1, wreath: 1 },
+    mewsy:    { plan: 'chibi', h: [17, 13.5], b: [11.5, 11], leg: 4, eye: [5, 6], gap: 7.5, ears: 'cat', tail: 'long', whisk: 1, catmouth: 1 },
+    embrit:   { plan: 'chibi', h: [16, 13], b: [10.5, 11], leg: 5, eye: [4, 6], gap: 7, ears: 'fox', tail: 'flame', snoutW: 1, quiff: 1 },
+    gloop:    { plan: 'blob', rx: 20, ry: 15, eye: [5, 6], gap: 7, feet: 0, drip: 1, bigmouth: 1, ey: -5 },
+    mossback: { plan: 'chibi', h: [13, 11.5], b: [17, 12], leg: 4, eye: [4, 5], gap: 6, ears: 'sprout', shell: 1, sleepy: 1 },
+    noctip:   { plan: 'blob', rx: 16, ry: 17, eye: [6, 6], gap: 7, feet: 0, wisp: 1, wings: 'bat', ears: 'cat', fang: 1, float: 5, ey: -4 },
+    celesti:  { plan: 'chibi', h: [16, 13.5], b: [10, 11], leg: 5, eye: [6, 7], gap: 7.5, ears: 'long', tail: 'star', wings: 'angel', gem: 1, halo: 1, float: 3 },
+  };
+  const EYES = [[265, 45], [210, 75], [150, 60], [25, 75], [330, 65], [0, 65]].map(([h, s]) => ramp(h, s, 46));
+  const palettes = new Map();
+  function palette(g, old) {
+    const k = g.coat + ',' + g.accent + ',' + !!old; if (palettes.has(k)) return palettes.get(k);
+    let [, h, s, l] = DATA.COATS[g.coat], [, ah, as, al] = DATA.COATS[g.accent];
+    if (Math.abs(((ah - h + 540) % 360) - 180) < 28 && Math.abs(al - l) < 22) { ah += 150; al = l > 70 ? 58 : 80; }
+    if (old) { s *= .55; l += (90 - l) * .3; as *= .6; }
+    const c = { main: ramp(h, s, l), accent: ramp(ah, as, al), belly: ramp(toward(h, 45, .3), s * .6, Math.min(94, l + (100 - l) * .62)), cheek: ramp(toward(h, 350, .7), 85, clamp(l + 2, 62, 78)) }; palettes.set(k, c); return c;
+  }
+  const W = 80, H = 84, GROUND = 78, buf = new PB(W, H);
+
+  // pose: eye, mouth, lx/ly gaze, dir -1..1, walk (phase 0..1 or null), arms, sq squash, bob, back, sit, blush, hat, wag, stage, flap
+  function pet(species, g, pose = {}, B = buf) {
+    const r = RIG[species] || RIG.blip, c = palette(g, pose.stage === 'elder'), k = [.94, 1, 1.07][g.size] || 1, o = { eye: 'open', mouth: 'smile', lx: 0, ly: 0, dir: 0, walk: null, arms: 'down', sq: 0, bob: 0, wag: 0, flap: 0, ...pose };
+    B.clear(); const cx = W / 2, sx = k * (1 + o.sq * .5), sy = k * (1 - o.sq), gy = GROUND - (r.float || 0) + (r.float ? Math.sin(o.wag * 1.3) * 1.5 : 0), dir = o.dir, M = c.main, A = c.accent, L = c.belly;
+    const step = o.walk === null ? 0 : Math.sin(o.walk * Math.PI * 2), hop = o.walk === null ? 0 : Math.abs(step) * 1.2;
+    let hx, hy, hrx, hry, bx, by, brx, bry, leg = o.sit ? 1.5 : (r.leg || 0) * k;
+    if (r.plan === 'blob') { hrx = brx = r.rx * sx; hry = bry = r.ry * sy; hx = bx = cx; hy = by = gy - bry - (r.feet ? 1.5 : 0) - hop - o.bob * .5; }
+    else { brx = r.b[0] * sx; bry = r.b[1] * sy; hrx = r.h[0] * sx; hry = r.h[1] * sy; bx = cx - dir * 1; by = gy - leg - bry + 1 - hop; hx = cx + dir * 1.5; hy = by - bry - hry * .52 + 1 - o.bob; }
+    const top = hy - hry, blob = r.plan === 'blob', S = o.back ? -1 : 1, wag = Math.sin(o.wag) * 2.5, tx = bx - (dir || .4) * 2 * S;
+
+    const tail = () => {
+      const s = dir > 0 ? -1 : 1, x = bx + s * brx * .75, y = by + bry * .45;
+      if (r.tail === 'nub') B.e(x + s * 2, y, 3, 3, M); if (r.tail === 'puff') B.e(x + s * 3, y, 4.5, 4.5, L);
+      if (r.tail === 'long') { B.l(x, y + 2, x + s * 8, y - 1, 2.2, M); B.l(x + s * 8, y - 1, x + s * (10 + wag), y - 12, 2.2, M, 2); B.e(x + s * (10 + wag), y - 13, 2.6, 3, A, { sep: false }); }
+      if (r.tail === 'fox') { B.e(x + s * 6, y - 4 + wag * .5, 8, 4.5, M, { rot: s * -.7 }); B.e(x + s * 10.5, y - 8.5 + wag * .5, 3.6, 3.2, L, { sep: false }); }
+      if (r.tail === 'flame') { const f = wag * .8; B.p([[x, y + 3], [x + s * 9, y + 3], [x + s * 15, y - 5 + f], [x + s * 13, y - 9], [x + s * 15, y - 17 + f], [x + s * 9, y - 12], [x + s * 6, y - 19 - f], [x + s * 4, y - 8]], C.orange); B.p([[x + s * 2, y + 1], [x + s * 9, y + 1], [x + s * 11, y - 5 + f], [x + s * 8, y - 11 - f], [x + s * 5, y - 5]], C.yellow, { sep: false, tone: 4 }); }
+      if (r.tail === 'drake') { B.l(x - s * 3, y + 2, x + s * 9, y + 4, 4.5, M, 2.5); B.l(x + s * 9, y + 4, x + s * 14, y - 3 + wag, 2.5, M, 1.5); B.p([[x + s * 11, y - 4 + wag], [x + s * 15, y - 11 + wag], [x + s * 18, y - 3 + wag]], A); }
+      if (r.tail === 'star') { B.l(x, y, x + s * 9, y - 6 + wag, 1.8, M, 1.4); star(x + s * 11, y - 9 + wag, 5, C.gold); }
+    };
+    const star = (x, y, q, R) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? q * .5 : q; p.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); } B.p(p, R); };
+    const wings = () => { const f = Math.sin(o.flap || o.wag * .6) * 4; for (const s of [-1, 1]) {
+      const x = bx + s * brx * .6, y = by - bry * .35;
+      if (r.wings === 'bat') { B.p([[x, y + 5], [x + s * 6, y - 7 - f], [x + s * 17, y - 12 - f], [x + s * 18, y - 1 - f * .5], [x + s * 13, y - 2], [x + s * 11, y + 5], [x + s * 6, y + 2]], A); }
+      if (r.wings === 'angel') { B.e(x + s * 9, y - 5 - f, 8, 4, C.white, { rot: s * -.7 }); B.e(x + s * 8, y - f * .5, 7, 3.4, C.white, { rot: s * -.35 }); B.e(x + s * 6, y + 4, 5, 3, C.white); }
+    } };
+    const ears = (R, front) => { const e = r.ears, t = Math.sin(o.wag * .5) * .8; for (const s of [-1, 1]) {
+      const x = hx + s * hrx * .62, y = hy - hry * .68;
+      if (e === 'round') { B.e(x, y - 1, 4.2, 4.2, R); front && B.e(x, y - .5, 2, 2, A, { sep: false, tone: 3 }); }
+      if (e === 'nub') { B.e(x - s * 3, y - 3, 1.6, 3.6, R); B.e(x - s * 3, y - 6, 2, 2, A); }
+      if (e === 'tuft') { B.p([[x - s * 5, y + 2], [x + s * 1, y - 8], [x + s * 5, y - 7 + t], [x + s * 4, y + 4]], A); }
+      if (e === 'horn') { B.p([[x - s * 6, y + 3], [x + s * 1, y - 10 + t], [x + s * 4, y + 5]], A); }
+      if (e === 'cat') { B.p([[x - s * 6, y + 2], [x + s * .5, y - 9 + t], [x + s * 5, y + 5]], R); front && B.p([[x - s * 3, y], [x + s * .5, y - 5 + t], [x + s * 2.5, y + 2]], C.pink, { sep: false, tone: 3 }); }
+      if (e === 'fox') { B.p([[x - s * 6, y + 2], [x + s * 3, y - 13 + t], [x + s * 6, y + 5]], R); front && B.p([[x - s * 2, y - 1], [x + s * 2, y - 8 + t], [x + s * 3, y + 2]], C.dark, { sep: false, tone: 2 }); B.p([[x + s * 0, y - 8 + t], [x + s * 3, y - 13 + t], [x + s * 4.4, y - 7 + t]], C.dark, { sep: false, tone: 1 }); }
+      if (e === 'rabbit' || e === 'rabbitS') { const q = e === 'rabbit' ? 1 : .68, fl = s > 0 && o.eye !== 'happy' ? .25 : 0; B.e(x - s * 2, y - 10 * q, 3.8, 12 * q, R, { rot: s * (.16 + fl) }); front && B.e(x - s * 2, y - 9.5 * q, 1.7, 8.5 * q, C.pink, { rot: s * (.16 + fl), sep: false, tone: 3 }); if (r.bolt) B.e(x + s * 0, y - 18, 2.4, 3, A, { sep: false }); }
+      if (e === 'long') { B.e(x + s * 6, y + 4, 4, 11, R, { rot: s * -.75 }); B.e(x + s * 11.5, y + 9.5, 3, 3.6, A, { rot: s * -.75, sep: false }); }
+      if (e === 'deer') { B.e(x + s * 5, y + 2, 6, 3.2, R, { rot: s * -.35 }); front && B.e(x + s * 5, y + 2, 3.6, 1.5, C.pink, { rot: s * -.35, sep: false, tone: 3 }); B.l(x - s * 3, y - 1, x - s * 1, y - 11, 1.4, C.brown, 1); B.l(x - s * 1.6, y - 6, x + s * 4, y - 9, 1.1, C.brown, .8); }
+      if (e === 'horns') { B.l(x - s * 2, y + 1, x + s * 3, y - 6, 2.8, C.cream, 1.8); B.l(x + s * 3, y - 6, x + s * 2, y - 11, 1.8, C.cream, .8); }
+      if (e === 'antenna') { B.l(x - s * 3, y, x - s * 1, y - 9 + t, 1, C.grey, .8); B.e(x - s * 1, y - 11 + t, 2.8, 2.8, C.yellow); B.e(hx + s * (hrx + .5), hy + 1, 2.6, 4, C.grey); }
+    } if (e === 'sprout' || r.sprout) { const y = top, t2 = Math.sin(o.wag * .5); B.l(hx, y + 1, hx + t2 * .5, y - 5, .9, C.leaf, .7); B.e(hx - 3.6 + t2, y - 6.5, 3.6, 2, C.leaf, { rot: .45 }); B.e(hx + 3.6 + t2, y - 6.5, 3.6, 2, C.leaf, { rot: -.45 }); } };
+    const legs = () => { const R = g.pattern === 4 ? A : M, d = blob ? brx * .5 : brx * .55; for (const s of [-1, 1]) { const lift = Math.max(0, step * s) * 2.5, x = bx + s * d + (o.walk === null ? 0 : -step * s * 1.5 * dir); if (o.sit) { B.e(bx + s * (d + 3), gy - 2, 4, 2.6, R); continue; } if (!blob) B.l(x, by + bry * .6, x, gy - 3 - lift, 2.7, M); B.e(x + dir * .8, gy - 2 - lift, 3.8, 2.4, R); } };
+    const arms = () => { if (blob && !r.arms) return; const R = g.pattern === 4 ? A : M, y = blob ? by + 2 : by - bry * .35, d = blob ? brx * .92 : brx * .85, a = o.arms; for (const s of [-1, 1]) {
+      let ex = s * 4, ey = 5; const sw = step * s * 2; if (a === 'up' || (a === 'wave' && s > 0)) { ex = s * 5; ey = -8 + (a === 'wave' ? Math.sin(o.wag * 3) * 2 : 0); } if (a === 'out') { ex = s * 8; ey = -1; } if (a === 'mouth') { ex = -s * 3; ey = -3; } if (a === 'hold') { ex = -s * 2; ey = 1; }
+      B.l(bx + s * d, y, bx + s * d + ex, y + ey + sw, 2.4, R, 2.2); } };
+
+    // back to front
+    if (!o.back) { tail(); wings(); }
+    if (r.ears !== 'horns') ears(M, !o.back);
+    if (!blob || r.feet) legs();
+    if (r.shell) { B.e(bx - dir * 2, by - 3, brx + 2, bry + 1.5, C.brown); const sh = B.part; for (const [a, b, q] of [[-9, -4, 4], [0, -8, 4.5], [9, -4, 4], [-4, 2, 4], [5, 2, 4]]) B.e(bx + a, by + b, q, q - .7, C.leaf, { on: sh }); }
+    let body; if (r.shell) { body = B.e(bx, by + 2, brx * .62, bry * .85, L); }
+    else body = B.e(bx, by, brx, bry, M, { n: r.hn ? 3.4 : blob ? 2.3 : 2.2 });
+    if (r.wisp) { for (let i = -2; i <= 2; i++) B.e(bx + i * brx * .37, gy - 1.5 + Math.sin(o.wag + i * 1.7) * 1.2, brx * .23, 4, M, { sep: false }); }
+    if (r.drip) { B.e(bx, gy - 3, brx + 3, 4, M, { sep: false }); B.e(bx - brx - 1, gy - 1.6, 3, 2, M, { sep: false }); B.e(bx + brx + 2, gy - 1.6, 4, 2, M, { sep: false }); B.e(bx - 8, by - 7, 2.2, 1.6, M, { on: body, tone: 5 }); B.e(bx + 10, by + 2, 2, 2, M, { on: body, tone: 4 }); B.e(bx - 11, by + 4, 1.4, 1.4, M, { on: body, tone: 4 }); }
+    if (!o.back && !r.shell) { if (r.chest) { B.e(bx + dir, by + bry * .4, brx * .68, bry * .62, L, { on: body }); for (const [a, b] of [[-4, 4], [3, 4], [0, 8], [-6, 9], [6, 9]]) { B.dot(bx + a, by + b, A[2]); B.dot(bx + a + 1, by + b + 1, A[2]); B.dot(bx + a + 2, by + b, A[2]); } } else if (!r.drip) B.e(bx + dir * 1.5, by + bry * (blob ? .55 : .25), brx * .58, bry * (blob ? .5 : .68), L, { on: body }); }
+    const pat = (id, x, y, rx, ry, head) => {   // coat pattern, clipped to one part
+      const P = g.pattern; if (P === 1) { for (const [a, b, q] of head ? [[-.62, -.45, 2.6], [.5, -.72, 2], [.78, -.1, 1.8]] : [[-.8, -.2, 2], [.8, .1, 2.2]]) B.e(x + a * rx, y + b * ry, q, q * .9, A, { on: id }); }
+      if (P === 2) { for (const a of head ? [-.34, 0, .34] : [0]) if (head) B.e(x + a * rx, y - ry * .82, 1.2, ry * (a ? .26 : .36), A, { on: id, tone: 2 }); if (!r.chest) for (const s of [-1, 1]) for (const b of [-.1, .3]) B.e(x + s * rx * .95, y + b * ry, rx * .24, .9, A, { on: id, tone: 2 }); }
+      if (P === 3 && head) B.e(x + rx * .45, y - ry * .25, rx * .5, ry * .62, A, { on: id });
+    };
+    if (!r.shell) pat(body, bx, by, brx, bry, blob);
+    if (r.bolt && !blob && !o.back) B.p([[bx + 1, by - 5], [bx - 4, by + 2], [bx - .5, by + 2], [bx - 2, by + 7], [bx + 4, by - .5], [bx + .7, by - .5], [bx + 3, by - 5]], C.yellow, { sep: false });
+    if (r.wings === 'fold') { const f = o.arms === 'up' ? -9 : o.arms === 'out' ? -4 : 0; for (const s of [-1, 1]) B.e(bx + s * (brx * .92 - f * .3), by + 3 + f, 4.5, 9.5, A, { rot: s * (-.18 + f * .1) }); }
+    arms();
+    let head = body;
+    if (!blob) { head = B.e(hx, hy, hrx, hry, M, { n: r.hn || 2.35 }); pat(head, hx, hy, hrx, hry, true); }
+    if (r.ears === 'horns') ears(M, true);
+    if (r.spikes) for (const a of [-7, -1, 5]) B.p([[hx + a - 3, top + 3], [hx + a + 1, top - 6 + Math.abs(a) * .3], [hx + a + 4, top + 3]], A);
+    if (r.quiff) { B.p([[hx - 5, top + 4], [hx - 2, top - 5], [hx + 1, top], [hx + 5, top - 7], [hx + 6, top + 4]], C.orange); }
+    if (r.ridge && o.back) for (let i = 0; i < 3; i++) B.p([[hx - 3, top + 3 + i * 9], [hx, top - 3 + i * 9], [hx + 3, top + 3 + i * 9]], A);
+    if (r.ridge && !o.back) B.p([[hx - 3, top + 3], [hx, top - 5], [hx + 3, top + 3]], A);
+
+    // face
+    const fx = hx + dir * 3.2, fy = hy + (r.ey ?? 1) + (blob && r.ey === undefined ? -1.5 : 0) + (o.ly || 0) * .6;
+    if (!o.back) {
+      if (r.screen) B.e(fx * .6 + hx * .4, hy + .5, hrx - 3, hry - 3, C.dark, { on: head, n: 5, tone: 2 });
+      if (r.snoutW) { B.e(fx, fy + 5, 8.5, 5, L, { on: head }); } if (r.snout) B.e(fx, fy + 6, 7, 4, L, { on: head });
+      if (r.rings) for (const s of [-1, 1]) B.e(fx + s * r.gap, fy, r.eye[0] * .5 + 4, r.eye[1] * .5 + 3.4, L, { on: head, tone: 4 });
+      const [ew, eh] = r.eye.map(v => Math.round(v * (k > 1 ? 1.05 : 1))), ec = EYES[g.eye] || EYES[0], mode = o.eye, ink = r.screen ? C.teal[4] : INK, lid = r.sleepy || pose.stage === 'elder';
+      for (const s of [-1, 1]) {
+        const x = Math.round(fx + s * r.gap - ew / 2), y = Math.round(fy - eh / 2), mx = Math.round(fx + s * r.gap);
+        if (mode === 'closed' || mode === 'blink' || mode === 'sleepy') { for (let i = 0; i < ew; i++) B.dot(x + i, y + eh - 2 + (i > 0 && i < ew - 1 ? 1 : 0), ink); if (mode === 'sleepy') { B.box(x, y + eh - 3, ew, 2, ink); } }
+        else if (mode === 'happy') { for (let i = 0; i < ew + 1; i++) { const q = Math.abs(i - ew / 2); B.dot(x + i, y + 1 + Math.round(q * .9), ink); B.dot(x + i, y + 2 + Math.round(q * .9), ink); } }
+        else if (mode === 'dizzy') { for (let i = 0; i < 5; i++) { B.dot(mx - 2 + i, y + i, ink); B.dot(mx + 2 - i, y + i, ink); } }
+        else if (mode === 'love') { for (const [i, j, w] of [[-3, 0, 3], [1, 0, 3], [-3, 1, 7], [-3, 2, 7], [-2, 3, 5], [-1, 4, 3], [0, 5, 1]]) B.box(mx + i, y + j, w, 1, C.red[3]); B.dot(mx - 2, y + 1, WHITE); }
+        else {
+          const wide = mode === 'wide' ? 1 : 0, X = x - wide, Y = y - wide, w = ew + wide * 2, h = eh + wide * 2, gx = Math.round(clamp(o.lx, -1, 1)), gyy = Math.round(clamp(o.ly, -1, 1));
+          for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1) && w > 3) continue; B.dot(X + i, Y + j, r.screen ? C.teal[j > h - 3 ? 3 : 5] : j >= h - 2 ? ec[3] : j === h - 3 && h > 5 ? ec[2] : INK); }
+          if (!r.screen) { const px = clamp(1 + gx, 0, w - 2), py = clamp(1 + gyy, 0, 2); B.box(X + px, Y + py, w > 4 ? 2 : 1, 2, WHITE); if (w > 4) B.dot(X + w - 2, Y + h - 2, ec[5]); }
+          if (mode === 'sad') { B.box(X, Y, w, 1, head && M[2]); B.dot(X + (s > 0 ? w - 1 : 0), Y + 1, M[2]); } if (mode === 'angry') { for (let i = 0; i < w + 2; i++) { const yy = Y - 1 + (s > 0 ? Math.floor((w + 1 - i) / 2) : Math.floor(i / 2)); B.dot(X - 1 + i, yy, INK); B.dot(X - 1 + i, yy - 1, M[2]); } }
+          else if (lid && mode === 'open') { B.box(X, Y, w, Math.floor(h * .35), M[3]); B.box(X, Y + Math.floor(h * .35), w, 1, INK); }
+          if (r.lash) { B.dot(X + (s > 0 ? w : -1), Y, INK); B.dot(X + (s > 0 ? w + 1 : -2), Y - 1, INK); }
+        }
+        if (r.brow && mode === 'open') B.box(mx - 2, y - 3, 4, 1, A[1]);
+        if (!r.screen) B.e(fx + s * (r.gap + ew * .5 + 1.6), fy + eh * .5 + 1.4, o.blush ? 2.6 : 2, o.blush ? 1.7 : 1.1, c.cheek, { on: head, tone: o.blush ? 2 : 3 });
+        if (r.whisk) { for (const q of [0, 2]) for (let i = 0; i < 4; i++) B.dot(fx + s * (hrx * .72 + i + 1), fy + 4 + q + (q ? i * .3 : -i * .3), M[1]); }
+      }
+      const x = Math.round(fx), y = Math.round(fy + eh * .5 + (r.snout || r.snoutW ? 3 : 1.5)), mt = o.mouth, tongue = C.rose[3];
+      if (r.snoutW || r.catmouth) B.box(x - 1, y - 2, 3, 1, r.snoutW ? INK : C.pink[2]); if (r.snout) { B.dot(x - 3, y - 2, L[1]); B.dot(x + 3, y - 2, L[1]); }
+      if (r.beak) { const op = ['open', 'chew', 'o', 'cry'].includes(mt); B.p([[x - 3.5, y - 3], [x + 4, y - 3], [x + .5, y + 2 + (op ? 1 : 0)]], C.orange); if (op) B.p([[x - 2, y + 1], [x + 3, y + 1], [x + .5, y + 5]], C.rose, { sep: false }); }
+      else if (r.bigmouth) { const op = mt === 'open' || mt === 'cry' ? 6 : mt === 'chew' ? 3 : 2; B.e(x, y + 4, 9, op, C.dark, { on: head, tone: 1 }); if (op > 2) B.e(x + 1, y + 4 + op * .5, 5, op * .4, C.rose, { on: head, tone: 3 }); B.box(x - 6, y + 4 - op, 3, 2, WHITE); B.box(x + 3, y + 4 - op, 2, 2, WHITE); }
+      else {
+        if (mt === 'smile' || mt === 'cat') { if (r.catmouth || mt === 'cat') { for (const q of [-3, 0, 3]) B.dot(x + q, y, ink); for (const q of [-2, -1, 1, 2]) B.dot(x + q, y + 1, ink); } else { B.dot(x - 2, y, ink); B.dot(x + 2, y, ink); B.box(x - 1, y + 1, 3, 1, ink); } }
+        if (mt === 'open' || mt === 'sing') { B.box(x - 3, y, 7, 1, ink); B.box(x - 2, y + 1, 5, 2, ink); B.box(x - 1, y + 3, 3, 1, ink); B.box(x - 1, y + 2, 3, 1, tongue); }
+        if (mt === 'cry') { B.box(x - 2, y, 5, 1, ink); B.box(x - 3, y + 1, 7, 3, ink); B.box(x - 1, y + 3, 3, 1, tongue); }
+        if (mt === 'frown') { B.box(x - 1, y, 3, 1, ink); B.dot(x - 2, y + 1, ink); B.dot(x + 2, y + 1, ink); }
+        if (mt === 'flat') B.box(x - 1, y + 1, 3, 1, ink); if (mt === 'o') { B.box(x - 1, y, 3, 3, ink); B.dot(x, y + 1, tongue); }
+        if (mt === 'chew') { B.box(x - 2, y + 1, 5, 1, ink); B.dot(x - 3, y, ink); B.dot(x + 3, y, ink); } if (mt === 'tongue') { B.box(x - 2, y, 5, 1, ink); B.box(x, y + 1, 2, 2, tongue); }
+        if (r.fang && !['open', 'cry', 'chew', 'o'].includes(mt)) B.dot(x + 2, y + (mt === 'smile' ? 1 : 2), WHITE);
+      }
+      if (r.gem) B.p([[hx, top + 1], [hx + 3, top + 4], [hx, top + 8], [hx - 3, top + 4]], C.teal);
+      if (pose.stage === 'elder' && !r.beak && !r.screen) { for (const s of [-1, 1]) B.e(x + s * 3.4, y - .4, 3, 1.3, C.white, { rot: s * .35 }); }
+    }
+    if (r.dots) for (const [a, b] of [[-6, -3], [6, -3], [-7, 2], [7, 2]]) B.box(bx + a, by + b, 2, 2, WHITE);
+    if (o.back) { tail(); wings(); }
+    if (r.wreath && !o.hat) for (const [a, b, R] of [[-7, 3, C.pink], [0, 1, C.yellow], [7, 3, C.pink]]) { B.e(hx + a, top + b, 2.8, 2.6, R); B.box(hx + a - .5, top + b - .5, 2, 2, WHITE); }
+    if (r.halo && !o.hat) { B.e(hx, top - 6, 8, 2.6, C.gold); B.e(hx, top - 6, 5, 1, C.gold, { on: B.part, tone: 1 }); }
+    if (o.hat) hat(B, o.hat, hx, top + 2, hrx, { bx: blob ? hx : bx, neck: blob ? hy + hry * .62 : hy + hry - 1, fx, fy, gap: r.gap, back: o.back, blob });
+    if (o.suds) { const n = Math.ceil(o.suds / 9); for (let i = 0; i < n; i++) { const a = i * 2.4, q = .35 + (i * .618 % 1) * .62; B.e(cx + Math.cos(a) * hrx * q * 1.05, (hy + by) / 2 + Math.sin(a) * (by + bry - top) * .46 * q, 2.6 + (i % 3) * .7, 2.4 + (i % 3) * .7, C.white); } }
+    B.outline(); return { cv: B, top, hx, hy, headR: hrx, mouthY: hy + 6 };
+  }
+
+  function hat(B, id, x, y, r, q) {
+    const s = r / 15;
+    if (id === 'bow') { const a = x + r * .6, b = y + 2; B.p([[a, b], [a - 7, b - 4], [a - 7, b + 4]], C.red); B.p([[a, b], [a + 7, b - 4], [a + 7, b + 4]], C.red); B.e(a, b, 2.2, 2.2, C.red); }
+    if (id === 'flower') { const a = x - r * .55, b = y + 1; for (let i = 0; i < 5; i++) B.e(a + Math.cos(i * 1.257) * 3.4, b + Math.sin(i * 1.257) * 3.4, 2.3, 2.3, C.white); B.e(a, b, 2, 2, C.yellow); }
+    if (id === 'cap') { B.e(x, y, 11 * s, 6.5, C.blue); B.box(x - 11 * s, y + 3, 22 * s, 4, 0); B.e(x + 9 * s, y + 3, 8 * s, 2, C.blue); B.e(x, y - 6, 1.6, 1.2, C.white); }
+    if (id === 'beanie') { B.e(x, y - 1, 11.5 * s, 7.5, C.teal); B.e(x, y + 3, 13 * s, 2.6, C.white); B.e(x, y - 9, 3, 3, C.white); }
+    if (id === 'party') { B.p([[x - 7, y + 3], [x, y - 15], [x + 7, y + 3]], C.purple); B.e(x - 1, y - 2, 1.6, 1.6, C.yellow, { sep: false }); B.e(x + 2, y - 7, 1.3, 1.3, C.pink, { sep: false }); B.e(x, y - 15, 2.6, 2.6, C.yellow); }
+    if (id === 'santa') { B.p([[x - 11 * s, y + 2], [x - 2, y - 13], [x + 6, y - 11], [x + 14, y - 3], [x + 5, y - 5], [x + 11 * s, y + 2]], C.red); B.e(x, y + 2, 13 * s, 2.8, C.white); B.e(x + 14, y - 2, 3, 3, C.white); }
+    if (id === 'wizard') { B.p([[x - 9, y + 2], [x - 2, y - 17], [x + 5, y - 20], [x + 3, y - 12], [x + 9, y + 2]], C.purple); B.e(x, y + 2, 15 * s, 2.4, C.purple); B.e(x - 2, y - 4, 1.6, 1.6, C.yellow, { sep: false }); B.dot(x + 3, y - 8, C.yellow[4]); B.dot(x + 4, y - 2, C.yellow[4]); }
+    if (id === 'crown') { B.p([[x - 9, y + 3], [x - 10, y - 8], [x - 4, y - 2], [x, y - 10], [x + 4, y - 2], [x + 10, y - 8], [x + 9, y + 3]], C.gold); B.box(x - 1, y - 1, 3, 3, C.red[3]); B.box(x - 7, y, 2, 2, C.teal[4]); B.box(x + 5, y, 2, 2, C.teal[4]); }
+    if (id === 'halo') { B.e(x, y - 9, 9, 2.8, C.gold); B.e(x, y - 9, 6, 1.1, C.gold, { on: B.part, tone: 1 }); }
+    if (id === 'phones') { for (let a = -1.45; a <= 1.45; a += .08) B.box(x + Math.sin(a) * (r + 1), y + 12 - Math.cos(a) * 14, 2, 2, C.dark[3]); for (const k of [-1, 1]) B.e(x + k * (r + 1), y + 12, 3.4, 5, C.red); }
+    if (id === 'scarf') { B.e(q.bx, q.neck, q.blob ? r * .85 : 10 * s, 3, C.red); if (!q.back) B.e(q.bx + 5, q.neck + 5, 2.6, 5, C.red); for (const k of [-6, -1, 4]) B.box(q.bx + k, q.neck - 1, 2, 3, C.white[3]); }
+    if (id === 'shades' && !q.back) { for (const k of [-1, 1]) { B.e(q.fx + k * q.gap, q.fy, 5.5, 4, C.dark, { n: 4, tone: 1 }); B.box(q.fx + k * q.gap - 3, q.fy - 2, 3, 1, C.grey[4]); } B.box(q.fx - 2, q.fy - 2, 4, 2, C.dark[1]); }
+  }
+  function egg(g, t, crack = 0) {
+    const c = palette(g), B = buf.clear(), w = Math.sin(t) * 1.5; const id = B.e(40 + w * .5, 60, 15, 18, C.cream, { rot: w * .05 });
+    for (const [a, b, q] of [[-8, -6, 4], [6, -11, 3], [9, 2, 4.5], [-4, 8, 5], [-13, 6, 3], [1, -2, 2.4]]) B.e(40 + a + w * .5, 60 + b, q, q, c.main, { on: id });
+    for (let i = 0; i < crack * 14; i++) B.box(33 + i + w * .5, 54 + [0, 1, 2, 3, 2, 1, 0, 1, 2, 1, 0, -1, 0, 1][i], 1, 2, INK);
+    B.outline(); return B;
+  }
+
+  // ---------------------------------------------------------------- icons, 16 by 16
+  const heart = (B, R) => { B.e(5, 6, 3.4, 3.4, R); const i = B.part; B.part--; B.e(10, 6, 3.4, 3.4, R, { sep: false }); B.p([[1.6, 7], [13.6, 7], [7.6, 14]], R, { sep: false }); B.box(4, 4, 2, 2, R[5]); };
+  const ICONS = {
+    // needs
+    food: B => { B.l(4, 12, 9, 6, 1.5, C.cream); B.e(3.5, 11.5, 1.8, 1.8, C.cream); B.e(5, 13, 1.8, 1.8, C.cream); B.e(10, 6, 4.4, 4, C.brown, { rot: -.7 }); }, energy: B => B.p([[9, 1], [3, 9], [7, 9], [5, 15], [13, 6], [9, 6], [11, 1]], C.yellow),
+    clean: B => { B.e(7, 9, 5, 5, C.blue); B.box(5, 6, 2, 2, WHITE); B.e(13, 4, 1.8, 1.8, C.blue); }, fun: B => { B.e(7.5, 7.5, 6, 6, C.red); B.e(7.5, 7.5, 6, 2, C.cream, { on: B.part, rot: .5 }); }, love: B => heart(B, C.red), health: B => { B.e(7.5, 7.5, 6, 6, C.white, { n: 5 }); B.box(6, 3, 3, 9, C.red[3]); B.box(3, 6, 9, 3, C.red[3]); },
+    coin: B => { B.e(7.5, 7.5, 5.8, 6, C.gold); B.box(7, 4, 2, 7, C.gold[1]); B.box(6, 4, 1, 7, C.gold[5]); },
+    // rooms
+    living: B => { B.e(7.5, 7, 6, 4, C.red, { n: 4 }); B.e(2.5, 9, 2, 3.4, C.red); B.e(12.5, 9, 2, 3.4, C.red); B.e(7.5, 10.4, 4.4, 2, C.red); }, kitchen: B => { B.e(7.5, 9, 5.5, 4.5, C.grey, { n: 4 }); B.e(7.5, 5, 6, 1.4, C.grey); B.e(7.5, 3, 1.4, 1.2, C.red); }, bath: B => { B.e(5, 5, 2.8, 2.8, C.white); B.e(9.5, 4.6, 2.2, 2.2, C.white); B.e(7.5, 10, 6.4, 3.8, C.blue, { n: 3 }); B.e(7.5, 7.4, 7, 1.2, C.white); },
+    bedroom: B => { const i = B.e(7.5, 7.5, 6, 6, C.yellow); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x - 10.5) ** 2 + (y - 5.5) ** 2 < 24) B.dot(x, y, 0); }, garden: B => { B.l(7.5, 14, 7.5, 7, 1, C.green); B.e(4, 10, 3, 1.6, C.leaf, { rot: .5 }); B.e(11, 10, 3, 1.6, C.leaf, { rot: -.5 }); for (let i = 0; i < 5; i++) B.e(7.5 + Math.cos(i * 1.257 - 1.57) * 3, 4.5 + Math.sin(i * 1.257 - 1.57) * 3, 2, 2, C.pink); B.e(7.5, 4.5, 1.6, 1.6, C.yellow); },
+    // actions
+    games: B => { B.e(7.5, 8, 6.6, 4.4, C.purple, { n: 3.4 }); B.box(3, 7, 4, 1, WHITE); B.box(4, 6, 2, 3, WHITE); B.box(10, 6, 2, 2, C.yellow[3]); B.box(12, 8, 1, 2, C.red[4]); }, train: B => { B.l(7.5, 9, 7.5, 9, 3, C.gold); B.e(7.5, 6, 5, 5, C.gold); B.p([[7.5, 2.5], [9, 5], [12, 5.4], [9.7, 7.3], [10.4, 10], [7.5, 8.6], [4.6, 10], [5.3, 7.3], [3, 5.4], [6, 5]], C.white, { sep: false, tone: 4 }); B.p([[4, 10], [3, 15], [7, 12.5]], C.red); B.p([[11, 10], [12, 15], [8, 12.5]], C.red); },
+    chat: B => { B.e(7.5, 6.6, 6.5, 5, C.white, { n: 3 }); B.p([[4, 10], [4, 15], [9, 11]], C.white, { sep: false }); for (const x of [4, 7, 10]) B.box(x, 6, 2, 2, C.purple[2]); }, toy: B => { B.e(7.5, 7.5, 6, 6, C.teal); B.e(7.5, 7.5, 2.4, 6, C.yellow, { on: B.part }); }, trip: B => { B.e(7.5, 9, 5, 5.4, C.green, { n: 3 }); B.e(7.5, 11, 3.4, 2.4, C.leaf, { n: 3 }); B.e(7.5, 4, 2.6, 2, C.green); B.box(6, 6, 3, 1, C.gold[3]); },
+    sponge: B => { B.e(7.5, 8, 6.4, 4.4, C.yellow, { n: 4 }); for (const [x, y] of [[4, 7], [8, 9], [11, 6], [6, 10]]) B.box(x, y, 2, 1, C.yellow[1]); }, shower: B => { B.e(7.5, 4, 5.4, 2.6, C.grey); for (const [x, y] of [[4, 8], [7, 9], [10, 8], [5, 12], [9, 12], [12, 11]]) B.box(x, y, 1, 3, C.blue[3]); }, brush: B => { B.l(3, 13, 8, 8, 1.4, C.brown); B.e(10, 6, 4.6, 2.8, C.brown, { rot: -.8 }); for (const i of [0, 1, 2, 3]) B.l(9 + i, 3 + i, 11 + i, 1 + i, .5, C.cream); }, toilet: B => { B.e(7.5, 4, 5, 3.4, C.white, { n: 4 }); B.e(7.5, 9, 6, 2.6, C.white); B.e(7.5, 12.6, 3.4, 2.2, C.white, { n: 4 }); B.e(7.5, 9, 3.6, 1.2, C.blue, { sep: false }); },
+    medicine: B => { B.e(5.5, 9.5, 4, 3, C.red, { rot: -.8, n: 3 }); B.e(9.5, 5.5, 4, 3, C.white, { rot: -.8, n: 3 }); }, lamp: B => { B.e(7.5, 6, 5, 5, C.yellow); B.e(7.5, 12, 2.6, 2.4, C.grey, { n: 4 }); B.box(5, 4, 2, 2, WHITE); }, sleep: B => { for (const [x, y, q] of [[2, 7, 6], [9, 1, 5]]) { B.box(x, y, q, 2, C.blue[4]); B.box(x, y + q, q, 2, C.blue[4]); for (let i = 0; i < q - 1; i++) B.box(x + q - 2 - i, y + 1 + i, 2, 1, C.blue[4]); } }, wear: B => { B.p([[1, 5], [5, 2], [10, 2], [14, 5], [12, 8], [11, 7.4], [11, 14], [4, 14], [4, 7.4], [3, 8]], C.teal); B.e(7.5, 2, 2, 1.4, C.teal, { tone: 1, sep: false }); }, music: B => { B.e(4.5, 12, 2.6, 2, C.purple); B.e(11.5, 10.5, 2.6, 2, C.purple); B.box(6, 3, 2, 9, C.purple[2]); B.box(12, 2, 2, 9, C.purple[2]); B.box(6, 2, 8, 2, C.purple[3]); },
+    water: B => { B.e(7, 10, 4.4, 4, C.blue, { n: 3.6 }); B.l(11, 11, 14.5, 6, 1, C.blue); B.l(3, 8, 5, 4, .9, C.blue); B.l(5, 4, 9, 5, .9, C.blue); }, seeds: B => { B.e(7.5, 8.5, 5, 6, C.tan, { n: 4 }); B.e(7.5, 9, 2.4, 2.8, C.leaf, { sep: false }); B.box(3, 3, 10, 2, C.tan[2]); }, menu: B => { for (const y of [3, 7, 11]) B.box(2, y, 12, 2, WHITE); },
+    shop: B => { B.e(7.5, 10, 5.6, 4.6, C.cream, { n: 5 }); for (let i = 0; i < 4; i++) B.box(1 + i * 3.5, 2, 4, 5, i % 2 ? WHITE : C.red[3]); B.box(6, 9, 4, 6, C.brown[2]); }, stats: B => { B.e(7.5, 7.5, 5.6, 6.6, C.cream, { n: 5 }); B.box(4, 4, 7, 1, C.brown[2]); B.box(4, 7, 5, 1, C.brown[2]); B.box(4, 10, 6, 1, C.brown[2]); B.box(5, 1, 5, 2, C.grey[2]); }, diary: B => { B.e(8, 7.5, 5.4, 6.4, C.purple, { n: 6 }); B.box(3, 2, 2, 12, C.purple[1]); B.box(7, 5, 5, 2, C.cream[3]); }, dex: B => { B.e(7.5, 7.5, 6, 6.4, C.red, { n: 6 }); B.e(7.5, 6, 3, 3, C.blue); B.box(5, 11, 5, 1, WHITE); }, family: B => { B.e(4.8, 9, 4, 5, C.cream); B.e(10.6, 10, 3.6, 4.4, C.pink); }, trophy: B => { B.e(7.5, 5, 4.4, 4.6, C.gold); B.e(2.6, 5, 1.4, 2, C.gold); B.e(12.4, 5, 1.4, 2, C.gold); B.l(7.5, 9, 7.5, 12, 1.2, C.gold); B.e(7.5, 13, 4, 1.4, C.brown, { n: 4 }); }, gear: B => { for (let i = 0; i < 8; i++) B.e(7.5 + Math.cos(i * .785) * 5.4, 7.5 + Math.sin(i * .785) * 5.4, 1.6, 1.6, C.grey); B.e(7.5, 7.5, 5, 5, C.grey); B.e(7.5, 7.5, 2, 2, C.dark); }, gift: B => { B.e(7.5, 9, 5.6, 5, C.pink, { n: 6 }); B.box(6, 4, 3, 11, C.yellow[3]); B.e(5, 3, 2.4, 1.6, C.yellow); B.e(10, 3, 2.4, 1.6, C.yellow); }, mic: B => { B.e(7.5, 5.5, 3, 4.6, C.red, { n: 2.6 }); B.box(7, 11, 2, 3, C.grey[2]); B.box(4, 13, 8, 2, C.grey[2]); }, steps: B => { B.e(5, 5, 2.4, 3.6, C.brown); B.e(5, 10.6, 1.8, 1.4, C.brown); B.e(10.6, 8, 2.4, 3.6, C.brown); B.e(10.6, 13.4, 1.8, 1.4, C.brown); }, lock: B => { B.e(7.5, 5, 3.6, 3.8, C.grey); B.e(7.5, 5, 1.8, 2.2, C.dark, { sep: false }); B.e(7.5, 10.4, 5, 3.8, C.gold, { n: 5 }); B.box(7, 9, 2, 3, INK); },
+    good: B => { B.e(9, 9, 4.4, 4.4, C.yellow, { n: 4 }); B.l(8, 7, 7.5, 3, 1.7, C.yellow); B.e(3, 10, 1.6, 4, C.teal, { n: 5 }); for (const y of [8, 10, 12]) B.box(10, y, 4, 1, C.yellow[2]); }, bad: B => { B.e(9, 6, 4.4, 4.4, C.yellow, { n: 4 }); B.l(8, 8, 7.5, 12, 1.7, C.yellow); B.e(3, 5, 1.6, 4, C.red, { n: 5 }); for (const y of [3, 5, 7]) B.box(10, y, 4, 1, C.yellow[2]); },
+    poop: B => { B.e(7.5, 11.6, 5.6, 2.8, C.brown); B.e(7.5, 8, 4, 2.4, C.brown); B.e(8, 5, 2.2, 2.2, C.brown); B.box(5, 8, 2, 2, WHITE); B.box(9, 8, 2, 2, WHITE); B.dot(6, 9, INK); B.dot(9, 9, INK); },
+    // toys
+    ball: B => { B.e(7.5, 7.5, 6, 6, C.red); B.e(7.5, 7.5, 6, 1.8, C.cream, { on: B.part, rot: .5 }); }, bubbles: B => { B.l(3, 14, 8, 8, 1, C.pink); B.e(10, 5, 4, 4, C.blue); B.e(10, 5, 2, 2, C.white, { sep: false }); }, wand: B => { B.l(2, 14, 9, 6, .9, C.brown); B.e(11, 4, 2.2, 4, C.purple, { rot: .7 }); B.e(12, 8, 1.8, 3, C.pink, { rot: 1.4 }); },
+    // food
+    milk: B => { B.p([[4, 6], [6, 2], [10, 2], [12, 6], [12, 14], [4, 14]], C.white); B.box(4, 8, 8, 3, C.blue[3]); }, rice: B => { B.e(7.5, 6.4, 5, 3.6, C.white); B.e(7.5, 10.4, 6, 3.6, C.blue); B.box(1, 7, 14, 2, C.blue[4]); }, apple: B => { B.e(5.6, 9, 4, 5, C.red); B.part--; B.e(9.6, 9, 4, 5, C.red, { sep: false }); B.l(7.5, 4, 8.5, 1.6, .7, C.brown); B.e(11, 2.6, 2.2, 1.2, C.leaf, { rot: -.3 }); }, carrot: B => { B.p([[4, 6], [10, 4], [11, 9], [4, 15], [2, 14]], C.orange); B.l(9, 4, 9, 1, 1, C.leaf); B.l(10, 5, 14, 3, 1, C.leaf); }, berry: B => { B.p([[2, 6], [7.5, 4], [13, 6], [11, 11], [7.5, 15], [4, 11]], C.red); for (const [x, y] of [[5, 7], [9, 7], [7, 10], [10, 10], [5, 10]]) B.dot(x, y, C.yellow[4]); B.e(7.5, 4, 4.4, 1.6, C.leaf); }, corn: B => { B.e(7.5, 7, 3.6, 6, C.yellow); for (const y of [4, 7, 10]) for (const x of [6, 9]) B.dot(x, y, C.yellow[1]); B.e(4.6, 11, 2, 4.4, C.leaf, { rot: -.35 }); B.e(10.6, 11, 2, 4.4, C.leaf, { rot: .35 }); }, fish: B => { B.p([[10, 8], [15, 4], [15, 12]], C.blue); B.e(6.6, 8, 5.6, 3.8, C.blue); B.box(3, 6, 2, 2, WHITE); B.dot(4, 7, INK); B.box(7, 6, 1, 4, C.blue[1]); }, sushi: B => { B.e(7.5, 10, 6, 3.6, C.white, { n: 3 }); B.e(7.5, 6.4, 6.4, 2.8, C.orange, { n: 3 }); for (const x of [4, 8, 11]) B.box(x, 5, 1, 3, C.orange[5]); }, ramen: B => { B.e(7.5, 7, 5.6, 2.4, C.yellow); B.e(10, 5.6, 2.4, 1.8, C.white); B.dot(10, 6, C.orange[3]); B.l(4, 5, 2, 0, .6, C.brown); B.l(6, 5, 5, 0, .6, C.brown); B.e(7.5, 10.4, 6.4, 3.8, C.red); B.box(1, 7, 14, 2, C.red[4]); },
+    burger: B => { B.e(7.5, 12, 5.8, 2, C.tan, { n: 3 }); B.e(7.5, 9.6, 6.2, 1.6, C.brown); B.e(7.5, 8, 6.6, 1.2, C.leaf); B.e(7.5, 5, 6, 3.4, C.tan); for (const [x, y] of [[5, 3], [8, 4], [10, 3]]) B.dot(x, y, WHITE); }, pizza: B => { B.p([[1, 3], [14, 3], [7.5, 15]], C.yellow); B.e(7.5, 3, 6.8, 1.6, C.tan); B.e(5.4, 6.4, 1.6, 1.5, C.red); B.e(9.4, 7, 1.6, 1.5, C.red); B.e(7.4, 10.4, 1.4, 1.4, C.red); }, cookie: B => { B.e(7.5, 7.5, 6, 6, C.tan); for (const [x, y] of [[4, 5], [9, 4], [7, 8], [11, 9], [5, 11]]) B.box(x, y, 2, 2, C.brown[2]); }, cake: B => { B.p([[1, 8], [10, 4], [14, 8], [14, 13], [1, 13]], C.cream); B.box(2, 10, 12, 1, C.pink[3]); B.p([[1, 8], [10, 4], [14, 8]], C.pink, { sep: false, tone: 4 }); B.e(8.6, 4, 2, 2, C.red); }, icecream: B => { B.p([[4, 8], [11, 8], [7.5, 15.4]], C.tan); B.e(7.5, 5.6, 4.6, 4, C.pink); B.e(7.5, 1.8, 1.5, 1.5, C.red); }, pumpkin: B => { B.e(4.4, 9, 3.2, 4.6, C.orange); B.e(10.6, 9, 3.2, 4.6, C.orange); B.e(7.5, 9, 3, 5, C.orange); B.l(7.5, 4, 8.6, 1.6, 1, C.green); }, star: B => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? 3.4 : 7; p.push([7.5 + Math.cos(a) * d, 8 + Math.sin(a) * d]); } B.p(p, C.yellow); },
+  };
+  const iconCache = {}, urls = {};
+  function icon(id) { if (iconCache[id]) return iconCache[id]; const B = new PB(18, 18), sub = new PB(16, 16); ICONS[id](sub); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) B.d[(y + 1) * 18 + x + 1] = sub.d[y * 16 + x]; B.outline(); return iconCache[id] = B.canvas(); }
+  function hatIcon(id) { const k = 'hat-' + id; if (iconCache[k]) return iconCache[k]; const B = new PB(38, 38); hat(B, id, 18, 22, 15, { bx: 18, neck: 16, fx: 18, fy: 18, gap: 7, blob: false }); B.outline(); return iconCache[k] = B.canvas(); }
+  const url = id => urls[id] ||= (id.startsWith('hat-') ? hatIcon(id.slice(4)) : icon(id)).toDataURL();
+  // A still portrait, cropped square, for menus, the album and the widget.
+  function portrait(species, g, pose = {}, silhouette) {
+    const B = new PB(W, H); pet(species, g, pose, B); if (silhouette) for (let i = 0; i < B.d.length; i++) if (B.d[i]) B.d[i] = hex('#4a3860'); return B.canvas();
+  }
+  globalThis.ART = { PB, C, INK, ramp, hsl, hex, pet, egg, icon, url, portrait, palette, ICONS, RIG, W, H, GROUND };
+})();

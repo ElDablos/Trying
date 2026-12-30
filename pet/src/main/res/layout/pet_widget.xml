@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_back"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <ImageView android:id="@+id/pet" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:contentDescription="@string/app_name" android:scaleType="fitCenter" android:src="@drawable/ic_launcher_fg" />
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="@string/app_name" android:textColor="#FFF3DC" android:textSize="17sp" android:textStyle="bold" />
+        <TextView android:id="@+id/mood" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="3dp" android:ellipsize="end" android:maxLines="1" android:text="@string/widget_egg" android:textColor="#FFC145" android:textSize="13sp" />
+        <ProgressBar android:id="@+id/food" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="9dp" android:max="100" android:progress="80" android:progressBackgroundTint="#FFFFFF" android:progressTint="#FF8A5E" android:contentDescription="food" />
+        <ProgressBar android:id="@+id/energy" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="9dp" android:max="100" android:progress="65" android:progressBackgroundTint="#FFFFFF" android:progressTint="#FFC145" android:contentDescription="energy" />
+        <ProgressBar android:id="@+id/fun" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="9dp" android:max="100" android:progress="70" android:progressBackgroundTint="#FFFFFF" android:progressTint="#B487F0" android:contentDescription="fun" />
+        <ProgressBar android:id="@+id/love" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="9dp" android:max="100" android:progress="90" android:progressBackgroundTint="#FFFFFF" android:progressTint="#FF6F91" android:contentDescription="love" />
+    </LinearLayout>
+</LinearLayout>

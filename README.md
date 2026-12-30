@@ -1,3 +1,5 @@
+> This repo holds two apps: **Buds Battery** (below) and **[Blipkin](pet/README.md)**, a virtual pet game.
+
 # Buds Battery
 
 An Android home-screen widget for Samsung Galaxy Buds that shows:
@@ -12,7 +14,7 @@ You don't need the Galaxy Wearable app open.
 ## Install
 
 1. On your phone, open this repo's **Releases** page and download `BudsBattery.apk` from
-   **Buds Battery (latest build)**. You can also grab it from the latest run on the **Actions** tab.
+   **Buds Battery and Blipkin (latest build)**. You can also grab it from the latest run on the **Actions** tab.
 2. Open the APK. Android will ask you to allow installs from your browser or file manager the first time.
 3. Open **Buds Battery**, allow Bluetooth access, pick your buds and tap **Connect**.
 4. Tap **Add widget to home screen**, or long-press the home screen → Widgets → Buds Battery.

@@ -1,0 +1,404 @@
+// The life simulation. Pure logic: no drawing, no DOM, no clock of its own.
+// Time only moves through advance(), in whole minutes, using a random generator stored in the save.
+// That makes the future predictable: forecast() runs a copy ahead to learn exactly when the pet will
+// next need something, which is how notifications stay truthful while the app is closed.
+(() => {
+  const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+  const NEEDS = ['food', 'energy', 'clean', 'fun', 'love'];
+  const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+
+  // Points lost per waking hour (bladder fills instead).
+  const RATE = {
+    baby:  { food: 50, energy: 22, clean: 14, fun: 42, love: 38, bladder: 60 },
+    child: { food: 13, energy: 5.4, clean: 5, fun: 13, love: 9, bladder: 15 },
+    teen:  { food: 10.5, energy: 5, clean: 5, fun: 11, love: 7, bladder: 12 },
+    adult: { food: 8.5, energy: 4.8, clean: 4, fun: 8.5, love: 6.5, bladder: 10 },
+    elder: { food: 7.5, energy: 5.8, clean: 4, fun: 6, love: 7, bladder: 12 },
+  };
+  const STAGE_HOURS = { baby: 1, child: 47, teen: 72, adult: 13 * 24 };
+
+  // ---- randomness (mulberry32, state kept in the save) ----
+  function rnd(S) {
+    let t = (S.seed = (S.seed + 0x6D2B79F5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const pick = (S, a) => a[Math.floor(rnd(S) * a.length)];
+  function hash(str) { let h = 2166136261; for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+  const hash01 = s => { let h = hash(s); h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+  // ---- genetics ----
+  const TRAITS = Object.keys(DATA.TRAITS);
+  function randomGenome(S) {
+    const n = DATA.RARE_FROM, g = {
+      coat: Math.floor(rnd(S) * n), accent: Math.floor(rnd(S) * n), pattern: Math.floor(rnd(S) * DATA.PATTERNS.length),
+      eye: Math.floor(rnd(S) * 6), size: Math.floor(rnd(S) * 3), pitch: Math.floor(rnd(S) * 10), id: Math.floor(rnd(S) * 65536),
+    };
+    if (rnd(S) < 1 / 40) g.coat = n + Math.floor(rnd(S) * 3);
+    for (const t of TRAITS) g[t] = Math.floor(10 + rnd(S) * 80);
+    return g;
+  }
+  function cross(S, a, b) {
+    const m = randomGenome(S), g = {};
+    for (const k in m) {
+      if (TRAITS.includes(k)) g[k] = Math.round(clamp((rnd(S) < .5 ? a[k] : b[k]) + (rnd(S) - .5) * 30, 0, 100));
+      else g[k] = k === 'id' || rnd(S) < .08 ? m[k] : (rnd(S) < .5 ? a[k] : b[k]);
+    }
+    if (rnd(S) < 1 / 30) g.coat = DATA.RARE_FROM + Math.floor(rnd(S) * 3);
+    return g;
+  }
+  // A friend code is the genome as bytes, a checksum and a name, in base32. No server involved.
+  const B32 = 'ABCDEFGHJKMNPQRSTVWXYZ0123456789';
+  function encodeFriend(p) {
+    const g = p.g, sp = Object.keys(DATA.SPECIES).indexOf(p.species);
+    const by = [g.coat, g.accent, g.pattern, g.eye, g.size, g.pitch, g.id >> 8, g.id & 255, ...TRAITS.map(t => g[t]), sp,
+      ...[...p.name].map(c => c.charCodeAt(0)).filter(c => c > 31 && c < 127).slice(0, 10)];
+    by.unshift(by.reduce((a, b) => (a * 31 + b) & 255, 7));
+    let bits = 0, n = 0, out = '';
+    for (const b of by) { bits = (bits << 8) | b; n += 8; while (n >= 5) { n -= 5; out += B32[(bits >> n) & 31]; } bits &= (1 << n) - 1; }
+    if (n) out += B32[(bits << (5 - n)) & 31];
+    return out.replace(/(.{5})(?=.)/g, '$1-');
+  }
+  function decodeFriend(code) {
+    const by = []; let bits = 0, n = 0;
+    for (const c of String(code).toUpperCase().replace(/[\s-]/g, '')) {
+      const v = B32.indexOf(c); if (v < 0) return null;
+      bits = (bits << 5) | v; n += 5; if (n >= 8) { n -= 8; by.push((bits >> n) & 255); } bits &= (1 << n) - 1;
+    }
+    const sum = by.shift(); if (by.length < 16 || sum !== by.reduce((a, b) => (a * 31 + b) & 255, 7)) return null;
+    const [coat, accent, pattern, eye, size, pitch, hi, lo, ...rest] = by;
+    if (coat >= DATA.COATS.length || accent >= DATA.COATS.length || pattern >= DATA.PATTERNS.length || eye > 5 || size > 2) return null;
+    const g = { coat, accent, pattern, eye, size, pitch: pitch % 10, id: hi << 8 | lo };
+    TRAITS.forEach((t, i) => g[t] = clamp(rest[i]));
+    const species = Object.keys(DATA.SPECIES)[rest[TRAITS.length]]; if (!species) return null;
+    return { g, species, name: String.fromCharCode(...rest.slice(TRAITS.length + 1)).replace(/[^\w '.!-]/g, '') || 'Friend' };
+  }
+
+  // ---- new saves and new pets ----
+  function newGame(now, mode, seed) {
+    const S = {
+      v: 1, seed: (seed ?? (now ^ (Math.random() * 2 ** 31))) | 0, last: now, created: now, mode: mode || 'classic', coins: 60, owner: '',
+      inv: { milk: 3, apple: 2, rice: 2, cookie: 1 }, seeds: { carrot: 2 },
+      own: { wall: ['peach'], floor: ['oak'], hat: [], toy: ['ball'] }, use: { wall: 'peach', floor: 'oak', hat: null, toy: 'ball' },
+      set: { sound: true, music: true, haptics: true, notif: true }, light: true, sitter: false,
+      garden: [null, null, null, null], trip: null, dex: {}, album: [], friends: [], best: {}, ach: {},
+      count: { meals: 0, potty: 0, harvest: 0, steps: 0, games: 0, tricks: 0 }, daily: { day: '', gift: false, wishes: [] },
+      foe: { h: '', m: {}, w: 0, l: 0, d: 0 }, pet: null, egg: null, tut: 0,
+    };
+    S.egg = { g: randomGenome(S), gen: 1, warmth: 0 };
+    return S;
+  }
+  function hatch(S, name) {
+    const e = S.egg;
+    S.pet = {
+      name: name || 'Blip', g: e.g, gen: e.gen, parents: e.parents || null, born: S.last, age: 0, stage: 'baby', stageAge: 0, species: 'blip',
+      food: 38, energy: 80, clean: 90, fun: 55, love: 60, bladder: 10, health: 100, weight: 10, sick: 0, sickFor: 0,
+      poops: [], suds: 0, asleep: false, awakeUntil: 0, bed: 22, lightMiss: false, crit: {}, brat: 0, bratAsk: '',
+      disc: 20, bond: 10, miss: 0, stageMiss: 0, smart: 0, fit: 0, charm: 0, wild: 0, nightTime: 0, dayTime: 0, dead: 0,
+      brain: { cues: {}, habit: {}, known: {}, ate: [], visits: Array(24).fill(0), words: {}, facts: {}, mem: [] }, diary: [],
+    };
+    S.egg = null; S.light = true; S.dex.blip = S.dex.blip || S.last;
+    note(S, 'hatch', `Hatched! First thing I saw was you.`);
+    award(S, 'hatch'); if (e.g.coat >= DATA.RARE_FROM) award(S, 'rare');
+    if (e.gen >= 2) award(S, 'gen2'); if (e.gen >= 5) award(S, 'gen5');
+  }
+  function note(S, kind, text) {
+    const p = S.pet; if (!p) return;
+    p.diary.unshift({ t: S.last, kind, text }); if (p.diary.length > 120) p.diary.pop();
+  }
+  const pending = [];                       // achievements waiting to be shown
+  let quiet = false;                        // true while forecasting
+  function award(S, id) {
+    if (S.ach[id]) return false;
+    S.ach[id] = S.last; S.coins += DATA.ACHIEVEMENTS[id][2]; if (!quiet) pending.push(id); return true;
+  }
+
+  // ---- time of day ----
+  function bedWindow(p) {                   // [bedtime, wake] in hours, bedtime may pass 24
+    const len = { child: 10, teen: 9.5, adult: 8.5, elder: 9 }[p.stage]; if (!len) return null;
+    const bed = p.bed + (p.stage === 'child' ? -1 : p.stage === 'elder' ? -.5 : 0);
+    return [bed, bed + len];
+  }
+  function isNight(p, now) {
+    const w = bedWindow(p); if (!w) return false;
+    const d = new Date(now), h = d.getHours() + d.getMinutes() / 60;
+    return (h >= w[0] && h < w[1]) || (h + 24 >= w[0] && h + 24 < w[1]);
+  }
+  const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  function weather(now) {
+    const d = new Date(now), m = d.getMonth(), r = hash01('w' + dayKey(now) + (d.getHours() >> 2));
+    const season = m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
+    const sky = r < .5 ? 'clear' : r < .72 ? 'cloudy' : season === 'winter' ? 'snow' : r < (season === 'summer' ? .82 : .95) ? 'rain' : 'clear';
+    return { season, sky };
+  }
+
+  // ---- mood ----
+  function mood(p) {
+    const lo = Math.min(p.food, p.energy, p.clean, p.fun, p.love), avg = (p.food + p.energy + p.clean + p.fun * 1.3 + p.love * 1.3) / 5.6;
+    let m = avg * .6 + lo * .4; if (p.sick) m -= 25; if (p.poops.length) m -= 4 * p.poops.length; if (p.brat) m -= 15;
+    return clamp(m);
+  }
+  function moodName(p) {
+    if (p.dead) return 'gone'; if (p.asleep) return 'asleep'; if (p.sick) return 'sick'; if (p.brat) return 'cross';
+    const m = mood(p); return m > 78 ? 'blissful' : m > 60 ? 'happy' : m > 42 ? 'okay' : m > 25 ? 'glum' : 'miserable';
+  }
+  // The most urgent thing the pet wants, or null.
+  function want(p, light = true) {
+    if (p.dead) return null; if (p.sick) return 'medicine'; if (p.asleep) return light && !p.nap ? 'dark' : null;
+    if (p.poops.length) return 'mess'; if (p.brat) return 'brat';
+    const w = [['toilet', 100 - p.bladder - 5], ['food', p.food], ['sleep', p.energy + 6], ['wash', p.clean + 4], ['play', p.fun], ['love', p.love + 2]].sort((a, b) => a[1] - b[1])[0];
+    return w[1] < 30 ? w[0] : null;
+  }
+
+  // ---- one minute of life ----
+  function minute(S, on) {
+    S.last += MIN; const now = S.last;
+    growGarden(S, now);
+    const p = S.pet; if (!p || p.dead) return;
+    if (S.sitter) { for (const n of NEEDS) p[n] += (70 - p[n]) * .004; p.asleep = false; return; }
+    const R = RATE[p.stage], h = 1 / 60, away = !!S.trip, z = p.asleep, g = p.g;
+    p.age += MIN; p.stageAge += MIN;
+
+    // needs
+    const lazy = 1 + (g.energy - 50) / 250;
+    p.food = clamp(p.food - R.food * h * (z ? .25 : 1) * (1 + (g.greedy - 50) / 250));
+    p.clean = clamp(p.clean - (R.clean * (z ? .3 : 1) * (1.2 - g.tidy / 250) + p.poops.length * 4) * h);
+    p.fun = clamp(p.fun - (z || away ? 0 : R.fun * h * lazy));
+    p.love = clamp(p.love - R.love * h * (z ? .1 : away ? .4 : 1) * (1 + (g.cuddly - 50) / 200));
+    if (!away) p.bladder = clamp(p.bladder + R.bladder * h * (z ? .3 : 1));
+    if (p.bladder >= 100 && !z) {
+      p.bladder = 0; if (p.poops.length < 5) p.poops.push(Math.round(rnd(S) * 100)); p.clean = clamp(p.clean - 6);
+      p.disc = clamp(p.disc - 1); on && on('poop');
+    }
+
+    // sleep
+    const night = isNight(p, now);
+    if (z) {
+      if (night) p.nap = false;
+      p.energy = clamp(p.energy + (p.stage === 'baby' ? 160 : 13.5) * (S.light && !p.nap ? .5 : 1) * h);
+      p.litFor = S.light && !p.nap ? (p.litFor || 0) + 1 : 0;          // daytime naps are fine with the light on
+      if (p.litFor === 1) on && on('lights');
+      if (p.litFor > 120 && !p.lightMiss && p.stage !== 'baby') { p.lightMiss = true; miss(S, on, 'nobody turned the light off', .5); }
+      if (!night && (p.energy >= 92 || (p.stage !== 'baby' && p.energy > 55 && !p.nap))) { p.asleep = false; p.lightMiss = false; p.litFor = 0; S.light = true; on && on('wake'); }
+    } else if (!away) {
+      p.energy = clamp(p.energy - R.energy * h * lazy);
+      if ((night && now > p.awakeUntil) || p.energy < 4) fallAsleep(S, on, now);
+    } else p.energy = clamp(p.energy - R.energy * h * .5);
+
+    // health
+    const eff = z ? .5 : 1;
+    const risk = (.0015 + (p.clean < 20 ? .035 : 0) + p.poops.length * .012 + (p.weight > idealWeight(p) * 1.5 ? .01 : 0) + (mood(p) < 20 ? .02 : 0) + (p.stage === 'elder' ? .004 : 0)) * h * eff;
+    if (!p.sick && p.stage !== 'baby' && rnd(S) < risk) { p.sick = 1 + (rnd(S) < .4 ? 1 : 0); p.sickFor = 0; note(S, 'sick', 'I feel all wobbly today.'); on && on('sick'); }
+    if (p.sick) { p.sickFor++; if (p.sickFor === 150) miss(S, on, 'I was poorly and nobody came'); }
+    let dh = p.sick ? -3.2 : 0; if (p.food <= 0) dh -= 3.6; if (p.clean < 8) dh -= 1.5; dh = dh ? Math.max(dh, -3.9) : 4;   // never fatal in under a day
+    p.health = clamp(p.health + dh * h * eff, S.mode === 'gentle' ? 8 : 0);
+
+    // calls that went unanswered become care mistakes
+    if (!z && !away) for (const n of NEEDS) {
+      if (p[n] > 14) { p.crit[n] = 0; continue; }
+      const c = p.crit[n] = (p.crit[n] || 0) + 1;
+      if (c === 1) on && on('need', n);
+      if (n === 'energy') continue;                                     // it will put itself to bed
+      if (c === (p.stage === 'baby' ? 25 : 100) || (c > 100 && (c - 100) % 300 === 0)) miss(S, on, { food: 'my tummy was empty', clean: 'I was all grubby', fun: 'I was so bored', love: 'I felt lonely' }[n]);
+    }
+
+    // naughty moods: calling when nothing is wrong. Scolding builds discipline.
+    if (p.brat) { if (now > p.brat) { p.brat = 0; p.disc = clamp(p.disc - 2); p.wild += 1; } }
+    else if (!z && !away && p.stage !== 'baby' && p.stage !== 'elder' && mood(p) > 45 && rnd(S) < (100 - p.disc) / 100 * .2 * h) { p.brat = now + 25 * MIN; on && on('brat'); }
+
+    // growing up
+    const total = STAGE_HOURS[p.stage];
+    if (total && p.stageAge >= total * HOUR) evolve(S, on);
+    if (p.stage === 'elder' && p.age > lifespan(p)) return die(S, on, 'age');
+    if (p.health <= 0) return die(S, on, 'neglect');
+  }
+  function fallAsleep(S, on, now) {
+    const p = S.pet; p.asleep = true; p.nap = !isNight(p, now); p.lightMiss = false; p.litFor = 0; p.brat = 0; on && on('sleep');
+  }
+  function miss(S, on, why, n = 1) { const p = S.pet; p.miss += n; p.stageMiss += n; p.bond = clamp(p.bond - 2); note(S, 'sad', why[0].toUpperCase() + why.slice(1) + '.'); on && on('miss', why); }
+  const idealWeight = p => ({ baby: 10, child: 20, teen: 32, adult: 42, elder: 40 })[p.stage] || 20;
+  const care = p => clamp(100 - p.stageMiss * 11 - Math.max(0, p.miss - p.stageMiss) * 3);
+  const lifespan = p => (21 + care(p) / 100 * 7 + p.bond / 100 * 4) * DAY;
+  const nightOwl = p => p.nightTime > 60 && p.nightTime / (p.nightTime + p.dayTime) > .55;
+
+  function nextForm(S) {
+    const p = S.pet, c = care(p), A = { smart: p.smart, fit: p.fit, charm: p.charm, wild: p.wild };
+    const top = Object.keys(A).sort((a, b) => A[b] - A[a])[0];
+    if (p.stage === 'baby') return c >= 70 ? 'bibi' : 'grub';
+    if (p.stage === 'child') return p.stageMiss >= 5 ? 'scruff' : { smart: 'pippin', fit: 'zoomy', charm: 'lulu', wild: 'scruff' }[top];
+    if (p.stage === 'teen') {
+      if (c >= 85 && Math.min(p.smart, p.fit, p.charm) >= 40 && p.disc >= 65) return 'celesti';
+      if (nightOwl(p)) return 'noctip';
+      if ((p.harvests || 0) >= 10) return 'mossback';
+      if (c < 35) return 'gloop';
+      const good = c >= 70;
+      return { smart: good ? 'hootle' : 'tinkit', fit: good ? 'drakko' : 'bunbolt', charm: good ? 'petalyn' : 'mewsy', wild: good || c > 50 ? 'embrit' : 'gloop' }[top];
+    }
+    return p.species;
+  }
+  function evolve(S, on) {
+    const p = S.pet, form = nextForm(S), stage = DATA.STAGES[DATA.STAGES.indexOf(p.stage) + 1];
+    p.stage = stage; p.stageAge = 0; p.stageMiss = 0; p.species = form; p.weight = Math.max(p.weight, idealWeight(p) - 4); p.crit = {};
+    S.dex[form] = S.dex[form] || S.last;
+    note(S, 'grow', stage === 'elder' ? 'My knees creak now. Worth it.' : `I changed! I am a ${DATA.SPECIES[form].name} now.`);
+    if (stage === 'adult') award(S, 'adult'); if (stage === 'elder') award(S, 'elder');
+    const n = Object.keys(S.dex).length; if (n >= 6) award(S, 'dex6'); if (n >= 12) award(S, 'dex12'); if (n >= 18) award(S, 'dex18');
+    on && on('evolve', form);
+  }
+  function die(S, on, why) { const p = S.pet; p.dead = S.last; p.cause = why; p.asleep = false; S.trip = null; on && on('die', why); }
+
+  // ---- moving time forward ----
+  function advance(S, now, on) {
+    if (now < S.last) { if (S.last - now > 10 * MIN) S.last = now; return 0; }   // the phone's clock went backwards
+    if (now - S.last > 60 * DAY) S.last = now - 60 * DAY;
+    let n = 0; while (now - S.last >= MIN) { minute(S, on); n++; }
+    return n;
+  }
+  function growGarden(S, now) {
+    const wet = weather(now).sky === 'rain';
+    for (const b of S.garden) if (b) { if (wet) b.wet = Math.max(b.wet, now + HOUR); b.grow = Math.min(1, b.grow + (now < b.wet ? 1 : .3) / (DATA.CROPS[b.crop].hours * 60)); }
+  }
+
+  // Runs a copy of the save ahead with nobody playing. Returns notifications to schedule and,
+  // for the home-screen widget, how the pet will look every half hour.
+  function forecast(S, hours = 36) {
+    const C = JSON.parse(JSON.stringify(S)), out = [], line = [], p = C.pet; if (!p || p.dead) return { out, line };
+    const nm = p.name, seen = {}; let lastAt = 0; quiet = true;
+    const say = (key, text, force) => {
+      if (seen[key] && C.last - seen[key] < 5 * HOUR) return; const night = new Date(C.last).getHours();
+      if (!force && (night >= 23 || night < 7)) return; if (!force && C.last - lastAt < 40 * MIN) return;
+      seen[key] = lastAt = C.last; out.push({ at: C.last, key, text });
+    };
+    const T = {
+      food: `${nm} is staring at the empty bowl.`, energy: `${nm} can barely keep both eyes open.`, clean: `${nm} smells a bit. A bath might help.`,
+      fun: `${nm} is so bored it is counting floorboards.`, love: `${nm} is sitting by the door, waiting for you.`,
+    };
+    const trip = C.trip, end = C.last + hours * HOUR; let tripDone = false; const ripe = C.garden.map(b => !b || b.grow >= 1);
+    while (C.last < end && !p.dead && out.length < 14) {
+      minute(C, (e, a) => {
+        if (e === 'need') say('need-' + a, T[a]); else if (e === 'sick') say('sick', `${nm} feels poorly and needs medicine.`);
+        else if (e === 'poop') say('poop', `${nm} had a little accident. Best not to step there.`);
+        else if (e === 'evolve') say('evolve', `Something is happening to ${nm}! Come and look.`, true);
+        else if (e === 'lights') say('lights', `${nm} fell asleep with the light on.`, true);
+        else if (e === 'wake' && !p.nap) say('wake', `${nm} is awake and looking for you.`);
+      });
+      if (trip && !tripDone && C.last >= trip.until) { tripDone = true; say('trip', `${nm} is home from ${DATA.TRIPS[trip.place][0]} with something in its paws.`, true); C.trip = null; }
+      C.garden.forEach((b, i) => { if (b && b.grow >= 1 && !ripe[i]) { ripe[i] = true; say('garden', `The ${DATA.CROPS[b.crop].name.toLowerCase()} patch is ready to pick.`); } });
+      if ((C.last / MIN | 0) % 30 === 0) line.push({ at: C.last, m: moodName(p), w: want(p, C.light) || '', f: Math.round(p.food), j: Math.round(p.fun), l: Math.round(p.love), e: Math.round(p.energy) });
+    }
+    quiet = false; return { out, line };
+  }
+
+  // ---- things the player does ----
+  function foodLove(p, id) {                // -1 hates .. 1 adores. Fixed by the genome, found out by feeding.
+    const f = DATA.FOODS[id]; let v = hash01(p.g.id + id) * 2 - 1;
+    if (f.junk) v += (p.g.greedy - 40) / 160; return clamp(v, -1, 1);
+  }
+  function feed(S, id) {
+    const p = S.pet, f = DATA.FOODS[id]; if (!S.inv[id]) return { ok: false, why: 'none' };
+    if (p.brat) { return { ok: false, why: 'brat' }; }
+    if (p.food > 94) return { ok: false, why: 'full' };
+    const like = foodLove(p, id), rep = p.brain.ate.filter(a => a === id).length;
+    if (like < -.7 && p.food > 35 && p.disc < 60) { p.brain.known[id] = like; return { ok: false, why: 'yuck', like }; }
+    S.inv[id]--; if (!S.inv[id]) delete S.inv[id];
+    p.food = clamp(p.food + f.f); p.fun = clamp(p.fun + f.j * (1 + like) - rep * 3); p.love = clamp(p.love + 2 + like * 3);
+    p.weight += f.w * .5; p.health = clamp(p.health + (f.h || 0)); p.bladder = clamp(p.bladder + 6);
+    if (f.junk) p.wild += f.junk * .8; p.bond = clamp(p.bond + .4 + Math.max(0, like) * .5);
+    const first = p.brain.known[id] === undefined; p.brain.known[id] = like;
+    p.brain.ate.unshift(id); p.brain.ate.length = Math.min(6, p.brain.ate.length);
+    S.count.meals++; if (S.count.meals >= 25) award(S, 'fed25');
+    if (first && like > .55) note(S, 'food', `Tried ${f.name.toLowerCase()}. New favourite!`);
+    if (first && like < -.55) note(S, 'food', `${f.name}. Never again.`);
+    wish(S, 'eat', id);
+    return { ok: true, like, bored: rep >= 3, first };
+  }
+  function stroke(S, amt = 1) {
+    const p = S.pet, k = .6 + p.g.cuddly / 125; p.love = clamp(p.love + 1.6 * amt * k); p.fun = clamp(p.fun + .3 * amt); p.charm += .06 * amt; p.bond = clamp(p.bond + .05 * amt * k); wish(S, 'pet');
+  }
+  function play(S, fun, attr, amt = 1) {
+    const p = S.pet; p.fun = clamp(p.fun + fun); p.energy = clamp(p.energy - fun * .12); if (attr) p[attr] += amt; p.weight = Math.max(idealWeight(p) * .7, p.weight - fun * .015); p.bond = clamp(p.bond + fun * .02);
+  }
+  function scrub(S, a) { const p = S.pet; p.suds = clamp(p.suds + a); }
+  function rinse(S, a) {
+    const p = S.pet; if (p.suds <= 0) return false; const u = Math.min(a, p.suds); p.suds -= u; p.clean = clamp(p.clean + u * .8); p.charm += u * .012;
+    if (p.suds <= 0) { p.suds = 0; p.bond = clamp(p.bond + .5); wish(S, 'bath'); return true; } return false;
+  }
+  function brush(S, a) { const p = S.pet; p.clean = clamp(p.clean + a * .25); p.love = clamp(p.love + a * .2); p.charm += a * .03; }
+  function toilet(S) {
+    const p = S.pet; if (p.bladder < 30) return 'nope';
+    p.bladder = 0; p.disc = clamp(p.disc + 3); S.count.potty++; if (S.count.potty >= 10) award(S, 'potty'); wish(S, 'potty'); return 'ok';
+  }
+  function medicine(S) {
+    const p = S.pet; if (!p.sick) { p.love = clamp(p.love - 4); return 'nope'; }
+    p.sick--; p.love = clamp(p.love - 2); if (!p.sick) { p.health = clamp(p.health + 15); p.bond = clamp(p.bond + 2); note(S, 'happy', 'You gave me yucky medicine. It worked. Thank you.'); return 'cured'; } return 'more';
+  }
+  function cleanMess(S, i) { const p = S.pet; p.poops.splice(i, 1); p.bond = clamp(p.bond + .3); if (!p.poops.length) p.clean = clamp(p.clean + 5); }
+  function setLight(S, onOff) { S.light = onOff; }
+  function wakeUp(S) { const p = S.pet; if (!p.asleep) return; const tired = p.energy < 60; p.asleep = false; p.awakeUntil = S.last + 25 * MIN; p.litFor = 0; if (tired) { p.love = clamp(p.love - 8); p.fun = clamp(p.fun - 8); } S.light = true; return tired; }
+  function tuckIn(S) { const p = S.pet; if (p.asleep) return 'already'; if (p.energy > 70 && !isNight(p, S.last)) return 'nope'; p.awakeUntil = 0; fallAsleep(S, null, S.last); S.light = false; wish(S, 'sleep'); return 'ok'; }
+  function scold(S) {
+    const p = S.pet; if (p.brat) { p.brat = 0; p.disc = clamp(p.disc + 12); p.love = clamp(p.love - 2); note(S, 'lesson', 'I made a fuss about nothing. Got told off. Fair.'); return 'fair'; }
+    p.love = clamp(p.love - 9); p.bond = clamp(p.bond - 1.5); p.disc = clamp(p.disc + 1); return 'unfair';
+  }
+
+  // garden
+  function plant(S, i, crop) { if (!S.seeds[crop] || S.garden[i]) return false; S.seeds[crop]--; if (!S.seeds[crop]) delete S.seeds[crop]; S.garden[i] = { crop, grow: 0, wet: 0 }; return true; }
+  function water(S, i) { const b = S.garden[i]; if (!b) return false; b.wet = S.last + 8 * HOUR; return true; }
+  function harvest(S, i) {
+    const b = S.garden[i]; if (!b || b.grow < 1) return null; const c = DATA.CROPS[b.crop]; S.garden[i] = null;
+    S.inv[b.crop] = (S.inv[b.crop] || 0) + c.yield; S.count.harvest++; if (S.pet) { S.pet.harvests = (S.pet.harvests || 0) + 1; S.pet.fun = clamp(S.pet.fun + 5); }
+    if (S.count.harvest >= 10) award(S, 'harvest'); wish(S, 'garden'); return { crop: b.crop, n: c.yield };
+  }
+
+  // trips
+  function startTrip(S, place) { const p = S.pet, t = DATA.TRIPS[place]; if (S.trip || p.asleep || p.sick || p.energy < 25 || p.food < 25) return false; S.trip = { place, until: S.last + t[1] * MIN, from: S.last }; return true; }
+  function endTrip(S) {
+    const t = S.trip, p = S.pet; if (!t || S.last < t.until) return null; S.trip = null; const mins = DATA.TRIPS[t.place][1];
+    const loot = { coins: Math.round(8 + mins * .22 + rnd(S) * mins * .15), items: [], seeds: [] };
+    const foods = { park: ['apple', 'cookie', 'berry'], beach: ['fish', 'icecream', 'sushi'], woods: ['berry', 'pumpkin', 'ramen'], ruins: ['star', 'cake', 'pumpkin'] }[t.place];
+    for (let i = 0; i < 1 + mins / 120; i++) { const f = pick(S, foods); S.inv[f] = (S.inv[f] || 0) + 1; loot.items.push(f); }
+    if (rnd(S) < .35 + mins / 800) { const c = pick(S, Object.keys(DATA.CROPS)); S.seeds[c] = (S.seeds[c] || 0) + 1; loot.seeds.push(c); }
+    S.coins += loot.coins; loot.tale = pick(S, DATA.TRIP_TALES[t.place]); p.fun = clamp(p.fun + 20); p.fit += 2 + mins / 60; p.smart += 1;
+    loot.friend = rnd(S) < .3 ? stranger(S) : null; if (loot.friend) addFriend(S, loot.friend);
+    note(S, 'trip', `Went to ${DATA.TRIPS[t.place][0]} and ${loot.tale}.`); wish(S, 'trip'); return loot;
+  }
+
+  // friends and family
+  const NAMES = ['Momo', 'Pip', 'Biscuit', 'Nori', 'Tofu', 'Pepper', 'Sprout', 'Waffle', 'Juno', 'Ziggy', 'Olive', 'Bean', 'Clover', 'Dumpling', 'Pixel', 'Miso', 'Poppy', 'Figgy'];
+  const ADULTS = Object.keys(DATA.SPECIES).filter(k => DATA.SPECIES[k].stage === 'adult');
+  function stranger(S) { return { g: randomGenome(S), species: pick(S, ADULTS.slice(0, 8)), name: pick(S, NAMES) }; }
+  function addFriend(S, f) { if (S.friends.some(o => o.g.id === f.g.id)) return false; f.met = S.last; S.friends.unshift(f); S.friends.length = Math.min(8, S.friends.length); return true; }
+  const canPair = S => S.pet && ['adult', 'elder'].includes(S.pet.stage) && S.pet.bond >= 40 && !S.pet.dead && !S.next;
+  function pair(S, f) { const p = S.pet; if (!canPair(S)) return false; S.next = { g: cross(S, p.g, f.g), gen: p.gen + 1, warmth: 0, parents: [p.name, f.name] }; note(S, 'love', `${f.name} and I have an egg. An egg!`); return true; }
+  // Ends this pet's chapter. A living pet retires to the meadow; either way it goes in the album.
+  function nextGeneration(S) {
+    const p = S.pet; S.album.unshift({ name: p.name, g: p.g, species: p.species, gen: p.gen, age: p.age, born: p.born, end: S.last, how: p.dead ? p.cause : 'retired', bond: Math.round(p.bond), hat: S.use.hat });
+    S.egg = S.next || { g: p.dead && p.cause === 'neglect' ? randomGenome(S) : cross(S, p.g, stranger(S).g), gen: p.gen + 1, warmth: 0, parents: [p.name] };
+    S.next = null; S.pet = null; S.trip = null; S.light = true; S.sitter = false;
+  }
+
+  // daily gift and wishes
+  function newDay(S) {
+    const k = dayKey(S.last); if (S.daily.day === k || !S.pet) return false;
+    const foods = Object.keys(DATA.FOODS).slice(1, 14), f = pick(S, foods), pool = [
+      ['eat', f, `Eat ${DATA.FOODS[f].name.toLowerCase()}`, 15], ['pet', '', 'Get a good cuddle', 8], ['bath', '', 'Have a bubble bath', 12], ['game', '', 'Play any game', 12],
+      ['trick', '', 'Show off a trick', 12], ['garden', '', 'Pick something from the garden', 18], ['trip', '', 'Go on a trip', 18], ['ball', '', 'Play fetch', 10], ['potty', '', 'Use the toilet in time', 10], ['chat', '', 'Have a chat with you', 8]];
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd(S) * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    S.daily = { day: k, gift: false, wishes: pool.slice(0, 3).map(([t, a, text, c]) => ({ t, a, text, c, done: false })) }; return true;
+  }
+  const granted = [];
+  function wish(S, t, a) { for (const w of S.daily.wishes) if (!w.done && w.t === t && (!w.a || w.a === a)) { w.done = true; S.coins += w.c; S.pet.bond = clamp(S.pet.bond + 2); granted.push(w); } }
+  function gift(S) { if (S.daily.gift) return null; S.daily.gift = true; const c = 15 + Math.floor(rnd(S) * 15), f = pick(S, ['apple', 'berry', 'sushi', 'cake', 'fish', 'ramen']); S.coins += c; S.inv[f] = (S.inv[f] || 0) + 1; return { c, f }; }
+
+  // Called about once a minute while the app is open: learns when you are usually around.
+  function present(S) {
+    const p = S.pet; if (!p || p.dead) return; const h = new Date(S.last).getHours(); p.brain.visits[h] += 1;
+    if (h >= 21 || h < 5) p.nightTime++; else p.dayTime++;
+    const late = h >= 20 ? h : h < 2 ? h + 24 : 0; if (late) p.bed = clamp(p.bed + (late + .5 - p.bed) * (late + .5 > p.bed ? .012 : .002), 20.5, 24.5);
+  }
+  function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
+  function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
+
+  globalThis.SIM = { MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+})();

@@ -16,8 +16,9 @@ let s = null;        // the real game state
 let v = null;        // what is on screen (lags behind s while things animate)
 let me = 0;          // whose hand is at the bottom
 let sel = null;      // selected card id
+let lesson = -1;     // which lesson is on the table, or -1
 let busy = false, say = '', log = [], screen = 'home', epoch = 0, sheetDone = null, fast = false;
-const wait = ms => new Promise(r => setTimeout(r, fast ? 0 : ms));
+const wait = ms => new Promise(r => setTimeout(r, fast ? 0 : setup.quick ? ms * .45 : ms));
 const humans = () => s.players.filter(p => p.human);
 
 // ---------- sound: tiny synth, no audio files
@@ -68,6 +69,7 @@ function omenHTML(p) {
 }
 function tagsHTML(p, i) {
   const t = [];
+  if (!p.alive) t.push('Ghost');
   if (p.seal >= 0) t.push(`<span class="seal">${i === me ? E.CARDS[p.seal].name : 'Seal'}</span>`);
   if (p.bloom) t.push(`Bloom ${p.bloom}`);
   if (p.blight) t.push('Blight');
@@ -86,6 +88,7 @@ function hitHTML(sp, i) {
 }
 
 const canAct = () => s && !busy && s.phase !== 'over' && s.players[s.turn].human && s.turn === me && s.players[me].alive;
+const haunting = () => s && !busy && s.phase === 'haunt' && s.turn === me && s.players[me].human;
 const needsTarget = id => E.isSpell(id) ? E.CARDS[id].form === E.BOLT : !!E.ARCANA[E.CARDS[id].arcana].target;
 function usable(id) {
   if (!canAct()) return true;
@@ -97,6 +100,8 @@ const act = (id, extra = {}) => ({ type: E.isSpell(id) ? 'cast' : 'arcana', card
 const canSwap = () => sel !== null && E.isLegal(s, { type: 'pass', swap: sel });
 
 function hint() {
+  if (haunting()) return '<div><b>You are a ghost.</b> Tap a player to flip their omen, from warded to exposed or back.</div>';
+  if (v.phase === 'haunt') return `<div>${say || 'The ghosts are stirring.'}</div>`;
   if (!v.spell) return `<div>${me === v.turn && canAct() ? '<b>You open the round.</b> Any spell will do.' : say}</div>`;
   const sp = v.spell, n = E.impact(v, sp, me);
   const on = `Match <b>${E.ELEMENTS[sp.el].name}</b> or <b>${E.FORMS[sp.form].name}</b> to rewrite it.`;
@@ -121,6 +126,7 @@ function preview() {
 }
 function actions() {
   if (v.phase === 'over') return '<button class="btn go" data-do="results">See the result</button>';
+  if (haunting()) return `<button class="btn paper" data-do="rest">Rest this round</button>${humans().every(p => !p.alive) ? '<button class="btn" data-do="skip">Skip to the end</button>' : ''}`;
   if (humans().every(p => !p.alive)) return '<button class="btn" data-do="skip">Skip to the end</button>';
   if (!canAct()) return `<button class="btn" disabled>${v.players[v.turn].alive ? esc(v.players[v.turn].name) + ' is thinking' : '...'}</button>`;
   const out = [];
@@ -143,13 +149,13 @@ let lastKey = '';
 function render() {
   if (screen !== 'table') return;
   const n = v.players.length, order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
-  const picking = canAct() && sel !== null && usable(sel) && needsTarget(sel), self = picking && E.isSpell(sel);
+  const picking = canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && E.isSpell(sel);
   const sp = v.spell, p = v.players[me], storm = E.stormBonus(v.round);
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null;
   app.innerHTML = `<div class="table">
     <div class="top"><button data-do="menu">Menu</button><span>Round ${v.round}${storm ? `, storm +${storm}` : ''}</span><button data-do="log">Log</button></div>
-    <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${picking && q.alive ? 'pick' : ''}" data-seat="${i}">${A.portrait(q.race)}<span class="nm">${esc(q.name)}</span><div class="num life">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(sp, i)}</button>`; }).join('')}</div>
+    <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${(picking || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${A.portrait(q.race)}<span class="nm">${esc(q.name)}</span><div class="num life">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(sp, i)}</button>`; }).join('')}</div>
     <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}">${A.scene(sp.el)}<svg class="rim" viewBox="0 0 100 100"><path d="M50 1L93.5 25.5V74.5L50 99L6.5 74.5V25.5Z" fill="none" stroke="${A.PAPER}" stroke-width="2"/></svg><div class="core ${sp.heal ? 'heal' : ''}" style="--k:${hue[3]}"><span class="num">${sp.amt}</span><span class="what">${sp.heal ? 'healing' : 'harm'}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
       : `<div class="hex"><svg class="rim" viewBox="0 0 100 100"><path d="M50 1L93.5 25.5V74.5L50 99L6.5 74.5V25.5Z" fill="${'#0a2f35'}" stroke="#2f727b" stroke-width="1.5" stroke-dasharray="4 3"/></svg><div class="none" style="position:relative;color:var(--soft);max-width:60%">No hex yet.<br>${esc(Nm(v.leader))} ${verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
     <div class="chain">${Array.from({ length: E.RULES.strands }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === 6 ? 'Final' : ''}</div>`; const d = E.CARDS[c.card]; return `<div class="on" style="background:${A.HUE[d.el][d.el === 3 || d.el === 4 ? 3 : 0]}" title="${esc(v.players[c.by].name)}">${A.elemIcon(d.el)}${A.formIcon(d.form)}</div>`; }).join('')}</div>
@@ -212,6 +218,7 @@ function describe(e) {   // one line for each event, used by the log and the res
     case 'cling': return `Nobody would be left standing, so ${esc(nm(e.p))} ${verb(e.p, 'clings', 'cling')} on with 1 life.`;
     case 'fall': return `<b>${P()} ${verb(e.p, 'falls', 'fall')}.</b>`;
     case 'win': return `<b>${P()} ${verb(e.p, 'wins', 'win')} the game.</b>`;
+    case 'haunt': return `${P()} ${verb(e.p, 'haunts', 'haunt')} ${esc(nm(e.target))}: now ${e.kind} ${e.kind === 'warded' ? 'against' : 'to'} ${E.ELEMENTS[e.el].name}.`;
     case 'land': return e.hits.length ? 'The hex lands: ' + e.hits.map(h => `${esc(nm(h.p))} ${h.n > 0 ? '+' : ''}${h.n}`).join(', ') + '.' : 'The hex lands on nobody.';
     case 'round': return `Round ${e.n}. ${esc(Nm(e.leader))} ${verb(e.leader, 'opens', 'open')}.`;
   }
@@ -220,9 +227,22 @@ function describe(e) {   // one line for each event, used by the log and the res
 
 // ---------- game loop
 const clone = x => JSON.parse(JSON.stringify(x));
-function save() { store.set('game', s && s.phase !== 'over' ? { s, me, log: log.slice(-80), level: setup.level } : null); }
+function save() { if (lesson < 0) store.set('game', s && s.phase !== 'over' ? { s, me, log: log.slice(-80), level: setup.level } : null); }
+
+// The played card travels from its owner's seat to the hex.
+async function fly(from, id) {
+  const a = $(`[data-seat="${from}"]`)?.getBoundingClientRect(), b = $('.hex')?.getBoundingClientRect();
+  if (fast || !a || !b || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const box = document.createElement('div');
+  box.className = 'fly'; box.innerHTML = cardHTML(id, true);
+  document.body.append(box);
+  const at = (q, k, o) => ({ transform: `translate(${q.x + q.width / 2 - 38}px,${q.y + q.height / 2 - 60}px) scale(${k})`, opacity: o });
+  try { await box.animate([at(a, .6, .4), { ...at(b, 1.35, 1), offset: .75 }, at(b, .5, 0)], { duration: setup.quick ? 240 : 430, easing: 'ease-out' }).finished; } catch { /* skipped */ }
+  box.remove();
+}
 
 async function perform(a) {
+  if (!E.isLegal(s, a)) return;
   const my = epoch, before = clone(s);
   busy = true; sel = null;
   const ev = E.apply(s, a);
@@ -241,8 +261,10 @@ async function perform(a) {
   for (const e of ev) {
     const line = describe(e);
     if (line) log.push(line);
-    if (['cast', 'pass', 'rooted', 'arcana', 'broken'].includes(e.t)) {
+    if (['cast', 'pass', 'rooted', 'arcana', 'broken', 'haunt'].includes(e.t)) {
       say = line;
+      if (e.t === 'cast') await fly(before.turn, e.card);
+      if (my !== epoch) return;
       if (e.t === 'cast') tone(300 + 60 * v.spell.strands, .18, 'triangle', 420 + 80 * v.spell.strands);
       if (e.t === 'arcana') tone(620, .35, 'sine', 930);
       render();
@@ -254,6 +276,7 @@ async function perform(a) {
     if (settled.t === 'land') { tone(settled.spell.heal ? 520 : 160, .6, settled.spell.heal ? 'sine' : 'sawtooth', settled.spell.heal ? 1040 : 45, .16); if (!settled.spell.heal && settled.hits.some(h => h.p === me && h.n < 0)) buzz([40, 40, 90]); }
     if (!fast) await resultSheet(settled, recap, before);
     if (my !== epoch) return;
+    if (lesson >= 0) { busy = false; judge(settled, recap); return; }
     say = ''; v = s;
   }
   busy = false;
@@ -268,13 +291,14 @@ function resultSheet(land, recap, before) {
   const rows = before.players.map((p, i) => ({ i, p, was: p.life, now: s.players[i].life })).filter(x => x.p.alive)
     .map(x => `<li>${A.portrait(x.p.race)}<span>${esc(Nm(x.i))}<br><small>${x.was} to ${x.now} life${marks(x.i) ? '. ' + marks(x.i) : ''}</small></span><span class="num ${x.now < x.was ? 'bad' : x.now > x.was ? 'good' : ''}">${x.now > x.was ? '+' : ''}${x.now - x.was || '0'}</span></li>`).join('');
   const over = s.phase === 'over';
-  return openSheet(`<h2>${sp ? `${sp.amt} ${E.ELEMENTS[sp.el].name} ${sp.heal ? 'healing' : 'harm'} lands` : 'The hex fizzles out'}</h2>${sp ? `<p>Aimed at ${esc(who(sp.targets))}.</p>` : ''}<ul>${rows}</ul>${notes.length ? `<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}`, [[over ? 'See who won' : 'Next round', 'go']]);
+  return openSheet(`<h2>${sp ? `${sp.amt} ${E.ELEMENTS[sp.el].name} ${sp.heal ? 'healing' : 'harm'} lands` : 'The hex fizzles out'}</h2>${sp ? `<p>Aimed at ${esc(who(sp.targets))}.</p>` : ''}<ul>${rows}</ul>${notes.length ? `<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}`, [[lesson >= 0 ? 'Continue' : over ? 'See who won' : 'Next round', 'go']]);
 }
 
 async function next() {
   const my = epoch;
   if (s.phase === 'over') { store.set('game', null); fast = false; render(); results(); return; }
   const p = s.players[s.turn];
+  if (lesson >= 0 && !p.human) { busy = true; render(); await wait(500); if (my === epoch) perform({ type: 'pass' }); return; }
   if (p.human) {
     if (s.turn !== me) {
       busy = true; screen = 'cover';
@@ -296,21 +320,64 @@ function results() {
 }
 
 function start() {
-  epoch++; fast = false; log = []; say = ''; sel = null; busy = false; lastKey = '';
-  s = E.newGame(setup.seats.map(x => ({ ...x, name: x.name.trim() || 'Mage' })), (Math.random() * 2 ** 31) | 0);
+  epoch++; lesson = -1; fast = false; log = []; say = ''; sel = null; busy = false; lastKey = '';
+  s = E.newGame(setup.seats.map(x => ({ ...x, name: x.name.trim() || 'Mage' })), (Math.random() * 2 ** 31) | 0, { ghosts: setup.ghosts !== false });
   me = Math.max(0, s.players.findIndex(p => p.human));
   v = s; screen = 'table'; save(); next();
 }
 function resume(g) {
-  epoch++; fast = false; s = g.s; v = s; me = g.me; log = g.log; setup.level = g.level; say = ''; sel = null; busy = false; screen = 'table'; next();
+  epoch++; lesson = -1; fast = false; s = g.s; v = s; me = g.me; log = g.log; setup.level = g.level; say = ''; sel = null; busy = false; screen = 'table'; next();
+}
+
+// ---------- lessons: one small puzzle each, played on the real table
+const cid = (el, form, high) => (el * 6 + form) * 2 + (high ? 1 : 0), aid = k => 72 + k * 2;
+const LESSONS = [
+  { name: 'Not me', text: 'A Fire hex is aimed at you. Match its element or its type to rewrite it. Send it at someone else with your Bolt.',
+    hex: { el: 0, form: E.SWELL, amt: 7, targets: [0] }, hand: [cid(0, E.BOLT, 1), cid(1, E.NOVA), cid(2, E.BRAND)],
+    ok: l => l.spell && !l.spell.targets.includes(0), tip: 'Tap the Fire Bolt, then tap a rival.' },
+  { name: 'Put it out', text: 'Fire and Water are opposites. An opposite card subtracts its number, and a hex at 0 fizzles. You can only change element by matching the type.',
+    hex: { el: 0, form: E.NOVA, amt: 5, targets: [0, 1] }, hand: [cid(0, E.NOVA, 1), cid(1, E.NOVA, 1), cid(3, E.SWELL)],
+    ok: l => l.t === 'fizzle', tip: 'Water Nova is worth 5. That is exactly enough.' },
+  { name: 'Thank you', text: '14 harm is coming at you, and you are hurt. Invert keeps the number but turns harm into healing.', life: 12,
+    hex: { el: 4, form: E.BOLT, amt: 14, targets: [0] }, hand: [cid(4, E.INVERT), cid(4, E.SHIFT), cid(5, E.BRAND)],
+    ok: l => l.spell?.heal && l.hits.some(h => h.p === 0 && h.n > 0), tip: 'Cast the Light Invert.' },
+  { name: 'The weak spot', text: 'Moss has 9 life and is exposed to Water, so a Water hex does 4 more to them. This is the 7th strand: nobody can answer you. Finish Moss.', rival: 9, strands: 6,
+    hex: { el: 2, form: E.BOLT, amt: 4, targets: [0] }, hand: [cid(1, E.BOLT), cid(0, E.BOLT), cid(2, E.BOLT)],
+    ok: (l, r) => r.some(e => e.t === 'fall' && e.p === 1), tip: 'Water Bolt turns it to 5, plus 4 for the exposure.' },
+  { name: 'Not so fast', text: 'Moss is about to heal 10 and you cannot match the hex. Play the skill card Stolen Grace: it waits face down and takes a healing meant for a rival. Then pass.', life: 14, rival: 12,
+    hex: { el: 5, form: E.INVERT, amt: 10, heal: true, targets: [1] }, hand: [aid(E.THIEF), cid(2, E.BRAND), cid(3, E.BOLT)],
+    ok: (l, r) => r.some(e => e.t === 'seal' && e.id === E.THIEF), tip: 'Tap Stolen Grace, set it face down, then pass.' },
+];
+function teach(n) {
+  const L = LESSONS[n];
+  epoch++; lesson = n; fast = false; log = []; say = ''; sel = null; busy = false; lastKey = ''; me = 0;
+  s = E.newGame([{ name: 'You', race: 0, human: true }, { name: 'Moss', race: 1 }, { name: 'Kael', race: 3 }], 7 + n);
+  s.players.forEach((p, i) => { p.omen = { kind: i === 1 ? 'exposed' : 'warded', el: [5, 1, 3][i] }; p.max = 34; p.life = 26; });
+  if (L.life) s.players[0].life = L.life;
+  if (L.rival) s.players[1].life = L.rival;
+  // Swap the lesson hand in from wherever those cards were dealt.
+  const all = [...s.deck, ...s.players.flatMap(p => p.hand)].filter(c => !L.hand.includes(c));
+  s.players.forEach((p, i) => { p.hand = i ? all.splice(0, 5) : [...L.hand]; });
+  s.deck = all; s.leader = 2; s.turn = 0; s.phase = 'weave';
+  s.spell = { heal: false, brands: [], last: 2, strands: L.strands || 1, ...L.hex };
+  s.chain = Array.from({ length: s.spell.strands }, () => ({ card: cid(L.hex.el, L.hex.form), by: 2 }));
+  v = s; screen = 'table'; render();
+  openSheet(`<h2>${L.name}</h2><p>${L.text}</p>`, [['Try it', 'go'], ['Leave the lessons']]).then(i => { if (i === 1) home(); });
+}
+function judge(land, recap) {
+  const L = LESSONS[lesson], good = L.ok(land, recap), last = lesson === LESSONS.length - 1, n = lesson;
+  if (good && last) store.set('taught', true);
+  openSheet(`<h2>${good ? last ? "You're ready" : 'Well played' : 'Not quite'}</h2><p>${good ? last ? 'Each round also gives everyone a new ward or weak spot, so read the table before you cast. The rulebook has the rest.' : `Lesson ${n + 1} of ${LESSONS.length} done.` : L.tip}</p>`,
+    good ? last ? [['Play a real game', 'go'], ['Home']] : [['Next lesson', 'go'], ['Leave the lessons']] : [['Try again', 'go'], ['Leave the lessons']])
+    .then(i => i ? home() : good ? last ? showSetup() : teach(n + 1) : teach(n));
 }
 
 // ---------- other screens
 function home() {
-  epoch++; screen = 'home'; s = null;
-  const g = store.get('game', null), ok = g && g.s.v === 1;
+  epoch++; lesson = -1; screen = 'home'; s = null;
+  const g = store.get('game', null), ok = g && g.s.v === 1, taught = store.get('taught', false);
   app.innerHTML = `<div class="page home">${A.logo()}<h1>Hexwake</h1><p>One spell on the table. Everyone rewrites it. Nobody wants to be under it.</p>
-    ${ok ? '<button class="btn go" data-do="resume">Continue your game</button>' : ''}<button class="btn ${ok ? '' : 'go'}" data-do="setup">New game</button><button class="btn" data-do="rules">Rulebook</button></div>`;
+    ${ok ? '<button class="btn go" data-do="resume">Continue your game</button>' : ''}${taught || ok ? '' : '<button class="btn go" data-do="teach">Learn in 5 quick puzzles</button>'}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">New game</button>${taught || ok ? '<button class="btn" data-do="teach">Lessons</button>' : ''}<button class="btn" data-do="rules">Rulebook</button></div>`;
 }
 function showSetup() {
   epoch++; screen = 'setup'; s = null;
@@ -319,6 +386,7 @@ function showSetup() {
     ${setup.seats.length > 2 ? `<button class="x" data-do="drop" data-i="${i}" aria-label="Remove ${esc(x.name)}">×</button>` : '<span></span>'}<p><b>Boon.</b> ${r.boon} <b>Flaw.</b> ${r.flaw}</p></div>`; }).join('')}
   ${setup.seats.length < 5 ? '<button class="btn wide" data-do="add">Add a player</button>' : ''}
   <h3 style="font-size:26px;margin-top:22px">Bot skill</h3><div class="seg">${LEVELS.map((l, i) => `<button data-do="level" data-i="${i}" aria-pressed="${i === setup.level}"><b>${l.name}</b><small>${l.text}</small></button>`).join('')}</div>
+  <button class="btn wide" data-do="ghosts" aria-pressed="${setup.ghosts !== false}">Ghosts: ${setup.ghosts !== false ? 'on. Fallen players keep haunting' : 'off'}</button>
   <p style="color:var(--soft)">Everyone starts with about ${E.RULES.life[setup.seats.length]} life at a table of ${setup.seats.length}.</p>
   <button class="btn go wide" data-do="start">Deal the cards</button></div>`;
 }
@@ -342,8 +410,10 @@ function markdown(t) {   // just enough for rules.md
 }
 
 function menu() {
-  openSheet('<h2>Paused</h2>', [['Back to the game', 'go'], ['Rulebook'], [`Sound and vibration: ${setup.sound ? 'on' : 'off'}`], ['Save and leave']]).then(i => {
-    if (i === 1) rules('resume'); if (i === 3) home();
+  if (lesson >= 0) { openSheet('<h2>Paused</h2>', [['Back to the lesson', 'go'], ['Leave the lessons']]).then(i => { if (i === 1) home(); }); return; }
+  openSheet('<h2>Paused</h2>', [['Back to the game', 'go'], ['Rulebook'], [`Sound and vibration: ${setup.sound ? 'on' : 'off'}`], [`Bot speed: ${setup.quick ? 'fast' : 'relaxed'}`], ['Save and leave']]).then(i => {
+    if (i === 1) rules('resume'); if (i === 4) home();
+    if (i === 3) { setup.quick = !setup.quick; store.set('setup', setup); menu(); }
     if (i === 2) { setup.sound = !setup.sound; store.set('setup', setup); menu(); }
   });
 }
@@ -353,13 +423,16 @@ const DO = {
   resume() { const g = store.get('game', null); g ? resume(g) : home(); },
   ready() { me = s.turn; busy = false; screen = 'table'; render(); },
   log() { openSheet(`<h2>What happened</h2><ul class="notes">${log.slice(-40).reverse().map(x => `<li>${x}</li>`).join('')}</ul>`); },
-  play() { perform(act(sel)); },
-  dir(d) { perform(act(sel, { dir: +d.dir })); },
+  play() { if (sel !== null) perform(act(sel)); },
+  dir(d) { if (sel !== null) perform(act(sel, { dir: +d.dir })); },
   pass() { perform(canSwap() ? { type: 'pass', swap: sel } : { type: 'pass' }); },
   skip() { fast = true; epoch++; while (s.phase !== 'over') for (const e of E.apply(s, LEVELS[1].move(s))) log.push(describe(e)); v = s; busy = false; next(); },
   kind(d) { const x = setup.seats[d.i]; x.human = !x.human; keep(); },
   drop(d) { setup.seats.splice(+d.i, 1); keep(); },
   add() { const used = setup.seats.map(x => x.race), names = setup.seats.map(x => x.name); setup.seats.push({ name: BOTS.find(b => !names.includes(b)) || 'Mage', race: [0, 1, 2, 3, 4, 5].find(r => !used.includes(r)) ?? 0, human: false }); keep(); },
+  teach: () => teach(0),
+  rest() { perform({ type: 'rest' }); },
+  ghosts() { setup.ghosts = setup.ghosts === false; keep(); },
   level(d) { setup.level = +d.i; keep(); },
 };
 function keep() { store.set('setup', setup); const y = $('.page')?.scrollTop; showSetup(); $('.page').scrollTop = y; }
@@ -367,9 +440,12 @@ function keep() { store.set('setup', setup); const y = $('.page')?.scrollTop; sh
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-do],[data-card],[data-seat]');
   if (!t || t.disabled) return;
+  // A second tap can reach a button that is about to disappear.
+  if (['play', 'dir', 'pass', 'rest'].includes(t.dataset.do) && !canAct() && !haunting()) return;
   if (t.dataset.do) { DO[t.dataset.do](t.dataset); return; }
   if (t.dataset.card !== undefined) { const id = +t.dataset.card; sel = sel === id ? null : id; tone(240, .05); render(); return; }
   const i = +t.dataset.seat;
+  if (haunting() && E.isLegal(s, { type: 'haunt', target: i })) { perform({ type: 'haunt', target: i }); return; }
   if (canAct() && sel !== null && usable(sel) && needsTarget(sel) && E.isLegal(s, act(sel, { target: i }))) perform(act(sel, { target: i }));
   else seatInfo(i);
 });

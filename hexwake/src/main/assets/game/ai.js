@@ -39,8 +39,21 @@ function arcanaWorth(s, a, me) {
   return 0;
 }
 
+// Ghosts hold a grudge half the time, and otherwise drag down whoever is ahead.
+function ghostMove(s) {
+  const open = living(s).filter(i => !s.players[i].haunted), killer = s.players[s.turn].felledBy;
+  if (!open.length) return { type: 'rest' };
+  const lead = open.reduce((a, b) => s.players[b].life > s.players[a].life ? b : a);
+  const target = open.includes(killer) && rand(s) < 0.5 ? killer : lead;
+  if (s.players[target].omen.kind === 'warded') return { type: 'haunt', target };
+  // Already exposed, so flipping would help them: shield the weakest instead.
+  const weak = open.filter(i => s.players[i].omen.kind === 'exposed' && i !== target).sort((a, b) => s.players[a].life - s.players[b].life)[0];
+  return weak === undefined ? { type: 'rest' } : { type: 'haunt', target: weak };
+}
+
 // One-look policy: also what the strong bot assumes everybody else will do.
 export function quickMove(s, noise = 1) {
+  if (s.phase === 'haunt') return ghostMove(s);
   const me = s.turn, base = s.spell ? worth(s, s.spell, me) : -99;
   const thrift = 0.5;   // cards refill, so spending one costs little
   let best = null, top = -Infinity, rite = null, riteTop = 0.8;
@@ -80,7 +93,7 @@ function swapMove(s) {
 }
 
 function copy(s) {
-  return { ...s, deck: s.deck.slice(), discard: s.discard.slice(), chain: [], players: s.players.map(p => ({ ...p, hand: p.hand.slice() })) };
+  return { ...s, deck: s.deck.slice(), discard: s.discard.slice(), chain: [], haunts: [...s.haunts], players: s.players.map(p => ({ ...p, hand: p.hand.slice() })) };
 }
 
 // Deal the unseen cards at random to opponents, respecting what is public.
@@ -112,6 +125,7 @@ function score(s, start, me) {
 
 // Plays each option out many times against imagined hands and keeps the best average.
 export function deepMove(s, samples = 40) {
+  if (s.phase === 'haunt') return ghostMove(copy(s));
   const me = s.turn, acts = legalActions(s);
   if (s.phase === 'weave') { const w = swapMove(s); if (w.swap !== undefined) acts.push(w); }
   if (acts.length === 1) return acts[0];

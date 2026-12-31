@@ -154,9 +154,20 @@ test('a rooted player misses one reply', () => {
   assert.equal(s.turn, 3);
 });
 
+test('ghosts flip one omen each before the round opens', () => {
+  const s = table(); s.ghosts = true; hex(s, { amt: 60 }); s.turn = 1;
+  passAll(s);
+  assert.ok(!s.players[1].alive); assert.equal(s.phase, 'haunt'); assert.equal(s.turn, 1);
+  assert.ok(!E.isLegal(s, { type: 'pass' }));
+  const was = { ...s.players[2].omen }, leader = s.leader;
+  E.apply(s, { type: 'haunt', target: 2 });
+  assert.notEqual(s.players[2].omen.kind, was.kind); assert.equal(s.players[2].omen.el, was.el);
+  assert.equal(s.phase, 'open'); assert.equal(s.turn, leader);
+});
+
 test('full games always finish with all 92 cards accounted for', () => {
   for (let g = 0; g < 600; g++) {
-    const n = 2 + g % 4, s = E.newGame(Array.from({ length: n }, (_, i) => ({ name: '' + i, race: (g + i) % 6 })), g);
+    const n = 2 + g % 4, s = E.newGame(Array.from({ length: n }, (_, i) => ({ name: '' + i, race: (g + i) % 6 })), g, { ghosts: g % 3 > 0 });
     let guard = 3000;
     while (s.phase !== 'over') {
       assert.ok(guard--, 'game never ended');

@@ -93,14 +93,14 @@ for (let k = 0; k < ARCANA.length; k++) for (let c = 0; c < 2; c++) CARDS.push({
 export const isSpell = id => CARDS[id].arcana === undefined;
 
 export const RACES = [
-  { id: 'emberkin', name: 'Emberkin', el: FIRE, life: 0,
-    boon: 'Your Fire cards have +2 power.', flaw: 'Water harms you for 1 more.' },
-  { id: 'tidefolk', name: 'Tidefolk', el: WATER, life: -4,
-    boon: 'You hold 6 cards.', flaw: 'You start with 4 less life, and Air harms you for 2 more.' },
-  { id: 'stoneborn', name: 'Stoneborn', el: EARTH, life: 0,
-    boon: 'Spells harm you for 1 less.', flaw: 'You can never swap a card.' },
-  { id: 'galewing', name: 'Galewing', el: AIR, life: -8,
-    boon: 'Your Shift cards match any hex.', flaw: 'You start with 8 less life.' },
+  { id: 'emberkin', name: 'Emberkin', el: FIRE, life: 2,
+    boon: 'You start with 2 more life, and your Fire cards have +2 power.', flaw: 'Water harms you for 1 more.' },
+  { id: 'tidefolk', name: 'Tidefolk', el: WATER, life: -3,
+    boon: 'You hold 6 cards.', flaw: 'You start with 3 less life, and Air harms you for 2 more.' },
+  { id: 'stoneborn', name: 'Stoneborn', el: EARTH, life: -2,
+    boon: 'Spells harm you for 1 less.', flaw: 'You start with 2 less life, and can never swap a card.' },
+  { id: 'galewing', name: 'Galewing', el: AIR, life: -9,
+    boon: 'Your Shift cards match any hex.', flaw: 'You start with 9 less life.' },
   { id: 'dawnsworn', name: 'Dawnsworn', el: LIGHT, life: 3,
     boon: `You start with 3 more life, and healing spells give you ${RULES.dawnHeal} more.`, flaw: 'Shadow harms you for 1 more.' },
   { id: 'umbral', name: 'Umbral', el: SHADOW, life: 0,
@@ -125,10 +125,10 @@ export const handSize = p => RULES.hand + (p.race === TIDE ? 1 : 0) - p.chill;
 export const sealOf = p => p.seal < 0 ? -1 : CARDS[p.seal].arcana;
 export const powerOf = (p, card) => card.power + (p.race === EMBER && card.el === FIRE ? 2 : 0);
 
-export function newGame(seats, seed) {
+export function newGame(seats, seed, { ghosts = false } = {}) {
   const s = {
     v: 1, rng: seed | 0, round: 0, leader: 0, turn: 0, phase: 'open', passes: 0, spell: null,
-    deck: [], discard: [], chain: [], winner: -1,
+    deck: [], discard: [], chain: [], winner: -1, ghosts, haunts: [],
     players: seats.map(x => ({
       name: x.name, race: x.race, human: !!x.human, max: maxLife(x.race, seats.length), life: maxLife(x.race, seats.length), hand: [], alive: true,
       omen: null, burn: 0, chill: 0, rooted: false, dazzled: false,
@@ -174,6 +174,7 @@ function startRound(s, ev) {
   const els = shuffle(s, [0, 1, 2, 3, 4, 5]);
   order.forEach((i, k) => {
     const p = s.players[i];
+    p.haunted = false;
     p.omen = { kind: k % 2 ? 'exposed' : 'warded', el: els[k] };
     p.used = false; p.bond = -1;
     p.rooted = p.rootNext; p.dazzled = p.dazzleNext; p.chill = Math.min(2, p.chillNext);
@@ -189,6 +190,9 @@ function startRound(s, ev) {
   // A leader must be able to open: a hand with no spell in it is replaced.
   while (!lead.hand.some(isSpell)) { s.discard.push(...lead.hand); lead.hand = []; refill(s, lead); }
   ev.push({ t: 'round', n: s.round, leader: s.leader });
+  // Fallen players act first: each may flip one living player's omen.
+  s.haunts = s.ghosts ? s.players.map((p, i) => i).filter(i => !s.players[i].alive) : [];
+  if (s.haunts.length) { s.phase = 'haunt'; s.turn = s.haunts[0]; }
 }
 
 export function matches(s, i, cardId) {
@@ -244,6 +248,7 @@ export function impact(s, spell, i) {
 export function legalActions(s) {
   const i = s.turn, p = s.players[i], out = [], seen = new Set();
   if (s.phase === 'over') return out;
+  if (s.phase === 'haunt') return [{ type: 'rest' }, ...living(s).filter(t => !s.players[t].haunted).map(target => ({ type: 'haunt', target }))];
   if (!p.used) for (const card of p.hand) {
     const k = CARDS[card].arcana;
     if (k === undefined || seen.has('a' + k)) continue;
@@ -266,6 +271,9 @@ export function legalActions(s) {
 
 export function isLegal(s, a) {
   if (s.phase === 'over') return false;
+  if (a.type === 'rest') return s.phase === 'haunt';
+  if (a.type === 'haunt') { const q = s.players[a.target]; return s.phase === 'haunt' && !!q?.alive && !q.haunted; }
+  if (s.phase === 'haunt') return false;
   const p = s.players[s.turn], c = CARDS[a.card];
   if (a.type === 'pass') return s.phase === 'weave' && (a.swap === undefined || (p.race !== STONE && p.life > RULES.swapCost && p.hand.includes(a.swap)));
   if (a.type === 'arcana') {
@@ -285,6 +293,17 @@ export function isLegal(s, a) {
 export function apply(s, a) {
   if (!isLegal(s, a)) throw new Error('Illegal action ' + JSON.stringify(a));
   const ev = [], i = s.turn, p = s.players[i];
+  if (s.phase === 'haunt') {
+    if (a.type === 'haunt') {
+      const q = s.players[a.target];
+      q.omen = { kind: q.omen.kind === 'warded' ? 'exposed' : 'warded', el: q.omen.el };
+      q.haunted = true;
+      ev.push({ t: 'haunt', p: i, target: a.target, kind: q.omen.kind, el: q.omen.el });
+    }
+    s.haunts.shift();
+    if (s.haunts.length) s.turn = s.haunts[0]; else { s.phase = 'open'; s.turn = s.leader; }
+    return ev;
+  }
   if (a.type === 'arcana') { playArcana(s, i, a, ev); return ev; }   // your turn continues
   if (a.type === 'cast') {
     const c = CARDS[a.card], before = s.spell, rel = before ? relation(before, c) : 'open';
@@ -410,7 +429,8 @@ function land(s, ev) {
   for (const h of hits) {
     const p = s.players[h.p];
     if (p.life > 0) continue;
-    p.life = 0; p.alive = false; p.omen = null;
+    p.life = 0; p.alive = false; p.omen = null; p.felledBy = sp.last;
+    p.burn = p.bloom = p.blight = p.chillNext = 0; p.rootNext = p.dazzleNext = p.rooted = p.dazzled = false; p.bond = -1;
     s.discard.push(...p.hand); p.hand = [];
     if (p.seal >= 0) { s.discard.push(p.seal); p.seal = -1; }
     ev.push({ t: 'fall', p: h.p });

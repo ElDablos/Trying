@@ -112,10 +112,10 @@ Arcana are skill cards in the same deck, two copies of each. **Rites** work at o
 
 | Race | Boon | Flaw |
 |---|---|---|
-| Emberkin | Fire cards have +2 power. | Water harms you for 1 more. |
-| Tidefolk | Hold 6 cards. | Start with 4 less life. Air harms you for 2 more. |
-| Stoneborn | Spells harm you for 1 less. | You can never swap a card. |
-| Galewing | Shift cards match any hex. | Start with 8 less life. |
+| Emberkin | Start with 2 more life. Fire cards have +2 power. | Water harms you for 1 more. |
+| Tidefolk | Hold 6 cards. | Start with 3 less life. Air harms you for 2 more. |
+| Stoneborn | Spells harm you for 1 less. | Start with 2 less life. You can never swap a card. |
+| Galewing | Shift cards match any hex. | Start with 9 less life. |
 | Dawnsworn | Start with 3 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
 | Umbral | Heal 1 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
 
@@ -129,6 +129,10 @@ Work through it in this order:
 4. Everyone gains or loses life. You cannot heal above your starting life. Being healed by a hex also puts out Burn.
 5. Phoenix Seals trigger, then brands and drains.
 6. Anyone at 0 life is out. If that would leave nobody, the last weaver clings on with 1 life.
+
+## Ghosts
+
+If you are knocked out, you stay as a ghost. At the start of every round, before the leader opens, each ghost may **flip one living player's omen**: a ward becomes an exposure, or an exposure becomes a ward. Each omen can be flipped only once a round. Be careful whom you knock out. You can turn ghosts off when you set up a game.
 
 ## The storm
 

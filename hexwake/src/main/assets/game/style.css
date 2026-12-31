@@ -78,13 +78,13 @@ svg{display:block}.ic{width:1.15em;height:1.15em;flex:none}
 .mine .face{width:52px;border-radius:8px}.mine .life{font-size:44px}
 .mine .omen{margin:0;display:inline-flex}.mine .tags{justify-content:flex-start;margin:0}
 .mine .r{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
-.hand{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,104px);justify-content:center;gap:5px;padding-top:12px;z-index:3}
+.hand{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,min(104px,10.5vh));justify-content:center;gap:5px;padding-top:12px;z-index:3}
 .card{background:var(--paper);color:var(--ink);border-radius:9px;overflow:hidden;display:flex;flex-direction:column;text-align:center;aspect-ratio:.64;transition:transform .15s;position:relative;box-shadow:0 3px 0 #05191d}
 .card.off{filter:brightness(.55) saturate(.7)}.card.sel{transform:translateY(-14px);outline:3px solid var(--hot);filter:none}
 .card .hd{display:flex;justify-content:space-between;align-items:center;padding:3px 7px 0;font-size:16px}.card .hd .num{font-size:29px;line-height:1}
 .card .scene{width:100%;flex:1;min-height:0}.card .ft{font-weight:800;font-size:15px;padding:3px 0 5px;line-height:1.05}
 .card.arc{background:var(--g);color:#fff}.card.arc .ic{width:52%;height:auto;margin:auto}.card.arc .ft{font-size:14px;padding:0 3px 5px}.card.arc .hd{font-size:13px;font-weight:700;justify-content:center;padding-top:5px}
-.back{background:repeating-linear-gradient(45deg,#1d1a20 0 6px,#3a2450 6px 12px)}
+.fly{position:fixed;left:0;top:0;width:76px;z-index:15;pointer-events:none}.fly .card{width:100%}
 .acts{display:flex;gap:8px;min-height:50px;margin-top:4px;z-index:3}.acts .btn{flex:1;padding:4px 10px}
 
 #sheet{position:fixed;inset:0;background:#04171bd9;display:grid;place-items:end center;z-index:20}

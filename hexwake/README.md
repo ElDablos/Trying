@@ -22,11 +22,11 @@ The game is plain JavaScript in `src/main/assets/game`, shown by a small Android
 ```
 cd hexwake/src/main/assets/game && python3 -m http.server   # play in a browser
 node --test hexwake/test/*.test.mjs                         # rule tests
-node hexwake/tools/sim.mjs 400 1                            # quick stats from bot games
+node hexwake/tools/sim.mjs 400 0                            # quick stats from bot games
 hexwake/tools/races.sh                                      # race balance with strong bots, about a minute
 ./gradlew :hexwake:assembleDebug                            # build the APK
 ```
 
-Try a rule change without editing anything: `node hexwake/tools/sim.mjs 200 1 '{"exposed":6}'`.
+Try a rule change without editing anything: `node hexwake/tools/sim.mjs 200 0 '{"exposed":6}'`.
 
 Fonts: Grenze Gotisch and Alegreya Sans, both under the SIL Open Font License.

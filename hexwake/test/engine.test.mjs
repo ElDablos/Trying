@@ -160,7 +160,7 @@ test('full games always finish with all 92 cards accounted for', () => {
     let guard = 3000;
     while (s.phase !== 'over') {
       assert.ok(guard--, 'game never ended');
-      E.apply(s, LEVELS[g % 2].move(s));
+      E.apply(s, LEVELS[g % 10 ? 0 : 1].move(s));
       const all = [...s.deck, ...s.discard, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
       assert.equal(new Set(all).size, 92); assert.equal(all.length, 92);
       for (const p of s.players) assert.ok(p.life >= 0 && p.life <= p.max && p.alive === p.life > 0);

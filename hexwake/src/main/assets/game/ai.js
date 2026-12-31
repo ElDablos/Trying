@@ -132,6 +132,6 @@ export function deepMove(s, samples = 40) {
 
 export const LEVELS = [
   { id: 'apprentice', name: 'Apprentice', text: 'Makes honest mistakes', move: s => quickMove(copy(s), 5) },
-  { id: 'adept', name: 'Adept', text: 'Plays the obvious line well', move: s => quickMove(copy(s), 0.8) },
+  { id: 'adept', name: 'Adept', text: 'Thinks about your reply', move: s => deepMove(s, 4) },
   { id: 'archmage', name: 'Archmage', text: 'Reads several strands ahead', move: s => deepMove(s, 40) },
 ];

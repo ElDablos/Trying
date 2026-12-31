@@ -22,6 +22,7 @@
     const S = G.S; if (G.guest || !here() || MOMENTS.busy()) return false; G.guest = { f, room: G.room, x: V.W + 24, tx: V.W * .72, act: 'walk', t: 0, d: 9, left: 150, dir: -1, then: () => act('wave', 1.6), got: 0 };
     fx('wake'); UI.toast('love', `Tap ${f.name} below for things to do together.`, f.town ? `${f.name} dropped by!` : `${f.name} came to play!`); if (f.town) setTimeout(() => G.guest?.f === f && chat({ crumb: 'Only me, dear! I was passing. With flour.', stitch: 'I was in the area. I live in the area.', fern: 'I am HERE! Where are the toys?', bruno: 'Shut the cafe for an hour. Put a sign up.', tock: 'Am I early? Or very late?', posy: 'No post today. Just me!', luna: 'Good evening. I followed a star here.' }[f.town] || 'Hello!'), 1500); ACTOR.go(V.W * .34, 'wave', { run: true }); S.pet.fun = SIM.clamp(S.pet.fun + 8); changed(); UI.tray(); return true;
   }
+  const kept = r => r.keep && setTimeout(() => { fx('win'); UI.toast('k-' + r.keep, DATA.KEEPSAKES[r.keep][1], `A present: ${DATA.KEEPSAKES[r.keep][0].replace(/^(The|An?) /, w => w.toLowerCase())}`); }, 900);
   function gone() { G.guest = null; bub(); if (G.sub === 'guest') UI.sub(null); else UI.tray(); }
   function bye() {
     const g = G.guest, S = G.S; if (!g || g.bye) return; if (g.play) finish(0, true); g.bye = 1; const gift = SIM.guestGift(S, g.f, g.got); walk(W() + 26, false, gone); g.tx = W() + 26; if (g.f.town) chat(any(['Lovely to see you. My turn next time.', 'Thank you for having me.', 'I will see myself out. I know where the door is now.']), 3); if (!A.busy) react('wave'); talk(kid() ? 'Bye bye!' : `See you, ${g.f.name}!`);
@@ -31,7 +32,7 @@
   // ---- games for three: your pet, its friend and your thumb ----
   function finish(q, quiet) {
     const g = G.guest, k = g.play?.id; g.play = null; A.force = false; g.left = Math.max(g.left, 45); g.wait = 4; if (quiet) { ACTOR.setAct('idle'); act('idle', 2); return; }
-    const r = SIM.playdate(G.S, g.f, q); g.got += r.up; hearts(3 + q * 5); fx(q > .6 ? 'win' : 'good'); if (r.level) UI.toast('love', `${G.S.pet.name} and ${name()}: ${r.level}.`, 'Closer friends'); changed(); UI.tray(); return k;
+    const r = SIM.playdate(G.S, g.f, q); kept(r); g.got += r.up; hearts(3 + q * 5); fx(q > .6 ? 'win' : 'good'); if (r.level) UI.toast('love', `${G.S.pet.name} and ${name()}: ${r.level}.`, 'Closer friends'); changed(); UI.tray(); return k;
   }
   const PLAY = {
     // Keep the ball in the air. Tap as it reaches whoever is catching.
@@ -64,7 +65,7 @@
   };
   function begin(k) { const g = G.guest; if (!g || g.bye || g.play) return; if (!here() || G.S.pet.energy < 8) return talk(BRAIN.say(G.S.pet, 'sleep')); MOMENTS.cancel(); hush(); noJudge(); G.tool = null; G.ball = null; G.proud = null; ACTOR.setAct('idle'); g.play = { id: k }; g.emo = null; PLAY[k].start(g.play); }
   function snack(k) {
-    const g = G.guest, r = SIM.guestSnack(G.S, g.f, k); if (!r) return; g.got += r.up; g.fed = 1; g.eat = k; fx('eat'); act('eat', 1.7, () => { g.eat = null; if (r.fav) { act('adore', 2.4); hearts(7); fx('good'); emo('love'); UI.toast(k, `${name()}'s favourite is ${DATA.FOODS[k].name.toLowerCase()}. Worth remembering.`); } else { act('love', 1.6); voice('happy', 3); } });
+    const g = G.guest, r = SIM.guestSnack(G.S, g.f, k); if (!r) return; kept(r); g.got += r.up; g.fed = 1; g.eat = k; fx('eat'); act('eat', 1.7, () => { g.eat = null; if (r.fav) { act('adore', 2.4); hearts(7); fx('good'); emo('love'); UI.toast(k, `${name()}'s favourite is ${DATA.FOODS[k].name.toLowerCase()}. Worth remembering.`); } else { act('love', 1.6); voice('happy', 3); } });
     if (here() && !A.busy) { if (G.S.pet.g.greedy > 60 && R() < .5) { react('beg', { d: 2.6 }); talk(kid() ? 'Me too?' : 'And for me? I live here.'); } else react('near', { d: 2 }); } changed(); UI.tray();
   }
 

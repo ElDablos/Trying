@@ -186,3 +186,8 @@ test('neighbours visit when they know you, once a day, and every recipe and crop
   let came = 0; for (let i = 0; i < 40; i++) { S.last += SIM.DAY; if (SIM.mayCall(S) === 'bruno') came++; } assert.ok(came > 12 && came < 36, 'came ' + came);
   for (const [k, d] of Object.entries(DATA.RECIPES)) { const p = k.split('+'); assert.deepEqual([...p].sort(), p, k); for (const q of p) assert.ok(DATA.FOODS[q] && !DATA.FOODS[q].dish, k); assert.ok(DATA.FOODS[d], d); } for (const k in DATA.FOODS) if (DATA.FOODS[k].dish && k !== 'mush') assert.ok(Object.values(DATA.RECIPES).includes(k), k + ' can be cooked'); for (const c in DATA.CROPS) assert.ok(DATA.FOODS[c]);
 });
+test('a neighbour who is like family gives one keepsake, once, and it is theirs', () => {
+  const S = start(6); S.last = new Date(2027, 5, 9, 12).getTime(); SIM.town(S); let got = [];
+  for (let i = 0; i < 9; i++) { S.last += SIM.DAY; SIM.town(S); const r = SIM.befriend(S, 'tock', 22); if (r.keep) got.push(r.keep); } assert.deepEqual(got, ['cog']); assert.equal(S.keep.cog, 1);
+  for (const id of Object.keys(DATA.TOWN).filter(k => !DATA.TOWN[k].market)) assert.equal(Object.values(DATA.KEEPSAKES).filter(k => k[2] === id).length, 1, id);
+});

@@ -102,8 +102,8 @@ globalThis.DATA = {
   ROOMSET: { living: ['wall', 'floor', 'rug', 'corner', 'curtain', 'cabinet'], kitchen: ['wall_kitchen', 'floor_kitchen', 'fridge', 'counter', 'kmat'], bath: ['wall_bath', 'floor_bath', 'tub', 'tubtoy', 'loo', 'bmat'], bedroom: ['wall_bedroom', 'floor_bedroom', 'bed', 'quilt', 'lamp', 'poster'], garden: ['yard', 'fence'] },
   SETNAME: { wall: 'Walls', floor: 'Floor', rug: 'Rug', corner: 'Corner', curtain: 'Curtains', cabinet: 'Cabinet', fridge: 'Fridge', counter: 'Units', kmat: 'Mat', tub: 'Bath', tubtoy: 'Bath toy', loo: 'Toilet', bmat: 'Mat', bed: 'Bed', quilt: 'Quilt', lamp: 'Lamp', poster: 'Poster', yard: 'By the fence', fence: 'Fence' },
   DECOR: {
-    corner: { tank: ['Fish tank', 140], record: ['Record player', 180], scope: ['Telescope', 220], tent: ['Blanket fort', 160] },
-    yard: { birds: ['Bird house', 110], pond: ['Lily pond', 200], gnome: ['Garden gnome', 90], lantern: ['Star lantern', 0, 'story'] },
+    corner: { tank: ['Fish tank', 140], record: ['Record player', 180], scope: ['Telescope', 220], tent: ['Blanket fort', 160], piano: ['Little piano', 260], arcade: ['Arcade machine', 340], clock: ['Grandfather clock', 200], gum: ['Gumball machine', 150] },
+    yard: { birds: ['Bird house', 110], pond: ['Lily pond', 200], gnome: ['Garden gnome', 90], bouncer: ['Trampoline', 240], fire: ['Campfire', 170], crow: ['Scarecrow', 120], lantern: ['Star lantern', 0, 'story'] },
     curtain: { red: ['Red curtains', 0, '#e0605e'], sky: ['Sky curtains', 50, '#5aa9dc'], moss: ['Moss curtains', 50, '#6fae62'], gold: ['Gold curtains', 60, '#f3b13f'], plum: ['Plum curtains', 60, '#8a6a9e'], pink: ['Pink curtains', 60, '#f0a0b8'] },
     cabinet: { oak: ['Oak cabinet', 0, '#c07a4a'], white: ['White cabinet', 90, '#efe6da'], teal: ['Teal cabinet', 90, '#4fa9a0'], red: ['Red cabinet', 90, '#d25b55'], night: ['Midnight cabinet', 110, '#4b4a7a'] },
     fridge: { mint: ['Mint fridge', 0, '#7cc7bd'], red: ['Retro red fridge', 120, '#d95a55'], cream: ['Cream fridge', 100, '#f1e2bd'], steel: ['Steel fridge', 160, '#aab4c4'], pink: ['Pink fridge', 120, '#f0a3b8'], night: ['Black fridge', 150, '#4a4660'] },
@@ -265,6 +265,10 @@ white: ['White boards', 80, '#e8e0d6', '#d3c8bb', 'boards'], dark: ['Dark walnut
     key: ['A tiny key', 'It opens nothing. Yet.'], acorn: ['An acorn', 'Tree, some assembly required.'], bolt: ['A lost bolt', 'Something somewhere is wobbling.'], clover: ['A lucky clover', 'Four leaves. Counted twice.'],
     bell: ['A small bell', 'It rings when you smile.'], boat: ['A paper boat', 'Seaworthy in puddles.'], tooth: ['A baby tooth', 'Nobody is saying whose.'], domino: ['A domino', 'Its friends all fell over.'],
     pebble: ['A heart pebble', 'Heavier than it looks.'], ticket: ['Half a ticket', 'It was a very good show.'], moonrock: ['A bit of moon', 'Please do not tell the moon.'], fossil: ['A curly fossil', 'Older than you. Just about.'],
+    whistle: ['A tin whistle', 'It only knows one note. It is proud of it.'], dice: ['A single die', 'It always lands on something.'], snail: ['An empty snail shell', 'The owner has moved somewhere bigger.'], cork: ['A cork', 'It remembers a party.'],
+    candle: ['A birthday candle', 'One wish left in it.'], magnet: ['A magnet', 'Very attached to the fridge.'], star: ['A paper star', 'Folded by somebody patient.'], spring: ['A spring', 'Not the season. Although it did arrive in March.'],
+    // third: the neighbour who gives you this once you are like family
+    spoon: ['The first spoon', 'Every cake in the village began with it.', 'crumb'], thimble: ['A silver thimble', 'It crossed an ocean on a small finger.', 'stitch'], worm: ['Barbara (a drawing)', 'She is smiling. It is hard to tell which end.', 'fern'], cup: ['The good cup', 'Only for people who sit properly.', 'bruno'], cog: ['The missing cog', 'He kept saying he had lost it.', 'tock'], stamp: ['A rare stamp', 'The sheep on it is upside down.', 'posy'], lens: ['A star lens', 'Look through it and everything is closer.', 'luna'],
   },
 
   ACHIEVEMENTS: {

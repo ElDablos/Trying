@@ -266,7 +266,7 @@ function drawScene(dt) {
   else if (p.asleep) { if (G.room === 'bedroom') { if (!NOOK.sleep()) G.dream = null; else if ((G.zz = (G.zz || 0) - dt) < 0) { G.zz = 1.3; WORLD.puff('z', 58, WORLD.bedY() - 40, 1, { vx: 10, vy: -12, d: 2.4 }); } if (NOOK.deep() && (!G.dream || G.t - G.dream.at > 9)) G.dream = { d: BRAIN.dream(S), at: G.t }; } }
   else if (MOMENTS.hidden()) { const h = MOMENTS.peek(); G.petX = V.W / 2; G.petTop = V.ground - 40; if (h) { G.petX = h.tx; NOOK.hide(G.room, h.k); } }
   else if (!S.trip && !p.dead) {
-    const o = ACTOR.pose(p, D || G.t - (G.ptrT || -9) < 1.2 ? G.ptr : null); o.hat = SIM.outfit(S); o.shades = AGES.shades(); const y = V.ground - (o.z || 0) - A.z, x = A.x + (o.ox || 0), hi = Math.min(1, ((o.z || 0) + A.z) / 80); shadow(x, V.ground + 1, (p.stage === 'baby' ? 9 : p.stage === 'child' ? 13 : 16) * (1 - hi * .5));
+    const o = ACTOR.pose(p, D || G.t - (G.ptrT || -9) < 1.2 ? G.ptr : null); o.hat = SIM.outfit(S); o.shades = AGES.shades(); const y = V.ground - (o.z || 0) - A.z, x = A.x + (o.ox || 0), hi = Math.min(1, ((o.z || 0) + A.z) / 80); if (A.act !== 'tramp') shadow(x, V.ground + 1, (p.stage === 'baby' ? 9 : p.stage === 'child' ? 13 : 16) * (1 - hi * .5));
     G.petTop = y - ART.GROUND + (stamp(G.spr = ART.pet(p.species, p.g, o), x, y, o.rot), G.spr.top); G.petX = x;
     if (G.eatIcon && A.act === 'eat') { const k = Math.min(3, A.t * 2 | 0), h = 18 - k * 5; if (h > 3) cx.drawImage(ART.icon(G.eatIcon), 0, 18 - h, 18, h, x - 9 | 0, y - 26 + 18 - h | 0, 18, h); }
   }

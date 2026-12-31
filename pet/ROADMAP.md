@@ -13,7 +13,7 @@
 | Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
 | World | 5 rooms, real day and night, seasons, weather, garden with 9 crops, 4 trips with postcards |
 | Make | 23 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
-| Long goals | Star map story (9 pages), Blipdex, 16 keepsakes, trophies, family tree and breeding |
+| Long goals | Star map story (9 pages), Blipdex, 31 keepsakes, trophies, family tree and breeding |
 | Events | 6 special days, meteor nights, weekly birthdays, three wishes and a present each day |
 | Friends | A housemate with its own character, friend codes, playdates, pairing |
 | Phone | Notifications, home-screen widget, step counting, shake, speech, backup codes |
@@ -41,6 +41,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Dressing up | Wear something in all six places. Does anything overlap badly on your Blipkin? | Waiting |
 | Decorating | Change something in every room. Is the picture at the top big enough? | Waiting |
 | Walking in the village | Press or hold the road, and press the strip at the bottom. Does anything still get in the way? | Waiting |
+| New furniture | Buy the piano and press different keys. Try the trampoline | Waiting |
 | Visitors | Be good friends with a neighbour, tap Invite home, then go home. Do they knock within a minute? | Waiting |
 | Misclicks | Talk to someone, close it, press the screen again. Does any window open that you did not ask for? | Waiting |
 | Shops | Go in through each door and try the job marked with a green arrow. Too easy, too hard? | Waiting |
@@ -75,7 +76,7 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [x] Inside the shops, with a small job in each; Christmas tree, New Year signs and fireworks, pumpkins in October
 - [x] Neighbours who drop by your house, or come when invited
 - [x] Four more crops and nine more dishes
-- [ ] More furniture and keepsakes
+- [x] Seven more pieces of furniture that do something, and 15 more keepsakes, seven of them from neighbours
 - [x] Photo mode: pose the pet and share the picture
 
 ### 4. Ready for strangers

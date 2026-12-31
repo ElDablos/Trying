@@ -1,3 +1,5 @@
+This repo holds two Android apps: **Buds Battery** (below) and the card game **[Hexwake](hexwake/README.md)**.
+
 # Buds Battery
 
 An Android home-screen widget for Samsung Galaxy Buds that shows:

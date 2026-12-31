@@ -1,0 +1,52 @@
+name: Build Hexwake
+
+on:
+  push:
+    paths:
+      - "hexwake/**"
+      - ".github/workflows/hexwake.yml"
+      - "*.gradle.kts"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test the rules
+        run: node --test hexwake/test/*.test.mjs
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew --no-daemon :hexwake:assembleDebug
+
+      - run: cp hexwake/build/outputs/apk/debug/hexwake-debug.apk Hexwake.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hexwake-apk
+          path: Hexwake.apk
+
+      # A fixed download link you can open straight from your phone.
+      - name: Publish latest build
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hexwake-latest
+          name: Hexwake (latest build)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: Hexwake.apk

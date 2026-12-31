@@ -1,6 +1,6 @@
 // The first five minutes: an egg that answers back, a hand that shows what to press, and what happens next.
 (() => {
-  const el = document.createElement('img'); el.id = 'finger'; el.alt = ''; el.hidden = true; let last = 0, eggK = 0, knockAt = 0;
+  const el = document.createElement('img'); el.id = 'finger'; el.alt = ''; el.hidden = true; let last = 0, since = 0, eggK = 0, knockAt = 0;
   const hand = () => WORLD.pb('finger', 22, 26, B => { const C = ART.C.white; B.l(9, 4, 9, 14, 2.6, C); B.e(11, 17, 7, 6.4, C); B.e(4, 15, 2.6, 3.6, C, { rot: -.5 }); B.box(12, 12, 1, 4, '#b9aac9'); B.box(15, 13, 1, 3, '#b9aac9'); }).toDataURL();
   addEventListener('pointerdown', () => { last = performance.now(); el.hidden = true; }, true);
   const EGG = [[0, 'Tap and rub the egg to warm it up.'], [18, 'It wobbled! Something in there likes you.'], [42, 'Tap tap. Did it just tap back?'], [70, 'It is cracking! Keep going!']];
@@ -23,7 +23,8 @@
     const t = !G.sheet && !G.game && !G.cine && performance.now() - last > 2200 ? target() : null; if (!t) { el.hidden = true; } else {
       const a = q('#app').getBoundingClientRect(); let x, y, up = ''; if (t === 'egg' || t === 'pet') { x = (t === 'egg' ? V.W / 2 : A.x) * G.px + Math.sin(G.t * 4) * 30; y = (V.ground - (t === 'egg' ? 20 : 12)) * G.px; } else { const r = t.getBoundingClientRect(); x = r.left - a.left + r.width / 2; y = r.top - a.top - 44 - Math.abs(Math.sin(G.t * 4)) * 8; up = ' rotate(180deg)'; } el.style.transform = `translate(${x - 18 | 0}px, ${y | 0}px)${up}`; el.hidden = false;
     }
-    if (S.first?.bath && !S.first.told && here() && !G.sheet && !G.sub && !G.game && !G.judge && !A.busy && !G.bub) { S.first.told = 1; S.coins += 30; changed(); UI.next(); }
+    // Wait for a quiet moment, but a chatty baby may only put it off for so long.
+    if (S.first?.bath && !S.first.told) { since ||= G.t; if (here() && !G.sheet && !G.sub && !G.game && (G.t - since > 6 || !G.judge && !A.busy && !G.bub)) { S.first.told = 1; S.coins += 30; changed(); UI.next(); } }
   }
   globalThis.START = { step, hint, washed, eggLine };
 })();

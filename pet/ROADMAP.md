@@ -40,6 +40,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Ages | Tap the yellow question mark. Teens have a mood each day; knock three times on Keep Out | Waiting |
 | Dressing up | Wear something in all six places. Does anything overlap badly on your Blipkin? | Waiting |
 | Decorating | Change something in every room. Is the picture at the top big enough? | Waiting |
+| Village | Garden, then Village. Are the people easy to press? Is the street smooth? Come back after 19:00 to meet Luna, and on a weekend for the market | Waiting |
 | Photo booth | Menu, Photo booth, take one and send it | Waiting |
 | iPhone | Add to Home Screen, then play with no signal | Waiting |
 
@@ -66,7 +67,8 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [x] Playdates: friends follow you round the house, with games for three
 - [x] Mischief to tell off, and praise that no longer cuts a performance short
 - [x] A browser version that installs on iPhones (needs hosting switched on)
-- [ ] A village street: shopkeeper, neighbours, weekly market
+- [x] A village street: seven neighbours who remember you, shops with daily finds, three errands a day, tag, and a weekend market that buys what you grow
+- [ ] Village extras: festivals in the street, seeing inside the shops, neighbours who drop by your house
 - [ ] More furniture, crops, recipes and keepsakes
 - [x] Photo mode: pose the pet and share the picture
 

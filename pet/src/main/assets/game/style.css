@@ -56,3 +56,6 @@ input[type=text] { background: #fff; border: 3px solid var(--ink); padding: 0 12
 .drag { position: fixed; width: 72px; pointer-events: none; z-index: 9; transform: translate(-50%, -80%); }
 @media (max-height: 640px) { #tray { height: 82px; } .act img { width: 32px; height: 32px; } nav button { height: 48px; } }
 img.sketch, .card img.sketch { display: block; width: 100%; height: auto; border: 4px solid var(--ink); }
+
+.pan { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; font-size: 26px; } .pan button, .pan span { width: 66px; height: 66px; background: var(--sand); clip-path: var(--cut); display: grid; place-items: center; } .pan img { width: 48px; height: 48px; image-rendering: pixelated; }
+.card:disabled { opacity: .45; }

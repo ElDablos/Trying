@@ -5,7 +5,7 @@
   const say = (b, k, o) => talk(baby() ? any([].concat(b)) : any([].concat(kid() ? k : o)));
   const cheer = (n = 5) => WORLD.puff('heart', A.x, V.ground - 50, n, { w: 34 });
   const M = { cur: null, wait: 22, last: '' };
-  const LABEL = { hide: 'Hide and seek', five: 'High fives', hic: 'Curing hiccups', itch: 'Finding the itch', stare: 'Staring contests', gift: 'Little presents', bug: 'Butterfly watching', duet: 'Singing together' };
+  const LABEL = { hide: 'Hide and seek', five: 'High fives', hic: 'Curing hiccups', itch: 'Finding the itch', stare: 'Staring contests', gift: 'Little presents', bug: 'Butterfly watching', duet: 'Singing together', cook: 'Cooking together' };
 
   // ---- learning which moments you enjoy ----
   function record(k, ok) {
@@ -18,7 +18,7 @@
   function begin(k) { if (!here() || M.cur) return false; hush(); noJudge(); M.cur = { k, t: 0, n: 0 }; MO[k].start(M.cur); return true; }
   function due() {
     const S = G.S, p = P(); if (M.cur || M.wait > 0 || G.judge || G.bub || G.sheet || G.tool || G.sub || G.guest || G.ball?.live || p.sick || p.brat || p.energy < 18 || p.food < 18 || p.bladder > 80 || S.tut < 2 || !S.light) return false;
-    const B = p.brain.rit || {}, w = Object.keys(MO).map(k => [k, MO[k].w() * Math.exp(B[k]?.[1] || 0) * (k === M.last ? .1 : 1)]); let r = R() * w.reduce((a, b) => a + b[1], 0); for (const [k, v] of w) if ((r -= v) <= 0) return begin(k); return false;
+    const B = p.brain.rit || {}, w = Object.keys(MO).filter(k => MO[k].w() > 0).map(k => [k, MO[k].w() * Math.exp(B[k]?.[1] || 0) * (k === M.last ? .1 : 1)]); let r = R() * w.reduce((a, b) => a + b[1], 0); for (const [k, v] of w) if ((r -= v) <= 0) return begin(k); return false;
   }
 
   const HIDE = {   // where it squeezes itself, and which part of the picture it shows through
@@ -78,6 +78,14 @@
       draw(c) { fly(c.x, c.y, c.col, c.land && !c.go ? 3 : 14); },
     },
   };
+  // Chop, stir, take it off the heat: stop the marker in the green three times.
+  MO.cook = {
+    w: () => 0, start(c) { c.q = 0; c.z = .5; c.sp = .62; c.pos = 0; c.got = []; ACTOR.go(64, 'taste', { run: true, d: 99 }); },
+    step(c, dt) { if (A.act !== 'taste' && A.tx === null) ACTOR.setAct('taste', { d: 99 }); c.w = (c.w || 0) + dt * c.sp; const q = c.w % 2; c.pos = q < 1 ? q : 2 - q; if (R() < .1) WORLD.puff('bub', 72, V.floor - 54, 1, { w: 16, vy: -24 }); if (c.t > 40) cancel(); },
+    tap(c) { if (c.t < .5) return true; const ok = Math.abs(c.pos - c.z) < this.half(c); c.got.push(ok); c.q += ok; fx(ok ? ['chop', 'water', 'sizzle'][c.n] : 'nope'); buzz(ok ? 22 : 8); if (ok) WORLD.puff('spark', 72, V.floor - 50, 7, { w: 26 }); if (++c.n === 3) { const q = c.q, [a, b] = G.recipe; end(true); const r = SIM.cook(G.S, a, b, q); changed(); UI.tray(); fx(r?.first ? 'win' : 'good'); react(r?.id === 'mush' ? 'yuck' : 'celebrate'); if (r) UI.dish(r); return true; } c.z = .2 + R() * .6; c.sp += .2; return true; },
+    half: c => .15 - c.n * .02,
+    draw(c) { const w = 100, X = W() / 2 - 50 | 0, Y = V.floor - 84, h = this.half(c); cx.fillStyle = '#2a1a38'; cx.fillRect(X - 3, Y - 14, w + 6, 27); cx.fillStyle = '#fff3dc'; cx.fillRect(X, Y, w, 9); cx.fillStyle = '#77c46a'; cx.fillRect(X + (c.z - h) * w | 0, Y, h * 2 * w | 0, 9); cx.fillStyle = '#ff5f4e'; cx.fillRect(X + c.pos * (w - 3) | 0, Y - 2, 3, 13); cx.font = '600 10px GamePixel, monospace'; cx.textAlign = 'left'; cx.fillStyle = '#fff3dc'; cx.fillText(['Chop!', 'Stir!', 'Off the heat!'][c.n], X + 1, Y - 4); for (let i = 0; i < 3; i++) { cx.fillStyle = c.got[i] === undefined ? '#6d5a80' : c.got[i] ? '#77c46a' : '#ff5f4e'; cx.fillRect(X + w - 24 + i * 8, Y - 10, 5, 5); } },
+  };
   function ring(X, Y, r, col) { for (const [q, k] of [[r + 1, '#2a1a38'], [r, col]]) { cx.fillStyle = k; const n = Math.ceil(q * 5); for (let i = 0; i < n; i++) cx.fillRect(Math.round(X + Math.cos(i / n * 6.283) * q), Math.round(Y + Math.sin(i / n * 6.283) * q), 2, 2); } }
   function fly(x, y, col, sp) { x = Math.round(x); y = Math.round(y); const o = Math.sin(G.t * sp) > 0 ? 4 : 2; cx.fillStyle = '#2a1a38'; cx.fillRect(x - o - 1, y - 5, o * 2 + 3, 7); cx.fillStyle = col; cx.fillRect(x - o, y - 4, o, 3); cx.fillRect(x + 1, y - 4, o, 3); cx.fillRect(x - o + 1, y - 1, o - 1, 2); cx.fillRect(x + 1, y - 1, o - 1, 2); cx.fillStyle = '#2a1a38'; cx.fillRect(x, y - 5, 1, 7); }
 
@@ -100,7 +108,7 @@
         { id: 'cabinet', r: [sx, f - 24, 50, 30], x: sx + 4, seek: 1, fx() { fx('door'); }, run() { begin('hide'); } },
       ],
       kitchen: [
-        { id: 'pot', r: [56, f - 58, 34, 28], x: 72, fx() { fx('water'); for (let i = 0; i < 3; i++) WORLD.puff('bub', 72, f - 54, 2, { w: 16, vy: -26 }); }, run() { react('taste', { then: () => say(['Nyam?', 'Pbbt!'], ['Hot hot hot!', 'Soup!'], ['Needs salt.', 'It is soup. I hoped it was soup.', 'Chef, I have notes.']) }); } },
+        { id: 'pot', r: [56, f - 58, 34, 28], x: 72, fx() { fx('water'); for (let i = 0; i < 3; i++) WORLD.puff('bub', 72, f - 54, 2, { w: 16, vy: -26 }); }, run(auto) { if (!auto) return UI.cook(); react('taste', { then: () => say(['Nyam?', 'Pbbt!'], ['Hot hot hot!', 'Soup!'], ['Needs salt.', 'It is soup. I hoped it was soup.', 'Chef, I have notes.']) }); } },
         { id: 'fruit', r: [12, f - 56, 34, 24], x: 40, fx() { fx('bounce'); }, run() { react('juggle', { then: () => { if (R() < .35) { react('flop', { d: 1.4 }); say('Wuh!', 'Oops!', 'Gravity again.'); } else { react('celebrate', { d: 1 }); say('Bip!', 'Ta-daa!', 'Thank you, thank you. No autographs.'); } } }); } },
       ],
       bath: [

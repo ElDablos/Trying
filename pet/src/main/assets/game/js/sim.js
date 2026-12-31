@@ -296,6 +296,7 @@
         else if (e === 'lights') say('lights', `${nm} fell asleep with the light on.`, true);
         else if (e === 'wake' && !p.nap) say('wake', `${nm} is awake and looking for you.`);
       });
+      if (trip && !trip.res && !seen.card && C.last < trip.until && C.last >= (trip.from + trip.until) / 2) say('card', `A postcard from ${nm}! It needs your advice.`);
       if (trip && !tripDone && C.last >= trip.until) { tripDone = true; say('trip', `${nm} is home from ${DATA.TRIPS[trip.place][0]} with something in its paws.`, true); C.trip = null; }
       C.garden.forEach((b, i) => { if (b && b.grow >= 1 && !ripe[i]) { ripe[i] = true; say('garden', `The ${DATA.CROPS[b.crop].name.toLowerCase()} patch is ready to pick.`); } });
       if ((C.last / MIN | 0) % 30 === 0) line.push({ at: C.last, m: moodName(p), w: want(p, C.light) || '', f: Math.round(p.food), j: Math.round(p.fun), l: Math.round(p.love), e: Math.round(p.energy) });
@@ -355,6 +356,27 @@
     p.love = clamp(p.love - 9); p.bond = clamp(p.bond - 1.5); p.disc = clamp(p.disc + 1); return 'unfair';
   }
 
+  // ---- cooking: two ingredients and how well you kept time (0 to 3) ----
+  const canCook = (S, a, b) => !!S.inv[a] && !!S.inv[b] && (a !== b || S.inv[a] > 1) && !DATA.FOODS[a].dish && !DATA.FOODS[b].dish;
+  function cook(S, a, b, q) {
+    if (!canCook(S, a, b)) return null; for (const k of [a, b]) if (!--S.inv[k]) delete S.inv[k];
+    const id = DATA.RECIPES[[a, b].sort().join('+')] || 'mush', n = q >= 3 && id !== 'mush' ? 2 : 1, B = S.book ||= {}, first = id !== 'mush' && !B[id]; B[id] = (B[id] || 0) + 1; S.inv[id] = (S.inv[id] || 0) + n;
+    if (S.pet) { S.pet.smart += .5; S.pet.bond = clamp(S.pet.bond + .6); S.pet.fun = clamp(S.pet.fun + 5); } if (first) { S.coins += 10; note(S, 'food', `We invented ${DATA.FOODS[id].name.toLowerCase()}. Well, I stirred.`); }
+    if (Object.keys(B).filter(k => k !== 'mush').length >= 7) award(S, 'cook'); wish(S, 'cook'); return { id, n, first };
+  }
+
+  // ---- special days ----
+  function festival(now) { const d = new Date(now), m = d.getMonth() + 1, k = d.getDate(); return DATA.FESTIVALS.find(f => f.d.some(q => q[0] === m && q[1] === k)) || null; }
+  const meteorNight = now => hash01('meteor' + dayKey(now - 6 * HOUR)) < .16;   // the night belongs to the day it started
+  function catchStar(S, now) { const d = dayKey(now - 6 * HOUR); if (!S.stars || S.stars.d !== d) S.stars = { d, n: 0 }; return ++S.stars.n <= 5 ? (S.coins += 4, 4) : 0; }
+  // Something to celebrate that has not been celebrated yet: hands over the present and describes it.
+  function occasion(S, now) {
+    const p = S.pet, D = S.fest ||= [], f = festival(now), d = new Date(now), done = k => D.includes(k) || (D.unshift(k), D.length = Math.min(8, D.length), false); if (!p || p.dead) return null;
+    if (f && !done(f.id + (d.getMonth() === 11 && d.getDate() === 31 ? d.getFullYear() + 1 : d.getFullYear()))) { const [k, n] = f.food, hat = !S.own.hat.includes(f.hat); S.inv[k] = (S.inv[k] || 0) + n; if (hat) S.own.hat.push(f.hat); else S.coins += 40; note(S, 'happy', `${f.name}! We celebrated together.`); return { title: `Happy ${f.name}!`, say: f.say, hat: hat ? f.hat : null, coins: hat ? 0 : 40, food: k, n }; }
+    const w = Math.floor(p.age / (7 * DAY)); if (w > 0 && !done(`week${p.g.id}-${w}`)) { S.inv.cake = (S.inv.cake || 0) + 1; S.coins += 30; note(S, 'happy', `I am ${w} ${w > 1 ? 'weeks' : 'week'} old. There was cake.`); return { title: `${p.name} is ${w} ${w > 1 ? 'weeks' : 'week'} old!`, say: 'A birthday, near enough. There is cake.', coins: 30, food: 'cake', n: 1 }; }
+    return null;
+  }
+
   // garden
   function plant(S, i, crop) { if (!S.seeds[crop] || S.garden[i]) return false; S.seeds[crop]--; if (!S.seeds[crop]) delete S.seeds[crop]; S.garden[i] = { crop, grow: 0, wet: 0 }; return true; }
   function water(S, i) { const b = S.garden[i]; if (!b) return false; b.wet = S.last + 8 * HOUR; return true; }
@@ -368,12 +390,16 @@
 
   // trips
   function startTrip(S, place) { const p = S.pet, t = DATA.TRIPS[place]; if (S.trip || p.asleep || p.sick || p.energy < 25 || p.food < 25) return false; S.trip = { place, until: S.last + t[1] * MIN, from: S.last }; return true; }
+  // Halfway there a postcard arrives with a choice to make. Which one works depends on its character.
+  function tripCard(S) { const t = S.trip; if (!t || t.res || S.last < (t.from + t.until) / 2 || S.last >= t.until) return null; const l = DATA.POSTCARDS[t.place]; return l[Math.floor(hash01('card' + t.from) * l.length)]; }
+  function answerCard(S, i) { const c = tripCard(S); if (!c) return null; const [, trait, win, lose] = c[i + 1], ok = rnd(S) < .3 + S.pet.g[trait] / 180 + S.pet.bond / 500; S.trip.res = { ok, text: ok ? win : lose }; return S.trip.res; }
   function endTrip(S) {
     const t = S.trip, p = S.pet; if (!t || S.last < t.until) return null; S.trip = null; const mins = DATA.TRIPS[t.place][1];
     const loot = { coins: Math.round(8 + mins * .22 + rnd(S) * mins * .15), items: [], seeds: [] };
     const foods = { park: ['apple', 'cookie', 'berry'], beach: ['fish', 'icecream', 'sushi'], woods: ['berry', 'pumpkin', 'ramen'], ruins: ['star', 'cake', 'pumpkin'] }[t.place];
     for (let i = 0; i < 1 + mins / 120; i++) { const f = pick(S, foods); S.inv[f] = (S.inv[f] || 0) + 1; loot.items.push(f); }
     if (rnd(S) < .35 + mins / 800) { const c = pick(S, Object.keys(DATA.CROPS)); S.seeds[c] = (S.seeds[c] || 0) + 1; loot.seeds.push(c); }
+    if (t.res) { loot.card = t.res; if (t.res.ok) { loot.coins = Math.round(loot.coins * 1.5) + 5; const f = pick(S, foods); S.inv[f] = (S.inv[f] || 0) + 1; loot.items.push(f); } }
     S.coins += loot.coins; loot.tale = pick(S, DATA.TRIP_TALES[t.place]); p.fun = clamp(p.fun + 20); p.fit += 2 + mins / 60; p.smart += 1;
     loot.friend = rnd(S) < .3 ? stranger(S) : null; if (loot.friend) addFriend(S, loot.friend);
     note(S, 'trip', `Went to ${DATA.TRIPS[t.place][0]} and ${loot.tale}.`); wish(S, 'trip'); return loot;
@@ -398,7 +424,7 @@
     const k = dayKey(S.last); if (S.daily.day === k || !S.pet) return false;
     const foods = Object.keys(DATA.FOODS).slice(1, 14), f = pick(S, foods), pool = [
       ['eat', f, `Eat ${DATA.FOODS[f].name.toLowerCase()}`, 15], ['pet', '', 'Get a good cuddle', 8], ['bath', '', 'Have a bubble bath', 12], ['game', '', 'Play any game', 12],
-      ['trick', '', 'Show off a trick', 12], ['garden', '', 'Pick something from the garden', 18], ['trip', '', 'Go on a trip', 18], ['ball', '', 'Play fetch', 10], ['potty', '', 'Use the toilet in time', 10], ['chat', '', 'Have a chat with you', 8]];
+      ['trick', '', 'Show off a trick', 12], ['garden', '', 'Pick something from the garden', 18], ['trip', '', 'Go on a trip', 18], ['ball', '', 'Play fetch', 10], ['potty', '', 'Use the toilet in time', 10], ['chat', '', 'Have a chat with you', 8], ['cook', '', 'Cook something together', 15]];
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd(S) * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     S.daily = { day: k, gift: false, wishes: pool.slice(0, 3).map(([t, a, text, c]) => ({ t, a, text, c, done: false })) }; return true;
   }
@@ -415,5 +441,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
 
-  globalThis.SIM = { settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

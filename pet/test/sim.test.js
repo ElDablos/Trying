@@ -90,3 +90,12 @@ test('a behaviour that is resting is never chosen, however much it was praised',
   for (let i = 0; i < 4000; i++) seen.add(BRAIN.decide(S, { room: 'living', last: '', fresh: k => k === 'sing' ? 0 : 1 }));
   assert.ok(!seen.has('sing')); assert.ok(seen.size > 12, 'plenty of other things to do');
 });
+test('cooking: every recipe is reachable, perfect timing doubles it, and nothing is conjured from an empty cupboard', () => {
+  for (const [k, id] of Object.entries(DATA.RECIPES)) { const [a, b] = k.split('+'), S = start(); assert.equal([a, b].sort().join('+'), k); assert.ok(DATA.FOODS[a] && DATA.FOODS[b] && DATA.FOODS[id], k); S.inv = {}; assert.equal(SIM.cook(S, a, b, 3), null); S.inv = { [a]: 1, [b]: 1 }; const r = SIM.cook(S, b, a, 3); assert.equal(r.id, id); assert.deepEqual(S.inv, { [id]: 2 }); }
+  const S = start(); S.inv = { milk: 1 }; assert.equal(SIM.cook(S, 'milk', 'milk', 3), null); S.inv = { milk: 2 }; assert.equal(SIM.cook(S, 'milk', 'milk', 3).id, 'mush');
+});
+test('special days give one present each, and postcards change the trip', () => {
+  const S = start(), t = new Date(2026, 11, 31, 20).getTime(); assert.ok(SIM.occasion(S, t).hat); assert.equal(SIM.occasion(S, t), null); assert.equal(SIM.occasion(S, t + 6 * SIM.HOUR), null, 'New Year is one party over two days'); assert.equal(SIM.festival(new Date(2026, 4, 5).getTime()), null);
+  Object.assign(S.pet, { stage: 'child', energy: 90, food: 90, asleep: false }); assert.ok(SIM.startTrip(S, 'park')); assert.equal(SIM.tripCard(S), null); S.last += 11 * SIM.MIN; assert.ok(SIM.tripCard(S)); assert.ok(SIM.answerCard(S, 0).text); assert.equal(SIM.answerCard(S, 1), null, 'only one answer'); S.last += 10 * SIM.MIN; assert.ok(SIM.endTrip(S).card.text);
+  for (const k in DATA.TRIPS) for (const c of DATA.POSTCARDS[k]) for (const o of c.slice(1)) assert.ok(SIM.TRAITS.includes(o[1]) || DATA.TRAITS[o[1]], o[1]);
+});

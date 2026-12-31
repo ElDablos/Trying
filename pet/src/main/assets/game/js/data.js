@@ -57,6 +57,42 @@ globalThis.DATA = {
     icecream: { name: 'Ice cream',     price: 10, f: 9,  j: 15, w: 3, h: -1, junk: 2 },
     pumpkin:  { name: 'Pumpkin soup',  price: 24, f: 48, j: 8,  w: 1, h: 6 },
     star:     { name: 'Starfruit',     price: 45, f: 25, j: 25, w: 0, h: 15 },
+    // Dishes cannot be bought, only cooked. clue: shown in the cookbook until you find it.
+    pudding:  { name: 'Rice pudding',  dish: 1, f: 40, j: 10, w: 1, h: 3, clue: 'Two white things, one warm bowl.' },
+    pie:      { name: 'Apple pie',     dish: 1, f: 34, j: 18, w: 2, h: 2, clue: 'Fruit under a crumbly biscuit lid.' },
+    smoothie: { name: 'Berry smoothie', dish: 1, f: 26, j: 16, w: 0, h: 6, clue: 'Pink, cold and from a bottle.' },
+    salad:    { name: 'Fruit salad',   dish: 1, f: 30, j: 12, w: 0, h: 8, clue: 'Two red fruits meet in a bowl.' },
+    curry:    { name: 'Carrot curry',  dish: 1, f: 50, j: 11, w: 1, h: 6, clue: 'Something orange on something fluffy.' },
+    tart:     { name: 'Berry tart',    dish: 1, f: 24, j: 20, w: 2, h: 1, clue: 'Garden jewels on a biscuit.' },
+    popcorn:  { name: 'Sweet popcorn', dish: 1, f: 20, j: 22, w: 1, h: 0, clue: 'It jumps. Add a sweet crunch.' },
+    chowder:  { name: 'Corn chowder',  dish: 1, f: 54, j: 12, w: 1, h: 6, clue: 'Yellow pearls by the sea.' },
+    ccake:    { name: 'Carrot cake',   dish: 1, f: 30, j: 24, w: 3, h: 3, clue: 'A party with a vegetable at it.' },
+    ppie:     { name: 'Pumpkin pie',   dish: 1, f: 48, j: 22, w: 2, h: 5, clue: 'The big orange one, baked in crumbs.' },
+    sundae:   { name: 'Berry sundae',  dish: 1, f: 18, j: 28, w: 3, h: 0, clue: 'Freezing, with something red on top.' },
+    sramen:   { name: 'Sea ramen',     dish: 1, f: 60, j: 18, w: 2, h: 5, clue: 'Noodles went swimming.' },
+    stardust: { name: 'Stardust soup', dish: 1, f: 60, j: 36, w: 0, h: 25, clue: 'The rarest fruit, melted into the biggest.' },
+    mush:     { name: 'Mystery mush',  dish: 1, f: 22, j: -2, w: 1, h: 0 },
+  },
+
+  // Two ingredients, in alphabetical order of their ids. Anything else comes out as mystery mush.
+  RECIPES: { 'milk+rice': 'pudding', 'apple+cookie': 'pie', 'berry+milk': 'smoothie', 'apple+berry': 'salad', 'carrot+rice': 'curry', 'berry+cookie': 'tart', 'cookie+corn': 'popcorn', 'corn+fish': 'chowder', 'cake+carrot': 'ccake', 'cookie+pumpkin': 'ppie', 'berry+icecream': 'sundae', 'fish+ramen': 'sramen', 'pumpkin+star': 'stardust', 'fish+rice': 'sushi' },
+
+  // Days of the year when something is different. d: [month, day], hat: a present the first time.
+  FESTIVALS: [
+    { id: 'newyear', name: 'New Year', d: [[12, 31], [1, 1]], hat: 'party', food: ['cake', 1], c: ['#ffc145', '#8fd3ff', '#ff9ec0'], say: 'There are fireworks in the garden after dark. Tap the sky to launch your own!' },
+    { id: 'hearts', name: 'Hearts Day', d: [[2, 14]], hat: 'bow', food: ['berry', 3], c: ['#ff5f7e', '#ffc0d6'], say: 'A whole day for being fond of each other.' },
+    { id: 'bloom', name: 'Blossom Day', d: [[3, 20]], hat: 'flower', food: ['berry', 2], c: ['#ff9ec0', '#b6e487'], say: 'Spring is here. The garden smells wonderful.' },
+    { id: 'sun', name: 'Midsummer', d: [[6, 21]], hat: 'shades', food: ['icecream', 2], c: ['#ffc145', '#ff8a5e'], say: 'The longest day of the year. Plenty of time to play.' },
+    { id: 'spooky', name: 'Pumpkin Night', d: [[10, 31]], hat: 'wizard', food: ['pumpkin', 2], c: ['#ff8a3c', '#6d4a92'], say: 'Everything is allowed to be a little bit spooky.' },
+    { id: 'feast', name: 'Winter Feast', d: [[12, 24], [12, 25], [12, 26]], hat: 'santa', food: ['cookie', 3], c: ['#e0605e', '#77b574', '#fff3dc'], say: 'Warm lights, cold noses and far too much to eat.' },
+  ],
+
+  // Halfway through a trip a postcard asks what to do. Each choice leans on one trait.
+  POSTCARDS: {
+    park: [['A goose is guarding the path.', ['Be brave', 'brave', 'The goose bowed. The path was full of coins.', 'The goose won. It always does.'], ['Offer a snack', 'cuddly', 'The goose is a friend now and gave me a present.', 'The goose ate the snack and my dignity.']], ['There is a shiny thing in the pond.', ['Fish it out', 'curious', 'It was treasure!', 'It was a spoon. I am wet.'], ['Ask a duck', 'cuddly', 'The duck dived for me. What a duck.', 'The duck pretended not to hear.']]],
+    beach: [['The tide left a cave open.', ['Go inside', 'brave', 'A crab was giving things away!', 'It was dark. I sang to myself.'], ['Look from outside', 'curious', 'I spotted something behind a rock.', 'Mostly rocks.']], ['A sandcastle contest!', ['Build it tall', 'energy', 'First prize! They clapped.', 'It fell on the judge.'], ['Build it neat', 'tidy', 'Prettiest castle on the beach.', 'A wave had other plans.']]],
+    woods: [['A light is blinking between the trees.', ['Follow it', 'curious', 'Fireflies! They showed me a secret place.', 'It was my own reflection.'], ['Stay on the path', 'tidy', 'The path had presents on it. Sensible path.', 'The path went in a circle.']], ['Someone is humming in a hollow log.', ['Hum along', 'cuddly', 'We did a whole concert. They paid me!', 'They stopped humming.'], ['Knock politely', 'brave', 'A badger in slippers gave me lunch.', 'Nobody was home. The log hums.']]],
+    ruins: [['A stone door has two handles.', ['The gold one', 'greedy', 'Coins came out. So many coins.', 'It was painted on.'], ['The plain one', 'curious', 'A room full of stars, and something for you.', 'A broom cupboard. An ancient one.']], ['A statue asks: what is the best thing in the world?', ['Say soup', 'greedy', 'CORRECT, said the statue.', 'The statue prefers stew.'], ['Say home', 'cuddly', 'The statue cried a little and gave me a gift.', 'The statue said that was sweet. That was all.']]],
   },
 
   CROPS: {
@@ -96,6 +132,7 @@ globalThis.DATA = {
     catch: ['Fruit Drop', 'fit', 'Slide to catch fruit. Dodge the thorns.'],
     hop: ['Cloud Hop', 'fit', 'Slide to steer from cloud to cloud.'],
     echo: ['Echo Song', 'smart', 'Listen, then repeat the tune.'],
+    beat: ['Beat Bop', 'charm', 'Tap in time. Your taps play the tune.'],
     mind: ['Mind Reader', 'smart', 'Rock, paper, scissors. It learns how you think.'],
   },
 
@@ -119,7 +156,7 @@ globalThis.DATA = {
   },
 
   ACHIEVEMENTS: {
-    seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150],
+    seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],
     trick1: ['Good listener', 'Teach a trick until it sticks', 40], trick5: ['Star pupil', 'Teach 5 tricks', 120],
     adult: ['All grown up', 'Raise an adult', 80], elder: ['Golden years', 'Raise an elder', 150],

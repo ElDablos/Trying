@@ -154,6 +154,7 @@ let lastKey = '';
 const embers = `<div class="embers">${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 9) % 97}%;animation-duration:${9 + i * 5 % 8}s;animation-delay:-${i * 2.3}s"></i>`).join('')}</div>`;
 function render() {
   if (screen !== 'table') return;
+  if (sel !== null && !s.players[me].hand.includes(sel)) sel = null;   // it has been played or lost
   const n = v.players.length, order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
   const picking = canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && E.isSpell(sel);
   const sp = v.spell, p = v.players[me], storm = E.stormBonus(v.round);
@@ -186,7 +187,14 @@ function beams() {
 addEventListener('resize', beams);
 
 // ---------- sheets
+let sheetQueue = Promise.resolve();
 function openSheet(html, actions = [['Close', 'go']]) {
+  // One sheet at a time: a second one waits its turn, so no answer is ever lost.
+  const born = epoch, shown = sheetQueue.then(() => born !== epoch ? -1 : showSheet(html, actions));
+  sheetQueue = shown;
+  return shown;
+}
+function showSheet(html, actions) {
   sheet.innerHTML = `<div class="box" role="dialog">${html}${actions.map((a, i) => `<button class="btn ${a[1] || ''}" data-sheet="${i}">${a[0]}</button>`).join('')}</div>`;
   sheet.hidden = false;
   return new Promise(r => { sheetDone = i => { sheet.hidden = true; sheetDone = null; r(i); }; });
@@ -333,7 +341,7 @@ async function next() {
 function results() {
   const w = s.winner, r = E.RACES[s.players[w].race];
   openSheet(`<div class="who">${A.portrait(s.players[w].race)}<div><h2>${esc(Nm(w))} ${verb(w, 'wins', 'win')}</h2>${r.name}, ${s.players[w].life} life left after ${s.round} rounds</div></div>`, [['Play again', 'go'], ['Change players'], ['Home']])
-    .then(i => i === 0 ? start() : i === 1 ? showSetup() : home());
+    .then(i => i < 0 ? null : i === 0 ? start() : i === 1 ? showSetup() : home());
 }
 
 function start() {
@@ -386,7 +394,7 @@ function judge(land, recap) {
   if (good && last) store.set('taught', true);
   openSheet(`<h2>${good ? last ? "You're ready" : 'Well played' : 'Not quite'}</h2><p>${good ? last ? 'Each round also gives everyone a new ward or weak spot, so read the table before you cast. The rulebook has the rest.' : `Lesson ${n + 1} of ${LESSONS.length} done.` : L.tip}</p>`,
     good ? last ? [['Play a real game', 'go'], ['Home']] : [['Next lesson', 'go'], ['Leave the lessons']] : [['Try again', 'go'], ['Leave the lessons']])
-    .then(i => i ? home() : good ? last ? showSetup() : teach(n + 1) : teach(n));
+    .then(i => i < 0 ? null : i ? home() : good ? last ? showSetup() : teach(n + 1) : teach(n));
 }
 
 // ---------- other screens
@@ -464,7 +472,7 @@ function keep() { store.set('setup', setup); const y = $('.page')?.scrollTop; sh
 
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-do],[data-card],[data-seat]');
-  if (!t || t.disabled) return;
+  if (!t || t.disabled || !sheet.hidden) return;
   // A second tap can reach a button that is about to disappear.
   if (['play', 'dir', 'pass', 'rest'].includes(t.dataset.do) && !canAct() && !haunting()) return;
   if (t.dataset.do) { DO[t.dataset.do](t.dataset); return; }

@@ -159,3 +159,11 @@ test('an old pet waits three days for a goodbye, and what it leaves behind reach
 test('house secrets live apart from the daily treasure count', () => {
   const S = start(5); S.found = { d: '2026-1-1', n: 2, fridge: 3 }; delete S.secrets; SIM.upgrade(S); assert.deepEqual(S.secrets, { fridge: 3 }); assert.deepEqual(S.found, { d: '2026-1-1', n: 2 });
 });
+test('clothes: one thing per place, ages fit, and an old hat finds its new place', () => {
+  const S = start(6); assert.deepEqual(SIM.outfit(S), ['nappy']); S.use = { ...S.use, hat: 'party', face: 'glasses', neck: 'scarf', hands: 'gloves', body: 'tee', hold: 'cane' }; assert.deepEqual(SIM.outfit(S), ['tee', 'scarf', 'glasses', 'gloves', 'party']); assert.equal(SIM.wear(S, 'crown'), true); assert.ok(!SIM.outfit(S).includes('party')); assert.ok(S.ach.dressed);
+  S.pet.stage = 'elder'; SIM.upgrade(S); assert.ok(SIM.outfit(S).includes('cane') && S.own.hat.includes('cane')); S.dye = { scarf: 'pink' }; assert.ok(SIM.outfit(S).includes('scarf:pink'));
+  const O = start(7); for (const k of ['face', 'neck', 'body', 'hands', 'hold']) delete O.use[k]; delete O.pet.dressed; O.pet.stage = 'child'; O.use.hat = 'scarf'; O.own.hat = ['scarf']; for (const k of ['tub', 'fridge']) { delete O.own[k]; delete O.use[k]; } SIM.upgrade(O); assert.equal(O.use.hat, null); assert.equal(O.use.neck, 'scarf'); assert.equal(O.use.tub, 'white'); assert.deepEqual(O.own.fridge, ['mint']);
+});
+test('every room can be changed and every piece has a price, a name and somewhere to go', () => {
+  const S = start(8); for (const l of Object.values(DATA.ROOMSET)) for (const k of l) { const b = k.split('_')[0]; assert.ok(DATA.SETNAME[b]); assert.ok(b === 'wall' || b === 'floor' || DATA.DECOR[b], k); assert.ok(Array.isArray(S.own[b]), k); } for (const [k, h] of Object.entries(DATA.HATS)) { assert.ok(DATA.SLOTS[h[2] || 'head'], k); assert.ok(h[1] >= 0); } for (const k in DATA.DYE) assert.ok(DATA.HATS[k], k);
+});

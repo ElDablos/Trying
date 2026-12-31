@@ -99,6 +99,7 @@
   // pose: eye, mouth, lx/ly gaze, dir -1..1, walk (phase 0..1 or null), arms, sq squash, bob, back, sit, blush, hat, wag, stage, flap
   function pet(species, g, pose = {}, B = buf) {
     const r = RIG[species] || RIG.blip, c = palette(g, pose.stage === 'elder'), k = [.94, 1, 1.07][g.size] || 1, o = { eye: 'open', mouth: 'smile', lx: 0, ly: 0, dir: 0, walk: null, arms: 'down', sq: 0, bob: 0, wag: 0, flap: 0, ...pose };
+    const worn = [].concat(o.hat || []), slot = id => DATA.HATS[id.split(':')[0]]?.[2] || 'head', topped = worn.some(id => slot(id) === 'head');
     B.clear(); const cx = W / 2, sx = k * (1 + o.sq * .5), sy = k * (1 - o.sq), gy = GROUND - (r.float || 0) + (r.float ? Math.sin(o.wag * 1.3) * 1.5 : 0), dir = o.dir, M = c.main, A = c.accent, L = c.belly;
     const step = o.walk === null ? 0 : Math.sin(o.walk * Math.PI * 2), hop = o.walk === null ? 0 : Math.abs(step) * 1.2;
     let hx, hy, hrx, hry, bx, by, brx, bry, leg = o.sit ? 1.5 : (r.leg || 0) * k;
@@ -136,11 +137,13 @@
       if (e === 'antenna') { B.l(x - s * 3, y, x - s * 1, y - 9 + t, 1, C.grey, .8); B.e(x - s * 1, y - 11 + t, 2.8, 2.8, C.yellow); B.e(hx + s * (hrx + .5), hy + 1, 2.6, 4, C.grey); }
     } if (e === 'sprout' || r.sprout) { const y = top, t2 = Math.sin(o.wag * .5); B.l(hx, y + 1, hx + t2 * .5, y - 5, .9, C.leaf, .7); B.e(hx - 3.6 + t2, y - 6.5, 3.6, 2, C.leaf, { rot: .45 }); B.e(hx + 3.6 + t2, y - 6.5, 3.6, 2, C.leaf, { rot: -.45 }); } };
     const legs = () => { const R = g.pattern === 4 ? A : M, d = blob ? brx * .5 : brx * .55; for (const s of [-1, 1]) { const lift = Math.max(0, step * s) * 2.5, x = bx + s * d + (o.walk === null ? 0 : -step * s * 1.5 * dir); if (o.sit) { B.e(bx + s * (d + 3), gy - 2, 4, 2.6, R); continue; } if (!blob) B.l(x, by + bry * .6, x, gy - 3 - lift, 2.7, M); B.e(x + dir * .8, gy - 2 - lift, 3.8, 2.4, R); } };
-    const arms = () => { if (blob && !r.arms) return; const R = g.pattern === 4 ? A : M, y = blob ? by + 2 : by - bry * .35, d = blob ? brx * .92 : brx * .85, a = o.arms; for (const s of [-1, 1]) {
+    const hands = [], gloves = () => { const id = worn.find(i => slot(i) === 'hands'); if (!id) return; const [k, d] = id.split(':'), K = C[d || DATA.DYE[k]] || C.red; for (const [x, y] of hands) { const q = k === 'boxing' ? 4.4 : 3; B.e(x, y, q, q, K); if (k !== 'gloves') B.box(x - 2, y - (k === 'boxing' ? 5 : 3), 5, 2, C.white[4]); } };
+    const arms = () => { if (blob && !r.arms) { for (const s of [-1, 1]) hands.push([bx + s * brx * .96, by + 4]); return; } const R = g.pattern === 4 ? A : M, y = blob ? by + 2 : by - bry * .35, d = blob ? brx * .92 : brx * .85, a = o.arms; for (const s of [-1, 1]) {
       let ex = s * 4, ey = 5; const sw = step * s * 2; if (a === 'up' || (a === 'wave' && s > 0)) { ex = s * 5; ey = -8 + (a === 'wave' ? Math.sin(o.wag * 3) * 2 : 0); } if (a === 'out') { ex = s * 8; ey = -1; } if (a === 'mouth') { ex = -s * 3; ey = -3; } if (a === 'hold') { ex = -s * 2; ey = 1; }
-      B.l(bx + s * d, y, bx + s * d + ex, y + ey + sw, 2.4, R, 2.2); } };
+      B.l(bx + s * d, y, bx + s * d + ex, y + ey + sw, 2.4, R, 2.2); hands.push([bx + s * d + ex, y + ey + sw]); const w = worn.find(i => ['tee', 'hero', 'stripes', 'jacket', 'cardigan'].includes(i.split(':')[0])); if (w) { const [k, dy] = w.split(':'), q = k === 'tee' || k === 'hero' ? .45 : .8; B.l(bx + s * d, y, bx + s * d + ex * q, y + (ey + sw) * q, 2.9, C[dy || DATA.DYE[k]] || C.teal, 2.7); } } };
 
     // back to front
+    { const id = worn.find(i => i.startsWith('cape')); if (id) { const K = C[id.split(':')[1] || 'red'], w = Math.sin(o.wag * .6) * 1.5, t = blob ? by - bry * .1 : by - bry * .8, q = blob ? brx : Math.max(brx, 9); B.p([[bx - q * .7, t], [bx + q * .7, t], [bx + q * 1.45 + w, gy - 2], [bx - q * 1.45 + w, gy - 2]], K); } }
     if (!o.back) { tail(); wings(); }
     if (r.ears !== 'horns') ears(M, !o.back);
     if (!blob || r.feet) legs();
@@ -158,7 +161,8 @@
     if (!r.shell) pat(body, bx, by, brx, bry, blob);
     if (r.bolt && !blob && !o.back) B.p([[bx + 1, by - 5], [bx - 4, by + 2], [bx - .5, by + 2], [bx - 2, by + 7], [bx + 4, by - .5], [bx + .7, by - .5], [bx + 3, by - 5]], C.yellow, { sep: false });
     if (r.wings === 'fold') { const f = o.arms === 'up' ? -9 : o.arms === 'out' ? -4 : 0; for (const s of [-1, 1]) B.e(bx + s * (brx * .92 - f * .3), by + 3 + f, 4.5, 9.5, A, { rot: s * (-.18 + f * .1) }); }
-    arms();
+    dress(B, worn.find(i => slot(i) === 'body'), { on: body, bx, by, brx, bry, blob, back: o.back, dir });
+    arms(); gloves();
     let head = body;
     if (!blob) { head = B.e(hx, hy, hrx, hry, M, { n: r.hn || 2.35 }); pat(head, hx, hy, hrx, hry, true); }
     if (r.ears === 'horns') ears(M, true);
@@ -205,33 +209,85 @@
         if (mt === 'chew') { B.box(x - 2, y + 1, 5, 1, ink); B.dot(x - 3, y, ink); B.dot(x + 3, y, ink); } if (mt === 'tongue') { B.box(x - 2, y, 5, 1, ink); B.box(x, y + 1, 2, 2, tongue); }
         if (r.fang && !['open', 'cry', 'chew', 'o'].includes(mt)) B.dot(x + 2, y + (mt === 'smile' ? 1 : 2), WHITE);
       }
-      if (o.shades) { const ew = r.eye[0], eh = Math.max(4, r.eye[1] - 1), y = Math.round(fy - eh / 2); B.box(fx - r.gap - ew / 2 - 2, y, r.gap * 2 + ew + 4, 2, INK); for (const s of [-1, 1]) { B.box(fx + s * r.gap - ew / 2 - 1, y, ew + 3, eh, INK); B.box(fx + s * r.gap - ew / 2 + 1, y + 1, 2, 1, C.blue[4]); } }
+      if (o.shades && !worn.some(i => slot(i) === 'face')) { const ew = r.eye[0], eh = Math.max(4, r.eye[1] - 1), y = Math.round(fy - eh / 2); B.box(fx - r.gap - ew / 2 - 2, y, r.gap * 2 + ew + 4, 2, INK); for (const s of [-1, 1]) { B.box(fx + s * r.gap - ew / 2 - 1, y, ew + 3, eh, INK); B.box(fx + s * r.gap - ew / 2 + 1, y + 1, 2, 1, C.blue[4]); } }
       if (r.gem) B.p([[hx, top + 1], [hx + 3, top + 4], [hx, top + 8], [hx - 3, top + 4]], C.teal);
       if (pose.stage === 'elder' && !r.beak && !r.screen) { for (const s of [-1, 1]) B.e(x + s * 3.4, y - .4, 3, 1.3, C.white, { rot: s * .35 }); }
     }
     if (r.dots) for (const [a, b] of [[-6, -3], [6, -3], [-7, 2], [7, 2]]) B.box(bx + a, by + b, 2, 2, WHITE);
     if (o.back) { tail(); wings(); }
-    if (r.wreath && !o.hat) for (const [a, b, R] of [[-7, 3, C.pink], [0, 1, C.yellow], [7, 3, C.pink]]) { B.e(hx + a, top + b, 2.8, 2.6, R); B.box(hx + a - .5, top + b - .5, 2, 2, WHITE); }
-    if (r.halo && !o.hat) { B.e(hx, top - 6, 8, 2.6, C.gold); B.e(hx, top - 6, 5, 1, C.gold, { on: B.part, tone: 1 }); }
-    if (o.hat) hat(B, o.hat, hx, top + 2, hrx, { bx: blob ? hx : bx, neck: blob ? hy + hry * .62 : hy + hry - 1, fx, fy, gap: r.gap, back: o.back, blob });
+    if (r.wreath && !topped) for (const [a, b, R] of [[-7, 3, C.pink], [0, 1, C.yellow], [7, 3, C.pink]]) { B.e(hx + a, top + b, 2.8, 2.6, R); B.box(hx + a - .5, top + b - .5, 2, 2, WHITE); }
+    if (r.halo && !topped) { B.e(hx, top - 6, 8, 2.6, C.gold); B.e(hx, top - 6, 5, 1, C.gold, { on: B.part, tone: 1 }); }
+    for (const id of worn) if (!['body', 'hands'].includes(slot(id))) hat(B, id, hx, top + 2, hrx, { hand: ['down', 'wave', 'up'].includes(o.arms) || !o.arms ? hands[1] : null, gy, wag: o.wag, my: fy + r.eye[1] * .5 + 1.5, by, bry, brx, bx: blob ? hx : bx, neck: blob ? hy + hry * .62 : hy + hry - 1, fx, fy, gap: r.gap, back: o.back, blob });
     if (o.suds) { const n = Math.ceil(o.suds / 9); for (let i = 0; i < n; i++) { const a = i * 2.4, q = .35 + (i * .618 % 1) * .62; B.e(cx + Math.cos(a) * hrx * q * 1.05, (hy + by) / 2 + Math.sin(a) * (by + bry - top) * .46 * q, 2.6 + (i % 3) * .7, 2.4 + (i % 3) * .7, C.white); } }
     B.outline(); return { cv: B, top, hx, hy, headR: hrx, mouthY: hy + 6 };
   }
 
-  function hat(B, id, x, y, r, q) {
-    const s = r / 15;
-    if (id === 'bow') { const a = x + r * .6, b = y + 2; B.p([[a, b], [a - 7, b - 4], [a - 7, b + 4]], C.red); B.p([[a, b], [a + 7, b - 4], [a + 7, b + 4]], C.red); B.e(a, b, 2.2, 2.2, C.red); }
+  // Shirts and trousers are painted onto the body itself, so they always fit.
+  function dress(B, raw, q) {
+    if (!raw) return; const [id, dye] = raw.split(':'), K = C[dye || DATA.DYE[id]] || C.teal, on = { on: q.on }, { bx, by, brx, bry, blob } = q, f = q.back ? 0 : 1, T = blob ? by + bry * .52 : by - bry * .55, low = (k, R, t) => B.e(bx, by + bry * 1.05, brx * 1.12, bry * k, R, { ...on, n: 3, tone: t });
+    if (id === 'nappy') { low(blob ? .52 : .85, K); B.e(bx, by + bry * (blob ? .56 : .3), brx * .8, 1, K, { ...on, tone: 2 }); if (f) { B.e(bx - brx * .45, by + bry * (blob ? .74 : .55), 1.6, 1.2, C.blue, on); B.e(bx + brx * .45, by + bry * (blob ? .74 : .55), 1.6, 1.2, C.blue, on); } return; }
+    if (id === 'tutu') { low(blob ? .5 : 1.1, K, 3); const y = by + bry * (blob ? .72 : .45); for (let i = -4; i <= 4; i++) B.e(bx + i * brx * .29, y + Math.abs(i) * .3 + 1, brx * .24, 3.2, K, { tone: i & 1 ? 4 : 3 }); return; }
+    if (id === 'dungarees') { low(blob ? .5 : 1.15, K); if (!blob) for (const s of [-1, 1]) B.l(bx + s * brx * .5, by - bry * .75, bx + s * brx * .42, by, 1, K); if (f) { B.e(bx, by + bry * (blob ? .72 : .35), 3.4, 2, K, { ...on, n: 5, tone: 2 }); for (const s of [-1, 1]) B.box(bx + s * brx * .42, by + bry * (blob ? .55 : -.02), 2, 2, C.yellow[4]); } return; }
+    low(blob ? .5 : 1.75, K); const X = Math.round(bx);
+    if (id === 'stripes') for (let y = T + 2; y < by + bry; y += 4) B.e(bx, y, brx * 1.1, .8, C.white, { ...on, tone: 4, n: 6 });
+    if (id === 'hero' && f) { const y = by + bry * (blob ? .78 : .2), p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? 2 : 4.4; p.push([bx + Math.cos(a) * d, y + Math.sin(a) * d]); } B.p(p, C.yellow, { ...on, sep: false }); }
+    if (id === 'jacket' && f) { const y0 = Math.round(T), y1 = Math.round(by + bry); for (let y = y0; y < y1; y++) { B.dot(X, y, C.grey[4]); if (y < y0 + 5) { B.dot(X - 5 + (y - y0), y, K[5]); B.dot(X + 5 - (y - y0), y, K[5]); } } B.box(X + 3, by + bry * .5, 3, 1, C.grey[4]); }
+    if (id === 'waistcoat' && f) { B.p([[bx - 4, T - 1], [bx + 4, T - 1], [bx, by + bry * (blob ? .85 : .3)]], C.white, { ...on, sep: false, tone: 4 }); for (const y of [.45, .75]) if (!blob) B.box(X, by + bry * y, 2, 2, C.gold[4]); }
+    if (id === 'cardigan' && f) { for (let y = Math.round(T); y < by + bry; y++) B.dot(X, y, K[1]); for (const y of blob ? [.75] : [0, .35, .7]) B.box(X + 1, by + bry * y, 2, 2, C.cream[4]); for (const s of [-1, 1]) B.box(X + s * 6 - 1, by + bry * .6, 4, 1, K[1]); }
+  }
+  function hat(B, raw, x, y, r, q) {
+    const [id, dye] = raw.split(':'), K = C[dye || DATA.DYE[id]] || C.red, s = r / 15, L = [q.fx - q.gap, q.fy], Rr = [q.fx + q.gap, q.fy], specs = (R, a, b, n, lens) => { if (q.back) return; for (const [u, v] of [L, Rr]) { for (let t = 0; t < 40; t++) { const w = t / 40 * 6.283, c = Math.cos(w), d = Math.sin(w), k = 1 / (Math.abs(c) ** n + Math.abs(d) ** n) ** (1 / n); B.dot(Math.round(u + c * k * a), Math.round(v + d * k * b), R[2]); } if (lens) B.box(u + a * .3, v - b * .6, 1, 2, C.white[5]); } B.box(L[0] + a, q.fy - 1, Math.max(1, q.gap * 2 - a * 2), 1, R[2]); };
+    if (q.blob && ['bonnet', 'propeller', 'cap', 'beanie', 'viking', 'band', 'chef', 'flatcap', 'straw', 'pirate'].includes(id)) y -= id === 'band' ? 1 : 4;
+    if (id === 'bow') { const a = x + r * .6, b = y + 2; B.p([[a, b], [a - 7, b - 4], [a - 7, b + 4]], K); B.p([[a, b], [a + 7, b - 4], [a + 7, b + 4]], K); B.e(a, b, 2.2, 2.2, K); }
     if (id === 'flower') { const a = x - r * .55, b = y + 1; for (let i = 0; i < 5; i++) B.e(a + Math.cos(i * 1.257) * 3.4, b + Math.sin(i * 1.257) * 3.4, 2.3, 2.3, C.white); B.e(a, b, 2, 2, C.yellow); }
-    if (id === 'cap') { B.e(x, y, 11 * s, 6.5, C.blue); B.box(x - 11 * s, y + 3, 22 * s, 4, 0); B.e(x + 9 * s, y + 3, 8 * s, 2, C.blue); B.e(x, y - 6, 1.6, 1.2, C.white); }
-    if (id === 'beanie') { B.e(x, y - 1, 11.5 * s, 7.5, C.teal); B.e(x, y + 3, 13 * s, 2.6, C.white); B.e(x, y - 9, 3, 3, C.white); }
-    if (id === 'party') { B.p([[x - 7, y + 3], [x, y - 15], [x + 7, y + 3]], C.purple); B.e(x - 1, y - 2, 1.6, 1.6, C.yellow, { sep: false }); B.e(x + 2, y - 7, 1.3, 1.3, C.pink, { sep: false }); B.e(x, y - 15, 2.6, 2.6, C.yellow); }
-    if (id === 'santa') { B.p([[x - 11 * s, y + 2], [x - 2, y - 13], [x + 6, y - 11], [x + 14, y - 3], [x + 5, y - 5], [x + 11 * s, y + 2]], C.red); B.e(x, y + 2, 13 * s, 2.8, C.white); B.e(x + 14, y - 2, 3, 3, C.white); }
-    if (id === 'wizard') { B.p([[x - 9, y + 2], [x - 2, y - 17], [x + 5, y - 20], [x + 3, y - 12], [x + 9, y + 2]], C.purple); B.e(x, y + 2, 15 * s, 2.4, C.purple); B.e(x - 2, y - 4, 1.6, 1.6, C.yellow, { sep: false }); B.dot(x + 3, y - 8, C.yellow[4]); B.dot(x + 4, y - 2, C.yellow[4]); }
+    if (id === 'cap') { B.e(x, y, 11 * s, 6.5, K); B.box(x - 11 * s, y + 3, 22 * s, 4, 0); B.e(x + 9 * s, y + 3, 8 * s, 2, K); B.e(x, y - 6, 1.6, 1.2, C.white); }
+    if (id === 'propeller') { B.e(x, y, 11 * s, 6.5, K); B.e(x, y, 4 * s, 6.5, C.yellow, { on: B.part }); B.box(x - 11 * s, y + 3, 22 * s, 4, 0); B.e(x, y + 3, 11.5 * s, 1.6, C.blue); B.box(x, y - 10, 1, 4, C.dark[2]); const w = 2 + Math.abs(Math.sin((q.wag || 1) * 2.3)) * 6; B.e(x - w / 2 - .5, y - 10, w / 2, 1.5, C.yellow); B.e(x + w / 2 + .5, y - 10, w / 2, 1.5, C.teal); }
+    if (id === 'beanie') { B.e(x, y - 1, 11.5 * s, 7.5, K); B.e(x, y + 3, 13 * s, 2.6, C.white); B.e(x, y - 9, 3, 3, C.white); }
+    if (id === 'bonnet') { B.e(x, y + 1, 12.5 * s, 7, K); B.box(x - 13 * s, y + 5, 26 * s, 4, 0); for (let i = -3; i <= 3; i++) B.e(x + i * 3.7 * s, y + 4 - (3 - Math.abs(i)) * .4, 2.3, 2, C.white); }
+    if (id === 'straw') { B.e(x, y - 1, 9 * s, 7, C.yellow, { n: 3 }); B.e(x, y + 2, 17 * s, 2.8, C.yellow); B.box(x - 8.5 * s, y - 1, 17 * s, 2, C.red[3]); }
+    if (id === 'beret') { B.e(x - 3, y - 1, 12 * s, 5, K, { rot: -.12 }); B.box(x - 4, y - 8, 2, 3, K[2]); }
+    if (id === 'chef') { B.e(x - 6, y - 8, 5.5, 5, C.white); B.e(x + 6, y - 8, 5.5, 5, C.white); B.e(x, y - 11, 6, 5.5, C.white); B.e(x, y - 1, 9 * s, 4.5, C.white, { n: 6 }); }
+    if (id === 'flatcap') { B.e(x, y - 1, 13 * s, 5, K, { n: 2.6 }); B.e(x + 5 * s, y + 2.4, 10 * s, 1.8, K); B.e(x, y - 5, 1.4, 1, K); }
+    if (id === 'topper') { B.e(x, y - 8, 7.5, 9, K, { n: 7 }); B.box(x - 7, y - 2, 15, 2, C.red[3]); B.e(x, y + 1.5, 13 * s, 2, K); }
+    if (id === 'pirate') { B.p([[x - 15 * s, y + 4], [x - 9, y - 8], [x, y - 10], [x + 9, y - 8], [x + 15 * s, y + 4], [x, y]], C.dark); B.e(x, y - 5, 2.6, 2.2, C.white, { sep: false }); B.dot(x - 1, y - 5, INK); B.dot(x + 1, y - 5, INK); B.l(x - 3, y - 1, x + 3, y - 3, .5, C.white); }
+    if (id === 'viking') { for (const k of [-1, 1]) B.p([[x + k * 9 * s, y + 1], [x + k * 16 * s, y - 4], [x + k * 15 * s, y - 12], [x + k * 12 * s, y - 5], [x + k * 8 * s, y - 4]], C.cream); B.e(x, y - 1, 11 * s, 7.5, C.grey); B.box(x - 11 * s, y + 3, 22 * s, 4, 0); B.e(x, y + 2, 12 * s, 2, C.gold); }
+    if (id === 'mohawk') for (let i = 0; i < 5; i++) { const a = x - 8 + i * 4; B.p([[a - 3, y + 3], [a, y - 10 + Math.abs(i - 2) * 2.4], [a + 3, y + 3]], K, { tone: i & 1 ? 4 : 3 }); }
+    if (id === 'band') { B.e(x, y + 5, r * .98, 2, K, { n: 5 }); B.p([[x - r * .9, y + 5], [x - r * 1.35, y + 9], [x - r * 1.1, y + 3]], K); B.p([[x - r * .9, y + 5], [x - r * 1.15, y + 13], [x - r * .95, y + 6]], K); }
+    if (id === 'party') { B.p([[x - 7, y + 3], [x, y - 15], [x + 7, y + 3]], K); B.e(x - 1, y - 2, 1.6, 1.6, C.yellow, { sep: false }); B.e(x + 2, y - 7, 1.3, 1.3, C.white, { sep: false }); B.e(x, y - 15, 2.6, 2.6, C.yellow); }
+    if (id === 'santa') { B.p([[x - 11 * s, y + 2], [x - 2, y - 13], [x + 6, y - 11], [x + 14, y - 3], [x + 5, y - 5], [x + 11 * s, y + 2]], K); B.e(x, y + 2, 13 * s, 2.8, C.white); B.e(x + 14, y - 2, 3, 3, C.white); }
+    if (id === 'wizard') { B.p([[x - 9, y + 2], [x - 2, y - 17], [x + 5, y - 20], [x + 3, y - 12], [x + 9, y + 2]], K); B.e(x, y + 2, 15 * s, 2.4, K); B.e(x - 2, y - 4, 1.6, 1.6, C.yellow, { sep: false }); B.dot(x + 3, y - 8, C.yellow[4]); B.dot(x + 4, y - 2, C.yellow[4]); }
     if (id === 'crown') { B.p([[x - 9, y + 3], [x - 10, y - 8], [x - 4, y - 2], [x, y - 10], [x + 4, y - 2], [x + 10, y - 8], [x + 9, y + 3]], C.gold); B.box(x - 1, y - 1, 3, 3, C.red[3]); B.box(x - 7, y, 2, 2, C.teal[4]); B.box(x + 5, y, 2, 2, C.teal[4]); }
     if (id === 'halo') { B.e(x, y - 9, 9, 2.8, C.gold); B.e(x, y - 9, 6, 1.1, C.gold, { on: B.part, tone: 1 }); }
-    if (id === 'phones') { for (let a = -1.45; a <= 1.45; a += .08) B.box(x + Math.sin(a) * (r + 1), y + 12 - Math.cos(a) * 14, 2, 2, C.dark[3]); for (const k of [-1, 1]) B.e(x + k * (r + 1), y + 12, 3.4, 5, C.red); }
-    if (id === 'scarf') { B.e(q.bx, q.neck, q.blob ? r * .85 : 10 * s, 3, C.red); if (!q.back) B.e(q.bx + 5, q.neck + 5, 2.6, 5, C.red); for (const k of [-6, -1, 4]) B.box(q.bx + k, q.neck - 1, 2, 3, C.white[3]); }
-    if (id === 'shades' && !q.back) { for (const k of [-1, 1]) { B.e(q.fx + k * q.gap, q.fy, 5.5, 4, C.dark, { n: 4, tone: 1 }); B.box(q.fx + k * q.gap - 3, q.fy - 2, 3, 1, C.grey[4]); } B.box(q.fx - 2, q.fy - 2, 4, 2, C.dark[1]); }
+    if (id === 'phones') { for (let a = -1.45; a <= 1.45; a += .08) B.box(x + Math.sin(a) * (r + 1), y + 12 - Math.cos(a) * 14, 2, 2, C.dark[3]); for (const k of [-1, 1]) B.e(x + k * (r + 1), y + 12, 3.4, 5, K); }
+
+    if (id === 'scarf') { B.e(q.bx, q.neck, q.blob ? r * .85 : 10 * s, 3, K); if (!q.back) B.e(q.bx + 5, q.neck + 5, 2.6, 5, K); for (const k of [-6, -1, 4]) B.box(q.bx + k, q.neck - 1, 2, 3, C.white[3]); }
+    if (id === 'cape' && !q.back) { B.e(q.bx, q.neck, q.blob ? r * .7 : 8 * s, 1.6, K); B.e(q.bx, q.neck + 1, 2, 2, C.gold); }
+    if (id === 'bowtie' && !q.back) { const a = q.bx, b = q.neck + 1; B.p([[a, b], [a - 6, b - 4], [a - 6, b + 4]], K); B.p([[a, b], [a + 6, b - 4], [a + 6, b + 4]], K); B.e(a, b, 1.8, 1.8, K); }
+    if (id === 'collar') { B.e(q.bx, q.neck, q.blob ? r * .8 : 9 * s, 1.8, K); if (!q.back) { B.e(q.bx, q.neck + 3, 2.6, 2.6, C.gold); B.box(q.bx - 1, q.neck + 3, 2, 1, C.gold[0]); } }
+    if (id === 'medal' && !q.back) { B.l(q.bx - 5, q.neck - 1, q.bx, q.neck + 6, .8, C.blue); B.l(q.bx + 5, q.neck - 1, q.bx, q.neck + 6, .8, C.blue); B.e(q.bx, q.neck + 8, 3.6, 3.6, C.gold); B.box(q.bx, q.neck + 6, 1, 4, C.gold[5]); }
+    if (id === 'pearls' && !q.back) for (let i = -3; i <= 3; i++) B.e(q.bx + i * 2.9 * s, q.neck + 3 - i * i * .35, 1.5, 1.5, C.white);
+    if (id === 'bib' && !q.back) { const a = q.blob ? 1.6 : 3; B.e(q.bx, q.neck + a + 1, q.blob ? 5 : 6 * s, q.blob ? 3 : 4.6, K); B.e(q.bx, q.neck + a + 1, 1.8, 1.2, C.red, { sep: false }); }
+    if (id === 'tie' && !q.back) { B.p([[q.bx - 2, q.neck + 1], [q.bx + 3, q.neck + 1], [q.bx + 3.6, q.neck + 9], [q.bx + .5, q.neck + 13], [q.bx - 2.6, q.neck + 9]], K); B.e(q.bx + .5, q.neck, 2.4, 1.8, K); }
+
+    if (id === 'shades' && !q.back) { for (const k of [-1, 1]) { B.e(q.fx + k * q.gap, q.fy, 5.5, 4, K, { n: 4, tone: 1 }); B.box(q.fx + k * q.gap - 3, q.fy - 2, 3, 1, C.white[4]); } B.box(q.fx - 2, q.fy - 2, 4, 2, K[1]); }
+    if (id === 'hearts' && !q.back) { for (const [u, v] of [L, Rr]) { B.e(u - 2.2, v - 1.5, 2.8, 2.6, K); B.e(u + 2.4, v - 1.5, 2.8, 2.6, K, { sep: false }); B.p([[u - 5, v - .5], [u + 5.4, v - .5], [u, v + 5.4]], K, { sep: false }); B.box(u - 3, v - 2, 1, 1, C.white[5]); } B.box(q.fx - 2, q.fy - 2, 4, 1, K[2]); }
+    if (id === 'glasses') specs(K, 5.4, 5, 3, 1); if (id === 'halfmoon' && !q.back) { for (const [u, v] of [L, Rr]) { B.box(u - 4, v + 2, 9, 1, C.gold[3]); for (let i = -4; i < 5; i++) B.dot(u + i, v + 3 + Math.round(Math.sqrt(16 - Math.min(16, i * i)) * .7), C.gold[2]); } B.box(q.fx - q.gap + 4, q.fy + 2, q.gap * 2 - 7, 1, C.gold[3]); }
+    if (id === 'monocle' && !q.back) { const [u, v] = Rr; for (let t = 0; t < 40; t++) B.dot(Math.round(u + Math.cos(t / 6.36) * 5), Math.round(v + Math.sin(t / 6.36) * 5), C.gold[3]); for (let i = 0; i < 10; i++) B.dot(u + 5 + Math.sin(i * .5), v + 2 + i, C.gold[2]); }
+    if (id === 'patch' && !q.back) { B.e(...Rr, 5, 4.4, C.dark, { n: 3, tone: 1 }); B.l(Rr[0] - 3, Rr[1] - 4, q.fx - r * .75, q.fy - 8, .5, C.dark); }
+    if (id === 'nose' && !q.back) B.e(q.fx, q.my - 1.5, 3, 2.8, C.red);
+    if (id === 'dummy' && !q.back) { B.e(q.fx, q.my + 1, 4.2, 2.8, K, { n: 3 }); B.e(q.fx, q.my + 1, 1.7, 1.7, C.yellow); }
+    if (id === 'tache' && !q.back) for (const k of [-1, 1]) { B.e(q.fx + k * 3, q.my, 3.4, 1.7, K, { rot: k * .25 }); B.dot(Math.round(q.fx + k * 7), q.my - 1, K[2]); }
+
+    const h = q.hand; if (!h || !['rattle', 'lolly', 'balloon', 'brolly', 'sword', 'board', 'bag', 'mug', 'cane'].includes(id)) return; const [X, Y] = h.map(Math.round), g = q.gy;
+    if (id === 'cane') { B.l(X + 1, Y - 4, X + 2, g, 1, C.brown); B.l(X + 1, Y - 5, X - 3, Y - 6, 1.2, C.brown); B.box(X + 1, g - 1, 2, 2, C.dark[2]); }
+    if (id === 'rattle') { B.l(X, Y + 1, X + 3, Y - 5, .9, C.white); B.e(X + 4, Y - 8, 3.6, 3.6, K); B.box(X + 2, Y - 8, 5, 1, C.red[3]); }
+    if (id === 'lolly') { B.l(X, Y + 3, X + 3, Y - 8, .8, C.white); B.e(X + 4, Y - 12, 5.4, 5.4, K); const p = B.part; B.e(X + 4, Y - 12, 3.4, 3.4, C.white, { on: p, tone: 4 }); B.e(X + 4, Y - 12, 1.8, 1.8, K, { on: p, tone: 3 }); }
+    if (id === 'balloon') { const w = Math.sin((q.wag || 0) * .5) * 2; for (let i = 0; i < 20; i++) B.dot(Math.round(X + 1 + (4 + w) * i / 20), Y - i, C.white[3]); B.e(X + 6 + w, Y - 27, 6, 7, K); B.box(X + 5 + w, Y - 20, 2, 1, K[2]); B.box(X + 3 + w, Y - 31, 2, 2, C.white[5]); }
+    if (id === 'brolly') { const u = X + 3, v = Math.max(9, Y - 31); B.l(X, Y + 4, u, v, .8, C.brown); const p = [[u - 14, v + 1]]; for (let i = 0; i <= 12; i++) { const a = Math.PI * (1 - i / 12); p.push([u + Math.cos(a) * 14, v - Math.sin(a) * 9 + 1]); } for (let i = 6; i > 0; i--) p.push([u - 14 + i * 4.6 - 2.3, v - 1], [u - 14 + (i - 1) * 4.6, v + 1.5]); B.p(p, K); B.box(u, v - 10, 1, 2, C.brown[2]); }
+    if (id === 'sword') { B.l(X + 1, Y - 3, X + 7, Y - 17, 1.4, C.grey); B.l(X - 2, Y - 4, X + 5, Y - 2, 1, C.gold); B.l(X, Y, X + 1, Y - 2, 1, C.brown); }
+    if (id === 'board') { B.e(X + 3, Y - 1, 2.4, 11, K, { n: 3 }); for (const k of [-7, 6]) B.e(X + 6, Y + k, 1.6, 1.8, C.yellow); }
+    if (id === 'bag') { B.e(X + 1, Y + 7, 7, 4.6, C.brown, { n: 6 }); B.box(X - 1, Y + 1, 5, 1, C.brown[1]); B.box(X, Y + 6, 3, 2, C.gold[4]); }
+    if (id === 'mug') { B.e(X + 6, Y - 1, 2.4, 2.4, K); B.e(X + 2, Y - 1, 3.6, 4, K, { n: 6 }); B.box(X, Y - 4, 5, 1, C.brown[2]); }
   }
   function egg(g, t, crack = 0) {
     const c = palette(g), B = buf.clear(), w = Math.sin(t) * 1.5; const id = B.e(40 + w * .5, 60, 15, 18, C.cream, { rot: w * .05 });
@@ -277,7 +333,13 @@
   };
   const iconCache = {}, urls = {};
   function icon(id) { if (iconCache[id]) return iconCache[id]; const B = new PB(18, 18), sub = new PB(16, 16); ICONS[id](sub); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) B.d[(y + 1) * 18 + x + 1] = sub.d[y * 16 + x]; B.outline(); return iconCache[id] = B.canvas(); }
-  function hatIcon(id) { const k = 'hat-' + id; if (iconCache[k]) return iconCache[k]; const B = new PB(38, 38); hat(B, id, 18, 22, 15, { bx: 18, neck: 16, fx: 18, fy: 18, gap: 7, blob: false }); B.outline(); return iconCache[k] = B.canvas(); }
+  // One garment by itself, cropped to what is there.
+  function hatIcon(raw) {
+    const k = 'hat-' + raw; if (iconCache[k]) return iconCache[k]; const id = raw.split(':')[0], sl = DATA.HATS[id]?.[2] || 'head', B = new PB(W, H), q = { bx: 40, by: 40, brx: 12, bry: 12, neck: 36, fx: 40, fy: 40, my: 40, gap: 7, gy: 50, hand: [40, 40], wag: 1 };
+    if (sl === 'body') { const on = B.e(40, 40, 12, 12, C.cream, { n: 2.6 }); B.box(0, 0, 0, 0); dress(B, raw, { on, bx: 40, by: 40, brx: 12, bry: 12 }); } else if (sl === 'hands') { const K = C[raw.split(':')[1] || DATA.DYE[id]]; for (const x of [34, 47]) { B.e(x, 40, id === 'boxing' ? 6 : 5, 6, K); B.e(x + (x < 40 ? 4 : -4), 41, 2, 3, K); B.box(x - 4, 45, 9, 3, C.white[4]); } } else { if (id === 'cape') B.p([[35, 30], [45, 30], [53, 52], [27, 52]], C[raw.split(':')[1] || 'red']); hat(B, raw, 40, 40, 15, q); }
+    B.outline(); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (B.d[y * W + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const n = Math.max(x1 - x0, y1 - y0) + 3, c = document.createElement('canvas'); c.width = c.height = Math.max(26, n); c.getContext('2d').drawImage(B.canvas(), x0, y0, x1 - x0 + 1, y1 - y0 + 1, (c.width - (x1 - x0 + 1)) / 2 | 0, (c.width - (y1 - y0 + 1)) / 2 | 0, x1 - x0 + 1, y1 - y0 + 1); return iconCache[k] = c;
+  }
   const url = id => urls[id] ||= (id.startsWith('hat-') ? hatIcon(id.slice(4)) : icon(id)).toDataURL();
   // A still portrait, cropped square, for menus, the album and the widget.
   function portrait(species, g, pose = {}, silhouette) {

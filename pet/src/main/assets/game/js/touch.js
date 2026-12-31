@@ -115,7 +115,7 @@
   // Do it now, or straight after what the pet is busy with.
   const ask = f => later('touch', '', f, { room: G.room }) || f(), soon = (ms, f) => { const r = G.room; setTimeout(() => r === G.room && here() && f(), ms); };
   // Existing furniture: number 0 is what it always did.
-  function run(t, auto) { const l = BASE[t.id]; if (!l) return t.run(auto); const i = pick(t.id, l.length + 1); i ? l[i - 1]() : t.run(auto); }
+  function run(t, auto) { const l = BASE[t.id]; if (!l || (t.id === 'duck' && WORLD.D('tubtoy', G.S)[2]) || (t.id === 'poster' && WORLD.D('poster', G.S)[4])) return t.run(auto); const i = pick(t.id, l.length + 1); i ? l[i - 1]() : t.run(auto); }
   const gag = (id, arg) => auto => SETS[id][pick(id, SETS[id].length)](arg, auto);
   function things() {
     const f = F(), w = W(), sp = WORLD.spot, T = (id, r, x, run, f0 = 'tap') => ({ id, r, x, fx() { fx(f0); }, run }), cw = (w - 60) / 3 | 0;

@@ -85,9 +85,25 @@ globalThis.DATA = {
   RECIPES: { 'milk+rice': 'pudding', 'apple+cookie': 'pie', 'berry+milk': 'smoothie', 'apple+berry': 'salad', 'carrot+rice': 'curry', 'berry+cookie': 'tart', 'cookie+corn': 'popcorn', 'corn+fish': 'chowder', 'cake+carrot': 'ccake', 'cookie+pumpkin': 'ppie', 'berry+icecream': 'sundae', 'fish+ramen': 'sramen', 'pumpkin+star': 'stardust', 'fish+rice': 'sushi' },
 
   // Furniture. corner: living room, yard: garden (one of each at a time). rug and quilt are colours.
+  // What can be changed in each room. A room's own walls and floor start out as they always were.
+  ROOMSET: { living: ['wall', 'floor', 'rug', 'corner', 'curtain', 'cabinet'], kitchen: ['wall_kitchen', 'floor_kitchen', 'fridge', 'counter', 'kmat'], bath: ['wall_bath', 'floor_bath', 'tub', 'tubtoy', 'loo', 'bmat'], bedroom: ['wall_bedroom', 'floor_bedroom', 'bed', 'quilt', 'lamp', 'poster'], garden: ['yard', 'fence'] },
+  SETNAME: { wall: 'Walls', floor: 'Floor', rug: 'Rug', corner: 'Corner', curtain: 'Curtains', cabinet: 'Cabinet', fridge: 'Fridge', counter: 'Units', kmat: 'Mat', tub: 'Bath', tubtoy: 'Bath toy', loo: 'Toilet', bmat: 'Mat', bed: 'Bed', quilt: 'Quilt', lamp: 'Lamp', poster: 'Poster', yard: 'By the fence', fence: 'Fence' },
   DECOR: {
     corner: { tank: ['Fish tank', 140], record: ['Record player', 180], scope: ['Telescope', 220], tent: ['Blanket fort', 160] },
     yard: { birds: ['Bird house', 110], pond: ['Lily pond', 200], gnome: ['Garden gnome', 90], lantern: ['Star lantern', 0, 'story'] },
+    curtain: { red: ['Red curtains', 0, '#e0605e'], sky: ['Sky curtains', 50, '#5aa9dc'], moss: ['Moss curtains', 50, '#6fae62'], gold: ['Gold curtains', 60, '#f3b13f'], plum: ['Plum curtains', 60, '#8a6a9e'], pink: ['Pink curtains', 60, '#f0a0b8'] },
+    cabinet: { oak: ['Oak cabinet', 0, '#c07a4a'], white: ['White cabinet', 90, '#efe6da'], teal: ['Teal cabinet', 90, '#4fa9a0'], red: ['Red cabinet', 90, '#d25b55'], night: ['Midnight cabinet', 110, '#4b4a7a'] },
+    fridge: { mint: ['Mint fridge', 0, '#7cc7bd'], red: ['Retro red fridge', 120, '#d95a55'], cream: ['Cream fridge', 100, '#f1e2bd'], steel: ['Steel fridge', 160, '#aab4c4'], pink: ['Pink fridge', 120, '#f0a3b8'], night: ['Black fridge', 150, '#4a4660'] },
+    counter: { oak: ['Oak units', 0, '#c07a4a'], white: ['White units', 110, '#e9e1d6'], sage: ['Sage units', 110, '#86a986'], navy: ['Navy units', 130, '#4d6399'], coral: ['Coral units', 130, '#e88371'] },
+    kmat: { honey: ['Honey mat', 0, 'orange', 'cream'], teal: ['Teal mat', 50, 'teal', 'white'], berry: ['Berry mat', 50, 'red', 'pink'], blue: ['Blue mat', 50, 'blue', 'white'] },
+    tub: { white: ['White bath', 0], pink: ['Pink bath', 140], barrel: ['Wooden tub', 160], copper: ['Copper bath', 220], rock: ['Hot spring', 260], swan: ['Swan bath', 380] },
+    tubtoy: { duck: ['Rubber duck', 0], boat: ['Tug boat', 60, 'Toot toot. All aboard.'], whale: ['Whale', 90, 'It squirted me. On purpose.'], octo: ['Octopus', 90, 'Eight arms and it still will not wash my back.'], croc: ['Crocodile', 100, 'We have an agreement. It has the taps end.'], sub: ['Submarine', 120, 'Down periscope!'] },
+    loo: { white: ['White toilet', 0, 'white'], pink: ['Pink toilet', 80, 'pink'], blue: ['Blue toilet', 80, 'blue'], black: ['Black toilet', 110, 'dark'], gold: ['Golden throne', 500, 'gold'] },
+    bmat: { blue: ['Blue bath mat', 0, 'blue', 'white'], pink: ['Pink bath mat', 50, 'pink', 'white'], leaf: ['Leaf bath mat', 50, 'leaf', 'cream'], gold: ['Sunny bath mat', 50, 'yellow', 'white'] },
+    bed: { oak: ['Oak bed', 0, 'brown'], white: ['White bed', 120, 'white', 'ball'], blue: ['Sailor bed', 140, 'blue', 'ball'], pink: ['Heart bed', 180, 'pink', 'heart'], racer: ['Racing car bed', 280, 'red', 'racer'], royal: ['Royal bed', 420, 'gold', 'star'] },
+    lamp: { sun: ['Sunny lamp', 0, 'yellow'], pink: ['Pink lamp', 60, 'pink'], teal: ['Teal lamp', 60, 'teal'], mush: ['Mushroom lamp', 130, 'red', 1], moon: ['Moon lamp', 160, 'cream', 2] },
+    poster: { star: ['Star poster', 0, 'star', '#2c2a55'], love: ['Heart poster', 50, 'love', '#fbd0d8', 'I drew that heart myself. Do not check.'], music: ['Band poster', 60, 'music', '#ffe08a', 'That is my favourite band. They are called Soup Tragedy.'], fish: ['Fish poster', 60, 'fish', '#8fd0dc', 'I named it Kevin.'], cake: ['Cake poster', 60, 'cake', '#fff3dc', 'I look at it when I cannot sleep. It does not help.'], trip: ['Travel poster', 80, 'trip', '#b6e487', 'One day. With snacks.'] },
+    fence: { white: ['Picket fence', 0, '#f7ead2', '#cdb796'], wood: ['Wooden fence', 80, '#b57a4c', '#8c5a36'], blue: ['Blue fence', 90, '#8fc4e8', '#6a9fc6'], pink: ['Pink fence', 90, '#f6b3c4', '#d98aa0'], rainbow: ['Rainbow fence', 200, 'rainbow', '#cdb796'] },
     rug: { teal: ['Lagoon rug', 0, 'teal', 'cream'], berry: ['Berry rug', 70, 'red', 'pink'], honey: ['Honey rug', 70, 'gold', 'cream'], night: ['Midnight rug', 120, 'purple', 'blue'] },
     quilt: { red: ['Star quilt', 0, 'red', 'yellow'], sea: ['Sea quilt', 70, 'blue', 'white'], moss: ['Meadow quilt', 70, 'leaf', 'cream'], plum: ['Dream quilt', 120, 'purple', 'pink'] },
   },
@@ -131,20 +147,34 @@ globalThis.DATA = {
     star:    { name: 'Starfruit',  price: 60, hours: 30, yield: 3 },
   },
 
+  // Clothes: [name, price, where it goes, which ages can wear it]. One thing per place, so nothing overlaps.
   HATS: {
-    bow: ['Ribbon', 40], flower: ['Daisy', 40], cap: ['Ball cap', 60], beanie: ['Beanie', 60], party: ['Party hat', 70],
-    scarf: ['Scarf', 80], shades: ['Shades', 100], phones: ['Headphones', 130], santa: ['Festive hat', 130],
-    wizard: ['Wizard hat', 180], crown: ['Crown', 400], halo: ['Halo', 600],
+    bow: ['Ribbon', 40], flower: ['Daisy', 40], cap: ['Ball cap', 60], beanie: ['Beanie', 60], party: ['Party hat', 70], straw: ['Straw hat', 80], beret: ['Beret', 80], chef: ['Chef hat', 90], phones: ['Headphones', 130], santa: ['Festive hat', 130],
+    pirate: ['Pirate hat', 160], viking: ['Viking helmet', 170], wizard: ['Wizard hat', 180], crown: ['Crown', 400], halo: ['Halo', 600],
+    bonnet: ['Baby bonnet', 30, 'head', ['baby']], propeller: ['Propeller cap', 0, 'head', ['child']], mohawk: ['Mohawk', 90, 'head', ['teen']], band: ['Headband', 0, 'head', ['teen']], topper: ['Top hat', 150, 'head', ['adult', 'elder']], flatcap: ['Flat cap', 80, 'head', ['elder']],
+    glasses: ['Glasses', 50, 'face'], shades: ['Shades', 100, 'face'], hearts: ['Heart glasses', 110, 'face'], patch: ['Eye patch', 60, 'face'], nose: ['Clown nose', 40, 'face'], dummy: ['Dummy', 25, 'face', ['baby']], tache: ['Moustache', 70, 'face', ['adult']], monocle: ['Monocle', 90, 'face', ['adult', 'elder']], halfmoon: ['Reading glasses', 50, 'face', ['elder']],
+    scarf: ['Scarf', 80, 'neck'], bowtie: ['Bow tie', 50, 'neck'], collar: ['Bell collar', 60, 'neck'], medal: ['Gold medal', 140, 'neck'], pearls: ['Pearls', 160, 'neck'], cape: ['Hero cape', 150, 'neck'], bib: ['Bib', 25, 'neck', ['baby']], tie: ['Tie', 0, 'neck', ['adult']],
+    tee: ['T-shirt', 60, 'body'], stripes: ['Striped jumper', 80, 'body'], dungarees: ['Dungarees', 90, 'body'], tutu: ['Tutu', 90, 'body'], nappy: ['Nappy', 0, 'body', ['baby']], hero: ['Star shirt', 100, 'body', ['child', 'teen']], jacket: ['Cool jacket', 140, 'body', ['teen', 'adult']], waistcoat: ['Waistcoat', 120, 'body', ['adult', 'elder']], cardigan: ['Cardigan', 80, 'body', ['elder']],
+    gloves: ['Gloves', 50, 'hands'], mittens: ['Mittens', 50, 'hands'], boxing: ['Boxing gloves', 110, 'hands'],
+    rattle: ['Rattle', 20, 'hold', ['baby']], lolly: ['Giant lolly', 40, 'hold'], balloon: ['Balloon', 50, 'hold'], brolly: ['Umbrella', 90, 'hold'], sword: ['Toy sword', 80, 'hold', ['child', 'teen']], board: ['Skateboard', 130, 'hold', ['teen']], bag: ['Briefcase', 90, 'hold', ['adult']], mug: ['Big mug', 40, 'hold', ['adult', 'elder']], cane: ['Walking stick', 0, 'hold', ['elder']],
   },
-  // [name, price, base colour, pattern colour, pattern]
+  SLOTS: { head: ['hat', 'Head'], face: ['face', 'Face'], neck: ['neck', 'Neck'], body: ['body', 'Body'], hands: ['hands', 'Hands'], hold: ['hold', 'Carry'] },
+  // What can be dyed, and the colour it starts out in.
+  DYE: { bow: 'red', cap: 'blue', beanie: 'teal', party: 'purple', beret: 'red', phones: 'red', santa: 'red', wizard: 'purple', bonnet: 'pink', propeller: 'red', mohawk: 'pink', band: 'red', topper: 'dark', flatcap: 'brown', glasses: 'dark', shades: 'dark', hearts: 'pink', dummy: 'teal', tache: 'brown', scarf: 'red', bowtie: 'red', collar: 'blue', cape: 'red', bib: 'yellow', tie: 'blue', tee: 'teal', stripes: 'red', dungarees: 'blue', tutu: 'pink', nappy: 'white', hero: 'blue', jacket: 'dark', waistcoat: 'green', cardigan: 'purple', gloves: 'red', mittens: 'teal', boxing: 'red', rattle: 'yellow', lolly: 'pink', balloon: 'red', brolly: 'blue', board: 'teal', mug: 'white' },
+  DYES: ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'white', 'dark'],
+  AGEWEAR: { baby: 'nappy', child: 'propeller', teen: 'band', adult: 'tie', elder: 'cane' },
   WALLS: {
     peach: ['Peach dots', 0, '#f6c9a8', '#f0b48e', 'dots'], mint: ['Mint stripes', 80, '#bfe3cd', '#a6d6ba', 'stripes'],
     sky: ['Cloud blue', 80, '#b8d8f0', '#d4e9f8', 'dots'], plum: ['Plum diamonds', 120, '#8a6a9e', '#9d7db0', 'diamond'],
+rose: ['Rose hearts', 90, '#f7c4cf', '#ef9fb2', 'hearts'], lemon: ['Lemon check', 90, '#fbe7a1', '#f5d56d', 'gingham'],
+    sea: ['Ocean waves', 110, '#8fd0dc', '#6fb7c9', 'waves'], moss: ['Forest green', 90, '#86b08a', '#739c78', 'stripes'], cherry: ['Cherry red', 100, '#cf6a62', '#bd564f', 'diamond'], navy: ['Midnight blue', 110, '#4b5d96', '#5a6da8', 'dots'], tile: ['White tiles', 90, '#eef3f5', '#c9d8de', 'tiles'], coral: ['Coral tiles', 110, '#f4a58c', '#fbd0bf', 'tiles'],
+    night: ['Soft black', 120, '#44405a', '#514c6a', 'stripes'], confetti: ['Confetti', 150, '#fff3dc', '#e0605e', 'confetti'],
     cocoa: ['Log cabin', 160, '#a9744f', '#8f5f3f', 'logs'], space: ['Deep space', 260, '#2c2a55', '#f4e9a0', 'stars'],
   },
   FLOORS: {
     oak: ['Oak boards', 0, '#c98f5c', '#b27a4b', 'boards'], grey: ['Ash boards', 60, '#a9a3ad', '#938c99', 'boards'],
     check: ['Checkerboard', 100, '#f1e6d8', '#e0776b', 'check'], grass: ['Indoor lawn', 140, '#8cc46b', '#76ad58', 'tufts'],
+white: ['White boards', 80, '#e8e0d6', '#d3c8bb', 'boards'], dark: ['Dark walnut', 90, '#7d5540', '#694534', 'boards'], pinkc: ['Candy check', 100, '#fbe3e8', '#f09ab0', 'check'], bluec: ['Blue check', 100, '#e9f4f8', '#6fa9d8', 'check'], sand: ['Beach sand', 140, '#efd9a3', '#dcc083', 'tufts'],
     cloud: ['Cloud floor', 260, '#dfe9fb', '#c6d6f2', 'tufts'],
   },
   TOYS: {
@@ -192,7 +222,7 @@ globalThis.DATA = {
   },
 
   ACHIEVEMENTS: {
-    wise: ['Good question', 'Answer 6 big questions', 60], tales: ['Once upon a time', 'Hear 5 stories from an elder', 80], farewell: ['Star light', 'Say a proper goodbye', 100], catcher: ['Safe pair of paws', 'Catch 10 dropped snacks', 60], poke: ['Curious fingers', 'Find 25 house secrets', 100], photo: ['Say cheese', 'Take 5 booth photos', 60], wild: ['Field friend', 'Befriend 8 wild creatures', 120], mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
+    dressed: ['Best dressed', 'Wear five things at once', 80], homely: ['Interior designer', 'Buy 12 things for the house', 150], wise: ['Good question', 'Answer 6 big questions', 60], tales: ['Once upon a time', 'Hear 5 stories from an elder', 80], farewell: ['Star light', 'Say a proper goodbye', 100], catcher: ['Safe pair of paws', 'Catch 10 dropped snacks', 60], poke: ['Curious fingers', 'Find 25 house secrets', 100], photo: ['Say cheese', 'Take 5 booth photos', 60], wild: ['Field friend', 'Befriend 8 wild creatures', 120], mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],
     trick1: ['Good listener', 'Teach a trick until it sticks', 40], trick5: ['Star pupil', 'Teach 5 tricks', 120],
     adult: ['All grown up', 'Raise an adult', 80], elder: ['Golden years', 'Raise an elder', 150],

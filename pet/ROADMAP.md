@@ -38,6 +38,8 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Meals | Drag food up high and let go. Blow out the cake candles | Waiting |
 | Bed and hiding | Does bedtime look natural? Find it in each of the five hiding places | Waiting |
 | Ages | Tap the yellow question mark. Teens have a mood each day; knock three times on Keep Out | Waiting |
+| Dressing up | Wear something in all six places. Does anything overlap badly on your Blipkin? | Waiting |
+| Decorating | Change something in every room. Is the picture at the top big enough? | Waiting |
 | Photo booth | Menu, Photo booth, take one and send it | Waiting |
 | iPhone | Add to Home Screen, then play with no signal | Waiting |
 

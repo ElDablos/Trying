@@ -10,7 +10,7 @@ function readSave() { try { const t = NATIVE ? NATIVE.load() : localStorage.getI
 function save(publish) { if (!G.S) return; G.dirty = false; try { const t = JSON.stringify(G.S); NATIVE ? NATIVE.save(t) : localStorage.setItem(KEY, t); } catch (e) { /* preview without storage */ } if (publish && NATIVE) publishOutside(); }
 // Hands the phone what it needs while the app is closed: notification times and widget pictures.
 function publishOutside() {
-  const S = G.S, p = S.pet, f = SIM.forecast(S), art = {}; const shot = o => ART.portrait(p.species, p.g, { stage: p.stage, hat: S.use.hat, wag: 1, ...o }).toDataURL().split(',')[1];
+  const S = G.S, p = S.pet, f = SIM.forecast(S), art = {}; const shot = o => ART.portrait(p.species, p.g, { stage: p.stage, hat: SIM.outfit(S), wag: 1, ...o }).toDataURL().split(',')[1];
   if (p && !p.dead) Object.assign(art, { good: shot({ eye: 'happy', mouth: 'open' }), okay: shot({}), sad: shot({ eye: 'sad', mouth: 'frown' }), sick: shot({ eye: 'sleepy', mouth: 'frown' }), asleep: shot({ eye: 'closed', mouth: 'flat', sit: 1 }) });
   NATIVE.publish(JSON.stringify({ name: p ? p.name : '', alive: !!p && !p.dead, notify: S.set.notif && !S.sitter, away: S.trip ? S.trip.until : 0, sitter: S.sitter, out: S.sitter ? [] : f.out, line: f.line, art }));
 }
@@ -203,7 +203,7 @@ const chrome = on => { for (const s of ['#hud', '#foot']) $(s).hidden = !on; if 
 function play(id) {
   const S = G.S, p = S.pet; if (!awake()) return; MOMENTS.cancel(); if (p.sick) return UI.toast('medicine', `${p.name} is too poorly to play.`); if (p.energy < 8) { UI.close(); react('yawn'); return talk(BRAIN.say(p, 'sleep')); }
   UI.close(); hush(); noJudge(); WORLD.clearFx(); chrome(false); SND.mode('game'); $('#score').hidden = false; G.gameId = id;
-  G.game = GAMES.make[id]({ S, end: () => endGame(), fx, buzz, puffs: k => WORLD.puff(k, V.W / 2, V.ground - 60, 5), back: (r, t) => { G.sky = WORLD.room(cx, r, S, now(), t); }, sky: gameSky, pet: (pose, x, y) => stamp(ART.pet(p.species, p.g, { stage: p.stage, hat: S.use.hat, wag: G.t * 5, ...pose }), x, y) }); resize();
+  G.game = GAMES.make[id]({ S, end: () => endGame(), fx, buzz, puffs: k => WORLD.puff(k, V.W / 2, V.ground - 60, 5), back: (r, t) => { G.sky = WORLD.room(cx, r, S, now(), t); }, sky: gameSky, pet: (pose, x, y) => stamp(ART.pet(p.species, p.g, { stage: p.stage, hat: SIM.outfit(S), wag: G.t * 5, ...pose }), x, y) }); resize();
 }
 function gameSky(k, t, cam) { const c = [['#62b4ee', '#d2f0f7'], ['#5a5cb0', '#fb9a6b'], ['#121230', '#3a2f6e']], i = Math.min(1, k * 2 | 0), f = k * 2 - i, a = WORLD.mix(c[i][0], c[i + 1][0], f), b = WORLD.mix(c[i][1], c[i + 1][1], f); for (let n = 0; n < 12; n++) { cx.fillStyle = WORLD.mix(a, b, n / 11); cx.fillRect(0, n * V.H / 12 | 0, V.W, V.H / 12 + 1); } if (k > .5) { cx.fillStyle = '#fff6c8'; for (let j = 0; j < 40; j++) cx.fillRect(SIM.hash01('a' + j) * V.W | 0, (SIM.hash01('b' + j) * V.H + cam * .1) % V.H | 0, 1, 1); } }
 function endGame(quit) {
@@ -265,7 +265,7 @@ function drawScene(dt) {
   else if (p.asleep) { if (G.room === 'bedroom') { if (!NOOK.sleep()) G.dream = null; else if ((G.zz = (G.zz || 0) - dt) < 0) { G.zz = 1.3; WORLD.puff('z', 58, WORLD.bedY() - 40, 1, { vx: 10, vy: -12, d: 2.4 }); } if (NOOK.deep() && (!G.dream || G.t - G.dream.at > 9)) G.dream = { d: BRAIN.dream(S), at: G.t }; } }
   else if (MOMENTS.hidden()) { const h = MOMENTS.peek(); G.petX = V.W / 2; G.petTop = V.ground - 40; if (h) { G.petX = h.tx; NOOK.hide(G.room, h.k); } }
   else if (!S.trip && !p.dead) {
-    const o = ACTOR.pose(p, D || G.t - (G.ptrT || -9) < 1.2 ? G.ptr : null); o.hat = S.use.hat; o.shades = AGES.shades(); const y = V.ground - (o.z || 0) - A.z, x = A.x + (o.ox || 0), hi = Math.min(1, ((o.z || 0) + A.z) / 80); shadow(x, V.ground + 1, (p.stage === 'baby' ? 9 : p.stage === 'child' ? 13 : 16) * (1 - hi * .5));
+    const o = ACTOR.pose(p, D || G.t - (G.ptrT || -9) < 1.2 ? G.ptr : null); o.hat = SIM.outfit(S); o.shades = AGES.shades(); const y = V.ground - (o.z || 0) - A.z, x = A.x + (o.ox || 0), hi = Math.min(1, ((o.z || 0) + A.z) / 80); shadow(x, V.ground + 1, (p.stage === 'baby' ? 9 : p.stage === 'child' ? 13 : 16) * (1 - hi * .5));
     G.petTop = y - ART.GROUND + (stamp(G.spr = ART.pet(p.species, p.g, o), x, y, o.rot), G.spr.top); G.petX = x;
     if (G.eatIcon && A.act === 'eat') { const k = Math.min(3, A.t * 2 | 0), h = 18 - k * 5; if (h > 3) cx.drawImage(ART.icon(G.eatIcon), 0, 18 - h, 18, h, x - 9 | 0, y - 26 + 18 - h | 0, 18, h); }
   }

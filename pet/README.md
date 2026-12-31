@@ -21,6 +21,8 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
   fridge, waters your plants if you raised it well, and has friends who drop by.
 - **It starts things.** High fives, hiccups that need curing, an itch to find, staring contests, hide and seek across the rooms.
   It learns which ones you answer, and those become your rituals.
+- **It is yours to dress and decorate.** 59 things to wear in six places (head, face, neck, body, hands, carry), most in ten colours, some only
+  for certain ages: nappies for babies, walking sticks for elders. Every room has its own walls, floor and furniture, and you see it before you buy it.
 - **Every age is a chapter.** Children ask big questions and remember your answers. Teenagers have a mood a day. Elders tell stories made of
   what really happened, wait for you before they go, and become a star over the garden that leaves the next egg a gift.
 - **Its home is real to it.** Tap almost any object and the pet goes to see. Left alone, it uses them by itself.

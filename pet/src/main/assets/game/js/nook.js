@@ -9,8 +9,8 @@
   // ---- the bed ----
   const HEM = () => WORLD.bedY() - 7, HX = 46;
   // s: how big a lump is under it (0 none, 1 baby, 2 child, 3 grown), b: 0..2 how far the breath is in
-  const quilt = (s, b) => pb(`q${G.S.use.quilt}-${s}-${b}`, 122, 58, B => {
-    const [, , a, d] = DATA.DECOR.quilt[G.S.use.quilt] || DATA.DECOR.quilt.red, Q = C[a], id = B.e(63, 40, 43, 16, Q, { n: 4.6 });
+  const quilt = (s, b, k = G.S.use.quilt) => pb(`q${k}-${s}-${b}`, 122, 58, B => {
+    const [, , a, d] = DATA.DECOR.quilt[k] || DATA.DECOR.quilt.red, Q = C[a], id = B.e(63, 40, 43, 16, Q, { n: 4.6 });
     if (s) { const w = [0, 17, 24, 29][s], x = 44 + w * .75; B.e(x, 28, w, [0, 8, 11, 13][s] + b * .7, Q, { sep: false }); if (s > 1) { B.e(x + w * .95, 29, w * .55, 8 + b * .35, Q, { sep: false }); B.e(x + w * 1.55, 27, 6, 7, Q, { sep: false }); } B.box(24, 34, 78, 5, Q[3]); }
     for (let i = 0; i < 12; i++) { const X = 26 + i % 6 * 13 + (i > 5 ? 7 : 0), Y = i > 5 ? 49 : 40; for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) if (u * u + v * v < 6) B.dot(X + u, Y + v, C[d][4]); }
     if (s) { for (let i = 0; i < 9; i++) B.dot(50 + i * 2, 33 + (i * i * .1 | 0), Q[1]); for (let i = 0; i < 7; i++) B.dot(28 + i, 47 - i, Q[2]); }   // folds
@@ -18,8 +18,8 @@
   });
   // The head goes between: in front of its own body, behind the turned-down edge.
   const drawQuilt = (s, b, dx = 0, head) => { const y = WORLD.bedY() - 32, q = () => cx.drawImage(quilt(s, b), 6 + Math.round(dx), y); part(6, 0, 107, V.H, q); if (head) { head(); part(6, HEM() - 2, 107, 70, q); } foot(); };
-  const foot = () => cx.drawImage(pb('bedfoot', 18, 40, B => { B.box(5, 26, 6, 11, C.brown[1]); B.e(8, 15, 5.4, 14, C.brown, { n: 5 }); }), 106, WORLD.bedY() - 19);
-  function empty() { cx.drawImage(quilt(0, 0), 6, WORLD.bedY() - 32); foot(); }
+  const foot = (x = cx, S = G.S) => x.drawImage(WORLD.bedFoot(WORLD.used('bed', S)), 106, WORLD.bedY() - 23);
+  function empty(x, S) { x.drawImage(quilt(0, 0, S.use.quilt), 6, WORLD.bedY() - 32); foot(x, S); }
   let last = { x: 0, t: -9 }, inAt = -9, asleep = false, from = 0;
   function up() { asleep = false; last = { x: A.x, t: G.t }; }
   function headIn(pose, drop = 0, tilt = -.2, x = HX) {
@@ -39,19 +39,19 @@
   function rise(act) { asleep = false; if (G.room !== 'bedroom' || G.game || G.cine) { A.x = V.W / 2; return react(act); } A.x = HX + 6; ACTOR.go(V.W / 2 + 8, act, { busy: true }); }
 
   // ---- hiding places. k: how far it dares to peek, 0 to 1 ----
-  const peep = (o = {}) => ({ stage: P().stage, hat: G.S.use.hat, eye: 'wide', mouth: 'cat', wag: G.t * 5, ...o }), giggle = k => k < .1 ? Math.round(Math.sin(G.t * 30) * Math.max(0, Math.sin(G.t * 1.9) - .6) * 3) : 0;
+  const peep = (o = {}) => ({ stage: P().stage, hat: SIM.outfit(G.S), eye: 'wide', mouth: 'cat', wag: G.t * 5, ...o }), giggle = k => k < .1 ? Math.round(Math.sin(G.t * 30) * Math.max(0, Math.sin(G.t * 1.9) - .6) * 3) : 0;
   const eyes = (x, y) => { if (G.t % 2.7 > .16) for (const s of [-4, 3]) { px('#fff6c8', x + s, y, 3, 4); px(INK, x + s + 1, y + 1, 1, 2); } };
   const SPOTS = {
     living: { at: () => [V.W - 37, V.floor - 12], draw(k) {   // inside the cabinet, between its two doors
-      const x = V.W - 62, y = V.floor - 24, w = 50, h = 30, o = .22 + ease(k) * .78, d = Math.round(24 * (1 - o * .8)), j = giggle(k); px(INK, x - 1 + j, y - 1, w + 2, h + 2); px('#3a2433', x + j, y, w, h); px('#53343d', x + 2 + j, y + 2, w - 4, 2);
+      const x = V.W - 62, y = V.floor - 24, w = 50, h = 30, o = .22 + ease(k) * .78, d = Math.round(24 * (1 - o * .8)), j = giggle(k), col = WORLD.D('cabinet', G.S)[2]; px(INK, x - 1 + j, y - 1, w + 2, h + 2); px('#3a2433', x + j, y, w, h); px('#53343d', x + 2 + j, y + 2, w - 4, 2);
       part(x + d, y + 1, w - d * 2, h - 2, () => { if (k > .06) { const r = ART.pet(P().species, P().g, peep({ sit: 1 })); stamp(r, x + 25, y + h - 11 - r.hy + ART.GROUND + (1 - ease(k)) * 6 + (small() ? 0 : 3)); px(`rgba(42,26,56,${(.5 * (1 - k)).toFixed(2)})`, x, y, w, h); } else eyes(x + 25 + j, y + 13); });
-      for (const s of [0, 1]) { const X = (s ? x + w - d : x) + j; px(INK, X - 1, y - 1, d + 2, h + 2); px('#c07a4a', X, y, d, h); px('#d08c58', X, y, d, 2); px('#7a4c34', s ? X : X + d - 1, y, 1, h); px('#f3d08a', s ? X + 2 : X + d - 4, y + 14, 2, 3); }
-      px(INK, x - 1 + j, y + h - 3, w + 2, 4); px('#a9683f', x + j, y + h - 2, w, 2); if (k > .5 && small()) { paw(x + 15, y + h - 3); paw(x + 35, y + h - 3); }
+      for (const s of [0, 1]) { const X = (s ? x + w - d : x) + j; px(INK, X - 1, y - 1, d + 2, h + 2); px(col, X, y, d, h); px(WORLD.lt(col, .2), X, y, d, 2); px(WORLD.dk(col, .4), s ? X : X + d - 1, y, 1, h); px('#f3d08a', s ? X + 2 : X + d - 4, y + 14, 2, 3); }
+      px(INK, x - 1 + j, y + h - 3, w + 2, 4); px(WORLD.dk(col, .15), x + j, y + h - 2, w, 2); if (k > .5 && small()) { paw(x + 15, y + h - 3); paw(x + 35, y + h - 3); }
     } },
     kitchen: { at: () => [V.W - 27, V.floor - 26], draw(k) {   // caught in the fridge, light on, mouth full
-      const x = V.W - 45, y = V.floor - 57, w = 36, h = 56, o = .12 + ease(k) * .88, d = Math.round(w * (1 - o) + 5 * o), j = giggle(k); px(INK, x - 1, y - 1, w + 2, h + 2); px('#e9f4f2', x, y, w, h); px('#ffffff', x + 2, y + 2, w - 4, 3); px('#b7d3d2', x, y + 14, w, 2); px('#e0605e', x + 4, y + 8, 5, 6); px('#ffc145', x + 11, y + 10, 7, 4); px('#6fae62', x + 21, y + 7, 4, 7); px('#cfe3e2', x, y + h - 4, w, 4);
+      const x = V.W - 45, y = V.floor - 57, w = 36, h = 56, o = .12 + ease(k) * .88, d = Math.round(w * (1 - o) + 5 * o), j = giggle(k), col = WORLD.D('fridge', G.S)[2]; px(INK, x - 1, y - 1, w + 2, h + 2); px('#e9f4f2', x, y, w, h); px('#ffffff', x + 2, y + 2, w - 4, 3); px('#b7d3d2', x, y + 14, w, 2); px('#e0605e', x + 4, y + 8, 5, 6); px('#ffc145', x + 11, y + 10, 7, 4); px('#6fae62', x + 21, y + 7, 4, 7); px('#cfe3e2', x, y + h - 4, w, 4);
       part(x, y, w - d, h, () => { const n = G.t * 5 % 2 > 1; stamp(ART.pet(P().species, P().g, peep({ sit: 1, mouth: k > .7 ? 'o' : n ? 'chew' : 'cat', lx: -1 })), x + 15 + j, y + h - 2); });
-      const X = x + w - d + j; px(INK, X - 1, y - 1, d + 2, h + 2); px(o > .5 ? '#5faea5' : '#7cc7bd', X, y, d, h); px('#a5ddd5', X, y, Math.min(d, 2), h); if (d > 12) px('#e8f6f2', X + 4, y + 5, 2, 22);
+      const X = x + w - d + j; px(INK, X - 1, y - 1, d + 2, h + 2); px(o > .5 ? WORLD.dk(col, .2) : col, X, y, d, h); px(WORLD.lt(col, .3), X, y, Math.min(d, 2), h); if (d > 12) px('#e8f6f2', X + 4, y + 5, 2, 22);
       cx.globalAlpha = .13 * o; cx.fillStyle = '#ffffff'; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + w - d, y); cx.lineTo(x + w - d - 8, V.floor + 26); cx.lineTo(x - 34, V.floor + 26); cx.fill(); cx.globalAlpha = 1;
     } },
     bedroom: { at: () => [HX + 8, WORLD.bedY() - 16], draw(k) {   // a giggling lump under the quilt

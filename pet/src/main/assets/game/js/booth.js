@@ -30,7 +30,7 @@
   }
 
   let cur = null, whoI = 0, last = null;
-  function start() { const S = G.S, p = S.pet, room = SCENES.findIndex(s => s[0] === G.room); cur = { t: now(), g: p.g, species: p.species, stage: p.stage, hat: S.use.hat, name: p.name, b: { ...(last || { pose: 0, pose2: 1, frame: 0 }), scene: Math.max(0, room), who: null, p: [N / 2, N - 14], q: [N * .7, N - 14] } }; whoI = 0; show(); }
+  function start() { const S = G.S, p = S.pet, room = SCENES.findIndex(s => s[0] === G.room); cur = { t: now(), g: p.g, species: p.species, stage: p.stage, hat: SIM.outfit(S), name: p.name, b: { ...(last || { pose: 0, pose2: 1, frame: 0 }), scene: Math.max(0, room), who: null, p: [N / 2, N - 14], q: [N * .7, N - 14] } }; whoI = 0; show(); }
   const label = k => k === 'scene' ? at(SCENES, cur.b.scene)[1] : k === 'pose' ? at(POSES, cur.b.pose)[0] : k === 'pose2' ? at(POSES, cur.b.pose2)[0] : k === 'frame' ? at(FRAMES, cur.b.frame) : cur.b.who?.name || 'Just me';
   function show() {
     const S = G.S, rows = [['scene', 'Place'], ['pose', S.pet.name], ['who', 'With'], ['pose2', 'Friend'], ['frame', 'Frame']];

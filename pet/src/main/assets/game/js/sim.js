@@ -77,7 +77,15 @@
 
   // ---- new saves and new pets ----
   // Fills in whatever a save from an older version does not have yet.
-  function upgrade(S) { for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 }; if (S.found && !S.secrets) { S.secrets = {}; for (const k in S.found) if (k !== 'd' && k !== 'n') { S.secrets[k] = S.found[k]; delete S.found[k]; } }   // 1.6 kept both in one drawer
+  // ---- clothes: one thing per place, and some only fit certain ages. Clothes that no longer fit wait for the next baby. ----
+  const slotOf = id => DATA.SLOTS[DATA.HATS[id]?.[2] || 'head'][0], fits = (S, id) => !DATA.HATS[id]?.[3] || DATA.HATS[id][3].includes(S.pet?.stage);
+  function outfit(S, use = S.use) { const l = ['body', 'neck', 'face', 'hands', 'hat', 'hold'].map(k => use[k]).filter(id => id && DATA.HATS[id] && fits(S, id)).map(id => S.dye?.[id] ? id + ':' + S.dye[id] : id); return l.length ? l : null; }
+  function wear(S, id) { const k = slotOf(id); S.use[k] = S.use[k] === id ? null : id; if ((outfit(S) || []).length >= 5) award(S, 'dressed'); return S.use[k] === id; }
+  // Every age brings something of its own to put on. Nappies and walking sticks go straight on.
+  function agewear(S, tell) { const p = S.pet, id = p && DATA.AGEWEAR[p.stage]; if (!id || p.dressed === p.stage) return; p.dressed = p.stage; const k = slotOf(id), had = S.own.hat.includes(id); if (!had) S.own.hat.push(id); if (id === 'nappy' || (id === 'cane' && !S.use[k])) S.use[k] = id; if (tell && !had && !quiet && p.stage !== 'baby') newWear.push(id); }
+  const newWear = [];
+  function upgrade(S) { for (const k of ['face', 'neck', 'body', 'hands', 'hold']) if (S.use[k] === undefined) S.use[k] = null; if (S.use.hat && slotOf(S.use.hat) !== 'hat') { S.use[slotOf(S.use.hat)] = S.use.hat; S.use.hat = null; } if (S.pet) agewear(S);
+    for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 }; if (S.found && !S.secrets) { S.secrets = {}; for (const k in S.found) if (k !== 'd' && k !== 'n') { S.secrets[k] = S.found[k]; delete S.found[k]; } }   // 1.6 kept both in one drawer
    
     const p = S.pet; if (p && !p.past) { p.past = [{ id: 'hatch', k: 'family', t: p.born, x: 'you gave me my name' }]; for (const d of (p.diary || []).slice().reverse()) if (d.kind === 'trip') remember(S, 'trip' + d.t, 'trip', d.text.replace(/^Went/, 'I went').replace(/\.$/, ''), d.t); } return S; }
 
@@ -288,7 +296,7 @@
   }
   function evolve(S, on) {
     const p = S.pet, form = nextForm(S), stage = DATA.STAGES[DATA.STAGES.indexOf(p.stage) + 1];
-    p.stage = stage; p.stageAge = 0; p.stageMiss = 0; p.species = form; p.weight = Math.max(p.weight, idealWeight(p) - 4); p.crit = {};
+    p.stage = stage; agewear(S, true); p.stageAge = 0; p.stageMiss = 0; p.species = form; p.weight = Math.max(p.weight, idealWeight(p) - 4); p.crit = {};
     S.dex[form] = S.dex[form] || S.last;
     note(S, 'grow', stage === 'elder' ? 'My knees creak now. Worth it.' : `I changed! I am a ${DATA.SPECIES[form].name} now.`); remember(S, 'grow' + stage, 'star', stage === 'elder' ? 'my knees started creaking' : `I turned into a ${DATA.SPECIES[form].name}`);
     if (stage === 'adult') award(S, 'adult'); if (stage === 'elder') award(S, 'elder');
@@ -477,7 +485,7 @@
   // A goodbye said in person. gift is the part of its character it leaves to the next egg.
   function sayGoodbye(S, gift) { S.pet.gift = gift; die(S, null, 'age'); note(S, 'love', 'We said goodbye properly. I am not sad. I am a star.'); award(S, 'farewell'); }
   function nextGeneration(S) {
-    const p = S.pet; S.album.unshift({ name: p.name, g: p.g, species: p.species, gen: p.gen, age: p.age, born: p.born, end: S.last, how: p.dead ? p.cause : 'retired', bond: Math.round(p.bond), hat: S.use.hat });
+    const p = S.pet; S.album.unshift({ name: p.name, g: p.g, species: p.species, gen: p.gen, age: p.age, born: p.born, end: S.last, how: p.dead ? p.cause : 'retired', bond: Math.round(p.bond), hat: outfit(S) });
     S.egg = S.next || { g: p.dead && p.cause === 'neglect' ? randomGenome(S) : cross(S, p.g, stranger(S).g), gen: p.gen + 1, warmth: 0, parents: [p.name] };
     if (p.gift) { S.egg.g = { ...S.egg.g, [p.gift]: Math.round(clamp(Math.max(55, S.egg.g[p.gift]) + 20)) }; S.egg.heir = { from: p.name, k: p.gift }; }
     if (S.mate) S.mate.rel = Math.min(S.mate.rel, 35);
@@ -504,7 +512,7 @@
     const late = h >= 20 ? h : h < 2 ? h + 24 : 0; if (late) p.bed = clamp(p.bed + (late + .5 - p.bed) * (late + .5 > p.bed ? .012 : .002), 20.5, 24.5);
   }
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
-  function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
+  function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); if (kind in DATA.DECOR || kind === 'wall' || kind === 'floor') { S.count.home = (S.count.home || 0) + 1; if (S.count.home >= 12) award(S, 'homely'); } return true; }
 
-  globalThis.SIM = { sayGoodbye, relWord, favOf, playdate, guestSnack, guestGift, caught, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { outfit, wear, slotOf, fits, newWear, sayGoodbye, relWord, favOf, playdate, guestSnack, guestGift, caught, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

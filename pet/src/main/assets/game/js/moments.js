@@ -111,12 +111,12 @@
         { id: 'fruit', r: [12, f - 56, 34, 24], x: 40, fx() { fx('bounce'); }, run() { react('juggle', { then: () => { if (R() < .35) { react('flop', { d: 1.4 }); say('Wuh!', 'Oops!', 'Gravity again.'); } else { react('celebrate', { d: 1 }); say('Bip!', 'Ta-daa!', 'Thank you, thank you. No autographs.'); } } }); } },
       ],
       bath: [
-        { id: 'duck', r: [14, f - 58, 50, 20], x: 46, fx() { fx('squeak'); WORLD.puff('bub', 38, f - 46, 3); }, run() { react('giggle', { d: 1.6 }); if (R() < .5) say('Kwa!', 'Quack!', ['That duck knows things.', 'Quack. I am fluent.']); } },
+        { id: 'duck', r: [14, f - 58, 50, 20], x: 46, fx() { fx('squeak'); WORLD.puff('bub', 38, f - 46, 3); }, run() { const ty = WORLD.D('tubtoy', G.S); react('giggle', { d: 1.6 }); if (ty[2]) say('Bubu!', `My ${ty[0].toLowerCase()}!`, ty[2]); else if (R() < .5) say('Kwa!', 'Quack!', ['That duck knows things.', 'Quack. I am fluent.']); } },
         { id: 'mirror', r: [14, f - 100, 40, 42], x: 36, fx() { fx('tap'); }, run() { react('faces', { then: () => say('Bip!', 'That me!', ['Still got it.', 'Who is that? Very good looking.']) }); } },
         { id: 'tub', r: [0, f - 38, 94, 42], x: 50, fx() { fx('water'); WORLD.puff('drop', 44, f - 38, 9, { w: 50, vy: -60, g: 160 }); }, run() { react('jump', { d: 1.2 }); say('Bubu!', 'Splash!', ['My bath, my rules.', 'Splash zone.']); } },
       ],
       bedroom: [
-        { id: 'poster', r: [12, f - 90, 32, 38], x: 32, fx() { fx('tap'); WORLD.puff('spark', 28, f - 70, 5, { w: 24, h: 24 }); }, run() { react('window', { d: 2.6, then: () => say('Ooo.', 'Stars!', ['The third one along is mine.', 'I would go. If there were snacks.']) }); } },
+        { id: 'poster', r: [12, f - 90, 32, 38], x: 32, fx() { fx('tap'); WORLD.puff('spark', 28, f - 70, 5, { w: 24, h: 24 }); }, run() { const po = WORLD.D('poster', G.S); react('window', { d: 2.6, then: () => po[4] ? say('Ooo.', 'Pretty picture!', po[4]) : say('Ooo.', 'Stars!', ['The third one along is mine.', 'I would go. If there were snacks.']) }); } },
         { id: 'box', r: [w - 40, f - 26, 34, 32], x: w - 46, fx() { SND.box(); WORLD.puff('note', w - 24, f - 34, 4, { w: 20 }); }, run() { react('sway'); } },
         ...(sp.window ? [{ id: 'sky', r: sp.window, x: w - 44, fx() { fx('tap'); if (WORLD.skyAt(now()).dark > .5) { G.star = 0; fx('wish'); } }, run() { react('window', { d: 2.4, then: () => WORLD.skyAt(now()).dark > .5 ? (cheer(2), say('Ooooo!', 'Wish! I wish cake!', ['I made a wish. Not telling. It was soup.', 'Make a wish. I already did.'])) : say('Bip.', 'Outside!', 'Busy out there today.') }); } }] : []),
       ],

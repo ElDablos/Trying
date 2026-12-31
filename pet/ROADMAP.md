@@ -41,6 +41,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Dressing up | Wear something in all six places. Does anything overlap badly on your Blipkin? | Waiting |
 | Decorating | Change something in every room. Is the picture at the top big enough? | Waiting |
 | Walking in the village | Press or hold the road, and press the strip at the bottom. Does anything still get in the way? | Waiting |
+| Misclicks | Talk to someone, close it, press the screen again. Does any window open that you did not ask for? | Waiting |
 | Shops | Go in through each door and try the job marked with a green arrow. Too easy, too hard? | Waiting |
 | Village | Garden, then Village. Are the people easy to press? Is the street smooth? Come back after 19:00 to meet Luna, and on a weekend for the market | Waiting |
 | Photo booth | Menu, Photo booth, take one and send it | Waiting |

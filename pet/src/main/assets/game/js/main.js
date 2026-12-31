@@ -219,7 +219,7 @@ cv.addEventListener('pointerdown', e => {
   SND.boot(); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* synthetic */ } const [x, y] = pt(e), S = G.S; G.ptr = [x, y]; G.ptrT = G.t; if (G.game) return G.game.down?.(x, y); if (G.cine || !S) return UI.tap(x, y);
   if (S.egg) { D = { k: 'egg' }; return warm(4); }
   D = { k: 'none', x, y, t: G.t, px: x, py: y, m: 0, vx: 0, vy: 0 };
-  if (!alive()) return; const p = S.pet;
+  if (!alive() || (UI.settling() && !G.tool)) { D = null; return; } const p = S.pet;
   if (AGES.tap(x, y) || MEAL.tap(x, y) || GUEST.tap(x, y) || MATE.tap(x, y) || wipe(x, y)) { D = null; return; }
   if (here() && MOMENTS.tap(x, y, !MOMENTS.hidden() && onPet(x, y))) { D = null; return; }
   const plop = p.poops.findIndex((q, i) => Math.abs(poopX(q, i) - x) < 12 && Math.abs(V.ground + 4 - y) < 16); if (plop >= 0) { SIM.cleanMess(S, plop); fx('pop'); buzz(15); WORLD.puff('spark', x, y, 6); D = null; if (here() && !acting()) react('love', { d: .8 }); return changed(); }

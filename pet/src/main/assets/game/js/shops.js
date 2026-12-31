@@ -31,7 +31,7 @@
   };
 
   function open({ a, S, p, h, q, kid, says, hello, level, sheet, greet, leave, wear, season }) {
-    const id = h.id, M = ROOM[id], n = q.n, F = () => V.floor, Y = () => V.ground, kx = () => V.W - 33; let px = 20, dir = 1, tx = null, goal = null, next = null, act = null, actT = 0, actD = 0, after = null, step = 0, moving = false, say = '', sayT = 0, ks = '', kT = 0, khop = 0, job = null, hold = false, talkT = 9, shut = 0; const fxT = {};
+    const id = h.id, M = ROOM[id], n = q.n, F = () => V.floor, Y = () => V.ground, kx = () => V.W - 33; let px = 20, doing = '', calm = 0, spoke = 0, dir = 1, tx = null, goal = null, next = null, act = null, actT = 0, actD = 0, after = null, step = 0, moving = false, say = '', sayT = 0, ks = '', kT = 0, khop = 0, job = null, hold = false, talkT = 9, shut = 0; const fxT = {};
     const speak = (s, d = 2.8) => { kT = 0; say = s; sayT = d; SND.voice(p, 'talk', 2); }, tell = (s, d = 3.2) => { sayT = 0; ks = s; kT = d; SND.voice(q.pet, 'talk', 3); }, pose = (k, d, then) => { act = k; actT = 0; actD = d; after = then || null; };
     const TX = t => t[1] * V.W, thing = k => M.things.find(t => t[0] === k), hi = greet(); setTimeout(() => { if (shut) return; a.fx('good'); tell(hi ? `${hello}! Come in, come in.` : any(['Back again! Mind the step.', 'Make yourself at home.', 'Wipe your paws, dear.'])); if (hi) level(hi); G.dirty = true; }, 500);
     const DO = {
@@ -57,23 +57,23 @@
     const clocks = () => [[.29, 0], [.71, 0], [.29, 1], [.71, 1]].map(([u, r]) => [V.W * u, F() - 92 + r * 48]);
     function judge(ok, s) { const j = job; if (j.res) return; j.res = 1; j.resT = 0; j.n += ok; j.marks.push(ok); a.fx(ok ? 'good' : 'nope'); if (ok) { a.buzz(15); puff('spark', V.W / 2, F() - 60, 8, { w: 40 }); } tell(s, 1.7); }
     const begin = () => { job = { r: 0, n: 0, marks: [], wait: .7 }; JOB[id].start(job); a.fx('wake'); kT = sayT = 0; };
-    function finish() { const o = SIM.shift(S, id, job.n); job = null; G.dirty = true; a.fx(o.n > 1 ? 'win' : 'good'); if (o.n > 1) khop = 1.6; pose(o.n > 1 ? 'celebrate' : 'giggle', 1.6, () => speak(o.n === 3 ? says('Me clever!', ['Three out of three. I would like a badge.', 'I was born for this. And naps.']) : says('Fun!', ['I helped! Mostly!', 'It is harder than it looks.']))); if (o.c) { UI.toast(o.food || 'coin', `+${o.c} coins${o.food ? ` and a ${DATA.FOODS[o.food].name.toLowerCase()}` : ''}`, 'Thank you for helping'); level(o); } else UI.toast('good', `${o.n} of 3. Paid work again tomorrow.`); }
+    function finish() { const o = SIM.shift(S, id, job.n); job = null; calm = .9; hold = false; next = goal = tx = null; G.dirty = true; a.fx(o.n > 1 ? 'win' : 'good'); if (o.n > 1) khop = 1.6; pose(o.n > 1 ? 'celebrate' : 'giggle', 1.6, () => speak(o.n === 3 ? says('Me clever!', ['Three out of three. I would like a badge.', 'I was born for this. And naps.']) : says('Fun!', ['I helped! Mostly!', 'It is harder than it looks.']))); if (o.c) { UI.toast(o.food || 'coin', `+${o.c} coins${o.food ? ` and a ${DATA.FOODS[o.food].name.toLowerCase()}` : ''}`, 'Thank you for helping'); level(o); } else UI.toast('good', `${o.n} of 3. Paid work again tomorrow.`); }
     // ---- presses ----
     const act2 = () => { const t = thing(M.job); return { x: TX(t), off: 16, k: 'job', run: begin }; };
     function find(x, y) {
-      if (y > F() + 16) return null; if (x < 27 && y > F() - 62) return { x: 14, off: 0, k: 'out', run: leave }; if (x > V.W - 62 && y > F() - 70) return { x: V.W - 66, off: 0, k: 'keeper', run: () => { dir = 1; pose('wave', .6, () => sheet(any(['What can I do for you?', 'Yes, my dear?', 'Take your time.']))); } };
+      if (y > F() + 16) return null; if (x < 27 && y > F() - 62) return { x: 14, off: 0, k: 'out', run: leave }; if (x > V.W - 62 && y > F() - 70 && spoke > 0) return null; if (x > V.W - 62 && y > F() - 70) return { x: V.W - 66, off: 0, k: 'keeper', run: () => { dir = 1; pose('wave', .6, () => { if (next) return; goal = tx = null; hold = false; spoke = 1.2; sheet(any(['What can I do for you?', 'Yes, my dear?', 'Take your time.'])); }); } };
       for (const t of M.things) { const [w, hh] = PIECE[t[0]], b = F() - t[2] + 4; if (Math.abs(x - TX(t)) < w / 2 + 3 && y > b - hh - 3 && y < b + 3) return t[0] === M.job ? act2() : { x: TX(t), off: t[2] > 30 ? 0 : 16, k: t[0], run: DO[t[0]] }; } return null;
     }
-    const head = o => { goal = o; tx = clamp(o.x + (px < o.x ? -o.off : o.off), 14, V.W - 20); };
+    const key = o => o.k ? o.k + (o.k === 'keeper' ? '' : Math.round(o.x)) : '', head = o => { goal = o; tx = clamp(o.x + (px < o.x ? -o.off : o.off), 14, V.W - 20); };
     const api = {
       speak, tell, pose, keeperX: kx, petX: () => px, dbg: () => ({ job, act, px, find, begin, M, TX, kx: kx(), clocks }), move: x => { if (hold && !job && goal && !goal.k) goal.x = tx = clamp(x, 14, V.W - 20); }, up: () => { hold = false; },
-      down(x, y) { if (job) { if (x > V.W - 40 && y < V.top + 40) return; if (job.wait > 0 || job.res) return; hold = true; return JOB[id].down(job, x, y); } hold = true; a.fx('tap'); const o = find(x, y) || { x: clamp(x, 14, V.W - 20), off: 0 }; if (o.k) puff('spark', x, y, 2); if (act) next = o; else head(o); },
+      down(x, y) { if (calm > 0) return; if (job) { if (x > V.W - 40 && y < V.top + 40) return; if (job.wait > 0 || job.res) return; hold = true; return JOB[id].down(job, x, y); } hold = true; a.fx('tap'); const o = find(x, y) || { x: clamp(x, 14, V.W - 20), off: 0 }; if (o.k) puff('spark', x, y, 2); if (act) { if (!o.k || key(o) !== doing) next = o; } else head(o); },
       update(dt) {
-        step += dt; kT -= dt; sayT -= dt; khop = Math.max(0, khop - dt); for (const k in fxT) fxT[k] -= dt;
+        step += dt; calm -= dt; if (!G.sheet) spoke -= dt; kT -= dt; sayT -= dt; khop = Math.max(0, khop - dt); for (const k in fxT) fxT[k] -= dt;
         if (job) { if (G.sheet) return; if (job.wait > 0) { job.wait -= dt; return; } if (job.res) { if ((job.resT += dt) > 1.5) { if (job.r === 2) return finish(); const j = job; Object.assign(j, { r: j.r + 1, res: 0, wait: .35, pick: undefined }); hold = false; JOB[id].start(j); } return; } return JOB[id].step(job, dt); }
         if (act) { actT += dt; moving = false; if (actT > actD) { const f = after; act = after = null; f?.(); if (!act && next) { const o = next; next = null; head(o); } } return; }
         if (G.sheet) { moving = false; return; } if (next) { const o = next; next = null; head(o); } moving = false;
-        if (tx !== null) { const d = tx - px; if (Math.abs(d) < 2) { tx = null; const o = goal; goal = null; if (o?.k) { dir = Math.sign(o.x - px) || dir; if (o.k === 'out') shut = 1; o.run(); } } else { dir = Math.sign(d); px += dir * Math.min(Math.abs(d), 56 * dt); moving = true; } }
+        if (tx !== null) { const d = tx - px; if (Math.abs(d) < 2) { tx = null; const o = goal; goal = null; if (o?.k) { doing = key(o); dir = Math.sign(o.x - px) || dir; if (o.k === 'out') shut = 1; o.run(); } } else { dir = Math.sign(d); px += dir * Math.min(Math.abs(d), 56 * dt); moving = true; } }
         if ((talkT -= dt) < 0 && kT < 0 && sayT < 0) { talkT = 14 + R() * 10; tell(any(n.lines)); }
       },
       draw(x, t) {

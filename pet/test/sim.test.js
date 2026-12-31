@@ -175,3 +175,8 @@ test('village: three errands a day, friendship has a daily limit, presents come 
   for (const k in DATA.CROPS) assert.ok(Math.floor(DATA.FOODS[k].price * .9) < DATA.FOODS[k].price); assert.ok(!DATA.CROPS[SIM.offer(S, 'crumb').k]); while (!SIM.marketDay(S.last)) S.last += SIM.DAY; SIM.town(S); S.inv = { cake: 1, corn: 20 }; assert.equal(SIM.sell(S, 'cake'), 0); let n = 0; while (SIM.sell(S, 'corn')) n++; assert.equal(n, 12);
   for (const id in DATA.TOWN) { const t = DATA.TOWN[id]; assert.ok(DATA.HATS[t.perk] && DATA.SPECIES[t.sp]); for (const w of t.wear) assert.ok(DATA.HATS[w.split(':')[0]], w); for (const f of t.likes) assert.ok(DATA.FOODS[f]); }
 });
+test('village jobs pay once a day, one bauble a day, and everybody is out on New Year\'s Eve', () => {
+  const S = start(4); S.last = new Date(2026, 11, 20, 12).getTime(); const c = S.coins, a = SIM.shift(S, 'tock', 3); assert.equal(a.c, 22); assert.ok(S.coins >= c + 22); assert.equal(SIM.shift(S, 'tock', 3).c, undefined); assert.equal(SIM.shift(S, 'crumb', 3).food, 'cake');
+  for (let i = 0; i < 8; i++) { S.last = new Date(2026, 11, 20 + i, 12).getTime(); assert.ok(SIM.treeTime(S)); assert.equal(SIM.treeTime(S), null); } assert.equal(S.town.baub.length, 8); assert.ok(S.ach.bauble); S.last = new Date(2027, 0, 2, 12).getTime(); SIM.treeTime(S); assert.equal(S.town.baub.length, 9); S.last = new Date(2027, 11, 5, 12).getTime(); SIM.treeTime(S); assert.equal(S.town.baub.length, 1);
+  for (const id in DATA.TOWN) { assert.ok(SIM.about(id, new Date(2026, 11, 31, 23).getTime()), id); assert.ok(SIM.about(id, new Date(2027, 0, 1, 1).getTime()), id); } assert.ok(!SIM.about('crumb', new Date(2027, 0, 1, 4).getTime()));
+});

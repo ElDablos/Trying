@@ -26,7 +26,8 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
 - **Every age is a chapter.** Children ask big questions and remember your answers. Teenagers have a mood a day. Elders tell stories made of
   what really happened, wait for you before they go, and become a star over the garden that leaves the next egg a gift.
 - **There is a village.** Seven neighbours with their own hours, tastes and secrets, who remember you and notice what you wear. Three errands
-  a day, shops with daily finds, a game of tag, and a weekend market that buys what you grow (`js/town.js`).
+  a day, five shops to go inside (each with a small job: bake, pour, sort, listen, pose), a street that dresses up for Christmas, New Year and
+  Pumpkin Night (`js/shops.js`, `js/season.js`), a game of tag, and a weekend market that buys what you grow (`js/town.js`).
 - **Its home is real to it.** Tap almost any object and the pet goes to see. Left alone, it uses them by itself.
 - **It is an individual.** Coat, pattern, voice, favourite foods and six personality traits come from its genes, and are passed on.
 

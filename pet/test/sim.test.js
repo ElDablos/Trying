@@ -206,3 +206,16 @@ test('it learns from plain sentences, answers, corrects itself, asks and forgets
   const K = start(3); assert.ok(BRAIN.chat(K, 'my dog is called Rex').text.length < 12); assert.equal(TALK.book(K.pet.brain).dog.v, 'Rex'); K.pet.stage = 'child'; assert.match(BRAIN.chat(K, 'who is rex').text, /dog/);
   const W = start(4); W.pet.stage = 'adult'; const q = []; for (let i = 0; i < 60; i++) { const a = TALK.wonder(W); if (a) { q.push(a); W.pet.brain.ask = null; } } assert.equal(q.length, 3); assert.equal(new Set(q).size, 3);
 });
+
+test('talk: good news stays good, facts work backwards, plans are asked about, odd words are safe', () => {
+  const S = start(); S.pet.stage = 'adult'; const say = t => BRAIN.chat(S, t).text;
+  say('Rex is my dog'); assert.match(say('what is my dog called?'), /Rex/); say('My sisters name is Ann'); assert.match(say('who is Ann?'), /sister/);
+  assert.match(say("I'm not tired"), /good/i); assert.equal(S.pet.brain.facts.mood ?? null, null);
+  assert.match(say('I have a job interview tomorrow'), /interview/); S.last += 21 * 36e5; assert.match(TALK.greet(S), /interview/); assert.equal(S.pet.brain.facts.event, null);
+  for (const w of ['my hat is constructor', 'constructor is my toString', 'who is __proto__', 'forget constructor']) assert.doesNotMatch(say(w), /native|undefined/);
+});
+
+test('stars: paid once, fifteen in all', () => {
+  const S = start(), c = S.coins; assert.equal(SIM.star(S, 'catch', 0, 60), 2); assert.equal(S.coins, c + 30); assert.equal(SIM.star(S, 'catch', 60, 60), 0); assert.equal(SIM.star(S, 'catch', 60, 500), 1);
+  for (const k in DATA.STARS) { assert.ok(DATA.STARS[k][0] < DATA.STARS[k][1] && DATA.STARS[k][1] < DATA.STARS[k][2]); S.best[k] = 999; } assert.equal(SIM.allStars(S), 15);
+});

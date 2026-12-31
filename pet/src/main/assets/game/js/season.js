@@ -26,9 +26,9 @@
   const wreath = (x, X, y) => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; box(x, X + Math.cos(a) * 4.4 - 1, y + Math.sin(a) * 4.4 - 1, 3, 3, i % 3 ? '#3f8f56' : '#2f6f48'); if (i % 4 === 1) box(x, X + Math.cos(a) * 4.4, y + Math.sin(a) * 4.4, 1, 1, '#ff5f4e'); } box(x, X - 3, y + 4, 3, 2, '#ff5f4e'); box(x, X + 1, y + 4, 3, 2, '#ff5f4e'); };
   const pumpkin = (x, X, y, t, dark) => { x.drawImage(ART.icon('pumpkin'), X - 9 | 0, y - 15); if (dark > .3) { x.globalAlpha = .5 + Math.sin(t * 9 + X) * .2; box(x, X - 4, y - 7, 2, 2, '#ffe27a'); box(x, X + 2, y - 7, 2, 2, '#ffe27a'); box(x, X - 3, y - 4, 6, 1, '#ffe27a'); x.globalAlpha = 1; } };
   function banner(x, X, y, s, t, shake) {
-    const [a, b] = s.banner; x.font = '600 11px GamePixel, monospace'; x.textAlign = 'center'; const w = Math.ceil(x.measureText(a).width) + 14, h = b ? 32 : 19, col = s.id === 'newyear' || b ? ['#3b2a6e', '#ffe27a'] : s.winter ? ['#b8343c', '#ffffff'] : [s.c?.[0] || '#ffc145', INK], amp = shake > 0 ? 3 : 1.2;
+    const [a, b] = s.banner; const w = Math.max(ART.wide(a), b ? 76 : 0) + 14, h = b ? 32 : 19, col = s.id === 'newyear' || b ? ['#3b2a6e', '#ffe27a'] : s.winter ? ['#b8343c', '#ffffff'] : [s.c?.[0] || '#ffc145', INK], amp = shake > 0 ? 3 : 1.2;
     for (let i = 0; i < w; i++) { const o = Math.sin(t * 2 + i * .07) * amp | 0; box(x, X - w / 2 + i, y + o - 1, 1, h + 2, INK); box(x, X - w / 2 + i, y + o, 1, h, i < 3 || i > w - 4 ? col[1] : col[0]); } for (const o of [-w / 2 - 1, w / 2 - 1]) box(x, X + o, y - 8, 2, 9, INK);
-    const o = Math.sin(t * 2 + w * .035) * amp | 0; x.fillStyle = col[1]; x.fillText(a, X, y + 12 + o); if (b) { x.font = '600 14px GamePixel, monospace'; x.fillText(b, X, y + 27 + o); for (const k of [-34, 32]) { const g = Math.sin(t * 5 + k) > 0 ? '#ffffff' : '#ffc145'; box(x, X + k, y + 19 + o, 3, 3, g); box(x, X + k + 1, y + 17 + o, 1, 7, g); box(x, X + k - 2, y + 20 + o, 7, 1, g); } }
+    const o = Math.sin(t * 2 + w * .035) * amp | 0; ART.put(x, a, X, y + 12 + o, col[1], 11, 1); if (b) { ART.put(x, b, X, y + 29 + o, col[1], 14, 1); for (const k of [-34, 32]) { const g = Math.sin(t * 5 + k) > 0 ? '#ffffff' : '#ffc145'; box(x, X + k, y + 19 + o, 3, 3, g); box(x, X + k + 1, y + 17 + o, 1, 7, g); box(x, X + k - 2, y + 20 + o, 7, 1, g); } }
   }
   // ---- fireworks over the roofs ----
   function sky() {

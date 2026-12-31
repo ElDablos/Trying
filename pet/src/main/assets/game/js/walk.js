@@ -1,8 +1,8 @@
 // Walks: a trip you take together. Lead the way, rummage, sneak up on wild creatures, take a photo at the end.
 (() => {
   const { V, pb, puff, mix } = WORLD, C = ART.C, INK = '#2a1a38', R = Math.random, LEN = 1080;
-  const wrap = (x, s, w) => { const L = ['']; for (const q of s.split(' ')) { const i = L.length - 1, n = L[i] ? L[i] + ' ' + q : q; if (L[i] && x.measureText(n).width > w) L.push(q); else L[i] = n; } return L; };
-  const text = (x, s, X, Y, c = '#fff', z = 11) => { x.font = `600 ${z}px GamePixel, monospace`; x.textAlign = 'center'; x.lineWidth = 3; const L = wrap(x, s, V.W - 14); L.forEach((l, i) => { const y = Y - (L.length - 1 - i) * (z + 3); x.strokeStyle = INK; x.strokeText(l, X, y); x.fillStyle = c; x.fillText(l, X, y); }); };
+  const wrap = (x, s, w) => { const L = ['']; for (const q of s.split(' ')) { const i = L.length - 1, n = L[i] ? L[i] + ' ' + q : q; if (L[i] && ART.wide(n) > w) L.push(q); else L[i] = n; } return L; };
+  const text = (x, s, X, Y, c = '#fff', z = 11) => { const L = wrap(x, s, V.W - 14); L.forEach((l, i) => ART.put(x, l, X, Y - (L.length - 1 - i) * 12, c, L.length > 1 ? 11 : z, 0, V.W - 6)); };
   const eye = (B, x, y) => { B.box(x, y, 2, 2, INK); };
 
   // ---- wild creatures, facing left, feet at y 29 ----
@@ -102,7 +102,7 @@
       for (const o of spots) { const q = X(o.x); if (o.k === 'wild' && !o.met && !o.gone && o.x - px < 100 && o.x > px - 10) { if (o.look) text(x, '!', q - 2, Y - 38, '#ff6b5e', 20); x.fillStyle = INK; x.fillRect(q - 15, Y + 7, 30, 6); x.fillStyle = '#6d5a80'; x.fillRect(q - 14, Y + 8, 28, 4); x.fillStyle = o.alarm > .6 ? '#ff5f4e' : '#ffc145'; x.fillRect(q - 14, Y + 8, 28 * Math.min(1, o.alarm) | 0, 4); if (S.count.walks < 4) text(x, o.look ? 'Let go! Stand still' : 'Hold to sneak closer', V.W / 2, V.floor - 70, o.look ? '#ff9a8a' : '#ffe27a', 13); }
         if (o.on) { const r = 8 + o.ring * 26, ok = Math.abs(o.ring - .5) < .16; x.lineWidth = 2; for (const [rr, col] of [[21, '#fff3dc'], [r, ok ? '#77e08a' : '#ffc145']]) { x.strokeStyle = col; x.beginPath(); x.arc(X(px), Y - 24, rr, 0, 7); x.stroke(); } text(x, 'Tap when it turns green', V.W / 2, V.floor - 70, '#ffe27a', 13); } }
       if (hint > 0 && !zone() && !g.done && !spots.some(o => o.on)) text(x, 'Hold the screen to lead the way', V.W / 2, V.floor - 70, '#ffe27a', 13);
-      if (sayT > 0 && say1) { x.font = '600 11px GamePixel, monospace'; const L = wrap(x, say1, V.W - 24), w1 = Math.ceil(Math.max(...L.map(l => x.measureText(l).width))) + 12, h1 = L.length * 13 + 6, bx = Math.max(3, Math.min(V.W - w1 - 3, X(px) - w1 / 2)) | 0, by = Y - 63 - h1; x.fillStyle = INK; x.fillRect(bx, by, w1, h1); x.fillStyle = '#fff'; x.fillRect(bx + 2, by + 2, w1 - 4, h1 - 4); x.fillStyle = INK; x.textAlign = 'center'; L.forEach((l, i) => x.fillText(l, bx + w1 / 2, by + 13 + i * 13)); }
+      if (sayT > 0 && say1) { const L = wrap(x, say1, V.W - 24), w1 = Math.ceil(Math.max(...L.map(ART.wide))) + 12, h1 = L.length * 13 + 6, bx = Math.max(3, Math.min(V.W - w1 - 3, X(px) - w1 / 2)) | 0, by = Y - 63 - h1; x.fillStyle = INK; x.fillRect(bx, by, w1, h1); x.fillStyle = '#fff'; x.fillRect(bx + 2, by + 2, w1 - 4, h1 - 4); L.forEach((l, i) => ART.put(x, l, bx + w1 / 2, by + 12 + i * 13, INK, 11, 1)); }
       if (g.done && !g.shot && g.doneT > .7) { text(x, 'Tap to take a photo', V.W / 2, V.top + 26, '#ffe27a', 15); x.strokeStyle = '#fff'; x.lineWidth = 2; const q = 14; for (const [a1, b1, c1, d1] of [[8, V.top + 36, 1, 1], [V.W - 8, V.top + 36, -1, 1], [8, V.H - 10, 1, -1], [V.W - 8, V.H - 10, -1, -1]]) { x.beginPath(); x.moveTo(a1 + c1 * q, b1); x.lineTo(a1, b1); x.lineTo(a1, b1 + d1 * q); x.stroke(); } }
       else if (!g.done) { x.fillStyle = INK; x.fillRect(8, V.H - 8, V.W - 16, 4); x.fillStyle = '#ffe27a'; x.fillRect(8, V.H - 7, (V.W - 16) * Math.min(1, px / (END - 46)) | 0, 2); }
       if (flash > 0) { x.fillStyle = `rgba(255,255,255,${flash})`; x.fillRect(0, 0, V.W, V.H); }

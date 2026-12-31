@@ -77,7 +77,8 @@
 
   // ---- new saves and new pets ----
   // Fills in whatever a save from an older version does not have yet.
-  function upgrade(S) { for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 };
+  function upgrade(S) { for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 }; if (S.found && !S.secrets) { S.secrets = {}; for (const k in S.found) if (k !== 'd' && k !== 'n') { S.secrets[k] = S.found[k]; delete S.found[k]; } }   // 1.6 kept both in one drawer
+   
     const p = S.pet; if (p && !p.past) { p.past = [{ id: 'hatch', k: 'family', t: p.born, x: 'you gave me my name' }]; for (const d of (p.diary || []).slice().reverse()) if (d.kind === 'trip') remember(S, 'trip' + d.t, 'trip', d.text.replace(/^Went/, 'I went').replace(/\.$/, ''), d.t); } return S; }
 
   // ---- memories: real events it may bring up days or weeks later. x reads on from "Remember when". ----
@@ -122,7 +123,7 @@
     };
     upgrade(S);
     S.egg = null; S.light = true; S.dex.blip = S.dex.blip || S.last;
-    note(S, 'hatch', `Hatched! First thing I saw was you.`);
+    note(S, 'hatch', `Hatched! First thing I saw was you.`); if (e.heir) remember(S, 'heir', 'love', `${e.heir.from} left me ${{ brave: 'its courage', cuddly: 'its warm heart', curious: 'all its questions' }[e.heir.k]}`);
     award(S, 'hatch'); if (e.g.coat >= DATA.RARE_FROM) award(S, 'rare');
     if (e.gen >= 2) award(S, 'gen2'); if (e.gen >= 5) award(S, 'gen5');
   }
@@ -258,7 +259,7 @@
     // growing up
     const total = STAGE_HOURS[p.stage];
     if (total && p.stageAge >= total * HOUR) evolve(S, on);
-    if (p.stage === 'elder' && p.age > lifespan(p)) return die(S, on, 'age');
+    if (p.stage === 'elder') { if (!p.ready && p.age > lifespan(p)) { p.ready = S.last; on && on('ready'); } if (p.ready && S.last - p.ready > 3 * DAY) return die(S, on, 'age'); }   // it waits for you to say goodbye
     if (p.health <= 0) return die(S, on, 'neglect');
   }
   function fallAsleep(S, on, now) {
@@ -339,6 +340,7 @@
         if (e === 'need') say('need-' + a, T[a]); else if (e === 'sick') say('sick', `${nm} feels poorly and needs medicine.`);
         else if (e === 'poop') say('poop', `${nm} had a little accident. Best not to step there.`);
         else if (e === 'evolve') say('evolve', `Something is happening to ${nm}! Come and look.`, true);
+        else if (e === 'ready') say('ready', `${nm} would love to spend a day with you. No hurry.`, true);
         else if (e === 'lights') say('lights', `${nm} fell asleep with the light on.`, true);
         else if (e === 'wake' && !p.nap) say('wake', `${nm} is awake and looking for you.`);
       });
@@ -472,9 +474,12 @@
   const canPair = S => S.pet && ['adult', 'elder'].includes(S.pet.stage) && S.pet.bond >= 40 && !S.pet.dead && !S.next;
   function pair(S, f) { const p = S.pet; if (!canPair(S)) return false; S.next = { g: cross(S, p.g, f.g), gen: p.gen + 1, warmth: 0, parents: [p.name, f.name] }; note(S, 'love', `${f.name} and I have an egg. An egg!`); return true; }
   // Ends this pet's chapter. A living pet retires to the meadow; either way it goes in the album.
+  // A goodbye said in person. gift is the part of its character it leaves to the next egg.
+  function sayGoodbye(S, gift) { S.pet.gift = gift; die(S, null, 'age'); note(S, 'love', 'We said goodbye properly. I am not sad. I am a star.'); award(S, 'farewell'); }
   function nextGeneration(S) {
     const p = S.pet; S.album.unshift({ name: p.name, g: p.g, species: p.species, gen: p.gen, age: p.age, born: p.born, end: S.last, how: p.dead ? p.cause : 'retired', bond: Math.round(p.bond), hat: S.use.hat });
     S.egg = S.next || { g: p.dead && p.cause === 'neglect' ? randomGenome(S) : cross(S, p.g, stranger(S).g), gen: p.gen + 1, warmth: 0, parents: [p.name] };
+    if (p.gift) { S.egg.g = { ...S.egg.g, [p.gift]: Math.round(clamp(Math.max(55, S.egg.g[p.gift]) + 20)) }; S.egg.heir = { from: p.name, k: p.gift }; }
     if (S.mate) S.mate.rel = Math.min(S.mate.rel, 35);
     S.next = null; S.pet = null; S.trip = null; S.light = true; S.sitter = false;
   }
@@ -501,5 +506,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
 
-  globalThis.SIM = { relWord, favOf, playdate, guestSnack, guestGift, caught, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { sayGoodbye, relWord, favOf, playdate, guestSnack, guestGift, caught, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

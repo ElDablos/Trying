@@ -130,7 +130,7 @@
       const py = f - 88; if (py > top + 16) { box(x, 14, py, 28, 34, '#2c2a55'); x.drawImage(ART.icon('star'), 19, py + 6); x.fillStyle = '#ffd84a'; for (const [a, b] of [[18, 26], [36, 5], [33, 28], [24, 30]]) x.fillRect(14 + a - 8, py + b, 1, 1); }
       box(x, W - 36, f - 24, 26, 28, '#c07a4a'); x.fillStyle = '#7a4c34'; x.fillRect(W - 35, f - 11, 24, 1); x.fillStyle = '#f3d08a'; x.fillRect(W - 25, f - 18, 4, 2); x.fillRect(W - 25, f - 5, 4, 2);
       x.drawImage(pb('lampB' + S.light, 26, 30, B => { B.e(12.5, 27, 6, 2, C.brown); B.l(12.5, 26, 12.5, 14, 1.2, C.brown); B.p([[7, 2], [18, 2], [23, 15], [2, 15]], S.light ? C.yellow : C.grey); }), W - 36, f - 54); spot.lamp = [W - 42, f - 58, 38, 32];
-      x.drawImage(pb('bed', 122, 62, B => { B.e(12, 26, 7, 24, C.brown, { n: 5 }); B.e(108, 36, 5, 15, C.brown, { n: 5 }); B.box(8, 48, 6, 12, C.brown[2]); B.box(105, 48, 6, 12, C.brown[1]); B.e(60, 41, 48, 11, C.white, { n: 6 }); B.e(32, 29, 14, 7, C.white, { n: 3 }); }), 6, bedY() - 40); spot.bed = [8, bedY() - 40, 118, 60]; return s;
+      x.drawImage(pb('bed', 122, 62, B => { B.e(12, 26, 7, 24, C.brown, { n: 5 }); B.box(8, 48, 6, 12, C.brown[2]); B.e(60, 41, 48, 11, C.white, { n: 6 }); B.e(36, 24, 19, 12, C.white, { n: 2.7 }); B.l(50, 30, 53, 34, .5, C.grey); }), 6, bedY() - 40); if (!S.pet?.asleep && !(MOMENTS.hidden() && MOMENTS.peek())) NOOK.empty(); spot.bed = [8, bedY() - 40, 118, 60]; return s;
     },
     garden(x, S, now, t) {
       const { W, H, floor: f, bottom } = V, s = sky(x, 0, 0, W, f + 4, now, t, V.top), sd = s.h > 6 && s.h < 20, sk = sd ? (s.h - 6) / 14 : ((s.h + 4) % 24) / 10, n = s.dark * .7, wt = s.wx.season === 'winter', au = s.wx.season === 'autumn', G = c => mix(c, '#1a2350', n);

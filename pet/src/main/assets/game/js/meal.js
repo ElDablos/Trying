@@ -25,7 +25,7 @@
   const OF = { milk: 'lip', smoothie: 'lip', icecream: 'freeze', sundae: 'freeze', cake: 'cake', ccake: 'cake', corn: 'pop', popcorn: 'pop', ramen: 'noodle', sramen: 'noodle', curry: 'fire', burger: 'burp', pizza: 'burp', chowder: 'burp', fish: 'bone', sushi: 'bone', carrot: 'beam', apple: 'worm', pie: 'worm', berry: 'seeds', tart: 'seeds', salad: 'seeds', cookie: 'crumbs', pumpkin: 'spook', ppie: 'spook', star: 'cosmic', stardust: 'cosmic', rice: 'grain', pudding: 'grain', mush: 'green' };
   TOUCH.more(Object.keys(EAT).length);
   // Runs once the normal reaction is over. Always the first time, then about half the time, and never while more food is waiting.
-  function after(id) { const k = OF[id]; if (!k || !here() || MOMENTS.busy() || WAIT.length || P().sick || ((G.S.found?.['m-' + k] | 0) && R() > .5)) return nextAct(); TOUCH.found('m-' + k, 0); EAT[k](id); }
+  function after(id) { const k = OF[id]; if (!k || !here() || MOMENTS.busy() || WAIT.length || P().sick || ((G.S.secrets?.['m-' + k] | 0) && R() > .5)) return nextAct(); TOUCH.found('m-' + k, 0); EAT[k](id); }
 
   // ---- candles: tap them, or it blows them out itself ----
   const at = i => [A.x + 20 + i * 7, V.ground - 26];

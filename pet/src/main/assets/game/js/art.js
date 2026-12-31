@@ -205,6 +205,7 @@
         if (mt === 'chew') { B.box(x - 2, y + 1, 5, 1, ink); B.dot(x - 3, y, ink); B.dot(x + 3, y, ink); } if (mt === 'tongue') { B.box(x - 2, y, 5, 1, ink); B.box(x, y + 1, 2, 2, tongue); }
         if (r.fang && !['open', 'cry', 'chew', 'o'].includes(mt)) B.dot(x + 2, y + (mt === 'smile' ? 1 : 2), WHITE);
       }
+      if (o.shades) { const ew = r.eye[0], eh = Math.max(4, r.eye[1] - 1), y = Math.round(fy - eh / 2); B.box(fx - r.gap - ew / 2 - 2, y, r.gap * 2 + ew + 4, 2, INK); for (const s of [-1, 1]) { B.box(fx + s * r.gap - ew / 2 - 1, y, ew + 3, eh, INK); B.box(fx + s * r.gap - ew / 2 + 1, y + 1, 2, 1, C.blue[4]); } }
       if (r.gem) B.p([[hx, top + 1], [hx + 3, top + 4], [hx, top + 8], [hx - 3, top + 4]], C.teal);
       if (pose.stage === 'elder' && !r.beak && !r.screen) { for (const s of [-1, 1]) B.e(x + s * 3.4, y - .4, 3, 1.3, C.white, { rot: s * .35 }); }
     }

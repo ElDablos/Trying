@@ -107,9 +107,9 @@
   // ---- picking, counting and getting fed up ----
   const last = {}; let pokes = [];
   // Every surprise is counted once.
-  function found(id, i) { const S = G.S, L = S.found ||= {}, b = 1 << i; if ((L[id] | 0) & b) return; L[id] = (L[id] | 0) | b; const n = count(S); S.coins += 2; WORLD.puff('spark', A.x, V.ground - 54, 5); if (n === 1 || n % 10 === 0 || n === total) UI.toast('star', n === 1 ? 'You found a house secret! Everything here has a few. Keep poking.' : `${n} of ${total} house secrets found.`); if (n >= 25) SIM.award(S, 'poke'); G.dirty = true; UI.hud(); }
-  const count = S => Object.values(S.found || {}).reduce((a, v) => { for (v |= 0; v; v &= v - 1) a++; return a; }, 0);
-  function pick(id, n, seenId = id) { if (TOUCH.force >= 0) { const i = TOUCH.force % n; TOUCH.force = -1; found(seenId, i); return i; } const L = G.S.found?.[seenId] | 0, w = [...Array(n).keys()].filter(i => n < 2 || i !== last[id]), fresh = w.filter(i => !(L & 1 << i)), i = fresh.length && R() < .7 ? any(fresh) : any(w); last[id] = i; found(seenId, i); return i; }
+  function found(id, i) { const S = G.S, L = S.secrets ||= {}, b = 1 << i; if ((L[id] | 0) & b) return; L[id] = (L[id] | 0) | b; const n = count(S); S.coins += 2; WORLD.puff('spark', A.x, V.ground - 54, 5); if (n === 1 || n % 10 === 0 || n === total) UI.toast('star', n === 1 ? 'You found a house secret! Everything here has a few. Keep poking.' : `${n} of ${total} house secrets found.`); if (n >= 25) SIM.award(S, 'poke'); G.dirty = true; UI.hud(); }
+  const count = S => Object.values(S.secrets || {}).reduce((a, v) => { for (v |= 0; v; v &= v - 1) a++; return a; }, 0);
+  function pick(id, n, seenId = id) { if (TOUCH.force >= 0) { const i = TOUCH.force % n; TOUCH.force = -1; found(seenId, i); return i; } const L = G.S.secrets?.[seenId] | 0, w = [...Array(n).keys()].filter(i => n < 2 || i !== last[id]), fresh = w.filter(i => !(L & 1 << i)), i = fresh.length && R() < .7 ? any(fresh) : any(w); last[id] = i; found(seenId, i); return i; }
   function fedUp(id) { pokes = pokes.filter(q => G.t - q[1] < 9); pokes.push([id, G.t]); if (pokes.filter(q => q[0] === id).length < 5) return false; pokes = []; return true; }
   function enough() { react('cross', { d: 1.6 }); say('Buh!', 'Stop poking it!', ['You are wearing it out.', 'It is tired. I am tired.', 'Poke something else. Poke me.']); }
   // Do it now, or straight after what the pet is busy with.

@@ -22,7 +22,7 @@ function live(S, days, gap, extra) {
 test('a cared-for pet reaches every stage and dies of old age after three weeks or more', () => {
   const S = start(3), log = live(S, 60, 60, S => { S.pet.smart += 1; });
   assert.deepEqual(log.filter(l => l[0] === 'evolve').length, 4); assert.equal(S.pet.cause, 'age'); assert.equal(S.pet.species, 'hootle');
-  const d = S.pet.age / SIM.DAY; assert.ok(d >= 21 && d <= 33, 'lived ' + d);
+  const d = S.pet.age / SIM.DAY; assert.ok(d >= 24 && d <= 36, 'lived ' + d); assert.equal(log.filter(l => l[0] === 'ready').length, 1);
 });
 test('an abandoned pet survives a full day but not a week; gentle mode never kills', () => {
   for (let s = 1; s < 25; s++) {
@@ -149,4 +149,13 @@ test('playdates: friendship grows slowly, favourites are found, one thank-you a 
 });
 test('first steps: only a brand new game is guided, never an old save', () => {
   assert.deepEqual(SIM.newGame(Date.now(), 'classic').first, {}); const old = SIM.newGame(Date.now(), 'classic'); delete old.first; const S = SIM.upgrade(old) || old; assert.equal(S.first, undefined);
+});
+test('an old pet waits three days for a goodbye, and what it leaves behind reaches the next one', () => {
+  const S = start(4); Object.assign(S.pet, { stage: 'elder', species: 'mewsy', age: 40 * SIM.DAY, food: 90, love: 90, fun: 90, clean: 90 }); S.pet.brain.known = {}; const seen = [], on = e => seen.push(e);
+  SIM.advance(S, S.last + SIM.HOUR, on); assert.ok(S.pet.ready && !S.pet.dead && seen.includes('ready'));
+  live(S, 2, 60); assert.ok(!S.pet.dead, 'left before three days'); SIM.sayGoodbye(S, 'brave'); assert.equal(S.pet.cause, 'age'); assert.ok(S.ach.farewell);
+  SIM.nextGeneration(S); assert.equal(S.album[0].how, 'age'); assert.ok(S.egg.g.brave >= 75); SIM.hatch(S, 'Next'); assert.ok(S.pet.past.some(m => m.id === 'heir' && /Test left me its courage/.test(m.x)));
+});
+test('house secrets live apart from the daily treasure count', () => {
+  const S = start(5); S.found = { d: '2026-1-1', n: 2, fridge: 3 }; delete S.secrets; SIM.upgrade(S); assert.deepEqual(S.secrets, { fridge: 3 }); assert.deepEqual(S.found, { d: '2026-1-1', n: 2 });
 });

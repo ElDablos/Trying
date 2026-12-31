@@ -36,6 +36,8 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | House secrets | Press everything. Which ones are funny, which get old? | Waiting |
 | Smooth presses | Press lots of things while it is busy. Does it finish, then come over? | Waiting |
 | Meals | Drag food up high and let go. Blow out the cake candles | Waiting |
+| Bed and hiding | Does bedtime look natural? Find it in each of the five hiding places | Waiting |
+| Ages | Tap the yellow question mark. Teens have a mood each day; knock three times on Keep Out | Waiting |
 | Photo booth | Menu, Photo booth, take one and send it | Waiting |
 | iPhone | Add to Home Screen, then play with no signal | Waiting |
 
@@ -55,7 +57,7 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [x] Personality you can see: brave, lazy and tidy pets move and choose differently
 - [x] Memories: it brings up things you did together weeks ago
 - [x] A second pet at home: a housemate to play, squabble and share with
-- [ ] Teen moods and a proper farewell for elders
+- [x] Teen moods and a proper farewell for elders
 
 ### 3. A bigger world
 - [x] Trips you can walk through, with things to find, instead of a timer

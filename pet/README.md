@@ -21,6 +21,8 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
   fridge, waters your plants if you raised it well, and has friends who drop by.
 - **It starts things.** High fives, hiccups that need curing, an itch to find, staring contests, hide and seek across the rooms.
   It learns which ones you answer, and those become your rituals.
+- **Every age is a chapter.** Children ask big questions and remember your answers. Teenagers have a mood a day. Elders tell stories made of
+  what really happened, wait for you before they go, and become a star over the garden that leaves the next egg a gift.
 - **Its home is real to it.** Tap almost any object and the pet goes to see. Left alone, it uses them by itself.
 - **It is an individual.** Coat, pattern, voice, favourite foods and six personality traits come from its genes, and are passed on.
 
@@ -68,7 +70,7 @@ Made for a few short visits a day over three to four weeks, not one long sitting
 
 - `src/main/assets/game/` is the game: plain JavaScript and canvas, no libraries, no build step. Open `index.html` through any web server to play in a browser.
   - `sim.js` life rules, genetics, forecasting. `brain.js` decisions, learning, speech. `data.js` all content and prices.
-  - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `party.js` special days and the star map. `backup.js` backup codes. `mate.js` the housemate. `meal.js` what each food does, candles and catching dropped snacks. `touch.js` everything in the house you can poke. `booth.js` the photo booth. `walk.js` walks, wild creatures and photos. `guest.js` playdates. `start.js` the first five minutes. `web.js` and `sw.js` the browser version for iPhones. `moments.js` shared moments and furniture. `games.js` minigames. `audio.js` synthesised sound.
+  - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `party.js` special days and the star map. `backup.js` backup codes. `mate.js` the housemate. `ages.js` big questions, teenage moods, elder stories and the goodbye. `nook.js` the bed and the hiding places. `meal.js` what each food does, candles and catching dropped snacks. `touch.js` everything in the house you can poke. `booth.js` the photo booth. `walk.js` walks, wild creatures and photos. `guest.js` playdates. `start.js` the first five minutes. `web.js` and `sw.js` the browser version for iPhones. `moments.js` shared moments and furniture. `games.js` minigames. `audio.js` synthesised sound.
   - `main.js` loop, input, saving. `ui.js` panels.
 - `src/main/java/` is a small Kotlin shell: save file, alarms, notifications, widget, vibration, shake, steps, speech.
 - The simulation is deterministic, so on leaving the app it plays the next 36 hours forward and schedules alarms for the moments that matter. An hourly job reads the same plan in case the phone dropped an alarm. Nothing else runs in the background.

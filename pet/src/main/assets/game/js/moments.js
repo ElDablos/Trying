@@ -21,11 +21,8 @@
     const B = p.brain.rit || {}, w = Object.keys(MO).filter(k => MO[k].w() > 0).map(k => [k, MO[k].w() * Math.exp(B[k]?.[1] || 0) * (k === M.last ? .1 : 1)]); let r = R() * w.reduce((a, b) => a + b[1], 0); for (const [k, v] of w) if ((r -= v) <= 0) return begin(k); return false;
   }
 
-  const HIDE = {   // where it squeezes itself, and which part of the picture it shows through
-    living: c => ({ e: W() - 61, y: V.floor + 6 }), kitchen: c => ({ e: W() - 47, y: V.floor + 6 }), bedroom: c => ({ e: W() - 37, y: V.floor + 6 }), garden: c => ({ x: W() * .72, top: V.floor - 20 }), bath: c => ({ x: 34, top: V.floor - 37 }),
-  };
-  const CLUE = { living: 'A book falls off a shelf somewhere.', kitchen: 'Something clatters like a pot lid.', bath: 'You hear a tiny splash.', bedroom: 'A drawer creaks.', garden: 'The fence is giggling.' };
-  function hideAt(c) { const s = HIDE[c.room](), r = baby() ? 9 : 13, k = c.peek || 0; if (s.top) return { x: s.x, y: s.top + (baby() ? 24 : 46) - k * (baby() ? 13 : 20), clip: [0, 0, W(), s.top], tx: s.x, ty: s.top - 8 }; return { x: s.e + r * (1.05 - k * 1.1), y: s.y, clip: [0, 0, s.e, V.H], tx: s.e - 6, ty: s.y - 16 }; }
+  const CLUE = { living: 'A cabinet door creaks.', kitchen: 'Somebody left the fridge open.', bath: 'You hear a tiny splash.', bedroom: 'The quilt just moved.', garden: 'A bush is giggling.' };
+  function hideAt(c) { const [tx, ty] = NOOK.at(c.room); return { tx, ty, k: c.peek || 0 }; }
 
   const MO = {
     hide: {
@@ -36,7 +33,7 @@
         if (at && (c.gig = (c.gig ?? .7) - dt) < 0) { c.gig = 4; SND.voice(P(), 'happy', 2); } if (!c.clue && c.t > 9) { c.clue = 1; UI.toast('games', CLUE[c.room]); fx('crack'); }
         if (c.t > 75) { c.on = false; A.x = W() / 2; end(false); react('celebrate'); say('Hee hee hee!', 'I win! I win!', 'I win. I have been in there for ages.'); }
       },
-      tap(c, x, y) { if (!c.on || G.room !== c.room) return false; const h = hideAt(c); if (Math.abs(x - h.tx) > 20 || Math.abs(y - h.ty) > 32) return false; c.on = false; A.x = Math.max(30, Math.min(W() - 30, h.tx)); end(true); G.S.count.seek = (G.S.count.seek || 0) + 1; if (G.S.count.seek >= 10) SIM.award(G.S, 'seek'); react('celebrate'); fx('win'); buzz(40); cheer(7); say(['EEP!', 'Bubu!!'], ['You found me!', 'Again! Again!'], ['How did you know?!', 'Fine. You are good at this.']); return true; },
+      tap(c, x, y) { if (!c.on || G.room !== c.room) return false; const h = hideAt(c); if (Math.abs(x - h.tx) > 28 || Math.abs(y - h.ty) > 32) return false; c.on = false; A.x = Math.max(30, Math.min(W() - 30, h.tx)); end(true); G.S.count.seek = (G.S.count.seek || 0) + 1; if (G.S.count.seek >= 10) SIM.award(G.S, 'seek'); react('celebrate'); fx('win'); buzz(40); cheer(7); say(['EEP!', 'Bubu!!'], ['You found me!', 'Again! Again!'], ['How did you know?!', 'Fine. You are good at this.']); return true; },
     },
     five: {
       w: () => .9, start(c) { ACTOR.go(W() / 2, 'five', { d: 99 }); say(['Bip?', 'Bop!'], ['High five!', 'Up top!'], ['High five. On the ring.', 'Up top!']); },

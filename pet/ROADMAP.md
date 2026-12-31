@@ -10,7 +10,7 @@
 |---|---|
 | Life | Egg to elder in real time, 18 forms, needs, moods, visible character, sleep, illness, Gentle and Classic modes, babysitter |
 | Mind | Learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
-| Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 86 surprises; presses queue and never cut an animation short |
+| Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
 | World | 5 rooms, real day and night, seasons, weather, garden with 5 crops, 4 trips with postcards |
 | Make | 14 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 16 keepsakes, trophies, family tree and breeding |
@@ -35,6 +35,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Walks | Does holding to lead and letting go feel right? | Waiting |
 | House secrets | Press everything. Which ones are funny, which get old? | Waiting |
 | Smooth presses | Press lots of things while it is busy. Does it finish, then come over? | Waiting |
+| Meals | Drag food up high and let go. Blow out the cake candles | Waiting |
 | Photo booth | Menu, Photo booth, take one and send it | Waiting |
 | iPhone | Add to Home Screen, then play with no signal | Waiting |
 

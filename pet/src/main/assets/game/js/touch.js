@@ -102,10 +102,11 @@
     () => { over(5, (k, t) => { const x = 20 + k * (W() - 40), y = F() - 30 + Math.sin(t * 2) * 5; cx.fillStyle = INK; cx.fillRect(x | 0, y | 0, 4, 3); cx.fillStyle = '#e0605e'; cx.fillRect(x + 1 | 0, y | 0, 2, 2); cx.fillStyle = INK; for (const a of [-1, 4]) cx.fillRect(x + a | 0, y + (t * 8 & 1) | 0, 1, 2); }); react('look', { d: 3, then: () => say('Bug!', 'Ladybird!', ['She has somewhere to be.', 'Let her through. She lives here.']) }); },
   ];
   const SETS = { ...NEW, sky2: SKY, grass: GRASS, mat: MAT, wall: WALL }, BASE = { ...X };
-  const total = Object.values(SETS).reduce((a, l) => a + l.length, 0) + Object.values(BASE).reduce((a, l) => a + l.length + 1, 0);
+  let total = Object.values(SETS).reduce((a, l) => a + l.length, 0) + Object.values(BASE).reduce((a, l) => a + l.length + 1, 0);
 
   // ---- picking, counting and getting fed up ----
   const last = {}; let pokes = [];
+  // Every surprise is counted once.
   function found(id, i) { const S = G.S, L = S.found ||= {}, b = 1 << i; if ((L[id] | 0) & b) return; L[id] = (L[id] | 0) | b; const n = count(S); S.coins += 2; WORLD.puff('spark', A.x, V.ground - 54, 5); if (n === 1 || n % 10 === 0 || n === total) UI.toast('star', n === 1 ? 'You found a house secret! Everything here has a few. Keep poking.' : `${n} of ${total} house secrets found.`); if (n >= 25) SIM.award(S, 'poke'); G.dirty = true; UI.hud(); }
   const count = S => Object.values(S.found || {}).reduce((a, v) => { for (v |= 0; v; v &= v - 1) a++; return a; }, 0);
   function pick(id, n, seenId = id) { if (TOUCH.force >= 0) { const i = TOUCH.force % n; TOUCH.force = -1; found(seenId, i); return i; } const L = G.S.found?.[seenId] | 0, w = [...Array(n).keys()].filter(i => n < 2 || i !== last[id]), fresh = w.filter(i => !(L & 1 << i)), i = fresh.length && R() < .7 ? any(fresh) : any(w); last[id] = i; found(seenId, i); return i; }
@@ -135,5 +136,5 @@
   }
   // Lamp off: sometimes a hand shadow appears on the wall.
   function lampOff() { if (!free() || R() > .5) return; over(4.5, (k, t) => { cx.globalAlpha = Math.min(1, peek(k)) * .4; cx.fillStyle = '#1a1030'; const x = W() * .36, y = F() - 34, e = Math.sin(t * 5) > 0 ? 2 : 0; cx.beginPath(); cx.ellipse(x, y, 13, 11, 0, 0, 7); cx.fill(); cx.beginPath(); cx.ellipse(x - 6, y - 17, 3, 11, -.2 - e * .08, 0, 7); cx.fill(); cx.beginPath(); cx.ellipse(x + 5, y - 17, 3, 11, .2 + e * .08, 0, 7); cx.fill(); }); soon(900, () => free() && !acting() && (react('wave', { d: 2.6 }), say('Ooo!', 'Shadow bunny!', ['Look! A rabbit! It is my hands.', 'And now, a snail. Same as the rabbit.']))); }
-  globalThis.TOUCH = { things, run, anywhere, fedUp, lampOff, ask, enough, paint, count, total, SETS, BASE, clear: () => { O = []; } };
+  globalThis.TOUCH = { over, say, found, more: n => { total += n; }, get total() { return total; }, things, run, anywhere, fedUp, lampOff, ask, enough, paint, count, SETS, BASE, clear: () => { O = []; } };
 })();

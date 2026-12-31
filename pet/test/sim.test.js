@@ -1,6 +1,6 @@
 // Run with: node --test pet/test/*.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
-for (const f of ['data', 'sim', 'brain']) require(path.join(__dirname, '../src/main/assets/game/js', f + '.js'));
+for (const f of ['data', 'sim', 'brain', 'backup']) require(path.join(__dirname, '../src/main/assets/game/js', f + '.js'));
 const T0 = new Date(2026, 5, 1, 9, 0).getTime();
 const start = (seed = 1, mode) => { const S = SIM.newGame(T0, mode, seed); SIM.hatch(S, 'Test'); return S; };
 
@@ -98,4 +98,16 @@ test('special days give one present each, and postcards change the trip', () => 
   const S = start(), t = new Date(2026, 11, 31, 20).getTime(); assert.ok(SIM.occasion(S, t).hat); assert.equal(SIM.occasion(S, t), null); assert.equal(SIM.occasion(S, t + 6 * SIM.HOUR), null, 'New Year is one party over two days'); assert.equal(SIM.festival(new Date(2026, 4, 5).getTime()), null);
   Object.assign(S.pet, { stage: 'child', energy: 90, food: 90, asleep: false }); assert.ok(SIM.startTrip(S, 'park')); assert.equal(SIM.tripCard(S), null); S.last += 11 * SIM.MIN; assert.ok(SIM.tripCard(S)); assert.ok(SIM.answerCard(S, 0).text); assert.equal(SIM.answerCard(S, 1), null, 'only one answer'); S.last += 10 * SIM.MIN; assert.ok(SIM.endTrip(S).card.text);
   for (const k in DATA.TRIPS) for (const c of DATA.POSTCARDS[k]) for (const o of c.slice(1)) assert.ok(SIM.TRAITS.includes(o[1]) || DATA.TRAITS[o[1]], o[1]);
+});
+test('star map: pages need their goal and a day between them, and end with the lantern', () => {
+  const S = start(); assert.equal(SIM.turnPage(S, T0), null); Object.assign(S.count, { meals: 9, harvest: 1, games: 9, trips: 1, tricks: 1 }); S.book = { pie: 1, tart: 1, salad: 1 }; Object.assign(S.pet, { bond: 90, stage: 'teen' });
+  let t = T0, n = 0; while (SIM.turnPage(S, t)) { n++; assert.equal(SIM.turnPage(S, t + SIM.HOUR), null, 'one a day'); t += SIM.DAY; } assert.equal(n, DATA.STORY.length); assert.equal(S.use.yard, 'lantern'); assert.equal(SIM.chapter(S, t), null);
+});
+test('old saves gain the new furniture without losing anything', () => {
+  const S = start(), O = JSON.parse(JSON.stringify(S)); for (const k in DATA.DECOR) { delete O.own[k]; delete O.use[k]; } delete O.story; assert.deepEqual(SIM.upgrade(O), S); O.use.corner = 'tank'; assert.equal(SIM.upgrade(O).use.corner, 'tank');
+});
+test('backup codes bring everything back, refuse rubbish, undo the preview clock and carry no markup', async () => {
+  const S = start(5); live(S, 6, 180); const code = await BACKUP.pack(S), R = await BACKUP.unpack('my blipkin: ' + code.replace(/(.{60})/g, '$1\n')); S.skew = 0; assert.deepEqual(R.inv, S.inv); assert.equal(R.pet.age, S.pet.age); assert.equal(R.last, S.last); assert.ok(code.length < 40000, 'fits in a message: ' + code.length);
+  for (const bad of ['', 'hello', 'BLIP1.', 'BLIP1.abcd', code.slice(0, 400), await BACKUP.pack({ v: 1 }), await BACKUP.pack({ ...S, pet: { ...S.pet, species: 'x' } })]) assert.equal(await BACKUP.unpack(bad), null);
+  S.skew = 5 * SIM.DAY; S.pet.name = '<img src=x onerror=alert(1)>'; S.inv['"><b>'] = 1; const Q = await BACKUP.unpack(await BACKUP.pack(S)); assert.equal(Q.last, S.last - 5 * SIM.DAY); assert.equal(Q.skew, 0); assert.doesNotMatch(JSON.stringify(Q), /[<>]/);
 });

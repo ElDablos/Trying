@@ -77,6 +77,27 @@ globalThis.DATA = {
   // Two ingredients, in alphabetical order of their ids. Anything else comes out as mystery mush.
   RECIPES: { 'milk+rice': 'pudding', 'apple+cookie': 'pie', 'berry+milk': 'smoothie', 'apple+berry': 'salad', 'carrot+rice': 'curry', 'berry+cookie': 'tart', 'cookie+corn': 'popcorn', 'corn+fish': 'chowder', 'cake+carrot': 'ccake', 'cookie+pumpkin': 'ppie', 'berry+icecream': 'sundae', 'fish+ramen': 'sramen', 'pumpkin+star': 'stardust', 'fish+rice': 'sushi' },
 
+  // Furniture. corner: living room, yard: garden (one of each at a time). rug and quilt are colours.
+  DECOR: {
+    corner: { tank: ['Fish tank', 140], record: ['Record player', 180], scope: ['Telescope', 220], tent: ['Blanket fort', 160] },
+    yard: { birds: ['Bird house', 110], pond: ['Lily pond', 200], gnome: ['Garden gnome', 90], lantern: ['Star lantern', 0, 'story'] },
+    rug: { teal: ['Lagoon rug', 0, 'teal', 'cream'], berry: ['Berry rug', 70, 'red', 'pink'], honey: ['Honey rug', 70, 'gold', 'cream'], night: ['Midnight rug', 120, 'purple', 'blue'] },
+    quilt: { red: ['Star quilt', 0, 'red', 'yellow'], sea: ['Sea quilt', 70, 'blue', 'white'], moss: ['Meadow quilt', 70, 'leaf', 'cream'], plum: ['Dream quilt', 120, 'purple', 'pink'] },
+  },
+
+  // The long story. A page appears once its goal is met, at most one a day. {n} is the pet. p: where its star sits.
+  STORY: [
+    { t: 'The light', k: 'meals', n: 3, goal: 'Serve 3 meals', p: [.08, .62], x: 'The night before the egg turned up, something small and bright fell past your window. Everyone else said it was a plane. Planes do not land in phones.' },
+    { t: 'Warm', k: 'bond', n: 25, goal: 'Reach a bond of 25', p: [.24, .34], x: '{n} hums when it thinks you are not listening. It is always the same five notes. You are fairly sure you never taught it that.' },
+    { t: 'Roots', k: 'harvest', n: 1, goal: 'Harvest something', p: [.4, .5], x: 'There was a button of smooth glass in the garden bed, still warm, from long before you ever dug there. {n} was not surprised at all.' },
+    { t: 'Blinking', k: 'games', n: 8, goal: 'Play 8 games', p: [.5, .18], x: 'You found {n} at the window, blinking at the sky. On, off, on. You were about to say something kind about it. Then one of the stars blinked back.' },
+    { t: 'The leaf', k: 'trips', n: 1, goal: 'Come home from a trip', p: [.6, .5], x: '{n} came home with a map drawn on a leaf. Your street is on it. So is your window. The leaf is hundreds of years old.' },
+    { t: 'The old recipe', k: 'dishes', n: 3, goal: 'Discover 3 dishes', p: [.77, .32], x: '{n} stirred the pot backwards, the way nobody does, and the steam folded itself into the shape of a door. It was only there for a second. It smelled like somebody else\'s home.' },
+    { t: 'Five notes', k: 'tricks', n: 1, goal: 'Teach a trick until it sticks', p: [.92, .6], x: 'Tonight the five notes came from outside. Very far up, very faint. Four of them, and then a pause. {n} sang the last one.' },
+    { t: 'The question', k: 'stage', n: 2, goal: 'Raise a teenager', p: [.7, .84], x: 'The light came down as far as the garden fence. It had one question, and it was not for you. {n} thought about it for a long time, holding on to your finger with both hands.' },
+    { t: 'Home', k: 'bond', n: 80, goal: 'Reach a bond of 80', p: [.32, .84], x: '{n} answered in five notes, and at last you know what they mean. "I am already there." The light left a lantern by the fence, so they can always find your window. It is never quite dark in the garden now.' },
+  ],
+
   // Days of the year when something is different. d: [month, day], hat: a present the first time.
   FESTIVALS: [
     { id: 'newyear', name: 'New Year', d: [[12, 31], [1, 1]], hat: 'party', food: ['cake', 1], c: ['#ffc145', '#8fd3ff', '#ff9ec0'], say: 'There are fireworks in the garden after dark. Tap the sky to launch your own!' },
@@ -156,7 +177,7 @@ globalThis.DATA = {
   },
 
   ACHIEVEMENTS: {
-    seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
+    story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],
     trick1: ['Good listener', 'Teach a trick until it sticks', 40], trick5: ['Star pupil', 'Teach 5 tricks', 120],
     adult: ['All grown up', 'Raise an adult', 80], elder: ['Golden years', 'Raise an elder', 150],

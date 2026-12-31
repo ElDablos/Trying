@@ -60,6 +60,30 @@
   const jogT = {}, jog = id => { jogT[id] = performance.now(); }, jig = id => { const q = (performance.now() - (jogT[id] || -1e4)) / 600; return q < 1 ? Math.round(Math.sin(q * 20) * 3 * (1 - q)) : 0; };
   const spot = {};      // tappable places, refreshed on every draw
 
+  // ---- furniture you can buy ----
+  const rug = k => pb('rug' + k, 110, 34, B => { const [, , a, b] = DATA.DECOR.rug[k] || DATA.DECOR.rug.teal, i = B.e(55, 17, 53, 15, C[a], { tone: 3 }); B.e(55, 17, 45, 12, C[b], { on: i, tone: 3 }); B.e(55, 17, 38, 9.5, C[a], { on: i, tone: 4 }); B.e(55, 17, 18, 4, C[b], { on: i, tone: 3 }); });
+  const quilt = k => pb('blanket' + k, 122, 40, B => { const [, , a, b] = DATA.DECOR.quilt[k] || DATA.DECOR.quilt.red, i = B.e(66, 20, 42, 15, C[a], { n: 4.5 }); for (const [p, q] of [[36, 12], [54, 20], [72, 12], [90, 20], [44, 28], [80, 28]]) B.e(p, q, 3, 3, C[b], { on: i, tone: 4 }); B.e(66, 7, 43, 3.4, C.cream, { n: 4 }); });
+  const PIECE = {
+    tank: B => { B.box(6, 34, 42, 14, C.brown[2]); B.box(6, 34, 42, 3, C.brown[4]); B.box(24, 40, 6, 2, C.gold[3]); B.e(27, 20, 22, 14, C.blue, { n: 7, tone: 4 }); B.box(8, 29, 38, 4, C.tan[3]); B.box(8, 6, 38, 3, C.dark[2]); for (const [a, h] of [[13, 12], [17, 8], [40, 14]]) B.l(a, 29, a + 1, 29 - h, 1, C.leaf); B.e(31, 28, 5, 3, C.grey); },
+    record: B => { B.box(8, 30, 38, 18, C.brown[2]); B.box(8, 30, 38, 3, C.brown[4]); B.box(12, 36, 14, 10, C.brown[1]); B.box(28, 36, 14, 10, C.brown[1]); B.e(23, 27, 13, 3.4, C.dark); B.e(23, 27, 3.4, 1.2, C.red); B.l(38, 27, 40, 17, 1.2, C.gold); B.e(38, 10, 11, 9, C.gold); B.e(36, 10, 6, 5.4, C.brown); },
+    scope: B => { for (const a of [10, 26, 42]) B.l(26, 26, a, 47, 1.3, C.brown); B.l(10, 27, 40, 11, 4, C.blue); B.l(38, 12, 45, 8, 5, C.gold); B.l(6, 29, 10, 27, 2, C.dark); B.e(26, 24, 3, 3, C.gold); },
+    tent: B => { B.p([[27, 5], [50, 47], [4, 47]], C.red); B.p([[27, 5], [33, 47], [21, 47]], C.yellow); B.p([[27, 20], [36, 47], [18, 47]], C.dark); B.box(26, 0, 2, 8, C.brown[2]); B.p([[28, 0], [36, 3], [28, 6]], C.teal); for (const [a, b] of [[13, 38], [41, 38], [38, 28], [16, 28]]) B.e(a, b, 2, 2, C.cream); },
+    birds: B => { B.box(25, 24, 4, 24, C.brown[2]); B.box(15, 10, 24, 16, C.teal[3]); B.p([[27, 0], [44, 12], [10, 12]], C.red); B.e(27, 17, 4, 4, C.dark); B.box(26, 23, 3, 2, C.gold[3]); },
+    pond: B => { B.e(27, 38, 26, 9.5, C.grey); B.e(27, 38, 22, 7, C.blue, { tone: 3 }); B.e(18, 39, 6, 2.6, C.leaf); B.e(37, 36, 5, 2.2, C.leaf); B.e(18, 36, 3, 2.6, C.pink); },
+    gnome: B => { B.e(27, 40, 9, 8, C.blue); B.box(19, 40, 17, 2, C.dark[2]); B.e(27, 29, 7, 6, C.tan); B.e(27, 34, 7, 6, C.white); B.p([[27, 5], [36, 26], [18, 26]], C.red); B.e(27, 29, 2, 1.6, C.red); B.box(23, 27, 2, 2, INK); B.box(30, 27, 2, 2, INK); },
+    lantern: B => { B.box(25, 14, 3, 34, C.dark[2]); B.box(14, 12, 14, 3, C.dark[2]); B.box(17, 15, 1, 5, C.dark[2]); B.e(17, 27, 7, 8, C.gold); B.e(17, 27, 4.4, 5.4, C.yellow, { tone: 5 }); B.box(13, 18, 9, 2, C.dark[2]); B.box(13, 34, 9, 2, C.dark[2]); },
+  };
+  const pieceArt = k => pb('piece-' + k, 54, 50, PIECE[k]);
+  // b: where its feet are
+  function piece(x, k, X, b, now, t) {
+    if (!PIECE[k]) return; const Y = b - 49, q = jig(k); if (k === 'gnome') X += Math.round((SIM.hash01('gnome' + Math.floor(now / 5.4e6)) - .5) * 20);   // nobody ever sees it move
+    x.drawImage(pieceArt(k), X + q, Y); spot.piece = [X + 2, Y, 50, 50];
+    if (k === 'tank') for (const [i, c] of [[0, '#ff8a3c'], [1, '#ffe27a'], [2, '#ff9ec0']]) { const a = t * (.5 + i * .17) + i * 2, fx = X + 27 + Math.sin(a) * 14 | 0, fy = Y + 14 + i * 5 + Math.sin(a * 2.3) * 1.5 | 0, d = Math.cos(a) > 0 ? 1 : -1; x.fillStyle = c; x.fillRect(fx - 2, fy, 5, 3); x.fillRect(fx - d * 4, fy - 1, 2, 5); x.fillStyle = '#2a1a38'; x.fillRect(fx + d * 2, fy + 1, 1, 1); }
+    if (k === 'record') { x.fillStyle = '#ffffff'; x.fillRect(X + 23 + Math.cos(t * 3) * 9 | 0, Y + 27 + Math.sin(t * 3) * 2 | 0, 2, 1); }
+    if (k === 'pond') { const a = (t * .3) % 1; x.globalAlpha = 1 - a; x.fillStyle = '#ffffff'; x.fillRect(X + 28 - a * 6, Y + 38, 1 + a * 12, 1); x.globalAlpha = 1; }
+    if (k === 'lantern') { x.globalAlpha = .1 + Math.sin(t * 1.4) * .025; x.fillStyle = '#ffe27a'; for (const r of [26, 17, 10]) { x.beginPath(); x.arc(X + 17, Y + 27, r, 0, 7); x.fill(); } x.globalAlpha = 1; }
+  }
+
   const ROOMS = {
     living(x, S, now, t) {
       const { W, H, floor: f, top } = V, wall = DATA.WALLS[S.use.wall], fl = DATA.FLOORS[S.use.floor];
@@ -70,7 +94,7 @@
       x.drawImage(pb('plant', 24, 30, B => { for (const [a, b, r] of [[6, 10, .9], [18, 10, -.9], [9, 5, .3], [15, 5, -.3], [12, 9, 0]]) B.e(a, b, 3, 7, C.leaf, { rot: -r }); B.e(12, 22, 6, 6, C.orange, { n: 3.4 }); B.e(12, 17, 7, 1.8, C.orange, { n: 4 }); }), sx + 27 + jig('plant'), f - 76);
       const an = S.album[0]; const fy = f - 104; if (fy > top + 4) { box(x, sx + 12, fy, 26, 24, '#d9a441'); x.fillStyle = '#cfe6e0'; x.fillRect(sx + 15, fy + 3, 20, 18); if (an) x.drawImage(cached('an' + an.g.id, () => ART.portrait(an.species, an.g, {})), 18, 20, 44, 40, sx + 15, fy + 3, 20, 18); else x.drawImage(ART.icon('love'), sx + 16, fy + 3); }
       box(x, sx + 2, f - 22, 46, 26, '#c07a4a'); x.fillStyle = '#8c5331'; x.fillRect(sx + 24, f - 19, 1, 20); x.fillStyle = '#f3d08a'; x.fillRect(sx + 20, f - 10, 2, 3); x.fillRect(sx + 27, f - 10, 2, 3);   // cabinet
-      x.drawImage(pb('rug', 110, 34, B => { const i = B.e(55, 17, 53, 15, C.teal, { tone: 3 }); B.e(55, 17, 45, 12, C.cream, { on: i, tone: 3 }); B.e(55, 17, 38, 9.5, C.teal, { on: i, tone: 4 }); B.e(55, 17, 18, 4, C.cream, { on: i, tone: 3 }); }), W / 2 - 55 | 0, V.ground - 16);
+      x.drawImage(rug(S.use.rug), W / 2 - 55 | 0, V.ground - 16); piece(x, S.use.corner, 4, f + 10, now, t);
       return s;
     },
     kitchen(x, S, now, t) {
@@ -117,6 +141,7 @@
         for (let X = -3; X < W; X += 12) { g.fillStyle = G('#2a1a38'); g.fillRect(X - 1, f - 19, 9, 22); g.fillStyle = G('#f7ead2'); g.fillRect(X, f - 18, 7, 20); g.fillRect(X + 2, f - 20, 3, 2); g.fillStyle = G('#cdb796'); g.fillRect(X + 6, f - 18, 1, 20); } g.fillStyle = G('#f7ead2'); g.fillRect(0, f - 13, W, 3); g.fillRect(0, f - 5, W, 3); g.fillStyle = G('#cdb796'); g.fillRect(0, f - 10, W, 1); g.fillRect(0, f - 2, W, 1); return c;
       }), 0, 0);
       x.save(); x.filter = 'none'; const tree = pb('tree' + s.wx.season + (n > .4), 74, 92, B => { const R = n > .4 ? ART.ramp(150, 30, 26) : wt ? C.white : au ? C.orange : s.wx.season === 'spring' ? C.pink : C.green; B.l(36, 90, 36, 52, 6, C.brown, 4.5); B.l(36, 60, 50, 46, 3, C.brown); B.e(20, 40, 17, 15, R); B.e(54, 42, 16, 14, R); B.e(37, 26, 22, 20, R); for (const [a, b] of [[24, 38], [50, 30], [38, 18], [56, 44]]) if (!wt && s.wx.season === 'summer') B.e(a, b, 2.6, 2.6, C.red); }); x.drawImage(tree, -16 + jig('tree'), f - 78); x.restore();
+      piece(x, S.use.yard, W - 58, f + 14, now, t);
       const pw = Math.min(34, (W - 14) / 4 | 0), py = bottom - 17; spot.plots = []; for (let i = 0; i < 4; i++) { const X = Math.round(W / 2 + (i - 2) * (pw + 2) + 1), b = S.garden[i]; spot.plots.push([X, py - 22, pw, 38]); const wet = b && b.wet > now;
         x.drawImage(pb('soil' + wet + pw, 40, 18, B => { const R = wet ? ART.ramp(20, 45, 26) : C.brown; B.e(pw / 2, 8, pw / 2 - 1.5, 6, R, { n: 3 }); for (const q of [-8, 0, 8]) B.box(pw / 2 + q - 2, 7, 4, 1, R[1]); }), X, py);
         if (b) { const g = b.grow, cx = X + pw / 2 - 9 | 0, sw = Math.round(Math.sin(t * 1.5 + i)); if (g >= 1) { x.drawImage(pb('stem', 20, 20, B => { B.l(10, 19, 10, 9, 1, C.leaf); B.e(5, 13, 4, 2, C.leaf, { rot: .5 }); B.e(15, 13, 4, 2, C.leaf, { rot: -.5 }); }), cx - 1, py - 9); x.drawImage(ART.icon(b.crop), cx + sw, py - 18 + Math.round(Math.sin(t * 3 + i))); } else x.drawImage(pb('sp' + (g * 4 | 0), 20, 22, B => { const q = g * 4 | 0; if (!q) { B.e(10, 19, 2, 1.4, C.tan); return; } B.l(10, 21, 10, 19 - q * 4, .9, C.leaf); for (let k = 0; k < q; k++) { B.e(6, 18 - k * 5, 4, 1.8, C.leaf, { rot: .5 }); B.e(14, 18 - k * 5, 4, 1.8, C.leaf, { rot: -.5 }); } }), cx + (g > .5 ? sw : 0), py - 14);
@@ -127,7 +152,7 @@
   };
   const bedY = () => V.floor + Math.round((V.ground - V.floor) * .55);
   // Front of the bed, drawn over a sleeping pet.
-  function blanket(x, t) { x.drawImage(pb('blanket', 122, 40, B => { const i = B.e(66, 20, 42, 15, C.red, { n: 4.5 }); for (const [a, b] of [[36, 12], [54, 20], [72, 12], [90, 20], [44, 28], [80, 28]]) B.e(a, b, 3, 3, C.yellow, { on: i, tone: 4 }); B.e(66, 7, 43, 3.4, C.cream, { n: 4 }); }), 6, bedY() - 14 + (Math.sin(t * 1.6) > .3 ? -1 : 0)); }
+  function blanket(x, t) { x.drawImage(quilt(G.S.use.quilt), 6, bedY() - 14 + (Math.sin(t * 1.6) > .3 ? -1 : 0)); }
 
   // A thought cloud above the bed, showing whatever is on its mind.
   function dreamCloud(x, S, d, t) {
@@ -151,5 +176,5 @@
   function puff(kind, x, y, n = 1, o = {}) { const col = { heart: ['#ff5f7e', '#ff9ab0'], note: ['#6d5bb0', '#e0605e'], z: ['#ffffff'], spark: ['#ffe27a', '#ffffff'], drop: ['#8fd3ff'], bub: ['#ffffff', '#bfe8ff'], crumb: ['#e8b878', '#c98f5c'], sq: ['#ff6b5e', '#ffc145', '#2bb3a3', '#8a6ad0', '#ff9ec0'], q: ['#ffffff'], anger: ['#e23b3b'], stink: ['#9db04a'] }[kind]; for (let i = 0; i < n; i++) P.push({ kind, x: x + (Math.random() - .5) * (o.w || 10), y: y + (Math.random() - .5) * (o.h || 6), vx: (Math.random() - .5) * (o.vx ?? 14), vy: (o.vy ?? -18) * (.7 + Math.random() * .6), g: o.g || 0, t: 0, d: (o.d || 1.2) * (.7 + Math.random() * .6), c: o.c || col[Math.random() * col.length | 0], s: Math.random() * 6 }); if (P.length > 160) P.splice(0, P.length - 160); }
   function particles(x, dt) { for (const p of P) { p.t += dt; p.vy += p.g * dt; p.x += (p.vx + (p.g ? 0 : Math.sin(p.t * 5 + p.s) * 6)) * dt; p.y += p.vy * dt; if (p.t > p.d * .75 && ((p.t * 20) & 1)) continue; const m = SHAPE[p.kind], X = Math.round(p.x - m[0].length / 2), Y = Math.round(p.y - m.length / 2); if (['heart', 'note', 'z', 'q', 'anger'].includes(p.kind)) { x.fillStyle = '#2a1a38'; m.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '1') x.fillRect(X + i - 1, Y + j - 1, 3, 3); }); } x.fillStyle = p.c; m.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '1') x.fillRect(X + i, Y + j, 1, 1); }); } P = P.filter(p => p.t < p.d); }
 
-  globalThis.WORLD = { jog, dreamCloud, V, layout, room, light, sky, skyAt, puff, particles, spot, bedY, blanket, pb, mix, clearFx: () => { P = []; } };
+  globalThis.WORLD = { pieceArt, rug, quilt, jog, dreamCloud, V, layout, room, light, sky, skyAt, puff, particles, spot, bedY, blanket, pb, mix, clearFx: () => { P = []; } };
 })();

@@ -76,6 +76,19 @@
   }
 
   // ---- new saves and new pets ----
+  // Fills in whatever a save from an older version does not have yet.
+  function upgrade(S) { for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 }; return S; }
+
+  // ---- the star map ----
+  const STORY = { meals: S => S.count.meals, bond: S => S.pet.bond, harvest: S => S.count.harvest, games: S => S.count.games, trips: S => S.count.trips || 0, dishes: S => Object.keys(S.book || {}).filter(k => k !== 'mush').length, tricks: S => S.count.tricks, stage: S => S.pet.gen > 1 ? 9 : ['baby', 'child', 'teen', 'adult', 'elder'].indexOf(S.pet.stage) };
+  const PAGE_GAP = 20 * HOUR;
+  // The page being worked towards: how far along, and whether it can be read now.
+  function chapter(S, now) { const c = DATA.STORY[S.story.n]; if (!c || !S.pet || S.pet.dead) return null; const v = Math.min(c.n, Math.floor(STORY[c.k](S))), met = v >= c.n, wait = Math.max(0, S.story.t + PAGE_GAP - now); return { c, i: S.story.n, v, met, wait, ready: met && !wait }; }
+  function turnPage(S, now) {
+    const q = chapter(S, now); if (!q || !q.ready) return null; S.story.n++; S.story.t = now; S.coins += 25; S.pet.bond = clamp(S.pet.bond + 1); note(S, 'happy', `A new star came out: "${q.c.t}".`);
+    if (S.story.n === DATA.STORY.length) { S.own.yard.push('lantern'); S.use.yard = 'lantern'; award(S, 'story'); } return q;
+  }
+
   function newGame(now, mode, seed) {
     const S = {
       v: 1, seed: (seed ?? (now ^ (Math.random() * 2 ** 31))) | 0, last: now, created: now, mode: mode || 'classic', coins: 60, owner: '',
@@ -87,7 +100,7 @@
       foe: { h: '', m: {}, w: 0, l: 0, d: 0 }, pet: null, egg: null, tut: 0,
     };
     S.egg = { g: randomGenome(S), gen: 1, warmth: 0 };
-    return S;
+    return upgrade(S);
   }
   function hatch(S, name) {
     const e = S.egg;
@@ -400,7 +413,7 @@
     for (let i = 0; i < 1 + mins / 120; i++) { const f = pick(S, foods); S.inv[f] = (S.inv[f] || 0) + 1; loot.items.push(f); }
     if (rnd(S) < .35 + mins / 800) { const c = pick(S, Object.keys(DATA.CROPS)); S.seeds[c] = (S.seeds[c] || 0) + 1; loot.seeds.push(c); }
     if (t.res) { loot.card = t.res; if (t.res.ok) { loot.coins = Math.round(loot.coins * 1.5) + 5; const f = pick(S, foods); S.inv[f] = (S.inv[f] || 0) + 1; loot.items.push(f); } }
-    S.coins += loot.coins; loot.tale = pick(S, DATA.TRIP_TALES[t.place]); p.fun = clamp(p.fun + 20); p.fit += 2 + mins / 60; p.smart += 1;
+    S.coins += loot.coins; loot.tale = pick(S, DATA.TRIP_TALES[t.place]); p.fun = clamp(p.fun + 20); p.fit += 2 + mins / 60; p.smart += 1; S.count.trips = (S.count.trips || 0) + 1;
     loot.friend = rnd(S) < .3 ? stranger(S) : null; if (loot.friend) addFriend(S, loot.friend);
     note(S, 'trip', `Went to ${DATA.TRIPS[t.place][0]} and ${loot.tale}.`); wish(S, 'trip'); return loot;
   }
@@ -441,5 +454,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
 
-  globalThis.SIM = { canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

@@ -22,17 +22,24 @@
   }
   // One present per special day. Shown when nothing else is going on.
   function greet() {
-    const S = G.S; if (!here() || G.sheet || G.sub || G.tool || G.bub || G.judge || D || A.busy || MOMENTS.busy() || S.tut < 2) return; const o = SIM.occasion(S, now()); if (o) { changed(); return UI.occasion(o); }
+    const S = G.S; if (!here() || G.sheet || G.sub || G.tool || G.bub || G.judge || D || A.busy || MOMENTS.busy() || S.tut < 2) return; const o = SIM.occasion(S, now()); if (o) { changed(); step.t = 60; return UI.occasion(o); } const q = SIM.turnPage(S, now()); if (q) { changed(); step.t = 60; return UI.page(q.i, true); }
     if (dark() && SIM.meteorNight(now()) && G.metSaid !== SIM.dayKey(now())) { G.metSaid = SIM.dayKey(now()); UI.toast('star', 'Shooting stars tonight. Go and look in the garden!', 'Meteor shower'); }
   }
   function tap(x, y) {
     if (!open() || y > V.floor - 24) return false; const m = meteors.find(m => Math.hypot(m.x - x, m.y - y) < 20);
     if (m) { m.gone = 1; fx('wish'); buzz(20); WORLD.puff('spark', m.x, m.y, 12, { w: 20, h: 20 }); const c = SIM.catchStar(G.S, now()); UI.toast('star', c ? `Caught one! +${c} coins` : 'Caught one! Make a wish.'); if (here() && !MOMENTS.busy()) react('celebrate', { d: 1.2 }); changed(); return true; }
-    if (fest()?.id === 'newyear') { if (G.t - lastTap < .12) return true; lastTap = G.t; launch(x, y); buzz(10); return true; } return false;
+    if (fest()?.id === 'newyear') { if (G.t - lastTap < .12) return true; lastTap = G.t; launch(x, y); buzz(10); return true; } if (G.S.story.n && dark() && y < V.floor - 60 && stars().some((s, i) => i < G.S.story.n && Math.hypot(s[0] - x, s[1] - y) < 16)) { UI.starmap(); return true; } return false;
+  }
+  // The stars you have earned, joined up in the garden sky.
+  const stars = () => { const x0 = V.W * .42, w = V.W * .52, y0 = V.top + 14, h = Math.min(74, V.floor - V.top - 76); return DATA.STORY.map(s => [x0 + s.p[0] * w | 0, y0 + s.p[1] * h | 0]); };
+  function map() {
+    const n = G.S.story.n, k = WORLD.skyAt(now()).dark; if (!n || k < .4) return; const P = stars(); cx.globalAlpha = .35; cx.fillStyle = '#ffe9a8'; for (let i = 1; i <= n; i++) { if (i === P.length ? false : i >= n) continue; const [a, b] = P[i - 1], [c, d] = P[i % P.length], m = Math.hypot(c - a, d - b); for (let q = 5; q < m - 4; q += 4) cx.fillRect(a + (c - a) * q / m | 0, b + (d - b) * q / m | 0, 1, 1); }
+    for (let i = 0; i < n; i++) { const [a, b] = P[i], s = Math.sin(G.t * 1.7 + i * 2) > 0; cx.globalAlpha = 1; cx.fillStyle = '#ffe9a8'; cx.fillRect(a - 1, b - 1, 3, 3); cx.globalAlpha = s ? .9 : .5; cx.fillRect(a - (s ? 4 : 3), b, s ? 9 : 7, 1); cx.fillRect(a, b - (s ? 4 : 3), 1, s ? 9 : 7); } cx.globalAlpha = 1;
   }
   function draw() {
+    if (G.room === 'garden' && G.S?.story) map();
     if (G.room === 'garden') { for (const r of rockets) { cx.fillStyle = '#fff6c8'; cx.fillRect(r.x | 0, r.y | 0, 2, 4); } for (const s of sparks) { if (s.y > V.floor - 8 || (s.t > s.d * .7 && (s.t * 24 & 1))) continue; cx.fillStyle = s.t < .12 ? '#ffffff' : s.c; const q = s.t < s.d * .55 ? 2 : 1; cx.fillRect(s.x | 0, s.y | 0, q, q); } for (const m of meteors) for (let i = 0; i < 9; i++) { cx.globalAlpha = 1 - i / 9; cx.fillStyle = i ? '#cfe4ff' : '#ffffff'; cx.fillRect(m.x + i * 2 | 0, m.y - i * .84 | 0, i ? 2 : 3, i ? 1 : 3); } cx.globalAlpha = 1; }
     const f = G.room === 'living' && fest(); if (f) for (let i = 0; i < 12; i++) { const X = i * V.W / 11, y = V.top + 9 + Math.sin(i / 11 * Math.PI * 2) ** 2 * 6 | 0; cx.fillStyle = '#2a1a38'; cx.fillRect(X - 6, y, 13, 1); for (let j = 0; j < 9; j++) { cx.fillStyle = f.c[i % f.c.length]; cx.fillRect(X - 4 + j / 2 | 0, y + 1 + j, Math.max(1, 9 - j), 1); } }
   }
-  globalThis.PARTY = { step, tap, draw, launch, get n() { return { rockets: rockets.length, sparks: sparks.length, meteors }; } };
+  globalThis.PARTY = { stars, step, tap, draw, launch, get n() { return { rockets: rockets.length, sparks: sparks.length, meteors }; } };
 })();

@@ -96,6 +96,8 @@
     const [n, d] = DATA.KEEPSAKES[id]; fx('win'); buzz(30); WORLD.puff('spark', A.x, V.ground - 30, 14, { w: 34 }); react('celebrate'); cheer(3); UI.toast('k-' + id, fresh ? d : 'Another one! Swapped for 5 coins.', n); if (fresh) SIM.note(S, 'happy', `Found a treasure: ${n.toLowerCase()}. I gave it to my human.`); if (Object.keys(have).length >= 12) SIM.award(S, 'keep'); changed();
   }
 
+  const all = () => { const k = G.room === 'living' ? G.S.use.corner : G.room === 'garden' ? G.S.use.yard : null, r = WORLD.spot.piece; return k && r && PIECES[k] ? [{ id: k, r, x: G.room === 'living' ? 66 : W() - 66, ...PIECES[k] }, ...things()] : things(); };
+
   // ---- furniture. r: where to tap, x: where the pet stands, fx: what the object does, run: what the pet does ----
   const TALES = ['Once there was a snail who won a race. It was a very small race.', 'The moon dropped a sock. That is why it is cold.', 'A bear learned to knit. Now all the trees have scarves.', 'The brave little spoon stirred the whole sea.', 'A cloud came down to ask for directions. It was going to Tuesday.', 'The fox and the hen agreed to disagree. The end.', 'A tiny ghost was scared of people, until it met a kind one.', 'The robot planted a light bulb, and a lamp post grew.'];
   function things() {
@@ -128,10 +130,21 @@
     })[G.room] || [];
   }
   function use(t, auto) { const go = () => { if (M.cur) return; if (auto) { t.fx(); WORLD.jog(t.id); } t.run(auto); }; hush(); ACTOR.go(t.x, 'idle', { run: !auto, busy: true, d: .05, then: go }); }
+  // Bought furniture: r comes from wherever it was drawn.
+  const PIECES = {
+    tank: { fx() { fx('water'); WORLD.puff('bub', 30, V.floor - 22, 4, { w: 24, vy: -14 }); }, run() { react('window', { d: 3, then: () => say('Bubu fsh!', ['Hello fish!', 'Fish went glub!'], ['They have a whole society in there.', 'The orange one is in charge.', 'I told them about you.']) }); } },
+    record: { fx() { fx('tap'); WORLD.puff('note', 42, V.floor - 36, 3); SND.box?.(P()); }, run() { react('dance', { then: () => say('Nyaa nyaa!', 'Again! Again!', ['A classic.', 'They do not make them like this any more.', 'I have the moves.']) }); } },
+    scope: { fx() { fx('squeak'); }, run() { react('window', { d: 3.4, then: () => { P().smart += .4; say('Ooo!', ['I see the moon!', 'So many dots!'], ['The light from that one left before I was an egg.', 'One of them just blinked at me.', 'Saturn is showing off again.', 'I can see next door. They have a dog.']); } }); } },
+    tent: { fx() { fx('rustle'); }, run() { react('flop', { d: 2.6, then: () => { react('giggle'); say('Bup! Bup!', ['Secret base!', 'What is the password?'], ['Members only. You are a member.', 'Everything is better in a fort.', 'The password is soup.']); } }); } },
+    birds: { fx() { fx('squeak'); WORLD.puff('note', V.W - 32, V.floor - 30, 2); }, run() { react('look', { d: 2.4, then: () => say('Pip pip!', ['Hi birds!', 'A bird looked at me!'], ['They gossip about the snail.', 'I left them my crusts.', 'That one is called Kevin.']) }); } },
+    pond: { fx() { fx('water'); WORLD.puff('drop', V.W - 32, V.floor + 2, 8, { w: 26, g: 90, vy: -40 }); }, run() { react('feet', { then: () => say('Splish!', ['Cold toes!', 'A frog!'], ['The frog and I have an understanding.', 'Very good for the feet.', 'I made a wish. It was about lunch.']) }); } },
+    gnome: { fx() { fx('tap'); }, run() { react('cross2', { d: 2, then: () => say('Buh?', ['He blinked!', 'He was over there before!'], ['He moved. I know he moved.', 'We have a staring contest going. Day nine.', 'He knows what he did.']) }); } },
+    lantern: { fx() { fx('wish'); WORLD.puff('spark', V.W - 41, V.floor - 10, 8, { w: 24 }); UI.motif(); }, run() { react('sway', { d: 3, then: () => say('Mmm mm.', 'They know we are here.', ['They wave, you know. You have to look sideways.', 'It is warm. Put your hand on it.', 'Still home.']) }); } },
+  };
   function thing(x, y) {
-    const t = things().find(t => x > t.r[0] && x < t.r[0] + t.r[2] && y > t.r[1] && y < t.r[1] + t.r[3]); if (!t) return false; t.fx(); WORLD.jog(t.id); buzz(8); if (!here() || M.cur || A.held || ['eat', 'potty'].includes(A.act)) return true; if (P().energy < 8) { react('yawn'); return true; } use(t); return true;
+    const t = all().find(t => x > t.r[0] && x < t.r[0] + t.r[2] && y > t.r[1] && y < t.r[1] + t.r[3]); if (!t) return false; t.fx(); WORLD.jog(t.id); buzz(8); if (!here() || M.cur || A.held || ['eat', 'potty'].includes(A.act)) return true; if (P().energy < 8) { react('yawn'); return true; } use(t); return true;
   }
-  function explore() { const l = things().filter(t => !t.seek && t.id !== M.used); if (!l.length) return false; const t = any(l); M.used = t.id; use(t, true); return true; }
+  function explore() { const l = all().filter(t => !t.seek && t.id !== M.used); if (!l.length) return false; const t = any(l); M.used = t.id; use(t, true); return true; }
   // Digging up the lawn. It turns something up now and then, never more than the daily limit.
   function dig() { ACTOR.go(40 + R() * (W() - 80), 'dig', { busy: true, then: () => { if (gifts() < 2 && R() < .3) treasure(); else { react('look', { d: 1.4 }); say('Buh.', 'Just a worm!', ['Mud. Excellent mud.', 'A worm. We agreed to forget this happened.']); } } }); }
 

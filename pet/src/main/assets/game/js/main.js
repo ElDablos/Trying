@@ -6,7 +6,7 @@ const cv = $('#cv'), cx = cv.getContext('2d');
 
 // ---- saving ----
 const KEY = 'blipkin-save';
-function readSave() { try { const t = NATIVE ? NATIVE.load() : localStorage.getItem(KEY); const s = t && JSON.parse(t); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+function readSave() { try { const t = NATIVE ? NATIVE.load() : localStorage.getItem(KEY); const s = t && JSON.parse(t); return s && s.v === 1 ? SIM.upgrade(s) : null; } catch (e) { return null; } }
 function save(publish) { if (!G.S) return; G.dirty = false; try { const t = JSON.stringify(G.S); NATIVE ? NATIVE.save(t) : localStorage.setItem(KEY, t); } catch (e) { /* preview without storage */ } if (publish && NATIVE) publishOutside(); }
 // Hands the phone what it needs while the app is closed: notification times and widget pictures.
 function publishOutside() {

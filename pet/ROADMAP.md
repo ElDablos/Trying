@@ -63,7 +63,8 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [ ] Photo mode: pose the pet and share the picture
 
 ### 4. Ready for strangers
-- [ ] A better first five minutes, tested on someone who has never seen it
+- [x] A better first five minutes: the egg answers back, a hand shows what to press, and a card says what comes next
+- [ ] Watch someone who has never seen it play their first five minutes
 - [ ] Accessibility: larger text, colour-safe meters, reduced motion
 - [ ] Sound and music pass, by ear, on real speakers
 - [ ] Other languages

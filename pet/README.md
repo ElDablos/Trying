@@ -68,7 +68,7 @@ Made for a few short visits a day over three to four weeks, not one long sitting
 
 - `src/main/assets/game/` is the game: plain JavaScript and canvas, no libraries, no build step. Open `index.html` through any web server to play in a browser.
   - `sim.js` life rules, genetics, forecasting. `brain.js` decisions, learning, speech. `data.js` all content and prices.
-  - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `party.js` special days and the star map. `backup.js` backup codes. `mate.js` the housemate. `walk.js` walks, wild creatures and photos. `guest.js` playdates. `web.js` and `sw.js` the browser version for iPhones. `moments.js` shared moments and furniture. `games.js` minigames. `audio.js` synthesised sound.
+  - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `party.js` special days and the star map. `backup.js` backup codes. `mate.js` the housemate. `walk.js` walks, wild creatures and photos. `guest.js` playdates. `start.js` the first five minutes. `web.js` and `sw.js` the browser version for iPhones. `moments.js` shared moments and furniture. `games.js` minigames. `audio.js` synthesised sound.
   - `main.js` loop, input, saving. `ui.js` panels.
 - `src/main/java/` is a small Kotlin shell: save file, alarms, notifications, widget, vibration, shake, steps, speech.
 - The simulation is deterministic, so on leaving the app it plays the next 36 hours forward and schedules alarms for the moments that matter. An hourly job reads the same plan in case the phone dropped an alarm. Nothing else runs in the background.

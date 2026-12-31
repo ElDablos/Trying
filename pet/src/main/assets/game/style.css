@@ -65,3 +65,5 @@ textarea { font: inherit; font-size: 15px; width: 100%; background: #fff; color:
 .tots .card img { transform: scale(1.8); transform-origin: 50% 96%; }
 .place { border-bottom: 3px dotted var(--sand); padding: 10px 0; display: grid; grid-template-columns: 1fr; gap: 6px; } .place .btns { margin: 0; }
 .card img.beast { width: 72px; height: 64px; image-rendering: pixelated; } img.photo { width: 100%; image-rendering: pixelated; display: block; border: 5px solid #fff; box-shadow: 0 0 0 3px var(--ink); box-sizing: border-box; } .card img.photo { height: auto; }
+#finger { position: absolute; left: 0; top: 0; width: 44px; height: 52px; image-rendering: pixelated; pointer-events: none; z-index: 5; filter: drop-shadow(0 3px 0 #0005); } #finger[hidden] { display: none; }
+.warm { margin: auto; width: 86%; text-align: center; color: var(--paper); } .warm p { margin: 0 0 10px; font-weight: 600; } .warm .bar { display: block; height: 12px; background: var(--plum2); clip-path: var(--cut); } .warm .bar i { display: block; height: 100%; background: var(--honey); transition: width .2s; }

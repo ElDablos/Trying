@@ -106,7 +106,7 @@
       set: { sound: true, music: true, haptics: true, notif: true }, light: true, sitter: false,
       garden: [null, null, null, null], trip: null, dex: {}, album: [], friends: [], best: {}, ach: {},
       count: { meals: 0, potty: 0, harvest: 0, steps: 0, games: 0, tricks: 0 }, daily: { day: '', gift: false, wishes: [] },
-      foe: { h: '', m: {}, w: 0, l: 0, d: 0 }, pet: null, egg: null, tut: 0,
+      foe: { h: '', m: {}, w: 0, l: 0, d: 0 }, pet: null, egg: null, tut: 0, first: {},
     };
     S.egg = { g: randomGenome(S), gen: 1, warmth: 0 };
     return upgrade(S);

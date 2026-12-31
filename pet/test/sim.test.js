@@ -147,3 +147,6 @@ test('playdates: friendship grows slowly, favourites are found, one thank-you a 
   const S = start(), f = SIM.stranger(S); S.pet.stage = 'child'; SIM.addFriend(S, f); let up = 0; for (let i = 0; i < 10; i++) up += SIM.playdate(S, f, 1).up; assert.ok(up <= 22 && f.rel <= 22); assert.equal(SIM.relWord(f.rel), 'Friends');
   const k = SIM.favOf(f); assert.ok(DATA.FOODS[k]); S.inv[k] = 1; assert.ok(SIM.guestSnack(S, f, k).fav && f.favk && !S.inv[k]); assert.equal(SIM.guestSnack(S, f, k), null); assert.ok(SIM.guestGift(S, f, 9)); assert.equal(SIM.guestGift(S, f, 9), null);
 });
+test('first steps: only a brand new game is guided, never an old save', () => {
+  assert.deepEqual(SIM.newGame(Date.now(), 'classic').first, {}); const old = SIM.newGame(Date.now(), 'classic'); delete old.first; const S = SIM.upgrade(old) || old; assert.equal(S.first, undefined);
+});

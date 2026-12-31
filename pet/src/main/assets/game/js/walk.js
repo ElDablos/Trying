@@ -111,10 +111,11 @@
   };
 
   // A photo is stored as facts and drawn again whenever it is looked at.
+  function backdrop(x, k, at, W, H) { const M = PLACE[k].mark, fl = Math.round(H * .66), s = scenery(x, k, 140, W, fl, H, at, 3, 600), z = Math.min(1, (fl - 8) / M[2]); x.drawImage(art(M), W * .7 - M[1] * z / 2, fl + 10 - M[2] * z, M[1] * z, M[2] * z); tint(x, s, W, H); }
   function photo(f) {
     const W = 150, H = 110, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), P = PLACE[f.place], fl = 72, s = scenery(x, f.place, 140, W, fl, H, f.t, 3, 600), M = P.mark, k = Math.min(1, 84 / M[2]); x.imageSmoothingEnabled = false; x.drawImage(art(M), W * .68 - M[1] * k / 2, fl + 10 - M[2] * k, M[1] * k, M[2] * k);
     const put = (o, X, Y) => x.drawImage(ART.portrait(o.species, o.g, { stage: o.stage, hat: o.hat, eye: 'happy', mouth: 'open', arms: o.arms }), X - 40, Y - 84); if (f.mate) put({ ...f.mate, arms: 'up' }, 88, 104); put({ ...f, arms: 'wave' }, f.mate ? 50 : 62, 106); tint(x, s, W, H); return c;
   }
   function start(k) { place = k; play('walk'); }
-  globalThis.WALK = { text, start, photo, beast, about };
+  globalThis.WALK = { backdrop, text, start, photo, beast, about };
 })();

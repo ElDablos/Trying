@@ -3,6 +3,7 @@ package com.eldablos.blipkin
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,6 +24,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.AtomicFile
+import android.util.Base64
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -288,6 +290,22 @@ class MainActivity : Activity(), SensorEventListener {
 
         @JavascriptInterface fun health(): String = Care.health(applicationContext)
         @JavascriptInterface fun testNotify() = Care.test(applicationContext)
+
+        /** Hands a picture made by the game to whichever app the player picks. */
+        @JavascriptInterface fun sharePicture(png: String) {
+            try {
+                PhotoProvider.file(applicationContext).apply { parentFile?.mkdirs() }.writeBytes(Base64.decode(png, Base64.DEFAULT))
+            } catch (e: Exception) {
+                Log.w("Blipkin", "Could not write the picture", e)
+                return
+            }
+            main.post {
+                val uri = PhotoProvider.uri(applicationContext)
+                val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                send.clipData = ClipData.newRawUri(null, uri)
+                startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            }
+        }
 
         @JavascriptInterface fun share(text: String) {
             main.post { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }

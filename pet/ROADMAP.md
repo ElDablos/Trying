@@ -10,7 +10,7 @@
 |---|---|
 | Life | Egg to elder in real time, 18 forms, needs, moods, visible character, sleep, illness, Gentle and Classic modes, babysitter |
 | Mind | Learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
-| Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys, touchable furniture |
+| Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 86 surprises; presses queue and never cut an animation short |
 | World | 5 rooms, real day and night, seasons, weather, garden with 5 crops, 4 trips with postcards |
 | Make | 14 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 16 keepsakes, trophies, family tree and breeding |
@@ -33,6 +33,9 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Beat Bop timing | Do taps feel in time? | Waiting |
 | Mischief | Is it about the right amount? | Waiting |
 | Walks | Does holding to lead and letting go feel right? | Waiting |
+| House secrets | Press everything. Which ones are funny, which get old? | Waiting |
+| Smooth presses | Press lots of things while it is busy. Does it finish, then come over? | Waiting |
+| Photo booth | Menu, Photo booth, take one and send it | Waiting |
 | iPhone | Add to Home Screen, then play with no signal | Waiting |
 
 On an Android 14 emulator: planned message by alarm, by the hourly backup, and the test message all arrive.
@@ -60,7 +63,7 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [x] A browser version that installs on iPhones (needs hosting switched on)
 - [ ] A village street: shopkeeper, neighbours, weekly market
 - [ ] More furniture, crops, recipes and keepsakes
-- [ ] Photo mode: pose the pet and share the picture
+- [x] Photo mode: pose the pet and share the picture
 
 ### 4. Ready for strangers
 - [x] A better first five minutes: the egg answers back, a hand shows what to press, and a card says what comes next

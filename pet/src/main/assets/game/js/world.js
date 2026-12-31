@@ -13,7 +13,7 @@
   // ---- sky ----
   const SKY = [[0, '#121230', '#2b2a5c'], [5, '#23235a', '#5d4a86'], [6.5, '#6f7fc4', '#f9b79a'], [8.5, '#62b4ee', '#d2f0f7'], [12, '#4fa9ee', '#bfe8fa'], [16.5, '#5dade8', '#f5e5c0'], [18.6, '#5a5cb0', '#fb9a6b'], [20, '#2a2960', '#94528a'], [21.5, '#15153a', '#302e64'], [24, '#121230', '#2b2a5c']];
   function skyAt(now) { const d = new Date(now), h = d.getHours() + d.getMinutes() / 60; let i = 0; while (SKY[i + 1][0] <= h) i++; const [a, b] = [SKY[i], SKY[i + 1]], t = (h - a[0]) / (b[0] - a[0]); return { h, top: mix(a[1], b[1], t), low: mix(a[2], b[2], t), dark: h < 5.5 || h > 20 ? 1 : h < 7 ? (7 - h) / 1.5 : h > 18.5 ? (h - 18.5) / 1.5 : 0 }; }
-  function sky(x, X, Y, w, h, now, t) {
+  function sky(x, X, Y, w, h, now, t, pad = 0) {
     const wx = SIM.weather(now), s = skyAt(now), grey = wx.sky === 'clear' ? 0 : wx.sky === 'cloudy' ? .3 : .5, key = ['sky', w, h, s.top, s.low, wx.sky].join();
     x.drawImage(cached(key, () => {
       const c = cvs(w, h), g = c.getContext('2d'), a = mix(s.top, s.dark > .5 ? '#20203c' : '#8a94ac', grey), b = mix(s.low, s.dark > .5 ? '#34345a' : '#c3c9d6', grey), n = 9;
@@ -22,9 +22,9 @@
       return c;
     }), X, Y);
     x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip();
-    const day = s.h > 6 && s.h < 20, k = day ? (s.h - 6) / 14 : ((s.h + 4) % 24) / 10, ox = X + w * (.12 + k * .76), oy = Y + h * (.5 - Math.sin(k * Math.PI) * .32);
+    const day = s.h > 6 && s.h < 20, k = day ? (s.h - 6) / 14 : ((s.h + 4) % 24) / 10, ox = X + w * (.12 + k * .76), oy = Y + pad + (h - pad) * (.5 - Math.sin(k * Math.PI) * .32);
     if (grey < .45) { x.drawImage(pb(day ? 'sun' : 'moon', 22, 22, B => { B.e(10.5, 10.5, 8, 8, day ? C.yellow : C.cream); if (!day) { B.e(8, 8, 2, 2, C.cream, { on: 1, tone: 2 }); B.e(13, 13, 2.4, 2, C.cream, { on: 1, tone: 2 }); } }), Math.round(ox - 11), Math.round(oy - 11)); }
-    const n = wx.sky === 'clear' ? 2 : 5, span = w + 60; for (let i = 0; i < n; i++) { const cx = (SIM.hash01('c' + i) * span + t * (1.2 + i * .5)) % span - 40; x.globalAlpha = s.dark > .5 ? .35 : .92; x.drawImage(pb('cloud' + i % 3 + (grey > .4), 44, 20, B => { const R = grey > .4 ? C.grey : C.white; B.e(14, 12, 9, 5, R); B.e(24, 9, 9, 7, R, { sep: false }); B.e(32, 13, 8, 4, R, { sep: false }); if (i % 2) B.e(18, 7, 6, 5, R, { sep: false }); }), Math.round(X + cx), Math.round(Y + h * (.06 + SIM.hash01('cy' + i) * .36))); }
+    const n = wx.sky === 'clear' ? 2 : 5, span = w + 60; for (let i = 0; i < n; i++) { const cx = (SIM.hash01('c' + i) * span + t * (1.2 + i * .5)) % span - 40; x.globalAlpha = s.dark > .5 ? .35 : .92; x.drawImage(pb('cloud' + i % 3 + (grey > .4), 44, 20, B => { const R = grey > .4 ? C.grey : C.white; B.e(14, 12, 9, 5, R); B.e(24, 9, 9, 7, R, { sep: false }); B.e(32, 13, 8, 4, R, { sep: false }); if (i % 2) B.e(18, 7, 6, 5, R, { sep: false }); }), Math.round(X + cx), Math.round(Y + pad + (h - pad) * (.06 + SIM.hash01('cy' + i) * .36))); }
     x.globalAlpha = 1; x.restore(); return { ...s, wx };
   }
   function fallout(x, X, Y, w, h, wx, t) {   // rain, snow, petals, leaves
@@ -104,7 +104,7 @@
       }), 0, 0);
       const wh = Math.min(34, f - top - 74); const s = wh > 14 ? win(x, 16, f - 68 - wh, 44, wh, now, t, '#f3b13f') : { dark: skyAt(now).dark, wx: SIM.weather(now) };
       box(x, W - 46, f - 92, 38, 92, '#7cc7bd'); x.fillStyle = '#4f9a92'; x.fillRect(W - 45, f - 58, 36, 1); x.fillStyle = '#e8f6f2'; x.fillRect(W - 42, f - 82, 2, 16); x.fillRect(W - 42, f - 52, 2, 22); box(x, W - 26, f - 80, 8, 9, '#fff3dc'); x.fillStyle = '#e0605e'; x.fillRect(W - 24, f - 77, 4, 3);   // fridge
-      spot.fridge = [W - 46, f - 92, 38, 92]; (S.art || []).slice(0, 2).forEach((d, i) => { const X = W - 43 + i * 4, Y = f - (i ? 53 : 85); x.fillStyle = '#2a1a38'; x.fillRect(X - 1, Y - 1, 30, 23); x.drawImage(ART.doodle(d), X, Y, 28, 21); x.fillStyle = i ? '#ffc145' : '#e0605e'; x.fillRect(X + 12, Y - 2, 4, 4); });
+      spot.fridge = [W - 46, f - 92, 38, 92]; spot.art = (S.art || []).slice(0, 2).map((d, i) => [W - 43 + i * 4, f - (i ? 53 : 85), 28, 21]); (S.art || []).slice(0, 2).forEach((d, i) => { const X = W - 43 + i * 4, Y = f - (i ? 53 : 85); x.fillStyle = '#2a1a38'; x.fillRect(X - 1, Y - 1, 30, 23); x.drawImage(ART.doodle(d), X, Y, 28, 21); x.fillStyle = i ? '#ffc145' : '#e0605e'; x.fillRect(X + 12, Y - 2, 4, 4); });
       box(x, 4, f - 30, W - 56, 32, '#c07a4a'); box(x, 2, f - 34, W - 52, 5, '#fff3dc'); for (const i of [0, 1, 2]) { const X = 8 + i * ((W - 60) / 3 | 0); box(x, X, f - 25, (W - 76) / 3 | 0, 20, '#d79460'); x.fillStyle = '#7a4c34'; x.fillRect(X + 4, f - 21, 5, 1); }
       x.drawImage(pb('pot', 30, 24, B => { B.e(14, 14, 10, 7, C.red, { n: 3.4 }); B.e(14, 8, 11, 2.2, C.red); B.e(14, 5, 2, 1.6, C.dark); B.e(3, 12, 2, 1.6, C.dark); B.e(25, 12, 2, 1.6, C.dark); }), 58 + jig('pot'), f - 55); for (let i = 0; i < 3; i++) { const q = (t * .5 + i / 3) % 1; x.globalAlpha = (1 - q) * .5; x.fillStyle = '#fff'; x.fillRect(70 + Math.sin(q * 6 + i) * 3 | 0, f - 54 - q * 20 | 0, 3, 3); } x.globalAlpha = 1;
       x.drawImage(pb('fruit', 28, 22, B => { B.e(9, 9, 4, 4, C.red); B.e(16, 7, 4, 4, C.orange); B.e(20, 10, 3.6, 3.6, C.leaf); B.e(14, 15, 10, 4, C.blue, { n: 2.6 }); }), 16 + jig('fruit'), f - 52);
@@ -133,13 +133,14 @@
       x.drawImage(pb('bed', 122, 62, B => { B.e(12, 26, 7, 24, C.brown, { n: 5 }); B.e(108, 36, 5, 15, C.brown, { n: 5 }); B.box(8, 48, 6, 12, C.brown[2]); B.box(105, 48, 6, 12, C.brown[1]); B.e(60, 41, 48, 11, C.white, { n: 6 }); B.e(32, 29, 14, 7, C.white, { n: 3 }); }), 6, bedY() - 40); spot.bed = [8, bedY() - 40, 118, 60]; return s;
     },
     garden(x, S, now, t) {
-      const { W, H, floor: f, bottom } = V, s = sky(x, 0, 0, W, f + 4, now, t), n = s.dark * .7, wt = s.wx.season === 'winter', au = s.wx.season === 'autumn', G = c => mix(c, '#1a2350', n);
+      const { W, H, floor: f, bottom } = V, s = sky(x, 0, 0, W, f + 4, now, t, V.top), sd = s.h > 6 && s.h < 20, sk = sd ? (s.h - 6) / 14 : ((s.h + 4) % 24) / 10, n = s.dark * .7, wt = s.wx.season === 'winter', au = s.wx.season === 'autumn', G = c => mix(c, '#1a2350', n);
       x.drawImage(cached(['gar', W, H, f, bottom, n.toFixed(2), s.wx.season].join(), () => {
         const c = cvs(W, H), g = c.getContext('2d'), hill = (y, a, q, p, col) => { g.fillStyle = G(col); for (let i = 0; i < W; i++) { const v = y + Math.sin(i * q + p) * a + Math.sin(i * q * 2.7 + p) * a * .3 | 0; g.fillRect(i, v, 1, H - v); } };
         hill(f - 26, 9, .035, 1, wt ? '#b9cfe0' : '#8fc3a8'); hill(f - 12, 6, .05, 3, wt ? '#d3e2ec' : au ? '#c9b25c' : '#77b574'); const gr = wt ? '#edf4f8' : au ? '#b7b257' : '#86c85c'; g.fillStyle = G(gr); g.fillRect(0, f, W, H - f); g.fillStyle = G(lt(gr, .3)); g.fillRect(0, f, W, 1);
         for (let i = 0; i < 90; i++) { const X = SIM.hash01('gx' + i) * W | 0, y = f + 3 + SIM.hash01('gy' + i) * (H - f) | 0; g.fillStyle = G(i % 3 ? dk(gr, .14) : lt(gr, .3)); g.fillRect(X, y, 2, 1); g.fillRect(X + 1, y - 1, 1, 1); if (i % 11 === 0 && !wt) { g.fillStyle = G(['#fff', '#ffd84a', '#ff9ec0'][i % 3]); g.fillRect(X, y - 2, 2, 2); } }
         for (let X = -3; X < W; X += 12) { g.fillStyle = G('#2a1a38'); g.fillRect(X - 1, f - 19, 9, 22); g.fillStyle = G('#f7ead2'); g.fillRect(X, f - 18, 7, 20); g.fillRect(X + 2, f - 20, 3, 2); g.fillStyle = G('#cdb796'); g.fillRect(X + 6, f - 18, 1, 20); } g.fillStyle = G('#f7ead2'); g.fillRect(0, f - 13, W, 3); g.fillRect(0, f - 5, W, 3); g.fillStyle = G('#cdb796'); g.fillRect(0, f - 10, W, 1); g.fillRect(0, f - 2, W, 1); return c;
       }), 0, 0);
+      if (s.wx.sky === 'clear' || s.wx.sky === 'cloudy') spot.sun = [Math.round(W * (.12 + sk * .76)), Math.round(V.top + (f + 4 - V.top) * (.5 - Math.sin(sk * Math.PI) * .32)), sd];
       x.save(); x.filter = 'none'; const tree = pb('tree' + s.wx.season + (n > .4), 74, 92, B => { const R = n > .4 ? ART.ramp(150, 30, 26) : wt ? C.white : au ? C.orange : s.wx.season === 'spring' ? C.pink : C.green; B.l(36, 90, 36, 52, 6, C.brown, 4.5); B.l(36, 60, 50, 46, 3, C.brown); B.e(20, 40, 17, 15, R); B.e(54, 42, 16, 14, R); B.e(37, 26, 22, 20, R); for (const [a, b] of [[24, 38], [50, 30], [38, 18], [56, 44]]) if (!wt && s.wx.season === 'summer') B.e(a, b, 2.6, 2.6, C.red); }); x.drawImage(tree, -16 + jig('tree'), f - 78); x.restore();
       piece(x, S.use.yard, W - 58, f + 14, now, t);
       const pw = Math.min(34, (W - 14) / 4 | 0), py = bottom - 17; spot.plots = []; for (let i = 0; i < 4; i++) { const X = Math.round(W / 2 + (i - 2) * (pw + 2) + 1), b = S.garden[i]; spot.plots.push([X, py - 22, pw, 38]); const wet = b && b.wet > now;

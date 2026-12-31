@@ -27,7 +27,7 @@
   }
   function tap(x, y) {
     if (!open() || y > V.floor - 24) return false; const m = meteors.find(m => Math.hypot(m.x - x, m.y - y) < 20);
-    if (m) { m.gone = 1; fx('wish'); buzz(20); WORLD.puff('spark', m.x, m.y, 12, { w: 20, h: 20 }); const c = SIM.catchStar(G.S, now()); UI.toast('star', c ? `Caught one! +${c} coins` : 'Caught one! Make a wish.'); if (here() && !MOMENTS.busy()) react('celebrate', { d: 1.2 }); changed(); return true; }
+    if (m) { m.gone = 1; fx('wish'); buzz(20); WORLD.puff('spark', m.x, m.y, 12, { w: 20, h: 20 }); const c = SIM.catchStar(G.S, now()); UI.toast('star', c ? `Caught one! +${c} coins` : 'Caught one! Make a wish.'); if (here() && !MOMENTS.busy()) onward(() => react('celebrate', { d: 1.2 })); changed(); return true; }
     if (fest()?.id === 'newyear') { if (G.t - lastTap < .12) return true; lastTap = G.t; launch(x, y); buzz(10); return true; } if (G.S.story.n && dark() && y < V.floor - 60 && stars().some((s, i) => i < G.S.story.n && Math.hypot(s[0] - x, s[1] - y) < 16)) { UI.starmap(); return true; } return false;
   }
   // The stars you have earned, joined up in the garden sky.

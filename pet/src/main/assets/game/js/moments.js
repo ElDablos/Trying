@@ -96,7 +96,7 @@
     const [n, d] = DATA.KEEPSAKES[id]; fx('win'); buzz(30); WORLD.puff('spark', A.x, V.ground - 30, 14, { w: 34 }); react('celebrate'); cheer(3); UI.toast('k-' + id, fresh ? d : 'Another one! Swapped for 5 coins.', n); if (fresh) SIM.remember(S, 'keep' + id, 'k-' + id, `I found you ${/^(the|an?) /i.test(n) ? n.toLowerCase() : 'the ' + n.toLowerCase()}`); if (fresh) SIM.note(S, 'happy', `Found a treasure: ${n.toLowerCase()}. I gave it to my human.`); if (Object.keys(have).length >= 12) SIM.award(S, 'keep'); changed();
   }
 
-  const all = () => { const k = G.room === 'living' ? G.S.use.corner : G.room === 'garden' ? G.S.use.yard : null, r = WORLD.spot.piece; return k && r && PIECES[k] ? [{ id: k, r, x: G.room === 'living' ? 66 : W() - 66, ...PIECES[k] }, ...things()] : things(); };
+  const all = () => { const k = G.room === 'living' ? G.S.use.corner : G.room === 'garden' ? G.S.use.yard : null, r = WORLD.spot.piece; return k && r && PIECES[k] ? [{ id: k, r, x: G.room === 'living' ? 66 : W() - 66, ...PIECES[k] }, ...things(), ...TOUCH.things()] : [...things(), ...TOUCH.things()]; };
 
   // ---- furniture. r: where to tap, x: where the pet stands, fx: what the object does, run: what the pet does ----
   const TALES = ['Once there was a snail who won a race. It was a very small race.', 'The moon dropped a sock. That is why it is cold.', 'A bear learned to knit. Now all the trees have scarves.', 'The brave little spoon stirred the whole sea.', 'A cloud came down to ask for directions. It was going to Tuesday.', 'The fox and the hen agreed to disagree. The end.', 'A tiny ghost was scared of people, until it met a kind one.', 'The robot planted a light bulb, and a lamp post grew.'];
@@ -129,7 +129,7 @@
       ],
     })[G.room] || [];
   }
-  function use(t, auto) { const go = () => { if (M.cur) return; if (auto) { t.fx(); WORLD.jog(t.id); } t.run(auto); }; hush(); ACTOR.go(t.x, 'idle', { run: !auto, busy: true, d: .05, then: go }); }
+  function use(t, auto) { const at = G.room, go = () => { if (M.cur || at !== G.room) return; if (auto) { t.fx(); WORLD.jog(t.id); } TOUCH.run(t, auto); }; hush(); ACTOR.go(t.x, 'idle', { run: !auto, busy: true, d: .05, then: go }); }
   // Bought furniture: r comes from wherever it was drawn.
   const PIECES = {
     tank: { fx() { fx('water'); WORLD.puff('bub', 30, V.floor - 22, 4, { w: 24, vy: -14 }); }, run() { react('window', { d: 3, then: () => say('Bubu fsh!', ['Hello fish!', 'Fish went glub!'], ['They have a whole society in there.', 'The orange one is in charge.', 'I told them about you.']) }); } },
@@ -142,7 +142,7 @@
     lantern: { fx() { fx('wish'); WORLD.puff('spark', V.W - 41, V.floor - 10, 8, { w: 24 }); UI.motif(); }, run() { react('sway', { d: 3, then: () => say('Mmm mm.', 'They know we are here.', ['They wave, you know. You have to look sideways.', 'It is warm. Put your hand on it.', 'Still home.']) }); } },
   };
   function thing(x, y) {
-    const t = all().find(t => x > t.r[0] && x < t.r[0] + t.r[2] && y > t.r[1] && y < t.r[1] + t.r[3]); if (!t) return false; t.fx(); WORLD.jog(t.id); buzz(8); if (!here() || M.cur || A.held || ['eat', 'potty'].includes(A.act)) return true; if (P().energy < 8) { react('yawn'); return true; } use(t); return true;
+    const t = all().find(t => x > t.r[0] && x < t.r[0] + t.r[2] && y > t.r[1] && y < t.r[1] + t.r[3]); if (!t) return false; t.fx(); WORLD.jog(t.id); buzz(8); if (!here() || M.cur || A.held || ['eat', 'potty'].includes(A.act)) return true; const f = P().energy < 8 ? () => react('yawn') : !t.seek && t.id !== 'pot' && TOUCH.fedUp(t.id) ? TOUCH.enough : () => use(t); if (t.id === 'pot') { UI.cook(); return true; } TOUCH.ask(f); return true;
   }
   function explore() { const l = all().filter(t => !t.seek && t.id !== M.used); if (!l.length) return false; const t = any(l); M.used = t.id; use(t, true); return true; }
   // Digging up the lawn. It turns something up now and then, never more than the daily limit.
@@ -152,7 +152,7 @@
   function duet(x, y) { if (A.act !== 'sing' || !G.song) return false; G.song.n++; SND.harmony(P(), G.song.n); WORLD.puff('note', x, y - 8, 2); buzz(8); A.d = Math.min(9, Math.max(A.d, A.t + 1.6)); if (G.song.n === 6) { record('duet', true); SIM.play(G.S, 6, 'charm', .8); cheer(6); A.then = () => { react('adore'); say('Nyaa!', 'We sing good!', ['We should start a band.', 'Same time tomorrow?']); }; changed(); } return true; }
 
   globalThis.MOMENTS = {
-    LABEL, begin, cancel, due, thing, explore, dig, treasure, get cur() { return M.cur; }, hidden: () => !!(M.cur && M.cur.on), busy: () => !!M.cur, hold: s => { M.wait = Math.max(M.wait, s); }, soon: () => { M.wait = 0; },
+    LABEL, begin, cancel, due, thing, things: all, explore, dig, treasure, get cur() { return M.cur; }, hidden: () => !!(M.cur && M.cur.on), busy: () => !!M.cur, hold: s => { M.wait = Math.max(M.wait, s); }, soon: () => { M.wait = 0; },
     step(dt) { const c = M.cur; if (!c) { if (here() && !G.sheet) M.wait -= dt; return; } if (!here() || (G.sheet && !c.on)) return cancel(); if (G.sheet) return; c.t += dt; MO[c.k].step?.(c, dt); },
     tap(x, y, on) { if (duet(x, y) && on) return true; const c = M.cur; return !!(c && MO[c.k].tap?.(c, x, y, on)); },
     rub(x, y) { const c = M.cur; if (c) MO[c.k].rub?.(c, x, y); },

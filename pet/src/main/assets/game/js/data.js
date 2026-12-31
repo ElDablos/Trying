@@ -164,6 +164,14 @@ globalThis.DATA = {
     mind: ['Mind Reader', 'smart', 'Rock, paper, scissors. It learns how you think.'],
   },
 
+  // Creatures met on walks: [name, place, when, what the field notes say]
+  WILD: {
+    duck: ['Duck', 'park', 'any', 'Has opinions about bread.'], snail: ['Snail', 'park', 'any', 'Left yesterday. Nearly there.'], squirrel: ['Squirrel', 'park', 'day', 'Forgets where it put everything.'], hedgehog: ['Hedgehog', 'park', 'night', 'Loves a cuddle. Nobody else does.'],
+    crab: ['Crab', 'beach', 'any', 'Goes sideways, even in arguments.'], gull: ['Gull', 'beach', 'day', 'Wanted for chip theft.'], turtle: ['Turtle', 'beach', 'night', 'Comes ashore when it is quiet.'], seal: ['Seal', 'beach', 'any', 'Claps at its own jokes.'],
+    fox: ['Fox', 'woods', 'any', 'Has read every book about you.'], owl: ['Owl', 'woods', 'night', 'Asks the same question all night.'], frog: ['Frog', 'woods', 'any', 'Practising for the choir.'], deer: ['Deer', 'woods', 'day', 'Was never here. You saw nothing.'],
+    lizard: ['Lizard', 'ruins', 'day', 'Sunbathing since the third century.'], bat: ['Bat', 'ruins', 'night', 'Hangs around.'], golem: ['Little golem', 'ruins', 'any', 'Guards something. Forgot what.'], comet: ['Comet cat', 'ruins', 'night', 'Knows where your pet came from.'],
+  },
+
   TRIPS: {
     park: ['Pocket Park', 20, 'child'], beach: ['Pixel Beach', 60, 'child'],
     woods: ['Whisper Woods', 180, 'teen'], ruins: ['Star Ruins', 480, 'adult'],
@@ -184,7 +192,7 @@ globalThis.DATA = {
   },
 
   ACHIEVEMENTS: {
-    mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
+    wild: ['Field friend', 'Befriend 8 wild creatures', 120], mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],
     trick1: ['Good listener', 'Teach a trick until it sticks', 40], trick5: ['Star pupil', 'Teach 5 tricks', 120],
     adult: ['All grown up', 'Raise an adult', 80], elder: ['Golden years', 'Raise an elder', 150],

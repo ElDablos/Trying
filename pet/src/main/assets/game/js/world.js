@@ -7,7 +7,7 @@
 
   function layout(W, H, top, bottom) { Object.assign(V, { W, H, top, bottom }); const h = bottom - top; V.floor = Math.round(top + h * .64); V.ground = Math.round(bottom - Math.max(16, h * .13)); cache.clear(); }
   const cache = new Map();
-  const cached = (k, f) => { let c = cache.get(k); if (!c) { if (cache.size > 40) cache.clear(); cache.set(k, c = f()); } return c; };
+  const cached = (k, f) => { let c = cache.get(k); if (!c) { if (cache.size > 140) cache.clear(); cache.set(k, c = f()); } return c; };
   const pb = (k, w, h, f) => cached('pb' + k, () => { const B = new PB(w, h); f(B); B.outline(); const c = cvs(w, h); c.getContext('2d').drawImage(B.canvas(), 0, 0); return c; });
 
   // ---- sky ----
@@ -166,8 +166,9 @@
     const { W, H } = V;
     if (name === 'garden') { if (s.wx) fallout(x, 0, 0, W, H, s.wx, t); if (s.dark > .4 && s.wx.season === 'summer') for (let i = 0; i < 9; i++) { x.globalAlpha = .5 + Math.sin(t * 2 + i * 2) * .5; x.fillStyle = '#f7ff9a'; x.fillRect(W * SIM.hash01('ff' + i) + Math.sin(t * .6 + i) * 12 | 0, V.floor - 20 + SIM.hash01('fg' + i) * 60 + Math.cos(t * .5 + i) * 8 | 0, 2, 2); } x.globalAlpha = 1; return; }
     if (S.light) { if (s.dark > .3) { x.fillStyle = `rgba(255,170,80,${.09 * s.dark})`; x.fillRect(0, 0, W, H); } return; }
-    x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = s.dark > .4 ? '#4a4d96' : '#7f84bd'; x.fillRect(0, 0, W, H); x.restore();
-    if (spot.window) { const [a, b, w, h] = spot.window; x.fillStyle = 'rgba(190,205,255,.09)'; for (let i = 0; i < V.ground - b - h; i++) x.fillRect(a - i * .6 | 0, b + h + i, w, 1); }
+    // Lamp off. By day the room is only shady and the window stays bright; it turns blue as the evening comes.
+    const k = Math.min(1, s.dark * 1.6), win = spot.window; x.save(); if (win) { x.beginPath(); x.rect(0, 0, W, H); x.rect(...win); x.clip('evenodd'); } x.globalCompositeOperation = 'multiply'; x.fillStyle = mix('#cfc6c4', '#4a4d96', k); x.fillRect(0, 0, W, H); x.restore();
+    if (spot.window) { const [a, b, w, h] = spot.window; x.fillStyle = k > .5 ? 'rgba(190,205,255,.09)' : 'rgba(255,240,190,.2)'; for (let i = 0; i < V.ground - b - h; i++) x.fillRect(a - i * .6 | 0, b + h + i, w, 1); }
   }
 
   // ---- particles ----

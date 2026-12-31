@@ -15,7 +15,7 @@
 | Make | 14 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 16 keepsakes, trophies, family tree and breeding |
 | Events | 6 special days, meteor nights, weekly birthdays, three wishes and a present each day |
-| Friends | A housemate with its own character, friend codes, visits, pairing |
+| Friends | A housemate with its own character, friend codes, playdates, pairing |
 | Phone | Notifications, home-screen widget, step counting, shake, speech, backup codes |
 
 ## To check on a real phone
@@ -25,14 +25,15 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Check | How | State |
 |---|---|---|
 | Widget | Add it to the home screen | Works |
-| Messages allowed | Phone check says so | Waiting. None seen by 31 Dec, so 1.2 asks again and adds a test |
-| Test message | Phone check, Test, then lock the phone | Waiting |
-| A real message | Leave the app for a few hours in the daytime | Waiting |
+| Messages | Do they arrive? | Works, confirmed 31 Dec |
 | Shake | Shake the phone | Waiting |
 | Steps | Allow it in Phone check, then walk | Waiting |
 | Hearing you | Talk, then the microphone | Waiting |
 | Backup | Settings, Back up, Send it | Waiting |
 | Beat Bop timing | Do taps feel in time? | Waiting |
+| Mischief | Is it about the right amount? | Waiting |
+| Walks | Does holding to lead and letting go feel right? | Waiting |
+| iPhone | Add to Home Screen, then play with no signal | Waiting |
 
 On an Android 14 emulator: planned message by alarm, by the hourly backup, and the test message all arrive.
 
@@ -53,7 +54,10 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [ ] Teen moods and a proper farewell for elders
 
 ### 3. A bigger world
-- [ ] Trips you can walk through, with things to find, instead of a timer
+- [x] Trips you can walk through, with things to find, instead of a timer
+- [x] Playdates: friends follow you round the house, with games for three
+- [x] Mischief to tell off, and praise that no longer cuts a performance short
+- [x] A browser version that installs on iPhones (needs hosting switched on)
 - [ ] A village street: shopkeeper, neighbours, weekly market
 - [ ] More furniture, crops, recipes and keepsakes
 - [ ] Photo mode: pose the pet and share the picture

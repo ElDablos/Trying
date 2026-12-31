@@ -129,3 +129,21 @@ test('sharing can be taught, and greedy pets find it harder', () => {
   const S = start(3); Object.assign(S.pet, { stage: 'child', age: 2 * SIM.DAY }); SIM.moveIn(S, 0, 'Pea'); S.pet.g.greedy = 95; const a = SIM.shareOdds(S); S.pet.g.greedy = 5; const b = SIM.shareOdds(S); assert.ok(b > a + .3); S.pet.g.greedy = 95; for (let i = 0; i < 5; i++) SIM.taughtShare(S, false, false); assert.ok(SIM.shareOdds(S) > a + .3); for (let i = 0; i < 20; i++) SIM.taughtShare(S, true, false); assert.ok(SIM.shareOdds(S) < a);
   S.mate.food = 20; assert.equal(SIM.share(S, 0), true); assert.equal(S.mate.food, 55); S.inv = { apple: 1 }; assert.ok(SIM.feedMate(S, 'apple')); assert.ok(!S.inv.apple); assert.ok(!SIM.feedMate(S, 'apple'));
 });
+test('walks: cost a little, pay twice a day, and wild creatures are remembered', () => {
+  const S = start(); assert.ok(!SIM.canWalk(S, 'park'), 'babies stay home'); Object.assign(S.pet, { stage: 'child', energy: 90, food: 90 }); assert.ok(SIM.canWalk(S, 'park')); assert.ok(!SIM.canWalk(S, 'ruins')); assert.deepEqual([1, 2, 3].map(() => SIM.beginWalk(S)), [true, true, false]); assert.equal(S.pet.energy, 60);
+  assert.equal(SIM.meetWild(S, 'duck'), true); assert.equal(SIM.meetWild(S, 'duck'), false); for (const b of Object.keys(DATA.WILD).slice(1, 8)) SIM.meetWild(S, b); assert.ok(S.ach.wild); SIM.endWalk(S, 'park', true); assert.equal(S.count.trips, 1);
+  for (const k in DATA.TRIPS) for (const dark of [true, false]) assert.ok(Object.values(DATA.WILD).filter(w => w[1] === k && (w[2] === 'any' || (w[2] === 'night') === dark)).length >= 2, k);
+});
+test('offline copy of the browser version lists every file it needs', () => {
+  const fs = require('fs'), dir = __dirname + '/../src/main/assets/game/', sw = fs.readFileSync(dir + 'sw.js', 'utf8'), need = [...fs.readFileSync(dir + 'index.html', 'utf8').matchAll(/(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(m => m[1]);
+  assert.ok(need.length > 15); for (const f of need) assert.ok(sw.includes(`'${f}'`), f); for (const [, f] of sw.match(/FILES = \[(.*?)\]/)[1].matchAll(/'([^']+)'/g)) assert.ok(fs.existsSync(dir + f), f);
+});
+test('mischief: sometimes, never from babies, and a fair thumbs down makes it rarer', () => {
+  const S = start(), p = S.pet, ctx = { room: 'living', fresh: () => 1 }, rate = () => { let n = 0; for (let i = 0; i < 4000; i++) n += BRAIN.decide(S, ctx) === 'naughty'; return n / 4000; };
+  assert.equal(rate(), 0); Object.assign(p, { stage: 'child', disc: 20, energy: 80, food: 80, fun: 70, clean: 80, love: 80, bladder: 0 }); const wild = rate(); assert.ok(wild > .03 && wild < .3, wild);
+  const love = p.love; for (let i = 0; i < 6; i++) { SIM.caught(S, false); BRAIN.reinforce(S, 'bad-scribble', false); BRAIN.reinforce(S, 'bad-rasp', false); } assert.ok(p.love > love - 8); assert.ok(rate() < wild / 3); const d = p.disc; SIM.caught(S, true); assert.ok(p.disc < d);
+});
+test('playdates: friendship grows slowly, favourites are found, one thank-you a day', () => {
+  const S = start(), f = SIM.stranger(S); S.pet.stage = 'child'; SIM.addFriend(S, f); let up = 0; for (let i = 0; i < 10; i++) up += SIM.playdate(S, f, 1).up; assert.ok(up <= 22 && f.rel <= 22); assert.equal(SIM.relWord(f.rel), 'Friends');
+  const k = SIM.favOf(f); assert.ok(DATA.FOODS[k]); S.inv[k] = 1; assert.ok(SIM.guestSnack(S, f, k).fav && f.favk && !S.inv[k]); assert.equal(SIM.guestSnack(S, f, k), null); assert.ok(SIM.guestGift(S, f, 9)); assert.equal(SIM.guestGift(S, f, 9), null);
+});

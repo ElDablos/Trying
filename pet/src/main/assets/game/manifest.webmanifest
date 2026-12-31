@@ -1,0 +1,23 @@
+{
+ "name": "Blipkin",
+ "short_name": "Blipkin",
+ "description": "A little pixel pet that lives in your phone.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#37264f",
+ "theme_color": "#37264f",
+ "icons": [
+  {
+   "src": "icons/icon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

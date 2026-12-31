@@ -66,13 +66,17 @@
       if (hi('tidy')) U.sweep = p.poops.length ? 2.6 : 1; if (lo('tidy') && ctx.room === 'garden' && p.clean > 30) U.mud = 1.1; if (hi('brave')) U.flex = .9; if (lo('brave')) U.shy = .9;
       if (lo('cuddly') && ctx.room === 'living') U.read = .8; if (lo('energy')) U.nod += .7; if (hi('greedy') && ctx.room === 'kitchen' && ctx.snack) U.sneak = 2;
     }
+    if (p.stage !== 'baby' && !p.sick && !p.brat) U.naughty = mischief(S, ctx.room)[1];
     if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll', 'sweep', 'mud', 'flex', 'sneak']) U[k] = (U[k] || 0) * .2;
     for (const k in U) if (U[k] > 0) U[k] *= Math.exp(clamp(B.habit[k] || 0, -1.6, .7)) * (ctx.fresh ? ctx.fresh(k) : 1);       // habits you praised or scolded
     if (ctx.last) U[ctx.last] = (U[ctx.last] || 0) * .3;
     let s = 0; for (const k in U) s += Math.max(0, U[k]) ** 1.4; let r = R() * s; for (const k in U) if ((r -= Math.max(0, U[k]) ** 1.4) <= 0) return k; return 'idle';
   }
+  // Trouble. Good manners, taught with a fair thumbs down, make it rare. Each kind also has its own habit to break.
+  const TROUBLE = { living: 'scribble', kitchen: 'toss', bath: 'splash', bedroom: 'bounce', garden: 'stomp' };
+  function mischief(S, room) { const p = S.pet, H = p.brain.habit, l = ['rasp', TROUBLE[room]].filter(Boolean).map(k => [k, (k === 'rasp' ? .6 : 1.4) * Math.exp(clamp(H['bad-' + k] || 0, -2, .7))]), w = l.reduce((a, b) => a + b[1], 0); let r = R() * w; return [(l.find(q => (r -= q[1]) <= 0) || l[0])[0], w * (.15 + (100 - p.disc) / 100) * (.6 + p.g.energy / 160) * (p.stage === 'teen' ? 1.4 : p.stage === 'elder' ? .3 : 1) * (p.fun < 35 ? 1.4 : 1)]; }
   const REINFORCE = ['dance', 'sing', 'spin', 'jump', 'sit', 'near', 'look', 'chase', 'toy', 'scratch', 'babble', 'sweep', 'flex', 'sneak', 'mud'];
-  function reinforce(S, act, good) { if (!REINFORCE.includes(act)) return false; const H = S.pet.brain.habit; H[act] = clamp((H[act] || 0) + (good ? .22 : -.3), -1.6, 1.6); return true; }
+  function reinforce(S, act, good) { if (!REINFORCE.includes(act) && !act.startsWith('bad-')) return false; const H = S.pet.brain.habit; H[act] = clamp((H[act] || 0) + (good ? .22 : -.3), act.startsWith('bad-') ? -2 : -1.6, 1.6); return true; }
 
   // ---- rock paper scissors opponent: predicts you from your own last two moves ----
   function rpsGuess(S) {
@@ -177,5 +181,5 @@
   }
   function foodIn(s) { return Object.keys(DATA.FOODS).find(k => { const n = DATA.FOODS[k].name.toLowerCase(); return s.includes(n) || s.includes(k === 'icecream' ? 'ice cream' : k === 'star' ? 'starfruit' : k); }); }
 
-  globalThis.BRAIN = { reminisce, dream, drawPicture, memories, softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm };
+  globalThis.BRAIN = { mischief, reminisce, dream, drawPicture, memories, softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm };
 })();

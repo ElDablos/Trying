@@ -2,16 +2,29 @@
 (() => {
   const R = Math.random, W = () => V.W, HOLD = { d: 99, busy: true }, MOVES = ['spin', 'jump', 'dance', 'wave'];
   const name = () => G.guest.f.name, kid = () => G.S.pet.stage === 'child', act = (a, d = 2.6, then = null) => Object.assign(G.guest, { act: a, t: 0, d, then, tx: null }), walk = (x, run, then) => Object.assign(G.guest, { tx: Math.max(24, Math.min(W() - 24, x)), act: run ? 'run' : 'walk', run, t: 0, then: then || null });
-  const voice = (m, n = 2) => SND.voice({ stage: DATA.SPECIES[G.guest.f.species]?.stage || 'child', g: G.guest.f.g }, m, n), emo = (icon, s = 2.4) => { G.guest.emo = { icon, t: G.t, s }; };
+  const voice = (m, n = 2) => SND.voice({ stage: G.guest.f.stage || DATA.SPECIES[G.guest.f.species]?.stage || 'child', g: G.guest.f.g }, m, n), emo = (icon, s = 2.4) => { G.guest.emo = { icon, t: G.t, s }; };
   const hearts = (n = 5) => WORLD.puff('heart', (A.x + G.guest.x) / 2, V.ground - 48, n, { w: 60 }), tell = (s, y = V.floor - 66) => WALK.text(cx, s, V.W / 2, y, '#ffe27a', 13);
 
+  // Neighbours from the village have opinions, and your house gives them plenty to look at.
+  function remark() {
+    const f = G.guest.f, S = G.S, n = DATA.TOWN[f.town], set = DATA.ROOMSET[G.room] || [], k = any(set.filter(k => !/^(wall|floor|rug|corner|curtain|yard|fence)/.test(k) && DATA.DECOR[k]?.[S.use[k]])), it = k && DATA.DECOR[k][S.use[k]][0].toLowerCase(), look = it ? { crumb: [`I have always admired your ${it}. Since just now.`, `Everything is so tidy. Even your ${it}.`], stitch: [`Your ${it}. Bold. I am nearly speechless.`, `Who chose your ${it}? They have an eye.`], fern: [`Can I climb on your ${it}? Too late. I thought about it already.`, `I like your ${it} SO much. Does it have a name?`], bruno: [`Your ${it}. Quiet. Does its job. Good.`], tock: [`I had something just like your ${it}. Or it had me.`], posy: [`I carried something like your ${it} up a hill once. Awful hill.`], luna: [`The moon would like your ${it}.`] }[f.town] : [], art = G.room === 'kitchen' && S.art?.length ? [`Did ${S.pet.name} draw that? I would put it in a museum.`] : [], rm = { living: ['What a cosy room. I may never leave. I will, but I may not.'], kitchen: ['Something smells good. Is it me?'], bath: ['I was not going to say anything, but: lovely tiles.'], bedroom: ['I could fall asleep standing up in here.'], garden: [S.garden.some(b => b) ? 'Look at those vegetables! Prize winners.' : 'Good soil, this. Put something in it.'] }[G.room];
+    chat(any([...(look || []), ...(look || []), ...art, ...rm, ...(R() < .4 ? n.lines.filter(l => !/^(Smell that|Sit\.|Shh)/.test(l)) : [])]));
+  }
+  // Its own speech bubble, the same size and shape as your pet's. If both talk, the guest's sits higher.
+  let said = '';
+  function bub() {
+    const b = $('#gbubble'), g = G.guest, on = g && g.sayT > 0 && !g.play && !G.sheet; if (!on) { if (!b.hidden) b.hidden = true; said = ''; return; }
+    if (said !== g.say) { said = g.say; b.innerHTML = '<div></div>'; b.firstChild.textContent = said; b.hidden = false; g.emo = null; } const w = b.offsetWidth / 2 + 6, W = V.W * G.px, mine = $('#bubble'); b.style.left = Math.max(w, Math.min(W - w, g.x * G.px)) + 'px';
+    let y = (V.ground - (g.f.stage === 'child' ? 60 : 72)) * G.px; if (!mine.hidden) y = Math.min(y, mine.offsetTop - mine.offsetHeight - 6); b.style.top = Math.max((V.top + 2) * G.px + b.offsetHeight, y) + 'px';
+  }
+  const chat = (s, d = 3.6) => { G.guest.say = s; G.guest.sayT = d; voice('talk', 3); };
   function visit(f) {
     const S = G.S; if (G.guest || !here() || MOMENTS.busy()) return false; G.guest = { f, room: G.room, x: V.W + 24, tx: V.W * .72, act: 'walk', t: 0, d: 9, left: 150, dir: -1, then: () => act('wave', 1.6), got: 0 };
-    fx('wake'); UI.toast('love', `Tap ${f.name} below for things to do together.`, `${f.name} came to play!`); ACTOR.go(V.W * .34, 'wave', { run: true }); S.pet.fun = SIM.clamp(S.pet.fun + 8); changed(); UI.tray(); return true;
+    fx('wake'); UI.toast('love', `Tap ${f.name} below for things to do together.`, f.town ? `${f.name} dropped by!` : `${f.name} came to play!`); if (f.town) setTimeout(() => G.guest?.f === f && chat({ crumb: 'Only me, dear! I was passing. With flour.', stitch: 'I was in the area. I live in the area.', fern: 'I am HERE! Where are the toys?', bruno: 'Shut the cafe for an hour. Put a sign up.', tock: 'Am I early? Or very late?', posy: 'No post today. Just me!', luna: 'Good evening. I followed a star here.' }[f.town] || 'Hello!'), 1500); ACTOR.go(V.W * .34, 'wave', { run: true }); S.pet.fun = SIM.clamp(S.pet.fun + 8); changed(); UI.tray(); return true;
   }
-  function gone() { G.guest = null; if (G.sub === 'guest') UI.sub(null); else UI.tray(); }
+  function gone() { G.guest = null; bub(); if (G.sub === 'guest') UI.sub(null); else UI.tray(); }
   function bye() {
-    const g = G.guest, S = G.S; if (!g || g.bye) return; if (g.play) finish(0, true); g.bye = 1; const gift = SIM.guestGift(S, g.f, g.got); walk(W() + 26, false, gone); g.tx = W() + 26; if (!A.busy) react('wave'); talk(kid() ? 'Bye bye!' : `See you, ${g.f.name}!`);
+    const g = G.guest, S = G.S; if (!g || g.bye) return; if (g.play) finish(0, true); g.bye = 1; const gift = SIM.guestGift(S, g.f, g.got); walk(W() + 26, false, gone); g.tx = W() + 26; if (g.f.town) chat(any(['Lovely to see you. My turn next time.', 'Thank you for having me.', 'I will see myself out. I know where the door is now.']), 3); if (!A.busy) react('wave'); talk(kid() ? 'Bye bye!' : `See you, ${g.f.name}!`);
     if (gift) setTimeout(() => UI.toast(gift.icon, `${g.f.name} left you ${gift.text}.`, 'A little thank you'), 1400); SIM.play(S, 14, 'charm', 1.5); S.pet.love = SIM.clamp(S.pet.love + 6); changed(); if (G.sub === 'guest') UI.sub(null); else UI.tray();
   }
 
@@ -58,7 +71,8 @@
   // ---- what they do when left to it, by room ----
   const IDEAS = { living: ['dance', 'copy', 'giggle', 'sing', 'chase'], kitchen: ['beg', 'copy', 'giggle', 'sit'], bath: ['splash', 'copy', 'giggle'], bedroom: ['bounce', 'giggle', 'read', 'sit'], garden: ['chase', 'chase', 'copy', 'roll', 'jump'] };
   function idle() {
-    const g = G.guest, S = G.S, free = !A.busy && !G.sheet && !G.sub && !G.judge && !G.tool && A.act !== 'carry' && !G.ball?.carry && !A.held && !D; let k = any(IDEAS[G.room]); if (k === g.lastK) k = any(IDEAS[G.room]); g.lastK = k; g.wait = 5 + R() * 5;
+    const g = G.guest; if (g.f.town && !g.sayT && R() < .6 && !G.sheet && !G.bub) { g.wait = 6 + R() * 5; act('look', 3.4); return remark(); }
+    const S = G.S, free = !A.busy && !G.sheet && !G.sub && !G.judge && !G.tool && A.act !== 'carry' && !G.ball?.carry && !A.held && !D; let k = any(IDEAS[G.room]); if (k === g.lastK) k = any(IDEAS[G.room]); g.lastK = k; g.wait = 5 + R() * 5;
     if (k === 'beg') { if (!g.fed) emo('cookie', 3); return act(g.fed ? 'sit' : 'beg', 3); } if (!free) return act(any(['look', 'sit', 'wave']), 3); S.pet.fun = SIM.clamp(S.pet.fun + 2);
     if (k === 'chase') { const l = A.x < W() / 2; ACTOR.go(l ? W() - 30 : 30, 'giggle', { run: true, d: 1.6 }); return walk(l ? W() - 58 : 58, true, () => act('jump', 1.4)); }
     if (k === 'copy') { const a = any(['spin', 'stretch', 'tail', 'wave', 'roll']); act(a, 2); return setTimeout(() => G.guest === g && !g.play && here() && !A.busy && ACTOR.setAct(a), 900); }
@@ -67,7 +81,7 @@
   function step(dt) {
     const g = G.guest, S = G.S; if (!g) return; if (G.game || G.cine) return; if (!here()) return gone();
     if (g.room !== G.room) { if (g.bye) return gone(); if (g.play) finish(0, true); g.room = G.room; const l = A.x < W() / 2; g.x = l ? -16 : W() + 16; g.eat = null; walk(l ? W() * .3 : W() * .7, true, () => act('look', 1.6)); if (l) ACTOR.go(W() * .68, 'look'); else ACTOR.go(W() * .32, 'look'); UI.tray(); }
-    g.t += dt; if (g.tx !== null) { const d = g.tx - g.x, v = (g.run ? 74 : 40) * dt; g.dir = Math.sign(d) || g.dir; if (Math.abs(d) <= v) { g.x = g.tx; g.tx = null; const f = g.then; g.then = null; if (f) f(); else act('idle', 2); } else g.x += Math.sign(d) * v; if (G.guest !== g) return; }
+    if (g.sayT > 0 && (g.sayT -= dt) <= 0) g.sayT = 0; g.t += dt; if (g.tx !== null) { const d = g.tx - g.x, v = (g.run ? 74 : 40) * dt; g.dir = Math.sign(d) || g.dir; if (Math.abs(d) <= v) { g.x = g.tx; g.tx = null; const f = g.then; g.then = null; if (f) f(); else act('idle', 2); } else g.x += Math.sign(d) * v; if (G.guest !== g) return; }
     if (g.play) { if (!G.sheet) PLAY[g.play.id].step(g.play, dt); return; } if (g.bye || g.tx !== null) return; if (!G.sheet) g.left -= dt; g.wait = (g.wait ?? 3) - dt;
     if (g.left < 0) return bye(); if (g.t > g.d) { const f = g.then; g.then = null; if (f) f(); else if (g.wait < 0) idle(); else act('idle', 1.5); }
   }
@@ -76,10 +90,10 @@
     buzz(10); fx('purr'); act(any(['adore', 'giggle', 'love']), 1.6); voice('happy', 3); WORLD.puff('heart', g.x, V.ground - 46, 3); if (G.sub !== 'guest' && !G.sub) UI.sub('guest'); return true;
   }
   function draw() {
-    const g = G.guest; if (!g) return; const run = g.tx !== null || g.act === 'run', o = { dir: g.dir * .5, ...ACTOR.ACT[g.act](g.t), wag: G.t * 5 }; if (run) o.dir = g.dir; const y = V.ground - 5 - (o.z || 0); shadow(g.x, V.ground - 4, 15); stamp(ART.pet(g.f.species, g.f.g, o), g.x + (o.ox || 0), y, o.rot);
+    const g = G.guest; if (!g) return; const run = g.tx !== null || g.act === 'run', o = { dir: g.dir * .5, ...ACTOR.ACT[g.act](g.t), wag: G.t * 5 }; if (run) o.dir = g.dir; const y = V.ground - 5 - (o.z || 0); shadow(g.x, V.ground - 4, 15); stamp(ART.pet(g.f.species, g.f.g, { ...(g.f.town ? { stage: g.f.stage, hat: g.f.wear, ...(g.sayT > 0 ? { mouth: Math.sin(G.t * 14) > 0 ? 'open' : 'smile' } : {}) } : {}), ...o }), g.x + (o.ox || 0), y, o.rot);
     if (g.act === 'eat' && g.eat) { const h = 18 - Math.min(3, g.t * 2 | 0) * 5; cx.drawImage(ART.icon(g.eat), 0, 18 - h, 18, h, g.x - 9 | 0, y - 26 + 18 - h | 0, 18, h); }
     if (g.emo) { if (G.t - g.emo.t > g.emo.s) g.emo = null; else { const X = Math.max(3, Math.min(V.W - 25, g.x - 11)) | 0, Y = V.ground - 82; cx.fillStyle = '#2a1a38'; cx.fillRect(X, Y, 22, 22); cx.fillStyle = '#fff'; cx.fillRect(X + 2, Y + 2, 18, 18); cx.drawImage(ART.icon(g.emo.icon), X + 3, Y + 3, 16, 16); } }
   }
-  const over = () => { const c = G.guest?.play; if (c && !G.sheet) PLAY[c.id].draw(c); };
+  const over = () => { const g = G.guest, c = g?.play; bub(); if (c && !G.sheet) PLAY[c.id].draw(c); };
   globalThis.visit = visit; globalThis.GUEST = { step, tap, draw, over, begin, snack, bye };
 })();

@@ -155,7 +155,8 @@ function pourAt(i) { const S = G.S, r = WORLD.spot.plots?.[i]; if (!SIM.water(S,
 
 // ---- visitors: friends drop by, copy each other and play ----
 function knock() {   // once a day somebody turns up by themselves; at first a stranger, who becomes a friend
-  const S = G.S, k = SIM.dayKey(S.last); if (S.knock === k || !here() || G.sheet || G.room !== 'living' || MOMENTS.busy() || S.pet.stage === 'baby' || S.pet.sick || S.tut < 3 || SIM.isNight(S.pet, S.last)) return; S.knock = k; let f = any(S.friends); if (!f || S.friends.length < 3) { f = SIM.stranger(S); SIM.addFriend(S, f); SIM.note(S, 'love', `Met ${f.name}. We are best friends now.`); } visit(f);
+  const S = G.S, k = SIM.dayKey(S.last); if (here() && !G.guest && !G.sheet && !G.sub && !G.tool && !MOMENTS.busy() && G.room === 'living' && S.tut >= 3 && !S.pet.sick && S.pet.stage !== 'baby' && (S.town?.invite || !SIM.isNight(S.pet, S.last))) { const id = SIM.mayCall(S); if (id && (S.town.invite || Math.random() < .25)) { if (visit(SIM.caller(S, id))) { S.knock = k; save(); } return; } }
+  if (S.knock === k || !here() || G.sheet || G.room !== 'living' || MOMENTS.busy() || S.pet.stage === 'baby' || S.pet.sick || S.tut < 3 || SIM.isNight(S.pet, S.last)) return; S.knock = k; let f = any(S.friends); if (!f || S.friends.length < 3) { f = SIM.stranger(S); SIM.addFriend(S, f); SIM.note(S, 'love', `Met ${f.name}. We are best friends now.`); } visit(f);
 }
 
 // ---- fetch ----

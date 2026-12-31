@@ -39,9 +39,9 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
 | **Touch** | Stroke, tickle, pick up, toss (gently), shake the phone, throw a ball, blow bubbles, tease with a feather |
 | **Talk** | Type or speak. It answers according to age, mood and memory |
 | **Together** | Hide and seek, duets (tap along when it sings its own songs), butterflies, digging, gifts |
-| **Cook** | Mix two ingredients, keep time over the pot, and fill a cookbook of 13 dishes |
+| **Cook** | Mix two ingredients, keep time over the pot, and fill a cookbook of 22 dishes |
 | **Play** | Beat Bop, Fruit Drop, Cloud Hop, Echo Song, and Mind Reader, which predicts your rock-paper-scissors moves |
-| **Grow** | Garden with five crops, solo expeditions with postcards that ask your advice, real steps earn coins, 12 outfits, wallpapers and floors |
+| **Grow** | Garden with nine crops, solo expeditions with postcards that ask your advice, real steps earn coins, 12 outfits, wallpapers and floors |
 | **Family** | Invite friends over, swap friend codes, have an egg together, retire to the meadow, keep an album of ancestors |
 | **Special days** | New Year fireworks you launch yourself, meteor nights, weekly birthdays and more |
 | **Housemate** | A second pet that plays, argues, makes up and grows up beside the first. Sharing is learned from your praise |

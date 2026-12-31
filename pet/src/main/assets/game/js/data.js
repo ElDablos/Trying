@@ -64,6 +64,10 @@ globalThis.DATA = {
     icecream: { name: 'Ice cream',     price: 10, f: 9,  j: 15, w: 3, h: -1, junk: 2 },
     pumpkin:  { name: 'Pumpkin soup',  price: 24, f: 48, j: 8,  w: 1, h: 6 },
     star:     { name: 'Starfruit',     price: 45, f: 25, j: 25, w: 0, h: 15 },
+    tomato:   { name: 'Tomato',        price: 7,  f: 16, j: 4,  w: 0, h: 4 },
+    potato:   { name: 'Baked potato',  price: 8,  f: 34, j: 3,  w: 1, h: 2 },
+    lemon:    { name: 'Lemon',         price: 11, f: 8,  j: 6,  w: 0, h: 5 },
+    melon:    { name: 'Watermelon',    price: 20, f: 28, j: 13, w: 0, h: 5 },
     // Dishes cannot be bought, only cooked. clue: shown in the cookbook until you find it.
     pudding:  { name: 'Rice pudding',  dish: 1, f: 40, j: 10, w: 1, h: 3, clue: 'Two white things, one warm bowl.' },
     pie:      { name: 'Apple pie',     dish: 1, f: 34, j: 18, w: 2, h: 2, clue: 'Fruit under a crumbly biscuit lid.' },
@@ -73,6 +77,15 @@ globalThis.DATA = {
     tart:     { name: 'Berry tart',    dish: 1, f: 24, j: 20, w: 2, h: 1, clue: 'Garden jewels on a biscuit.' },
     popcorn:  { name: 'Sweet popcorn', dish: 1, f: 20, j: 22, w: 1, h: 0, clue: 'It jumps. Add a sweet crunch.' },
     chowder:  { name: 'Corn chowder',  dish: 1, f: 54, j: 12, w: 1, h: 6, clue: 'Yellow pearls by the sea.' },
+    stew:     { name: 'Garden stew',   dish: 1, f: 52, j: 10, w: 1, h: 8, clue: 'One red, one from under the ground, one big pot.' },
+    soup:     { name: 'Potato soup',   dish: 1, f: 46, j: 9,  w: 1, h: 5, clue: 'Something floury in something white.' },
+    chips:    { name: 'Fish and chips', dish: 1, f: 56, j: 18, w: 3, h: 0, clue: 'Best by the sea, out of paper.' },
+    pasta:    { name: 'Tomato noodles', dish: 1, f: 48, j: 16, w: 1, h: 4, clue: 'Long, slurpy and now bright red.' },
+    ppizza:   { name: 'Party pizza',   dish: 1, f: 44, j: 24, w: 3, h: 1, clue: 'It already had sauce. It wants more.' },
+    sorbet:   { name: 'Lemon sorbet',  dish: 1, f: 16, j: 22, w: 1, h: 2, clue: 'Cold meets sour.' },
+    lcake:    { name: 'Lemon drizzle', dish: 1, f: 26, j: 25, w: 3, h: 1, clue: 'A cake that makes you squint.' },
+    punch:    { name: 'Melon punch',   dish: 1, f: 24, j: 20, w: 0, h: 8, clue: 'Two pink things, one big bowl, one straw.' },
+    starade:  { name: 'Star lemonade', dish: 1, f: 22, j: 30, w: 0, h: 14, clue: 'Sour, and from very far away.' },
     ccake:    { name: 'Carrot cake',   dish: 1, f: 30, j: 24, w: 3, h: 3, clue: 'A party with a vegetable at it.' },
     ppie:     { name: 'Pumpkin pie',   dish: 1, f: 48, j: 22, w: 2, h: 5, clue: 'The big orange one, baked in crumbs.' },
     sundae:   { name: 'Berry sundae',  dish: 1, f: 18, j: 28, w: 3, h: 0, clue: 'Freezing, with something red on top.' },
@@ -82,7 +95,7 @@ globalThis.DATA = {
   },
 
   // Two ingredients, in alphabetical order of their ids. Anything else comes out as mystery mush.
-  RECIPES: { 'milk+rice': 'pudding', 'apple+cookie': 'pie', 'berry+milk': 'smoothie', 'apple+berry': 'salad', 'carrot+rice': 'curry', 'berry+cookie': 'tart', 'cookie+corn': 'popcorn', 'corn+fish': 'chowder', 'cake+carrot': 'ccake', 'cookie+pumpkin': 'ppie', 'berry+icecream': 'sundae', 'fish+ramen': 'sramen', 'pumpkin+star': 'stardust', 'fish+rice': 'sushi' },
+  RECIPES: { 'milk+rice': 'pudding', 'apple+cookie': 'pie', 'berry+milk': 'smoothie', 'apple+berry': 'salad', 'carrot+rice': 'curry', 'berry+cookie': 'tart', 'cookie+corn': 'popcorn', 'corn+fish': 'chowder', 'cake+carrot': 'ccake', 'cookie+pumpkin': 'ppie', 'berry+icecream': 'sundae', 'fish+ramen': 'sramen', 'pumpkin+star': 'stardust', 'fish+rice': 'sushi', 'potato+tomato': 'stew', 'milk+potato': 'soup', 'fish+potato': 'chips', 'ramen+tomato': 'pasta', 'pizza+tomato': 'ppizza', 'icecream+lemon': 'sorbet', 'cake+lemon': 'lcake', 'berry+melon': 'punch', 'lemon+star': 'starade' },
 
   // Furniture. corner: living room, yard: garden (one of each at a time). rug and quilt are colours.
   // What can be changed in each room. A room's own walls and floor start out as they always were.
@@ -142,7 +155,11 @@ globalThis.DATA = {
   CROPS: {
     carrot:  { name: 'Carrot',     price: 6,  hours: 3,  yield: 3 },
     berry:   { name: 'Strawberry', price: 12, hours: 6,  yield: 3 },
+    tomato:  { name: 'Tomato',     price: 9,  hours: 5,  yield: 4 },
+    potato:  { name: 'Potato',     price: 11, hours: 8,  yield: 4 },
     corn:    { name: 'Corn',       price: 16, hours: 10, yield: 4 },
+    lemon:   { name: 'Lemon',      price: 18, hours: 12, yield: 4 },
+    melon:   { name: 'Watermelon', price: 26, hours: 16, yield: 3 },
     pumpkin: { name: 'Pumpkin',    price: 30, hours: 20, yield: 3 },
     star:    { name: 'Starfruit',  price: 60, hours: 30, yield: 3 },
   },
@@ -251,7 +268,7 @@ white: ['White boards', 80, '#e8e0d6', '#d3c8bb', 'boards'], dark: ['Dark walnut
   },
 
   ACHIEVEMENTS: {
-    bauble: ['Star on the tree', 'Hang 7 baubles on the village tree', 60], helper: ['Extra pair of paws', 'Help out in the shops 15 times', 80], errands: ['Good neighbour', 'Run 10 errands in the village', 80], beloved: ['One of us', 'Become good friends with all seven villagers', 250], dressed: ['Best dressed', 'Wear five things at once', 80], homely: ['Interior designer', 'Buy 12 things for the house', 150], wise: ['Good question', 'Answer 6 big questions', 60], tales: ['Once upon a time', 'Hear 5 stories from an elder', 80], farewell: ['Star light', 'Say a proper goodbye', 100], catcher: ['Safe pair of paws', 'Catch 10 dropped snacks', 60], poke: ['Curious fingers', 'Find 25 house secrets', 100], photo: ['Say cheese', 'Take 5 booth photos', 60], wild: ['Field friend', 'Befriend 8 wild creatures', 120], mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
+    feastb: ['Head chef', 'Discover 18 different dishes', 200], host: ['Open house', 'Have five different neighbours round', 120], bauble: ['Star on the tree', 'Hang 7 baubles on the village tree', 60], helper: ['Extra pair of paws', 'Help out in the shops 15 times', 80], errands: ['Good neighbour', 'Run 10 errands in the village', 80], beloved: ['One of us', 'Become good friends with all seven villagers', 250], dressed: ['Best dressed', 'Wear five things at once', 80], homely: ['Interior designer', 'Buy 12 things for the house', 150], wise: ['Good question', 'Answer 6 big questions', 60], tales: ['Once upon a time', 'Hear 5 stories from an elder', 80], farewell: ['Star light', 'Say a proper goodbye', 100], catcher: ['Safe pair of paws', 'Catch 10 dropped snacks', 60], poke: ['Curious fingers', 'Find 25 house secrets', 100], photo: ['Say cheese', 'Take 5 booth photos', 60], wild: ['Field friend', 'Befriend 8 wild creatures', 120], mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],
     trick1: ['Good listener', 'Teach a trick until it sticks', 40], trick5: ['Star pupil', 'Teach 5 tricks', 120],
     adult: ['All grown up', 'Raise an adult', 80], elder: ['Golden years', 'Raise an elder', 150],

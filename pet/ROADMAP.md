@@ -11,8 +11,8 @@
 | Life | Egg to elder in real time, 18 forms, needs, moods, visible character, sleep, illness, Gentle and Classic modes, babysitter |
 | Mind | Learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
 | Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
-| World | 5 rooms, real day and night, seasons, weather, garden with 5 crops, 4 trips with postcards |
-| Make | 14 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
+| World | 5 rooms, real day and night, seasons, weather, garden with 9 crops, 4 trips with postcards |
+| Make | 23 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 16 keepsakes, trophies, family tree and breeding |
 | Events | 6 special days, meteor nights, weekly birthdays, three wishes and a present each day |
 | Friends | A housemate with its own character, friend codes, playdates, pairing |
@@ -41,6 +41,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Dressing up | Wear something in all six places. Does anything overlap badly on your Blipkin? | Waiting |
 | Decorating | Change something in every room. Is the picture at the top big enough? | Waiting |
 | Walking in the village | Press or hold the road, and press the strip at the bottom. Does anything still get in the way? | Waiting |
+| Visitors | Be good friends with a neighbour, tap Invite home, then go home. Do they knock within a minute? | Waiting |
 | Misclicks | Talk to someone, close it, press the screen again. Does any window open that you did not ask for? | Waiting |
 | Shops | Go in through each door and try the job marked with a green arrow. Too easy, too hard? | Waiting |
 | Village | Garden, then Village. Are the people easy to press? Is the street smooth? Come back after 19:00 to meet Luna, and on a weekend for the market | Waiting |
@@ -72,8 +73,9 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [x] A browser version that installs on iPhones (needs hosting switched on)
 - [x] A village street: seven neighbours who remember you, shops with daily finds, three errands a day, tag, and a weekend market that buys what you grow
 - [x] Inside the shops, with a small job in each; Christmas tree, New Year signs and fireworks, pumpkins in October
-- [ ] Neighbours who drop by your house
-- [ ] More furniture, crops, recipes and keepsakes
+- [x] Neighbours who drop by your house, or come when invited
+- [x] Four more crops and nine more dishes
+- [ ] More furniture and keepsakes
 - [x] Photo mode: pose the pet and share the picture
 
 ### 4. Ready for strangers

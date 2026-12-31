@@ -24,7 +24,7 @@ header button { pointer-events: auto; }
 .need.low { animation: throb .7s steps(2) infinite; } @keyframes throb { 50% { background: #a32f3d; } }
 
 #hint { position: absolute; left: 50%; transform: translateX(-50%); top: calc(118px + var(--notch)); background: var(--honey); clip-path: var(--cut); padding: 7px 16px; text-align: center; width: max-content; max-width: 88%; font-weight: 600; pointer-events: none; }
-#bubble { position: absolute; transform: translate(-50%, -100%); background: var(--ink); clip-path: var(--cut); padding: 3px; pointer-events: none; width: max-content; max-width: min(240px, 66%); } #bubble div { background: #fff; clip-path: var(--cut); padding: 8px 13px; line-height: 1.2; text-align: center; }
+#bubble, #gbubble { position: absolute; transform: translate(-50%, -100%); background: var(--ink); clip-path: var(--cut); padding: 3px; pointer-events: none; width: max-content; max-width: min(240px, 66%); } #bubble div, #gbubble div { background: #fff; clip-path: var(--cut); padding: 8px 13px; line-height: 1.2; text-align: center; }
 #judge { position: absolute; right: 10px; display: grid; gap: 8px; } #judge button { width: 58px; height: 58px; background: var(--paper); clip-path: var(--cut); } #judge img { width: 38px; } #judge button:last-child { background: var(--sand); }
 #score { position: absolute; top: calc(8px + var(--notch)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; } #score b { background: var(--ink); color: var(--honey); font-size: 26px; padding: 6px 18px; clip-path: var(--cut); } #quit { background: var(--ink); color: var(--paper); padding: 0 18px; height: 46px; clip-path: var(--cut); }
 

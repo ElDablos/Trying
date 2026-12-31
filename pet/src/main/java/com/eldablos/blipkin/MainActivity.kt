@@ -18,6 +18,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -52,6 +53,7 @@ class MainActivity : Activity(), SensorEventListener {
     private var recognizer: SpeechRecognizer? = null
     private var stepsWaiting = 0
     private var lastJolt = 0L
+    private var askedAt = 0L
     private var jolts = 0
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -239,8 +241,12 @@ class MainActivity : Activity(), SensorEventListener {
         when (code) {
             ASK_MIC -> if (ok) listen() else heard(null)
             ASK_STEPS -> if (ok) { prefs.edit().putBoolean("steps", true).apply(); startSteps() }
+            // An answer nobody had time to give means Android has stopped asking, so only its settings page can help.
+            ASK_NOTIFY -> { if (!ok && SystemClock.elapsedRealtime() - askedAt < 400) notifySettings(); js("Phone.asked($ok)") }
         }
     }
+
+    private fun notifySettings() = startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
 
     /** Everything the page may ask of the phone. These run on a background thread. */
     private inner class Bridge {
@@ -273,10 +279,15 @@ class MainActivity : Activity(), SensorEventListener {
 
         @JavascriptInterface fun askNotify() {
             main.post {
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    askedAt = SystemClock.elapsedRealtime()
                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFY)
+                } else if (!Care.allowed(this@MainActivity)) notifySettings()
             }
         }
+
+        @JavascriptInterface fun health(): String = Care.health(applicationContext)
+        @JavascriptInterface fun testNotify() = Care.test(applicationContext)
 
         @JavascriptInterface fun share(text: String) {
             main.post { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }

@@ -29,7 +29,7 @@
     p.smart += good ? .7 : .35; p.disc = clamp(p.disc + .4); p.bond = clamp(p.bond + (good ? .4 : 0)); p.fun = clamp(p.fun + (good ? 3 : -2)); p.energy = clamp(p.energy - .6);
     const after = mastery(S, word);
     if (good) SIM.wish(S, 'trick');
-    if (after.p >= .9 && !(p.brain.mastered ||= {})[word]) { p.brain.mastered[word] = after.trick; S.count.tricks++; SIM.note(S, 'trick', `When you say "${word}", I ${DATA.TRICK_NAMES[after.trick].toLowerCase()}. I am a genius.`); SIM.award(S, 'trick1'); if (new Set(Object.values(p.brain.mastered)).size >= 5) SIM.award(S, 'trick5'); return 'mastered'; }
+    if (after.p >= .9 && !(p.brain.mastered ||= {})[word]) { p.brain.mastered[word] = after.trick; S.count.tricks++; SIM.note(S, 'trick', `When you say "${word}", I ${DATA.TRICK_NAMES[after.trick].toLowerCase()}. I am a genius.`); SIM.remember(S, 'trick' + after.trick, 'train', `you taught me "${word}"`); SIM.award(S, 'trick1'); if (new Set(Object.values(p.brain.mastered)).size >= 5) SIM.award(S, 'trick5'); return 'mastered'; }
     return after.p > before.p ? 'up' : 'down';
   }
   function mastery(S, word) { const pr = softmax(S.pet.brain.cues[word]), m = Math.max(...pr); return { p: m, trick: T[pr.indexOf(m)] }; }
@@ -60,12 +60,18 @@
     U.help = ctx.room === 'garden' && p.stage !== 'baby' && ctx.thirsty && p.disc + p.bond / 2 > 45 ? 2.5 : 0;
     U.chase = ctx.room === 'garden' ? .5 + g.curious / 80 : 0; U.babble = .35 + g.brave / 300;
     U.explore = 1.1 + g.curious / 70; U.dig = ctx.room === 'garden' ? .4 + g.curious / 160 : 0; U.tail = .15 + g.energy / 260; U.feet = p.stage === 'baby' ? 1 : .1; U.topple = p.stage === 'baby' ? .8 : 0; U.rasp = kid(p) ? .45 : .08; U.roll = m > 55 && kid(p) ? .6 : 0; U.sneeze = .12; U.nod = low('energy') * 1.6 + (ctx.night ? .7 : 0);
-    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll']) U[k] = (U[k] || 0) * .2;
+    // Strong traits show. Each of these belongs to one kind of character.
+    if (p.stage !== 'baby') {
+      const hi = k => g[k] > 66, lo = k => g[k] < 34;
+      if (hi('tidy')) U.sweep = p.poops.length ? 2.6 : 1; if (lo('tidy') && ctx.room === 'garden' && p.clean > 30) U.mud = 1.1; if (hi('brave')) U.flex = .9; if (lo('brave')) U.shy = .9;
+      if (lo('cuddly') && ctx.room === 'living') U.read = .8; if (lo('energy')) U.nod += .7; if (hi('greedy') && ctx.room === 'kitchen' && ctx.snack) U.sneak = 2;
+    }
+    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll', 'sweep', 'mud', 'flex', 'sneak']) U[k] = (U[k] || 0) * .2;
     for (const k in U) if (U[k] > 0) U[k] *= Math.exp(clamp(B.habit[k] || 0, -1.6, .7)) * (ctx.fresh ? ctx.fresh(k) : 1);       // habits you praised or scolded
     if (ctx.last) U[ctx.last] = (U[ctx.last] || 0) * .3;
     let s = 0; for (const k in U) s += Math.max(0, U[k]) ** 1.4; let r = R() * s; for (const k in U) if ((r -= Math.max(0, U[k]) ** 1.4) <= 0) return k; return 'idle';
   }
-  const REINFORCE = ['dance', 'sing', 'spin', 'jump', 'sit', 'near', 'look', 'chase', 'toy', 'scratch', 'babble'];
+  const REINFORCE = ['dance', 'sing', 'spin', 'jump', 'sit', 'near', 'look', 'chase', 'toy', 'scratch', 'babble', 'sweep', 'flex', 'sneak', 'mud'];
   function reinforce(S, act, good) { if (!REINFORCE.includes(act)) return false; const H = S.pet.brain.habit; H[act] = clamp((H[act] || 0) + (good ? .22 : -.3), -1.6, 1.6); return true; }
 
   // ---- rock paper scissors opponent: predicts you from your own last two moves ----
@@ -115,8 +121,16 @@
     const trip = p.diary.find(d => d.kind === 'trip'); if (big && trip) o.push(() => 'Remember? I ' + trip.text.replace(/^Went/, 'went'));
     if (big && S.album.length) o.push(() => `I looked at the picture of ${S.album[0].name}. We have the same nose.`);
     const v = B.visits, tot = v.reduce((a, b) => a + b, 0); if (big && tot > 60) { const h = v.indexOf(Math.max(...v)); o.push(() => `You usually come by around ${h % 12 || 12}${h < 12 ? 'am' : 'pm'}. I keep track.`); }
+    const N = { energy: [['I walked to the window. That is enough for today.', 'Standing up is overrated.'], ['Race you to the kitchen!', 'I did forty laps while you blinked.']], curious: [['New things can wait outside.', 'I like it when the day goes as planned.'], ['What is behind the cabinet? And behind that?', 'I licked the plant. For science.']], cuddly: [['I like quiet. You are good at quiet.'], ['Closer. No, closer.', 'This is my side. Your side is also my side.']],
+      tidy: [['I know exactly where everything is. It is on the floor.'], ['Somebody left a crumb. I have questions.', 'I straightened the rug. Twice.']], greedy: [['I am saving my appetite for something special.'], ['Is it second breakfast?', 'Do not count the cookies.']], brave: [['Was that a noise? I did not like that noise.', 'You go first.'], ['I would fight a goose. I would win.', 'Nothing scares me. Except Tuesdays.']] };
+    if (big) for (const k in N) { const v = p.g[k]; if (v > 66 || v < 34) o.push(() => any(N[k][v > 66 ? 1 : 0])); }
     const w = SIM.weather(S.last); if (big && w.sky === 'rain') o.push(() => 'Rain! The garden is having a drink.'); if (w.sky === 'snow') o.push(() => big ? 'It is snowing. I would like to bite it.' : 'Snow!');
     return any(o)();
+  }
+  // A memory, said out loud. Null when there is nothing worth bringing up yet.
+  function reminisce(S, now) {
+    const p = S.pet; if (p.stage === 'baby') return null; const r = SIM.recall(S, now); if (!r) return null; const x = r.m.x, A = r.ago[0].toUpperCase() + r.ago.slice(1);
+    return { icon: r.m.k, text: p.stage === 'child' ? `Remember? ${x[0].toUpperCase() + x.slice(1)}!` : any([`Remember when ${x}? That was ${r.ago}.`, `${A}, ${x}. I still think about it.`, ...(p.stage === 'elder' ? [`${A}, ${x}. Feels like this morning, dear.`] : p.stage === 'teen' ? [`${A}, ${x}. It was fine. Okay, it was great.`] : [`I was just thinking about the time ${x}.`])]) };
   }
   function hello(S, gapH) {
     const p = S.pet, n = S.owner ? ', ' + S.owner : ''; if (p.stage === 'baby') return any(['Bip!!', 'Bubu!']);
@@ -162,5 +176,5 @@
   }
   function foodIn(s) { return Object.keys(DATA.FOODS).find(k => { const n = DATA.FOODS[k].name.toLowerCase(); return s.includes(n) || s.includes(k === 'icecream' ? 'ice cream' : k === 'star' ? 'starfruit' : k); }); }
 
-  globalThis.BRAIN = { dream, drawPicture, memories, softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm };
+  globalThis.BRAIN = { reminisce, dream, drawPicture, memories, softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm };
 })();

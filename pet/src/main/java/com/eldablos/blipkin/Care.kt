@@ -5,7 +5,12 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -19,11 +24,13 @@ import java.io.IOException
 
 /**
  * Looks after the pet while the app is closed. When the player leaves, the game works out exactly what
- * will happen next and hands over the plan. Nothing runs in the background: one alarm at a time fires
- * at the next planned moment.
+ * will happen next and hands over the plan. One alarm at a time fires at the next planned moment.
+ * Some phones delay or drop alarms, so a brief hourly job reads the same plan and catches anything missed.
  */
 object Care {
     private const val CHANNEL = "care"
+    private const val JOB = 7
+    const val TEST = "com.eldablos.blipkin.TEST"
 
     private fun file(c: Context) = AtomicFile(File(c.filesDir, "outside.json"))
 
@@ -42,20 +49,50 @@ object Care {
 
     private fun alarm(c: Context) = PendingIntent.getBroadcast(c, 1, Intent(c, CareReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
+    private fun nextUp(c: Context, plan: JSONObject): JSONObject? {
+        val told = c.getSharedPreferences("shell", Context.MODE_PRIVATE).getLong("told", 0)
+        val out = plan.optJSONArray("out") ?: return null
+        return (0 until out.length()).map { out.getJSONObject(it) }.filter { it.getLong("at") > told }.minByOrNull { it.getLong("at") }
+    }
+
     fun schedule(c: Context) {
         val alarms = c.getSystemService(AlarmManager::class.java)
+        val jobs = c.getSystemService(JobScheduler::class.java)
         alarms.cancel(alarm(c))
-        val plan = plan(c) ?: return
-        if (!plan.optBoolean("notify")) return
-        val told = c.getSharedPreferences("shell", Context.MODE_PRIVATE).getLong("told", 0)
-        val out = plan.optJSONArray("out") ?: return
-        val next = (0 until out.length()).map { out.getJSONObject(it).getLong("at") }.filter { it > told }.minOrNull() ?: return
+        val plan = plan(c)
+        if (plan == null || !plan.optBoolean("notify")) { jobs.cancel(JOB); return }
+        if (jobs.getPendingJob(JOB) == null) jobs.schedule(JobInfo.Builder(JOB, ComponentName(c, CareJob::class.java)).setPeriodic(3_600_000L).setPersisted(true).build())
+        val next = nextUp(c, plan)?.getLong("at") ?: return
         // Inexact is fine here, and needs no special permission.
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, alarm(c))
     }
 
+    fun allowed(c: Context): Boolean {
+        val nm = c.getSystemService(NotificationManager::class.java)
+        return nm.areNotificationsEnabled() && nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** What the phone check in Settings shows. */
+    fun health(c: Context): String {
+        val prefs = c.getSharedPreferences("shell", Context.MODE_PRIVATE)
+        val next = plan(c)?.takeIf { it.optBoolean("notify") }?.let { nextUp(c, it) }
+        return JSONObject().put("allowed", allowed(c)).put("shown", prefs.getLong("shown", 0)).put("next", next?.optLong("at") ?: 0).put("text", next?.optString("text") ?: "").toString()
+    }
+
+    /** Goes through a real alarm, so it proves the whole route and not only the drawing. */
+    fun test(c: Context) {
+        val i = PendingIntent.getBroadcast(c, 2, Intent(c, CareReceiver::class.java).setAction(TEST), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        c.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 5_000, i)
+    }
+
+    fun showTest(c: Context) {
+        val plan = plan(c) ?: JSONObject()
+        val name = plan.optString("name").ifEmpty { c.getString(R.string.app_name) }
+        show(c, plan, JSONObject().put("key", "trip").put("text", "Testing, testing. $name can reach you."))
+    }
+
     /** Shows the newest thing that is due, then waits for the one after. */
-    fun due(c: Context) {
+    @Synchronized fun due(c: Context) {
         val now = System.currentTimeMillis()
         val prefs = c.getSharedPreferences("shell", Context.MODE_PRIVATE)
         val told = prefs.getLong("told", 0)
@@ -84,6 +121,7 @@ object Care {
             .setContentIntent(open(c))
             .setAutoCancel(true)
             .build())
+        if (allowed(c)) c.getSharedPreferences("shell", Context.MODE_PRIVATE).edit().putLong("shown", System.currentTimeMillis()).apply()
     }
 
     fun clear(c: Context) = c.getSystemService(NotificationManager::class.java).cancelAll()
@@ -102,7 +140,13 @@ object Care {
 }
 
 class CareReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) = Care.due(c)
+    override fun onReceive(c: Context, i: Intent) = if (i.action == Care.TEST) Care.showTest(c) else Care.due(c)
+}
+
+/** The hourly safety net. */
+class CareJob : JobService() {
+    override fun onStartJob(p: JobParameters): Boolean { Care.due(this); return false }
+    override fun onStopJob(p: JobParameters) = false
 }
 
 /** Alarms are lost when the phone restarts. */

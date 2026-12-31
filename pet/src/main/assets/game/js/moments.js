@@ -10,7 +10,7 @@
   // ---- learning which moments you enjoy ----
   function record(k, ok) {
     const S = G.S, r = (P().brain.rit ||= {})[k] ||= [0, 0]; r[1] = SIM.clamp(r[1] + (ok ? .2 : -.25), -1.5, 1.5); if (!ok) return; r[0]++;
-    if (r[0] === 6) { SIM.note(S, 'love', `${LABEL[k]}. That is our thing now.`); UI.toast('love', `${LABEL[k]}: ${P().name} calls it your thing now.`, 'A new ritual'); P().bond = SIM.clamp(P().bond + 2); }
+    if (r[0] === 6) { SIM.note(S, 'love', `${LABEL[k]}. That is our thing now.`); SIM.remember(S, 'rit' + k, 'love', `${LABEL[k].toLowerCase()} became our thing`); UI.toast('love', `${LABEL[k]}: ${P().name} calls it your thing now.`, 'A new ritual'); P().bond = SIM.clamp(P().bond + 2); }
   }
   function end(ok) { const c = M.cur; if (!c) return; M.cur = null; M.last = c.k; M.wait = 50 + R() * 50; record(c.k, ok); if (ok) SIM.play(G.S, 7, 'charm', .8); changed(); }
   // Something more important happened: stop without counting it against the moment.
@@ -93,7 +93,7 @@
   const gifts = () => { const S = G.S, d = SIM.dayKey(S.last); if (!S.found || S.found.d !== d) S.found = { d, n: 0 }; return S.found.n; };
   function treasure() {
     const S = G.S, K = Object.keys(DATA.KEEPSAKES), have = S.keep ||= {}, left = K.filter(k => !have[k]); gifts(); S.found.n++; const id = left.length && R() < .75 ? any(left) : any(K), fresh = !have[id]; have[id] = (have[id] || 0) + 1; if (!fresh) S.coins += 5;
-    const [n, d] = DATA.KEEPSAKES[id]; fx('win'); buzz(30); WORLD.puff('spark', A.x, V.ground - 30, 14, { w: 34 }); react('celebrate'); cheer(3); UI.toast('k-' + id, fresh ? d : 'Another one! Swapped for 5 coins.', n); if (fresh) SIM.note(S, 'happy', `Found a treasure: ${n.toLowerCase()}. I gave it to my human.`); if (Object.keys(have).length >= 12) SIM.award(S, 'keep'); changed();
+    const [n, d] = DATA.KEEPSAKES[id]; fx('win'); buzz(30); WORLD.puff('spark', A.x, V.ground - 30, 14, { w: 34 }); react('celebrate'); cheer(3); UI.toast('k-' + id, fresh ? d : 'Another one! Swapped for 5 coins.', n); if (fresh) SIM.remember(S, 'keep' + id, 'k-' + id, `I found you ${/^(the|an?) /i.test(n) ? n.toLowerCase() : 'the ' + n.toLowerCase()}`); if (fresh) SIM.note(S, 'happy', `Found a treasure: ${n.toLowerCase()}. I gave it to my human.`); if (Object.keys(have).length >= 12) SIM.award(S, 'keep'); changed();
   }
 
   const all = () => { const k = G.room === 'living' ? G.S.use.corner : G.room === 'garden' ? G.S.use.yard : null, r = WORLD.spot.piece; return k && r && PIECES[k] ? [{ id: k, r, x: G.room === 'living' ? 66 : W() - 66, ...PIECES[k] }, ...things()] : things(); };

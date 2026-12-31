@@ -22,7 +22,7 @@
   }
   // One present per special day. Shown when nothing else is going on.
   function greet() {
-    const S = G.S; if (!here() || G.sheet || G.sub || G.tool || G.bub || G.judge || D || A.busy || MOMENTS.busy() || S.tut < 2) return; const o = SIM.occasion(S, now()); if (o) { changed(); step.t = 60; return UI.occasion(o); } const q = SIM.turnPage(S, now()); if (q) { changed(); step.t = 60; return UI.page(q.i, true); }
+    const S = G.S; if (!here() || G.sheet || G.sub || G.tool || G.bub || G.judge || D || A.busy || MOMENTS.busy() || S.tut < 2) return; if (UI.nudge()) return; const o = SIM.occasion(S, now()); if (o) { changed(); step.t = 60; return UI.occasion(o); } const q = SIM.turnPage(S, now()); if (q) { changed(); step.t = 60; return UI.page(q.i, true); }
     if (dark() && SIM.meteorNight(now()) && G.metSaid !== SIM.dayKey(now())) { G.metSaid = SIM.dayKey(now()); UI.toast('star', 'Shooting stars tonight. Go and look in the garden!', 'Meteor shower'); }
   }
   function tap(x, y) {

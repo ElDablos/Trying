@@ -67,7 +67,7 @@ Made for a few short visits a day over three to four weeks, not one long sitting
   - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `party.js` special days and the star map. `backup.js` backup codes. `moments.js` shared moments and furniture. `games.js` minigames. `audio.js` synthesised sound.
   - `main.js` loop, input, saving. `ui.js` panels.
 - `src/main/java/` is a small Kotlin shell: save file, alarms, notifications, widget, vibration, shake, steps, speech.
-- Nothing runs in the background. The simulation is deterministic, so on leaving the app it plays the next 36 hours forward and schedules alarms for the moments that matter.
+- The simulation is deterministic, so on leaving the app it plays the next 36 hours forward and schedules alarms for the moments that matter. An hourly job reads the same plan in case the phone dropped an alarm. Nothing else runs in the background.
 
 ```
 ./gradlew :pet:assembleDebug        # build the APK

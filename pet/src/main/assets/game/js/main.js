@@ -38,14 +38,14 @@ const here = () => awake() && !G.game && !G.cine;
 // ---- the pet decides what to do next ----
 let lastAct = '';
 // How long, in seconds, before it feels like doing the same thing again. Nothing should become a tic.
-const REST = { sing: 240, dance: 110, spin: 70, jump: 45, roll: 70, tail: 80, topple: 90, feet: 70, rasp: 90, sneeze: 200, nod: 60, stretch: 60, near: 55, beg: 50, bored: 45, yawn: 40, babble: 45, explore: 16, dig: 80, chase: 40, toy: 60, window: 60, look: 12, scratch: 30, sulk: 30, idle: 0, walk: 0, sit: 15, tantrum: 0, shiver: 0, help: 0, squirm: 8 }, did = {};
+const REST = { sweep: 150, flex: 120, shy: 120, mud: 240, read: 200, sing: 240, dance: 110, spin: 70, jump: 45, roll: 70, tail: 80, topple: 90, feet: 70, rasp: 90, sneeze: 200, nod: 60, stretch: 60, near: 55, beg: 50, bored: 45, yawn: 40, babble: 45, explore: 16, dig: 80, chase: 40, toy: 60, window: 60, look: 12, scratch: 30, sulk: 30, idle: 0, walk: 0, sit: 15, tantrum: 0, shiver: 0, help: 0, squirm: 8 }, did = {};
 const fresh = k => { const r = REST[k] ?? 20; if (!r) return 1; if (G.t - (G.enterT ?? -99) < 9 && ['sing', 'dance', 'spin', 'babble', 'near'].includes(k)) return 0; const q = (G.t - (did[k] ?? (k === 'sing' ? -r / 3 : -999))) / r; return q < .5 ? 0 : Math.min(1, q) ** 2; };
 function song(p) { G.song = { n: 0 }; SND.sing(p); }
 function nextAct() {
   const S = G.S, p = S.pet; if (!here()) return ACTOR.setAct('idle');
   if (G.ball && !G.ball.held && S.use.toy === 'ball' && G.ball.live) return fetchBall();
   if (MOMENTS.busy()) return ACTOR.setAct('idle', { d: .3 }); if (MOMENTS.due()) return;
-  const wx = SIM.weather(S.last), act = BRAIN.decide(S, { room: G.room, night: SIM.isNight(p, S.last), rain: wx.sky === 'rain' || wx.sky === 'snow', last: lastAct, fresh, thirsty: S.garden.some(b => b && b.grow < 1 && b.wet < S.last) }), rx = () => 28 + Math.random() * (V.W - 56); lastAct = act; did[act] = G.t;
+  const wx = SIM.weather(S.last), act = BRAIN.decide(S, { room: G.room, night: SIM.isNight(p, S.last), rain: wx.sky === 'rain' || wx.sky === 'snow', last: lastAct, fresh, snack: p.food < 80 && p.snuck !== SIM.dayKey(S.last) && ['cookie', 'cake', 'berry', 'apple'].some(k => S.inv[k]), thirsty: S.garden.some(b => b && b.grow < 1 && b.wet < S.last) }), rx = () => 28 + Math.random() * (V.W - 56); lastAct = act; did[act] = G.t;
   const w = SIM.want(p, S.light), quiet = !G.bub && !G.sheet;
   if (act === 'walk') ACTOR.go(rx(), 'idle'); else if (act === 'explore') { if (!MOMENTS.explore()) ACTOR.setAct('look'); } else if (act === 'dig') MOMENTS.dig();
   else if (act === 'near' || act === 'beg') { ACTOR.go(V.W / 2 + (Math.random() - .5) * 16, act); if (quiet) setTimeout(() => here() && talk(BRAIN.say(p, act === 'beg' ? 'food' : 'love')), 1200); }
@@ -54,12 +54,18 @@ function nextAct() {
   else if (act === 'window') ACTOR.go(WORLD.spot.window ? WORLD.spot.window[0] + 30 : V.W / 2, 'window');
   else if (act === 'draw') { react('draw', { then: () => { if (!alive()) return; const d = BRAIN.drawPicture(S); fx('good'); react('celebrate'); changed(); UI.picture(d); } }); }
   else if (act === 'help') { const i = S.garden.findIndex(b => b && b.grow < 1 && b.wet < S.last), r = WORLD.spot.plots?.[i]; if (r) ACTOR.go(r[0] + r[2] / 2, 'water', { busy: true, then: () => { pourAt(i); talk(p.stage === 'child' ? 'I help!' : any(['I did the watering. You are welcome.', 'It looked thirsty.'])); askJudge({ praise: true }); react('love'); } }); }
-  else if (act === 'babble') { ACTOR.setAct('babble'); if (quiet) talk(w && Math.random() < .6 ? BRAIN.say(p, w) : BRAIN.musing(S)); }
+  else if (act === 'sweep') { const i = p.poops.length - 1; if (i >= 0) ACTOR.go(poopX(p.poops[i], i), 'sweep', { busy: true, then: () => { if (!alive() || !p.poops.length) return; SIM.cleanMess(S, p.poops.length - 1); fx('good'); WORLD.puff('spark', A.x, V.ground, 8); talk(p.stage === 'child' ? 'All clean!' : any(['There. We will not speak of it.', 'I tidied up after myself. Write that down.'])); askJudge({ praise: true }); changed(); } }); else { ACTOR.go(rx(), 'sweep'); if (Math.random() < .5) askJudge({ act }); } }
+  else if (act === 'mud') { ACTOR.go(rx(), 'roll', { run: true, d: 3 }); setTimeout(() => { if (here() && A.act === 'roll') { p.clean = Math.max(0, p.clean - 7); WORLD.puff('crumb', A.x, V.ground, 10, { c: '#7a4c34', g: 120, vy: -50, w: 30 }); if (quiet) talk(p.stage === 'child' ? 'MUD!' : any(['Mud is good for the skin.', 'You should try this.'])); askJudge({ act }); changed(); } }, 3200); }
+  else if (act === 'sneak') { const k = ['cookie', 'cake', 'berry', 'apple'].find(k => S.inv[k]); p.snuck = SIM.dayKey(S.last); ACTOR.go(V.W - 40, 'carry', { d: 1.1, busy: true, then: () => { if (!here() || !S.inv[k]) return; const r = SIM.feed(S, k); if (!r.ok) return; fx('eat'); G.eatIcon = k; react('eat', { then: () => { G.eatIcon = null; react('look', { d: 1.6 }); talk(p.stage === 'child' ? 'Was not me!' : any(['I was checking if it was still good. It was.', 'You saw nothing.', 'The cookies were lonely.'])); askJudge({ act: 'sneak' }); } }); changed(); } }); }
+  else if (act === 'shy') { ACTOR.go(Math.random() < .5 ? 30 : V.W - 30, 'shy', { run: true }); }
+  else if (act === 'read') { ACTOR.setAct('read'); }
+  else if (act === 'babble') { const m = quiet && !w && BRAIN.reminisce(S, now()); if (m) { reminisce(m); return; } ACTOR.setAct('babble'); if (quiet) talk(w && Math.random() < .6 ? BRAIN.say(p, w) : BRAIN.musing(S)); }
   else ACTOR.setAct(act);
   if (act === 'sing') { song(p); askJudge({ act }); } else if (['dance', 'spin', 'scratch'].includes(act) && Math.random() < .6) askJudge({ act });
   if (act === 'tantrum') { if (quiet) talk(BRAIN.say(p, 'brat')); askJudge({ brat: true }, 12); fx('alert'); }
   if (quiet && w && Math.random() < .4 && ['squirm', 'bored', 'yawn', 'scratch', 'shiver'].includes(act)) talk(BRAIN.say(p, { squirm: 'toilet', bored: 'play', yawn: 'sleep', scratch: 'wash', shiver: 'medicine' }[act]));
 }
+function reminisce(m) { react('near', { d: 4.5 }); talk(m.text, 5.5); G.memo = { icon: m.icon, t: G.t }; WORLD.puff('heart', A.x, V.ground - 60, 2); changed(); }
 function react(act, o) { ACTOR.setAct(act, { busy: true, ...o }); }
 
 // ---- care actions ----
@@ -148,7 +154,7 @@ let form0 = null;
 function catchUp(first) {
   const S = G.S; const t = now(), gap = t - S.last; if (gap < SIM.MIN) return; if (gap < 4 * SIM.MIN && !first) { form0 = S.pet?.species; SIM.advance(S, t, onEvent); SIM.present(S); if (SIM.newDay(S)) UI.dot(); changed(); return; }
   form0 = S.pet?.species; const st0 = S.pet?.stage; away = []; SIM.advance(S, t, onEvent); const log = away; away = null; SIM.newDay(S); changed(); hush(); noJudge(); if (!S.pet) return;
-  if (S.pet.dead) return passed(); if (S.pet.asleep) room('bedroom'); UI.tray(); const grew = log.filter(l => l[0] === 'evolve'), done = () => { if (gap > 20 * SIM.MIN) UI.awaySheet(log, gap); if (awake()) { talk(BRAIN.hello(S, gap / SIM.HOUR), 4); react(gap > 3 * SIM.HOUR ? 'celebrate' : 'wave'); } };
+  if (S.pet.dead) return passed(); if (S.pet.asleep) room('bedroom'); UI.tray(); const grew = log.filter(l => l[0] === 'evolve'), done = () => { if (gap > 20 * SIM.MIN) UI.awaySheet(log, gap); if (awake()) { const m = gap > 5 * SIM.HOUR && gap < 20 * SIM.HOUR && Math.random() < .4 && BRAIN.reminisce(S, now()); talk(m ? m.text : BRAIN.hello(S, gap / SIM.HOUR), m ? 6 : 4); if (m) G.memo = { icon: m.icon, t: G.t }; react(gap > 3 * SIM.HOUR ? 'celebrate' : 'wave'); } };
   if (grew.length) evolve(grew[grew.length - 1][1], form0, st0, done); else done();
 }
 function evolve(to, from = form0, st0, done) { if (G.game) endGame(true); UI.close(); hush(); noJudge(); const p = G.S.pet, st = DATA.STAGES; G.cine = { k: 'evolve', from, to, fromStage: st0 || st[st.indexOf(p.stage) - 1], t: 0, done }; SND.mode('off'); fx('grow'); buzz(200); chrome(false); save(); }
@@ -234,6 +240,8 @@ function drawScene(dt) {
   }
   if (A.act === 'juggle' && here()) for (let i = 0; i < 3; i++) { const q = A.t * 1.1 + i / 3, k = q % 1; cx.drawImage(ART.icon(['apple', 'berry', 'corn'][i]), 1, 1, 16, 16, A.x - 18 + k * 26 | 0, V.ground - 44 - Math.sin(k * Math.PI) * 26 | 0, 11, 11); }
   if (A.act === 'read' && here()) { const X = Math.round(A.x), Y = V.ground - 14; cx.fillStyle = '#2a1a38'; cx.fillRect(X - 10, Y - 1, 20, 12); cx.fillStyle = '#e0605e'; cx.fillRect(X - 9, Y, 18, 10); cx.fillStyle = '#b8403f'; cx.fillRect(X - 1, Y, 2, 10); cx.fillStyle = '#ffd84a'; cx.fillRect(X + 3, Y + 3, 3, 3); }
+  if (G.memo) { const q = G.t - G.memo.t; if (q > 5.5 || !here()) G.memo = null; else { const X = Math.max(4, Math.min(V.W - 30, A.x + 20)) | 0, y = V.ground - 84 - Math.min(1, q * 3) * 4 + Math.sin(q * 2) * 1.5 | 0; cx.fillStyle = '#2a1a38'; cx.fillRect(X, y + 2, 26, 22); cx.fillRect(X + 2, y, 22, 26); cx.fillStyle = '#fff3dc'; cx.fillRect(X + 2, y + 2, 22, 22); cx.drawImage(ART.icon(G.memo.icon), X + 4, y + 4); } }
+  if (here() && A.act === 'sweep' && !A.held) { const X = A.x + Math.sin(A.t * 7) * 5 + (Math.floor(A.t * .6) % 2 ? 12 : -14) | 0, y = V.ground; cx.fillStyle = '#2a1a38'; cx.fillRect(X, y - 31, 4, 26); cx.fillRect(X - 4, y - 7, 12, 9); cx.fillStyle = '#c07a4a'; cx.fillRect(X + 1, y - 30, 2, 24); cx.fillStyle = '#f3b13f'; cx.fillRect(X - 3, y - 6, 10, 7); cx.fillStyle = '#c98a2c'; cx.fillRect(X - 1, y - 3, 1, 4); cx.fillRect(X + 3, y - 3, 1, 4); }
   PARTY.draw(); if (!MOMENTS.hidden() && here()) MOMENTS.draw();
   if (G.star !== undefined && G.star < .8 && G.room === 'bedroom' && WORLD.spot.window) { G.star += dt; const [a, b, w] = WORLD.spot.window; for (let i = 0; i < 7; i++) { const q = G.star - i * .02; if (q < 0) continue; cx.globalAlpha = 1 - i / 7; cx.fillStyle = '#fff6c8'; cx.fillRect(a + w * (.9 - q * .95) | 0, b + 8 + q * 20 | 0, 2, 2); } cx.globalAlpha = 1; }
   const b = G.ball; if (b && p && !S.trip && ['living', 'garden'].includes(G.room) && S.use.toy === 'ball') { shadow(b.x, V.ground + 5, 5); cx.save(); cx.translate(Math.round(b.x), Math.round(V.ground - 4 - b.z)); cx.rotate(Math.round(b.x / 8) * Math.PI / 2); cx.drawImage(ART.icon('ball'), -9, -9); cx.restore(); }
@@ -271,12 +279,15 @@ function frame(ms) {
 function drawCineSafe(dt) { if (!G.cine) G.cine = { k: 'title', t: 0 }; drawCine(dt); }
 
 // ---- called by the phone ----
+// Ticks off the phone check in Settings the first time each sensor really works.
+function seen(k) { const s = G.S.seen ||= {}; if (!s[k]) { s[k] = now(); G.dirty = true; } UI.checked(); }
 globalThis.Phone = {
   pause() { save(true); SND.pause(); }, resume() { SND.resume(); G.last = performance.now(); if (G.S && NATIVE) Phone.steps(NATIVE.steps()); },
   back() { if (G.sheet) { UI.close(); return true; } if (G.game) { endGame(true); return true; } if (G.sub) { UI.sub(null); return true; } return false; },
-  shake() { if (!G.S || G.t - G.shakeT < 2) return; G.shakeT = G.t; if (G.S.egg) return warm(10); if (!here()) { if (alive() && G.S.pet.asleep) bed(); return; } MOMENTS.cancel(); react('dizzy'); fx('hit'); talk(any(['Whoa! Earthquake!', 'Woooah!', 'My brain is soup.'])); changed(); },
-  heard(t) { UI.listening(false); if (t) { UI.toast('mic', `"${t}"`); heard(t); } else UI.toast('mic', 'I did not catch that.'); },
-  steps(n) { if (n > 0 && G.S && !G.S.egg) { const c = SIM.steps(G.S, n); if (n > 150) UI.toast('steps', `${n.toLocaleString()} steps together, +${c} coins`); changed(); } },
+  asked(ok) { UI.checked(ok); },
+  shake() { if (!G.S || G.t - G.shakeT < 2) return; G.shakeT = G.t; seen('shake'); if (G.sheet) return; if (G.S.egg) return warm(10); if (!here()) { if (alive() && G.S.pet.asleep) bed(); return; } MOMENTS.cancel(); react('dizzy'); fx('hit'); talk(any(['Whoa! Earthquake!', 'Woooah!', 'My brain is soup.'])); changed(); },
+  heard(t) { UI.listening(false); if (t) { seen('heard'); UI.toast('mic', `"${t}"`); heard(t); } else UI.toast('mic', 'I did not catch that.'); },
+  steps(n) { if (n > 0 && G.S) seen('steps'); if (n > 0 && G.S && !G.S.egg) { const c = SIM.steps(G.S, n); if (n > 150) UI.toast('steps', `${n.toLocaleString()} steps together, +${c} coins`); changed(); } },
   inset(t, b) { document.documentElement.style.setProperty('--notch', t + 'px'); document.documentElement.style.setProperty('--home', b + 'px'); resize(); },
 };
 document.addEventListener('visibilitychange', () => { if (NATIVE) return; document.hidden ? Phone.pause() : Phone.resume(); });

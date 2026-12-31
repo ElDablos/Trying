@@ -8,8 +8,8 @@
 
 | Area | Done |
 |---|---|
-| Life | Egg to elder in real time, 18 forms, needs, moods, sleep, illness, Gentle and Classic modes, babysitter |
-| Mind | Learns tricks, words, tastes, habits and your hours; dreams, diary, drawings, a guessing game that studies you |
+| Life | Egg to elder in real time, 18 forms, needs, moods, visible character, sleep, illness, Gentle and Classic modes, babysitter |
+| Mind | Learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
 | Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys, touchable furniture |
 | World | 5 rooms, real day and night, seasons, weather, garden with 5 crops, 4 trips with postcards |
 | Make | 14 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
@@ -18,18 +18,37 @@
 | Friends | Friend codes, visits, pairing |
 | Phone | Notifications, home-screen widget, step counting, shake, speech, backup codes |
 
+## To check on a real phone
+
+Settings, Phone check shows most of these inside the game and ticks them off as they work.
+
+| Check | How | State |
+|---|---|---|
+| Widget | Add it to the home screen | Works |
+| Messages allowed | Phone check says so | Waiting. None seen by 31 Dec, so 1.2 asks again and adds a test |
+| Test message | Phone check, Test, then lock the phone | Waiting |
+| A real message | Leave the app for a few hours in the daytime | Waiting |
+| Shake | Shake the phone | Waiting |
+| Steps | Allow it in Phone check, then walk | Waiting |
+| Hearing you | Talk, then the microphone | Waiting |
+| Backup | Settings, Back up, Send it | Waiting |
+| Beat Bop timing | Do taps feel in time? | Waiting |
+
+On an Android 14 emulator: planned message by alarm, by the hourly backup, and the test message all arrive.
+
 ## Road to 1.0
 
 ### 1. Solid ground (now)
 - [x] Widget confirmed on a real phone
 - [x] Backup and restore
-- [ ] Notifications, steps, shake and speech confirmed on a real phone
+- [x] Phone check screen, and an hourly backup in case the phone drops an alarm
+- [ ] Everything in the table above confirmed on a real phone
 - [ ] One whole life, egg to elder, played by a person at real speed; adjust pacing from that
 - [ ] Battery and speed check on an older phone
 
 ### 2. A richer creature
-- [ ] Personality you can see: brave, lazy and tidy pets move and choose differently
-- [ ] Memories: it brings up things you did together weeks ago
+- [x] Personality you can see: brave, lazy and tidy pets move and choose differently
+- [x] Memories: it brings up things you did together weeks ago
 - [ ] A second pet at home: siblings who play, squabble and share
 - [ ] Teen moods and a proper farewell for elders
 

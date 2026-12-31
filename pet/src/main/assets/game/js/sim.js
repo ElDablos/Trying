@@ -77,7 +77,16 @@
 
   // ---- new saves and new pets ----
   // Fills in whatever a save from an older version does not have yet.
-  function upgrade(S) { for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 }; return S; }
+  function upgrade(S) { for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 };
+    const p = S.pet; if (p && !p.past) { p.past = [{ id: 'hatch', k: 'family', t: p.born, x: 'you gave me my name' }]; for (const d of (p.diary || []).slice().reverse()) if (d.kind === 'trip') remember(S, 'trip' + d.t, 'trip', d.text.replace(/^Went/, 'I went').replace(/\.$/, ''), d.t); } return S; }
+
+  // ---- memories: real events it may bring up days or weeks later. x reads on from "Remember when". ----
+  function remember(S, id, k, x, t = S.last) { const L = S.pet?.past; if (!L || L.some(m => m.id === id)) return; L.push({ id, k, t, x }); if (L.length > 40) L.splice(1, 1); }
+  function recall(S, now) {
+    const p = S.pet, days = m => Math.floor((now - m.t) / DAY), L = (p.past || []).filter(m => days(m) >= 1 && (!m.r || now - m.r > 6 * DAY)); if (!L.length || now - (p.recalled || 0) < 5 * HOUR) return null;
+    const week = L.filter(m => days(m) % 7 === 0), m = (week.length ? week : L)[Math.floor(Math.random() * (week.length || L.length))], n = days(m); m.r = p.recalled = now;
+    return { m, ago: n === 1 ? 'yesterday' : n < 7 ? `${n} days ago` : n === 7 ? 'a week ago today' : n % 7 === 0 ? `${n / 7} weeks ago today` : n < 21 ? `${n} days ago` : `${Math.floor(n / 7)} weeks ago` };
+  }
 
   // ---- the star map ----
   const STORY = { meals: S => S.count.meals, bond: S => S.pet.bond, harvest: S => S.count.harvest, games: S => S.count.games, trips: S => S.count.trips || 0, dishes: S => Object.keys(S.book || {}).filter(k => k !== 'mush').length, tricks: S => S.count.tricks, stage: S => S.pet.gen > 1 ? 9 : ['baby', 'child', 'teen', 'adult', 'elder'].indexOf(S.pet.stage) };
@@ -111,6 +120,7 @@
       disc: 20, bond: 10, miss: 0, stageMiss: 0, smart: 0, fit: 0, charm: 0, wild: 0, nightTime: 0, dayTime: 0, dead: 0,
       brain: { cues: {}, habit: {}, known: {}, ate: [], visits: Array(24).fill(0), words: {}, facts: {}, mem: [] }, diary: [],
     };
+    upgrade(S);
     S.egg = null; S.light = true; S.dex.blip = S.dex.blip || S.last;
     note(S, 'hatch', `Hatched! First thing I saw was you.`);
     award(S, 'hatch'); if (e.g.coat >= DATA.RARE_FROM) award(S, 'rare');
@@ -256,7 +266,7 @@
     const p = S.pet, form = nextForm(S), stage = DATA.STAGES[DATA.STAGES.indexOf(p.stage) + 1];
     p.stage = stage; p.stageAge = 0; p.stageMiss = 0; p.species = form; p.weight = Math.max(p.weight, idealWeight(p) - 4); p.crit = {};
     S.dex[form] = S.dex[form] || S.last;
-    note(S, 'grow', stage === 'elder' ? 'My knees creak now. Worth it.' : `I changed! I am a ${DATA.SPECIES[form].name} now.`);
+    note(S, 'grow', stage === 'elder' ? 'My knees creak now. Worth it.' : `I changed! I am a ${DATA.SPECIES[form].name} now.`); remember(S, 'grow' + stage, 'star', stage === 'elder' ? 'my knees started creaking' : `I turned into a ${DATA.SPECIES[form].name}`);
     if (stage === 'adult') award(S, 'adult'); if (stage === 'elder') award(S, 'elder');
     const n = Object.keys(S.dex).length; if (n >= 6) award(S, 'dex6'); if (n >= 12) award(S, 'dex12'); if (n >= 18) award(S, 'dex18');
     on && on('evolve', form);
@@ -358,7 +368,7 @@
   }
   function medicine(S) {
     const p = S.pet; if (!p.sick) { p.love = clamp(p.love - 4); return 'nope'; }
-    p.sick--; p.love = clamp(p.love - 2); if (!p.sick) { p.health = clamp(p.health + 15); p.bond = clamp(p.bond + 2); note(S, 'happy', 'You gave me yucky medicine. It worked. Thank you.'); return 'cured'; } return 'more';
+    p.sick--; p.love = clamp(p.love - 2); if (!p.sick) { p.health = clamp(p.health + 15); p.bond = clamp(p.bond + 2); note(S, 'happy', 'You gave me yucky medicine. It worked. Thank you.'); remember(S, 'ill', 'medicine', 'I was poorly and you looked after me'); return 'cured'; } return 'more';
   }
   function cleanMess(S, i) { const p = S.pet; p.poops.splice(i, 1); p.bond = clamp(p.bond + .3); if (!p.poops.length) p.clean = clamp(p.clean + 5); }
   function setLight(S, onOff) { S.light = onOff; }
@@ -374,18 +384,18 @@
   function cook(S, a, b, q) {
     if (!canCook(S, a, b)) return null; for (const k of [a, b]) if (!--S.inv[k]) delete S.inv[k];
     const id = DATA.RECIPES[[a, b].sort().join('+')] || 'mush', n = q >= 3 && id !== 'mush' ? 2 : 1, B = S.book ||= {}, first = id !== 'mush' && !B[id]; B[id] = (B[id] || 0) + 1; S.inv[id] = (S.inv[id] || 0) + n;
-    if (S.pet) { S.pet.smart += .5; S.pet.bond = clamp(S.pet.bond + .6); S.pet.fun = clamp(S.pet.fun + 5); } if (first) { S.coins += 10; note(S, 'food', `We invented ${DATA.FOODS[id].name.toLowerCase()}. Well, I stirred.`); }
+    if (S.pet) { S.pet.smart += .5; S.pet.bond = clamp(S.pet.bond + .6); S.pet.fun = clamp(S.pet.fun + 5); } if (first) { S.coins += 10; note(S, 'food', `We invented ${DATA.FOODS[id].name.toLowerCase()}. Well, I stirred.`); remember(S, 'dish' + id, id, `we invented ${DATA.FOODS[id].name.toLowerCase()}`); }
     if (Object.keys(B).filter(k => k !== 'mush').length >= 7) award(S, 'cook'); wish(S, 'cook'); return { id, n, first };
   }
 
   // ---- special days ----
   function festival(now) { const d = new Date(now), m = d.getMonth() + 1, k = d.getDate(); return DATA.FESTIVALS.find(f => f.d.some(q => q[0] === m && q[1] === k)) || null; }
   const meteorNight = now => hash01('meteor' + dayKey(now - 6 * HOUR)) < .16;   // the night belongs to the day it started
-  function catchStar(S, now) { const d = dayKey(now - 6 * HOUR); if (!S.stars || S.stars.d !== d) S.stars = { d, n: 0 }; return ++S.stars.n <= 5 ? (S.coins += 4, 4) : 0; }
+  function catchStar(S, now) { const d = dayKey(now - 6 * HOUR); if (!S.stars || S.stars.d !== d) S.stars = { d, n: 0 }; remember(S, 'star', 'star', 'we caught a shooting star'); return ++S.stars.n <= 5 ? (S.coins += 4, 4) : 0; }
   // Something to celebrate that has not been celebrated yet: hands over the present and describes it.
   function occasion(S, now) {
     const p = S.pet, D = S.fest ||= [], f = festival(now), d = new Date(now), done = k => D.includes(k) || (D.unshift(k), D.length = Math.min(8, D.length), false); if (!p || p.dead) return null;
-    if (f && !done(f.id + (d.getMonth() === 11 && d.getDate() === 31 ? d.getFullYear() + 1 : d.getFullYear()))) { const [k, n] = f.food, hat = !S.own.hat.includes(f.hat); S.inv[k] = (S.inv[k] || 0) + n; if (hat) S.own.hat.push(f.hat); else S.coins += 40; note(S, 'happy', `${f.name}! We celebrated together.`); return { title: `Happy ${f.name}!`, say: f.say, hat: hat ? f.hat : null, coins: hat ? 0 : 40, food: k, n }; }
+    if (f && !done(f.id + (d.getMonth() === 11 && d.getDate() === 31 ? d.getFullYear() + 1 : d.getFullYear()))) { const [k, n] = f.food, hat = !S.own.hat.includes(f.hat); S.inv[k] = (S.inv[k] || 0) + n; if (hat) S.own.hat.push(f.hat); else S.coins += 40; note(S, 'happy', `${f.name}! We celebrated together.`); remember(S, 'fest' + f.id + d.getFullYear(), 'gift', `we celebrated ${f.name} together`); return { title: `Happy ${f.name}!`, say: f.say, hat: hat ? f.hat : null, coins: hat ? 0 : 40, food: k, n }; }
     const w = Math.floor(p.age / (7 * DAY)); if (w > 0 && !done(`week${p.g.id}-${w}`)) { S.inv.cake = (S.inv.cake || 0) + 1; S.coins += 30; note(S, 'happy', `I am ${w} ${w > 1 ? 'weeks' : 'week'} old. There was cake.`); return { title: `${p.name} is ${w} ${w > 1 ? 'weeks' : 'week'} old!`, say: 'A birthday, near enough. There is cake.', coins: 30, food: 'cake', n: 1 }; }
     return null;
   }
@@ -398,7 +408,7 @@
   function harvest(S, i) {
     const b = S.garden[i]; if (!b || b.grow < 1) return null; const c = DATA.CROPS[b.crop]; S.garden[i] = null;
     S.inv[b.crop] = (S.inv[b.crop] || 0) + c.yield; S.count.harvest++; if (S.pet) { S.pet.harvests = (S.pet.harvests || 0) + 1; S.pet.fun = clamp(S.pet.fun + 5); }
-    if (S.count.harvest >= 10) award(S, 'harvest'); wish(S, 'garden'); return { crop: b.crop, n: c.yield };
+    remember(S, 'crop' + b.crop, b.crop, `we grew our first ${c.name.toLowerCase()}`); if (S.count.harvest >= 10) award(S, 'harvest'); wish(S, 'garden'); return { crop: b.crop, n: c.yield };
   }
 
   // trips
@@ -415,7 +425,7 @@
     if (t.res) { loot.card = t.res; if (t.res.ok) { loot.coins = Math.round(loot.coins * 1.5) + 5; const f = pick(S, foods); S.inv[f] = (S.inv[f] || 0) + 1; loot.items.push(f); } }
     S.coins += loot.coins; loot.tale = pick(S, DATA.TRIP_TALES[t.place]); p.fun = clamp(p.fun + 20); p.fit += 2 + mins / 60; p.smart += 1; S.count.trips = (S.count.trips || 0) + 1;
     loot.friend = rnd(S) < .3 ? stranger(S) : null; if (loot.friend) addFriend(S, loot.friend);
-    note(S, 'trip', `Went to ${DATA.TRIPS[t.place][0]} and ${loot.tale}.`); wish(S, 'trip'); return loot;
+    note(S, 'trip', `Went to ${DATA.TRIPS[t.place][0]} and ${loot.tale}.`); remember(S, 'trip' + S.last, 'trip', `I went to ${DATA.TRIPS[t.place][0]} and ${loot.tale}`); if (loot.friend) remember(S, 'friend' + loot.friend.g.id, 'love', `I met ${loot.friend.name}`); wish(S, 'trip'); return loot;
   }
 
   // friends and family
@@ -454,5 +464,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
 
-  globalThis.SIM = { upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

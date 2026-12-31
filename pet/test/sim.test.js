@@ -111,3 +111,12 @@ test('backup codes bring everything back, refuse rubbish, undo the preview clock
   for (const bad of ['', 'hello', 'BLIP1.', 'BLIP1.abcd', code.slice(0, 400), await BACKUP.pack({ v: 1 }), await BACKUP.pack({ ...S, pet: { ...S.pet, species: 'x' } })]) assert.equal(await BACKUP.unpack(bad), null);
   S.skew = 5 * SIM.DAY; S.pet.name = '<img src=x onerror=alert(1)>'; S.inv['"><b>'] = 1; const Q = await BACKUP.unpack(await BACKUP.pack(S)); assert.equal(Q.last, S.last - 5 * SIM.DAY); assert.equal(Q.skew, 0); assert.doesNotMatch(JSON.stringify(Q), /[<>]/);
 });
+test('memories: real events come back later, never twice in a week, and babies do not reminisce', () => {
+  const S = start(); SIM.remember(S, 'a', 'star', 'we caught a star'); SIM.remember(S, 'a', 'star', 'again'); assert.equal(S.pet.past.length, 2); assert.equal(SIM.recall(S, T0 + SIM.HOUR), null, 'too soon');
+  assert.equal(BRAIN.reminisce(S, T0 + 7 * SIM.DAY), null); S.pet.stage = 'adult'; const r = BRAIN.reminisce(S, T0 + 7 * SIM.DAY); assert.match(r.text, /star|name/); assert.equal(SIM.recall(S, T0 + 7 * SIM.DAY + SIM.HOUR), null, 'not all at once');
+  assert.ok(SIM.recall(S, T0 + 8 * SIM.DAY)); assert.equal(SIM.recall(S, T0 + 9 * SIM.DAY), null, 'both told this week'); for (let i = 0; i < 99; i++) SIM.remember(S, 'x' + i, 'star', 'x'); assert.equal(S.pet.past.length, 40); assert.equal(S.pet.past[0].id, 'hatch');
+});
+test('character shows: strong traits bring their own habits, others never do them', () => {
+  const S = start(), n = {}, run = v => { for (const k of SIM.TRAITS) S.pet.g[k] = v; for (let i = 0; i < 1500; i++) for (const room of ['living', 'kitchen', 'garden']) { const a = BRAIN.decide(S, { room, snack: true }); n[a] = (n[a] || 0) + 1; } }; Object.assign(S.pet, { stage: 'adult', clean: 90, food: 90, energy: 90 });
+  run(50); for (const k of ['sweep', 'mud', 'flex', 'shy', 'sneak']) assert.ok(!n[k], k); run(90); for (const k of ['sweep', 'flex', 'sneak']) assert.ok(n[k] > 20, k); assert.ok(!n.shy && !n.mud); run(10); assert.ok(n.shy > 20 && n.mud > 20);
+});

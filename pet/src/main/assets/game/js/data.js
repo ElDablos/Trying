@@ -17,6 +17,13 @@ globalThis.DATA = {
     tidy: ['Messy', 'Tidy'], greedy: ['Picky', 'Greedy'], brave: ['Shy', 'Bold'],
   },
 
+  // What a strong trait looks like day to day: [low, high]. Shown in the check-up.
+  NATURE: {
+    energy: ['Ambles everywhere and naps on its feet', 'Hurries even when there is nowhere to go'], curious: ['Prefers things it already knows', 'Pokes at everything in the house'],
+    cuddly: ['Happy with its own company and a good book', 'Comes over just to stand next to you'], tidy: ['Rolls in the mud on purpose', 'Sweeps up, and even cleans its own mess'],
+    greedy: ['Takes one bite and thinks about it', 'Sneaks snacks when it thinks you are not looking'], brave: ['Hides behind its paws', 'Shows off muscles it does not have'],
+  },
+
   // how: the hint shown in the Blipdex.
   SPECIES: {
     blip:     { name: 'Blip',     stage: 'baby',  how: 'Every life starts here.' },

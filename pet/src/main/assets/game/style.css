@@ -62,3 +62,4 @@ img.sketch, .card img.sketch { display: block; width: 100%; height: auto; border
 textarea { font: inherit; font-size: 15px; width: 100%; background: #fff; color: inherit; border: 3px solid var(--ink); padding: 8px 10px; border-radius: 0; resize: none; word-break: break-all; margin-bottom: 8px; user-select: text; -webkit-user-select: text; } textarea:focus-visible { outline: 3px solid var(--honey); outline-offset: -3px; }
 .card img.piece { width: 72px; height: 60px; object-fit: contain; image-rendering: pixelated; }
 .sky img { width: 100%; image-rendering: pixelated; display: block; clip-path: var(--cut); margin-bottom: 12px; }
+.tots .card img { transform: scale(1.8); transform-origin: 50% 96%; }

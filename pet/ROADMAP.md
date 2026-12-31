@@ -15,7 +15,7 @@
 | Make | 14 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 16 keepsakes, trophies, family tree and breeding |
 | Events | 6 special days, meteor nights, weekly birthdays, three wishes and a present each day |
-| Friends | Friend codes, visits, pairing |
+| Friends | A housemate with its own character, friend codes, visits, pairing |
 | Phone | Notifications, home-screen widget, step counting, shake, speech, backup codes |
 
 ## To check on a real phone
@@ -49,7 +49,7 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 ### 2. A richer creature
 - [x] Personality you can see: brave, lazy and tidy pets move and choose differently
 - [x] Memories: it brings up things you did together weeks ago
-- [ ] A second pet at home: siblings who play, squabble and share
+- [x] A second pet at home: a housemate to play, squabble and share with
 - [ ] Teen moods and a proper farewell for elders
 
 ### 3. A bigger world

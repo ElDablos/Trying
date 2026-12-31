@@ -75,7 +75,7 @@ function feed(id) {
   if (!r.ok) { fx('nope'); if (r.why === 'brat') { react('tantrum', { d: 2 }); talk(BRAIN.say(p, 'brat')); askJudge({ brat: true }); } else { react(r.why === 'yuck' ? 'yuck' : 'refuse'); talk(BRAIN.say(p, r.why)); } return; }
   fx('eat'); buzz(20); G.eatIcon = id; A.dir = 0;
   react('eat', { then: () => { G.eatIcon = null; if (r.like > .55) { react('adore'); talk(BRAIN.say(p, 'fav')); WORLD.puff('heart', A.x, V.ground - 50, 6, { w: 40 }); fx('good'); } else if (r.like < -.55) { react('yuck'); talk(BRAIN.say(p, 'yuck')); } else if (r.bored) { react('sad', { d: 1 }); talk(BRAIN.say(p, 'meh')); } else { react('love'); if (Math.random() < .5) talk(BRAIN.say(p, 'yum')); } } });
-  coach('feed'); changed();
+  coach('feed'); changed(); setTimeout(() => MATE.meal(id), 1500);
 }
 function toilet() {
   const S = G.S, p = S.pet, s = WORLD.spot.toilet; if (!awake()) return; MOMENTS.cancel(); const r = SIM.toilet(S);
@@ -98,6 +98,7 @@ function judge(good) {
   const S = G.S, p = S.pet, j = G.judge; if (!j || !p) return; noJudge(); buzz(15);
   if (j.brat) { if (good) { SIM.stroke(S, 2); p.wild += 1; react('adore', { d: 1 }); p.brat = 0; } else { const r = SIM.scold(S); react(r === 'fair' ? 'sad' : 'cry'); talk(BRAIN.say(p, r === 'fair' ? 'scold' : 'unfair')); fx('bad'); } return changed(); }
   if (j.word) { const r = BRAIN.teach(S, j.word, j.i, good); if (good) { fx(r === 'mastered' ? 'win' : 'good'); react(r === 'mastered' ? 'celebrate' : 'love'); WORLD.puff('heart', A.x, V.ground - 50, 4, { w: 30 }); if (r === 'mastered') { UI.toast('train', `"${j.word}" is learned for good`); WORLD.puff('sq', A.x, V.ground - 60, 40, { g: 90, vy: -80, vx: 120, d: 2 }); } } else { fx('bad'); react('sad', { d: 1 }); } UI.tray(); return changed(); }
+  if ('share' in j) { SIM.taughtShare(S, j.share, good); if (good === j.share) { react(good ? 'adore' : 'sad', { d: 1.3 }); talk(p.stage === 'child' ? (good ? 'Me share!' : 'Next time...') : good ? any(['Sharing. My idea.', 'There was plenty.']) : any(['Fine. Next time, half.', 'It was a very small one.'])); if (good) SIM.stroke(S, 2.5); fx(good ? 'good' : 'bad'); return changed(); } }
   if (j.act) BRAIN.reinforce(S, j.act, good);
   if (good) { SIM.stroke(S, 2.5); p.disc = SIM.clamp(p.disc + .6); fx('good'); react('love'); WORLD.puff('heart', A.x, V.ground - 50, 4); if (Math.random() < .5) talk(BRAIN.say(p, 'praise')); }
   else { const r = SIM.scold(S); fx('bad'); react('cry'); talk(BRAIN.say(p, r === 'fair' ? 'scold' : 'unfair')); } changed();
@@ -190,6 +191,7 @@ cv.addEventListener('pointerdown', e => {
   if (S.egg) { D = { k: 'egg' }; return warm(4); }
   D = { k: 'none', x, y, t: G.t, px: x, py: y, m: 0, vx: 0, vy: 0 };
   if (!alive()) return; const p = S.pet;
+  if (MATE.tap(x, y)) { D = null; return; }
   if (here() && MOMENTS.tap(x, y, !MOMENTS.hidden() && onPet(x, y))) { D = null; return; }
   const plop = p.poops.findIndex((q, i) => Math.abs(poopX(q, i) - x) < 12 && Math.abs(V.ground + 4 - y) < 16); if (plop >= 0) { SIM.cleanMess(S, plop); fx('pop'); buzz(15); WORLD.puff('spark', x, y, 6); D = null; if (awake()) react('love', { d: .8 }); return changed(); }
   if (G.tool === 'sponge' || G.tool === 'shower' || G.tool === 'brush') { D.k = 'tool'; return; }
@@ -229,7 +231,7 @@ const shadow = (x, y, w) => { cx.fillStyle = 'rgba(42,26,56,.28)'; cx.fillRect(x
 function drawScene(dt) {
   const S = G.S, T = now(), p = S.pet, sky = WORLD.room(cx, G.room, S, T, G.t);
   if (p) p.poops.forEach((q, i) => { const X = poopX(q, i); shadow(X, V.ground + 11, 7); cx.drawImage(ART.icon('poop'), X - 9 | 0, V.ground - 5); });
-  guestDraw();
+  guestDraw(); MATE.draw();
   if (S.egg) { G.eggT = Math.max(0, (G.eggT || 0) - dt); const w = S.egg.warmth; shadow(V.W / 2, V.ground + 1, 15); cx.drawImage(ART.egg(S.egg.g, G.eggT > 0 || w > 70 ? G.t * 22 : Math.sin(G.t * .8) > .8 ? G.t * 16 : 0, Math.max(0, (w - 40) / 60)).canvas(), V.W / 2 - 40 | 0, V.ground - ART.GROUND); }
   else if (p.asleep) { if (G.room === 'bedroom') { const o = { eye: 'closed', mouth: 'flat', sit: 1, sq: Math.sin(G.t * 1.6) * .02, stage: p.stage }; stamp(ART.pet(p.species, p.g, o), 42, WORLD.bedY() + 4); WORLD.blanket(cx, G.t); if ((G.zz = (G.zz || 0) - dt) < 0) { G.zz = 1.3; WORLD.puff('z', 58, WORLD.bedY() - 40, 1, { vx: 10, vy: -12, d: 2.4 }); } if (!G.dream || G.t - G.dream.at > 9) G.dream = { d: BRAIN.dream(S), at: G.t }; } }
   else if (MOMENTS.hidden()) { const h = MOMENTS.peek(); G.petX = V.W / 2; G.petTop = V.ground - 40; if (h) { G.petX = h.x; cx.save(); cx.beginPath(); cx.rect(...h.clip); cx.clip(); stamp(ART.pet(p.species, p.g, { stage: p.stage, hat: S.use.hat, eye: 'wide', mouth: 'cat', wag: G.t * 5, lx: h.clip[2] < V.W ? -1 : 0 }), h.x, h.y); cx.restore(); } }
@@ -238,6 +240,7 @@ function drawScene(dt) {
     G.petTop = y - ART.GROUND + (stamp(G.spr = ART.pet(p.species, p.g, o), x, y, o.rot), G.spr.top); G.petX = x;
     if (G.eatIcon && A.act === 'eat') { const k = Math.min(3, A.t * 2 | 0), h = 18 - k * 5; if (h > 3) cx.drawImage(ART.icon(G.eatIcon), 0, 18 - h, 18, h, x - 9 | 0, y - 26 + 18 - h | 0, 18, h); }
   }
+  MATE.draw(true);
   if (A.act === 'juggle' && here()) for (let i = 0; i < 3; i++) { const q = A.t * 1.1 + i / 3, k = q % 1; cx.drawImage(ART.icon(['apple', 'berry', 'corn'][i]), 1, 1, 16, 16, A.x - 18 + k * 26 | 0, V.ground - 44 - Math.sin(k * Math.PI) * 26 | 0, 11, 11); }
   if (A.act === 'read' && here()) { const X = Math.round(A.x), Y = V.ground - 14; cx.fillStyle = '#2a1a38'; cx.fillRect(X - 10, Y - 1, 20, 12); cx.fillStyle = '#e0605e'; cx.fillRect(X - 9, Y, 18, 10); cx.fillStyle = '#b8403f'; cx.fillRect(X - 1, Y, 2, 10); cx.fillStyle = '#ffd84a'; cx.fillRect(X + 3, Y + 3, 3, 3); }
   if (G.memo) { const q = G.t - G.memo.t; if (q > 5.5 || !here()) G.memo = null; else { const X = Math.max(4, Math.min(V.W - 30, A.x + 20)) | 0, y = V.ground - 84 - Math.min(1, q * 3) * 4 + Math.sin(q * 2) * 1.5 | 0; cx.fillStyle = '#2a1a38'; cx.fillRect(X, y + 2, 26, 22); cx.fillRect(X + 2, y, 22, 26); cx.fillStyle = '#fff3dc'; cx.fillRect(X + 2, y + 2, 22, 22); cx.drawImage(ART.icon(G.memo.icon), X + 4, y + 4); } }
@@ -269,7 +272,7 @@ function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (ms - G.last) / 1000 || 0); G.last = ms; if (document.hidden || !G.scale) return; G.t += dt; cx.imageSmoothingEnabled = false; cx.setTransform(1, 0, 0, 1, 0, 0); const S = G.S;
   if (!S || G.cine) drawCineSafe(dt); else if (G.game) { G.game.update(dt); if (G.game) { G.game.draw(cx, G.t); WORLD.particles(cx, dt); const b = $('#score b'); if (b.textContent !== '' + G.game.score) b.textContent = G.game.score; } }
   else {
-    if (now() - S.last >= SIM.MIN) catchUp(); if (G.S.pet?.dead && !G.cine) passed(); if (S.pet && !S.pet.asleep && !S.trip && !G.cine) { if (D?.k === 'pet' && !A.held && !D.lift && D.m < 6 && G.t - D.t > .38) { D.lift = 1; A.held = true; ACTOR.setAct('held', { d: 99 }); fx('throw'); buzz(25); } if (!MOMENTS.hidden()) ACTOR.update(dt, S.pet, { next: nextAct, land }); } MOMENTS.step(dt); PARTY.step(dt); if (S.trip && SIM.tripCard(S) && G.cardFor !== S.trip.from) { G.cardFor = S.trip.from; UI.toast('trip', `${S.pet.name} needs your advice.`, 'A postcard!'); fx('wake'); UI.tray(); } if (G.song && A.act !== 'sing') { G.song = null; SND.stopSong(); } ballStep(dt); guestStep(dt); if ((G.knockT = (G.knockT || 25) - dt) < 0) { G.knockT = 20; knock(); } if (!G.cine) drawScene(dt);
+    if (now() - S.last >= SIM.MIN) catchUp(); if (G.S.pet?.dead && !G.cine) passed(); if (S.pet && !S.pet.asleep && !S.trip && !G.cine) { if (D?.k === 'pet' && !A.held && !D.lift && D.m < 6 && G.t - D.t > .38) { D.lift = 1; A.held = true; ACTOR.setAct('held', { d: 99 }); fx('throw'); buzz(25); } if (!MOMENTS.hidden()) ACTOR.update(dt, S.pet, { next: nextAct, land }); } MOMENTS.step(dt); PARTY.step(dt); if (S.trip && SIM.tripCard(S) && G.cardFor !== S.trip.from) { G.cardFor = S.trip.from; UI.toast('trip', `${S.pet.name} needs your advice.`, 'A postcard!'); fx('wake'); UI.tray(); } if (G.song && A.act !== 'sing') { G.song = null; SND.stopSong(); } ballStep(dt); guestStep(dt); MATE.step(dt); if ((G.knockT = (G.knockT || 25) - dt) < 0) { G.knockT = 20; knock(); } if (!G.cine) drawScene(dt);
     const b = $('#bubble'); if (G.bub) { if (G.t > G.bub) hush(); else { const bedd = S.pet?.asleep, X = bedd ? 60 : G.petX || V.W / 2, Y = bedd ? WORLD.bedY() - 44 : G.petTop || V.ground - 60, w = b.offsetWidth / 2 + 6, W = V.W * G.px; b.style.left = Math.max(w, Math.min(W - w, X * G.px)) + 'px'; b.style.top = Math.max((V.top + 2) * G.px + b.offsetHeight, (Y - 3) * G.px) + 'px'; } }
     if (G.judge) { if (G.t > G.judge.until) { if (G.judge.brat && S.pet) S.pet.wild += .3; noJudge(); } else { const j = $('#judge'), right = A.x < V.W / 2 + 4; j.style.top = V.bottom * G.px - 132 + 'px'; j.style.right = right ? '10px' : 'auto'; j.style.left = right ? 'auto' : '10px'; } }   // keep clear of the pet
     if (S.trip && now() >= S.trip.until && !G.sheet) { SIM.advance(S, now(), onEvent); const l = SIM.endTrip(S); if (l) { UI.tripBack(l); A.x = V.W / 2; react('celebrate'); changed(); UI.tray(); } }

@@ -120,3 +120,12 @@ test('character shows: strong traits bring their own habits, others never do the
   const S = start(), n = {}, run = v => { for (const k of SIM.TRAITS) S.pet.g[k] = v; for (let i = 0; i < 1500; i++) for (const room of ['living', 'kitchen', 'garden']) { const a = BRAIN.decide(S, { room, snack: true }); n[a] = (n[a] || 0) + 1; } }; Object.assign(S.pet, { stage: 'adult', clean: 90, food: 90, energy: 90 });
   run(50); for (const k of ['sweep', 'mud', 'flex', 'shy', 'sneak']) assert.ok(!n[k], k); run(90); for (const k of ['sweep', 'flex', 'sneak']) assert.ok(n[k] > 20, k); assert.ok(!n.shy && !n.mud); run(10); assert.ok(n.shy > 20 && n.mud > 20);
 });
+test('the housemate grows up, never starves, makes friends slowly and outlives a generation', () => {
+  const S = start(3); assert.equal(SIM.moveIn(S, 0, 'Pea'), null, 'not while your pet is a baby'); Object.assign(S.pet, { stage: 'child', age: 2 * SIM.DAY, stageAge: 0 }); const [g] = SIM.doorstep(S); assert.equal(SIM.doorstep(S)[0], g); assert.ok(SIM.moveIn(S, 0, 'Pea')); assert.equal(SIM.moveIn(S, 1, 'Two'), null, 'one at a time');
+  for (let i = 0; i < 40; i++) SIM.friendly(S, 2); assert.equal(S.mate.rel, 23, 'eight a day'); live(S, 10, 240); assert.equal(S.mate.stage, 'adult'); assert.ok(S.mate.food >= 5 && DATA.SPECIES[S.mate.species].stage === 'adult');
+  S.mate.rel = 90; SIM.nextGeneration(S); assert.equal(S.mate.name, 'Pea'); assert.equal(S.mate.rel, 35); SIM.advance(S, S.last + SIM.DAY);
+});
+test('sharing can be taught, and greedy pets find it harder', () => {
+  const S = start(3); Object.assign(S.pet, { stage: 'child', age: 2 * SIM.DAY }); SIM.moveIn(S, 0, 'Pea'); S.pet.g.greedy = 95; const a = SIM.shareOdds(S); S.pet.g.greedy = 5; const b = SIM.shareOdds(S); assert.ok(b > a + .3); S.pet.g.greedy = 95; for (let i = 0; i < 5; i++) SIM.taughtShare(S, false, false); assert.ok(SIM.shareOdds(S) > a + .3); for (let i = 0; i < 20; i++) SIM.taughtShare(S, true, false); assert.ok(SIM.shareOdds(S) < a);
+  S.mate.food = 20; assert.equal(SIM.share(S, 0), true); assert.equal(S.mate.food, 55); S.inv = { apple: 1 }; assert.ok(SIM.feedMate(S, 'apple')); assert.ok(!S.inv.apple); assert.ok(!SIM.feedMate(S, 'apple'));
+});

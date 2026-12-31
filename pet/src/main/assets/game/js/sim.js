@@ -175,10 +175,33 @@
   }
 
   // ---- one minute of life ----
+  // ---- the housemate ----
+  const MATE_AGE = [['adult', 9], ['teen', 4], ['child', 1], ['baby', 0]], MATE_FORM = { baby: ['blip'], child: ['bibi', 'grub'], teen: ['pippin', 'zoomy', 'lulu', 'scruff'], adult: ['hootle', 'tinkit', 'drakko', 'bunbolt', 'petalyn', 'mewsy', 'embrit', 'mossback'] };
+  function mateMinute(S) {
+    const m = S.mate; if (!m) return; m.age += MIN; const z = S.pet?.asleep || S.sitter ? .25 : 1; m.food = Math.max(5, m.food - .06 * z); m.joy = Math.max(5, m.joy - .045 * z);
+    const st = MATE_AGE.find(q => m.age >= q[1] * DAY)[0]; if (st !== m.stage) { m.stage = st; const l = MATE_FORM[st]; m.species = l[Math.floor(hash01(m.g.id + st) * l.length)]; note(S, 'grow', `${m.name} turned into a ${DATA.SPECIES[m.species].name}. I helped.`); }
+  }
+  // Friendship moves slowly: at most 8 up in a day.
+  function friendly(S, d) {
+    const m = S.mate; if (!m) return 0; const k = dayKey(S.last); if (!m.day || m.day.k !== k) m.day = { k, n: 0 }; if (d > 0) { d = Math.min(d, 8 - m.day.n); m.day.n += d; } const was = m.rel; m.rel = clamp(m.rel + d);
+    if (was < 80 && m.rel >= 80) { award(S, 'mates'); remember(S, 'mate80', 'love', `${m.name} and I became best friends`); note(S, 'love', `${m.name} is my best friend. Do not tell the ball.`); } return m.rel - was;
+  }
+  const mateWord = r => r < 20 ? 'Eyeing each other up' : r < 40 ? 'Getting along' : r < 60 ? 'Friends' : r < 80 ? 'Good friends' : 'Best friends';
+  function shareOdds(S) { const p = S.pet; return clamp(.62 - (p.g.greedy - 50) / 170 + S.mate.rel / 260 + p.disc / 400 + (p.brain.share || 0), .05, .97); }
+  function share(S, r) { const m = S.mate, ok = r < shareOdds(S); if (ok) { m.food = clamp(m.food + 35); m.joy = clamp(m.joy + 8); friendly(S, 2); } else { m.joy = clamp(m.joy - 6); friendly(S, -1.5); } return ok; }
+  function taughtShare(S, shared, good) { S.pet.brain.share = clamp((S.pet.brain.share || 0) + (shared === good ? .07 : -.07), -.3, .4); }
+  const canHouse = S => !S.mate && !!S.pet && !S.pet.dead && S.pet.stage !== 'baby' && S.pet.age >= DAY;
+  // The same three wait at the door until you decide.
+  function doorstep(S) { return S.door ||= [0, 1, 2].map(() => randomGenome(S)); }
+  function moveIn(S, i, name) {
+    if (!canHouse(S)) return null; const g = doorstep(S)[i]; if (!g) return null; S.mate = { name, g, species: 'blip', stage: 'baby', age: 0, food: 60, joy: 70, rel: 15, since: S.last }; S.door = null; note(S, 'love', `${name} lives here now. I showed it my second best corner.`); remember(S, 'mate' + g.id, 'love', `${name} moved in`); return S.mate;
+  }
+  function feedMate(S, id) { const m = S.mate; if (!m || !S.inv[id] || m.food > 94) return false; if (!--S.inv[id]) delete S.inv[id]; m.food = clamp(m.food + DATA.FOODS[id].f); m.joy = clamp(m.joy + 6); return true; }
+
   function minute(S, on) {
     S.last += MIN; const now = S.last;
     growGarden(S, now);
-    const p = S.pet; if (!p || p.dead) return;
+    const p = S.pet; mateMinute(S); if (!p || p.dead) return;
     if (S.sitter) { for (const n of NEEDS) p[n] += (70 - p[n]) * .004; p.asleep = false; return; }
     const R = RATE[p.stage], h = 1 / 60, away = !!S.trip, z = p.asleep, g = p.g;
     p.age += MIN; p.stageAge += MIN;
@@ -188,7 +211,7 @@
     p.food = clamp(p.food - R.food * h * (z ? .25 : 1) * (1 + (g.greedy - 50) / 250));
     p.clean = clamp(p.clean - (R.clean * (z ? .3 : 1) * (1.2 - g.tidy / 250) + p.poops.length * 4) * h);
     p.fun = clamp(p.fun - (z || away ? 0 : R.fun * h * lazy));
-    p.love = clamp(p.love - R.love * h * (z ? .1 : away ? .4 : 1) * (1 + (g.cuddly - 50) / 200));
+    const pal = S.mate && S.mate.rel > 30 ? .8 : 1; p.love = clamp(p.love - pal * R.love * h * (z ? .1 : away ? .4 : 1) * (1 + (g.cuddly - 50) / 200));
     if (!away) p.bladder = clamp(p.bladder + R.bladder * h * (z ? .3 : 1));
     if (p.bladder >= 100 && !z) {
       p.bladder = 0; if (p.poops.length < 5) p.poops.push(Math.round(rnd(S) * 100)); p.clean = clamp(p.clean - 6);
@@ -439,6 +462,7 @@
   function nextGeneration(S) {
     const p = S.pet; S.album.unshift({ name: p.name, g: p.g, species: p.species, gen: p.gen, age: p.age, born: p.born, end: S.last, how: p.dead ? p.cause : 'retired', bond: Math.round(p.bond), hat: S.use.hat });
     S.egg = S.next || { g: p.dead && p.cause === 'neglect' ? randomGenome(S) : cross(S, p.g, stranger(S).g), gen: p.gen + 1, warmth: 0, parents: [p.name] };
+    if (S.mate) S.mate.rel = Math.min(S.mate.rel, 35);
     S.next = null; S.pet = null; S.trip = null; S.light = true; S.sitter = false;
   }
 
@@ -464,5 +488,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); return true; }
 
-  globalThis.SIM = { remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

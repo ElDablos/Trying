@@ -133,6 +133,7 @@
     return { icon: r.m.k, text: p.stage === 'child' ? `Remember? ${x[0].toUpperCase() + x.slice(1)}!` : any([`Remember when ${x}? That was ${r.ago}.`, `${A}, ${x}. I still think about it.`, ...(p.stage === 'elder' ? [`${A}, ${x}. Feels like this morning, dear.`] : p.stage === 'teen' ? [`${A}, ${x}. It was fine. Okay, it was great.`] : [`I was just thinking about the time ${x}.`])]) };
   }
   function hello(S, gapH) {
+    if (S.mate && gapH > 3 && S.pet.stage !== 'baby' && R() < .35) return S.pet.stage === 'child' ? `Me and ${S.mate.name} played!` : any(S.mate.rel > 50 ? [`${S.mate.name} and I kept each other company.`, `${S.mate.name} says hello. Loudly.`] : [`${S.mate.name} ate the last of it. Not me.`, `${S.mate.name} snores, you know.`]);
     const p = S.pet, n = S.owner ? ', ' + S.owner : ''; if (p.stage === 'baby') return any(['Bip!!', 'Bubu!']);
     if (gapH > 20) return p.stage === 'child' ? 'You back! You back!' : `You were gone ${gapH > 40 ? Math.round(gapH / 24) + ' days' : 'a whole day'}. I counted.`;
     if (gapH > 5) return p.stage === 'child' ? any(['Missed you!', 'You!!']) : any([`There you are${n}!`, 'I heard you coming.', `${Math.round(gapH)} hours. Not that I counted.`]);

@@ -61,7 +61,7 @@
 
   let place = 'park';
   GAMES.make.walk = a => {
-    const S = a.S, p = S.pet, at = now(), P = PLACE[place], rich = SIM.beginWalk(S), g = { score: 0, place, rich, met: [], got: [], coins: 0, done: false }; SND.mode('day');
+    const S = a.S, p = S.pet, at = now(), P = PLACE[place], rich = SIM.beginWalk(S), g = { score: 0, place, rich, met: [], got: [], coins: 0, done: false }; SND.mode('walk');
     let px = 34, tx = null, sx = null, cam = 0, dir = 1, moving = false, step = 0, act = null, actT = 0, goal = null, say1 = '', sayT = 0, mx = 8, hopT = 0, flash = 0, hint = S.count.walks > 1 ? 0 : 6;
     const wild = about(S, place, at), kinds = ['poke', 'wild', 'poke', 'gap', 'wild', 'poke', 'wild', 'poke'], spots = []; let w = 0; kinds.forEach((k, i) => { const X = 150 + i * 102 + (R() - .5) * 24; if (k === 'wild') { const b = wild[w++]; if (b) spots.push({ k, b, x: X, look: 0, lt: 1 + R(), alarm: 0 }); else spots.push({ k: 'poke', x: X }); } else spots.push({ k, x: X }); });
     const END = LEN - 70, speak = (s, d = 2.6) => { say1 = s; sayT = d; SND.voice(p, 'talk', 2); }, pose = (k, d) => { act = k; actT = 0; pose.d = d; }, kid = p.stage === 'child';

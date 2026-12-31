@@ -19,7 +19,7 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
   scold it and it stops. It picks up words you use, remembers your name and what you like, and shifts its bedtime to suit your hours.
 - **It has an inner life.** It dreams about things that really happened (tap the cloud to look), draws them in crayon for the
   fridge, waters your plants if you raised it well, and has friends who drop by.
-- **It starts things.** High fives, hiccups that need curing, an itch to find, staring contests, hide and seek across the rooms.
+- **It starts things.** High fives, hiccups that need curing, an itch to find, staring contests, hide and seek with ten places to look and a run for it if you are slow, sometimes all the way to the village.
   It learns which ones you answer, and those become your rituals.
 - **It is yours to dress and decorate.** 59 things to wear in six places (head, face, neck, body, hands, carry), most in ten colours, some only
   for certain ages: nappies for babies, walking sticks for elders. Every room has its own walls, floor and furniture, and you see it before you buy it.
@@ -37,7 +37,7 @@ The original keychain pets worked because the pet needed *you*, on its schedule.
 | --- | --- |
 | **Care** | Feed, scrub and rinse, brush, toilet training, medicine, lights out, lullabies |
 | **Touch** | Stroke, tickle, pick up, toss (gently), shake the phone, throw a ball, blow bubbles, tease with a feather |
-| **Talk** | Type or speak. It answers according to age, mood and memory |
+| **Talk** | Type or speak. Tell it things about you and it remembers, asks back, and can be corrected. The ? shows all it knows |
 | **Together** | Hide and seek, duets (tap along when it sings its own songs), butterflies, digging, gifts |
 | **Cook** | Mix two ingredients, keep time over the pot, and fill a cookbook of 22 dishes |
 | **Play** | Beat Bop, Fruit Drop, Cloud Hop, Echo Song, and Mind Reader, which predicts your rock-paper-scissors moves |
@@ -75,7 +75,7 @@ Made for a few short visits a day over three to four weeks, not one long sitting
 
 - `src/main/assets/game/` is the game: plain JavaScript and canvas, no libraries, no build step. Open `index.html` through any web server to play in a browser.
   - `sim.js` life rules, genetics, forecasting. `brain.js` decisions, learning, speech. `data.js` all content and prices.
-  - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `party.js` special days and the star map. `backup.js` backup codes. `mate.js` the housemate. `ages.js` big questions, teenage moods, elder stories and the goodbye. `nook.js` the bed and the hiding places. `meal.js` what each food does, candles and catching dropped snacks. `touch.js` everything in the house you can poke. `booth.js` the photo booth. `walk.js` walks, wild creatures and photos. `guest.js` playdates. `start.js` the first five minutes. `web.js` and `sw.js` the browser version for iPhones. `moments.js` shared moments and furniture. `games.js` minigames. `audio.js` synthesised sound.
+  - `art.js` draws every creature, food and icon from shapes. `world.js` rooms, sky and weather. `actor.js` movement. `party.js` special days and the star map. `backup.js` backup codes. `mate.js` the housemate. `talk.js` understanding and remembering what you tell it. `nook.js` bed and hiding places. `ages.js` big questions, teenage moods, elder stories and the goodbye. `nook.js` the bed and the hiding places. `meal.js` what each food does, candles and catching dropped snacks. `touch.js` everything in the house you can poke. `booth.js` the photo booth. `walk.js` walks, wild creatures and photos. `guest.js` playdates. `start.js` the first five minutes. `web.js` and `sw.js` the browser version for iPhones. `moments.js` shared moments and furniture. `games.js` minigames. `audio.js` synthesised sound.
   - `main.js` loop, input, saving. `ui.js` panels.
 - `src/main/java/` is a small Kotlin shell: save file, alarms, notifications, widget, vibration, shake, steps, speech.
 - The simulation is deterministic, so on leaving the app it plays the next 36 hours forward and schedules alarms for the moments that matter. An hourly job reads the same plan in case the phone dropped an alarm. Nothing else runs in the background.

@@ -21,19 +21,58 @@
     const B = p.brain.rit || {}, w = Object.keys(MO).filter(k => MO[k].w() > 0).map(k => [k, MO[k].w() * Math.exp(B[k]?.[1] || 0) * (k === M.last ? .1 : 1)]); let r = R() * w.reduce((a, b) => a + b[1], 0); for (const [k, v] of w) if ((r -= v) <= 0) return begin(k); return false;
   }
 
-  const CLUE = { living: 'A cabinet door creaks.', kitchen: 'Somebody left the fridge open.', bath: 'You hear a tiny splash.', bedroom: 'The quilt just moved.', garden: 'A bush is giggling.' };
-  function hideAt(c) { const [tx, ty] = NOOK.at(c.room); return { tx, ty, k: c.peek || 0 }; }
+  // ---- hide and seek: two places in every room, and from the third round on it may run out to the village ----
+  // One hint at a time: a new one takes the place of the last.
+  const tip = (icon, text, title) => { for (const e of document.querySelectorAll('.toast.tip')) e.remove(); UI.toast(icon, text, title); document.querySelector('.toast:last-child')?.classList.add('tip'); };
+  const HOMES = ['living', 'kitchen', 'bath', 'bedroom', 'garden'], NAME = { living: 'the living room', kitchen: 'the kitchen', bath: 'the bathroom', bedroom: 'the bedroom', garden: 'the garden' };
+  const CLUE = { living: 'Something giggled near the sofa cushions.', kitchen: 'You can hear chewing somewhere.', bath: 'You hear a tiny splash.', bedroom: 'Something creaked, softly, like a bed.', garden: 'A bird is telling somebody off outside.' };
+  const EMPTY = { living: [['One lonely sock.', 'A spider. It waves.'], ['Just packing paper.', 'A very old biscuit.']], kitchen: [['Only leftovers.', 'Brr. Just milk.'], ['Yesterday\'s soup.', 'A wooden spoon.']], bath: [['Only bubbles.', 'Just the duck.'], ['Towels. So many towels.', 'Three odd socks.']], bedroom: [['Three pillows in a row. Sneaky!'], ['A jack in the box!', 'Only teddy.']], garden: [['A very surprised sparrow.', 'Just leaves.'], ['Rain water. And a frog.', 'One wet apple.']] };
+  const lvl = () => Math.min(3, (G.S.count.seek || 0) / 2 | 0), step5 = r => HOMES.indexOf(r);
+  const shut = (c, i, r = G.room) => { const o = c.open[r + i]; return o === undefined ? 0 : Math.max(0, Math.min(1, (G.t - o) * 5, (2.2 - (G.t - o)) * 4)); };
+  const warmth = c => { if (c.town) return 'Not a sound in the whole house.'; const d = Math.abs(step5(c.room) - step5(G.room)); return d === 0 ? 'Hot! Very, very close.' : d === 1 ? 'Warm. Next door, maybe?' : d === 2 ? 'Cool. Further along.' : 'Ice cold. The other end of the house.'; };
+  const pick = (c, not) => { c.room = any(HOMES.filter(r => r !== not)); c.i = R() < .5 ? 1 : 0; };
+  function seen(c, i) {   // you looked in place i of this room
+    const k = G.room + i; if (shut(c, i) > .2) return; c.open[k] = G.t; c.tries++; const [x, y] = NOOK.at(G.room, i); fx(i ? 'rustle' : G.room === 'bath' ? 'water' : G.room === 'garden' || G.room === 'bedroom' ? 'rustle' : 'door'); buzz(12);
+    if (c.town || c.room !== G.room || c.i !== i) { WORLD.puff(G.room === 'garden' ? 'crumb' : 'bub', x, y - 10, 5, { w: 20 }); return tip('games', `${any(EMPTY[G.room][i])} ${warmth(c)}`); }
+    if (lvl() && !c.ran && R() < .25 + lvl() * .1) { c.ran = 1; delete c.open[k]; c.dash = { x, d: x > W() / 2 ? -1 : 1, t: 0 }; fx('wake'); SND.voice(P(), 'happy', 3); return tip('games', `Quick, press ${P().name}!`, 'Making a run for it'); }
+    c.found = .01; delete c.open[k]; c.fx = x;
+  }
+  function gotcha(c) {
+    const n = c.tries, town = c.dash; c.on = false; A.x = Math.max(30, Math.min(W() - 30, c.fx ?? c.dash.x)); end(true); found(n); react('celebrate'); cheer(7);
+    say(['EEP!', 'Bubu!!'], ['You found me!', 'Again! Again!'], town ? ['Caught! My legs are too short for this.', 'So close! I nearly had you.'] : n < 2 ? ['First try?! Were you peeking?', 'How did you know?!'] : n > 5 ? ['I was in there for AGES.', 'I heard you looking everywhere. I had to bite my own foot.'] : ['How did you know?!', 'Fine. You are good at this.']);
+  }
+  function found(n, town) { const S = G.S; S.count.seek = (S.count.seek || 0) + 1; if (S.count.seek >= 10) SIM.award(S, 'seek'); if (town) SIM.award(S, 'streets'); fx('win'); buzz(40); tip('games', n < 2 ? 'Found on the very first look!' : `Found in ${n} looks.`, n < 4 ? 'Sharp eyes!' : 'Got you!'); }
+
+  // Follow it out of the front door.
+  function chase(c) { G.seek = { tries: c.tries, lvl: lvl() }; M.cur = null; M.wait = 60; A.x = W() / 2; A.z = 0; ACTOR.setAct('idle'); play('town'); G.seek = null; }
 
   const MO = {
     hide: {
       w: () => .9 + P().g.brave / 200,
-      start(c) { say(['Hee!', 'Bip bip!'], ['Find me!', 'I hide! You look!'], ['Count to ten. No peeking.', 'You will never find me.']); UI.toast('games', `${P().name} ran off to hide. Look in the other rooms!`, 'Hide and seek'); fx('throw'); ACTOR.go(R() < .5 ? 26 : W() - 26, 'idle', { run: true, busy: true, then: null }); A.then = () => { const o = ['living', 'kitchen', 'bath', 'bedroom', 'garden'].filter(r => r !== G.room); c.room = any(o); c.on = true; c.t = 0; hush(); }; },
-      step(c, dt) {
-        if (!c.on) return; const at = G.room === c.room; if (at) c.near = (c.near || 0) + dt; else c.near = 0; c.peek = at ? Math.max(0, Math.min(1, Math.sin(c.near * 1.5 - .9) * 1.7)) : 0;
-        if (at && (c.gig = (c.gig ?? .7) - dt) < 0) { c.gig = 4; SND.voice(P(), 'happy', 2); } if (!c.clue && c.t > 9) { c.clue = 1; UI.toast('games', CLUE[c.room]); fx('crack'); }
-        if (c.t > 75) { c.on = false; A.x = W() / 2; end(false); react('celebrate'); say('Hee hee hee!', 'I win! I win!', 'I win. I have been in there for ages.'); }
+      start(c) {
+        say(['Hee!', 'Bip bip!'], ['Find me!', 'I hide! You look!'], ['Count to ten. No peeking.', 'You will never find me.']); fx('throw'); c.open = {}; c.tries = 0; ACTOR.go(R() < .5 ? 26 : W() - 26, 'idle', { run: true, busy: true, then: null });
+        const n = G.S.count.seek || 0, out = !baby() && n > 1 && SIM.canStroll(G.S) && (!G.S.count.seekout || R() < .35);
+        A.then = () => { c.on = true; c.t = 0; hush(); if (out) { c.town = 1; c.room = 'town'; G.S.count.seekout = (G.S.count.seekout || 0) + 1; fx('door'); tip('town', 'That was the front door! There is a note on the floor.', 'Hide and seek'); } else { pick(c, G.room); tip('games', `${P().name} is hiding in another room. Press anything big enough to hide in!`, 'Hide and seek'); } };
       },
-      tap(c, x, y) { if (!c.on || G.room !== c.room) return false; const h = hideAt(c); if (Math.abs(x - h.tx) > 28 || Math.abs(y - h.ty) > 32) return false; c.on = false; A.x = Math.max(30, Math.min(W() - 30, h.tx)); end(true); G.S.count.seek = (G.S.count.seek || 0) + 1; if (G.S.count.seek >= 10) SIM.award(G.S, 'seek'); react('celebrate'); fx('win'); buzz(40); cheer(7); say(['EEP!', 'Bubu!!'], ['You found me!', 'Again! Again!'], ['How did you know?!', 'Fine. You are good at this.']); return true; },
+      step(c, dt) {
+        if (!c.on) return; c.tell = Math.max(0, (c.tell || 0) - dt); c.other = Math.max(0, (c.other || 0) - dt);
+        if (c.found) { c.found += dt; if (c.found > .95) gotcha(c); return; }
+        if (c.dash) { const d = c.dash; d.t += dt; if (d.t > .25) d.x += d.d * (118 + lvl() * 12) * dt; if (d.x < -26 || d.x > W() + 26) { c.dash = null; const was = G.room; pick(c, was); c.open = {}; tip('games', `Too quick for you! Now it is in another room. ${warmth(c)}`); } return; }
+        if (c.town) { if (c.t > 150) { c.on = false; A.x = W() / 2; end(false); react('celebrate'); say('Hee!', 'I was OUTSIDE!', 'I was in the village the whole time. I had a bun.'); } return; }
+        // It cannot help giggling. The better you get, the longer it holds it in.
+        const at = G.room === c.room; if (at && (c.gig = (c.gig ?? 1.2) - dt) < 0) { c.gig = 3.6 + lvl() * 1.5 + R() * 2; c.tell = .9; c.look = R() < .6; SND.voice(P(), 'happy', 2); } if (lvl() > 1 && R() < dt / 9) c.other = .5;
+        if (c.t > 14 && !c.clue) { c.clue = 1; tip('games', CLUE[c.room]); fx('crack'); } if (c.t > 45 && c.clue === 1) { c.clue = 2; tip('games', `A giggle, from ${NAME[c.room]}!`); SND.voice(P(), 'happy', 2); }
+        if (c.t > 110) { c.on = false; A.x = W() / 2; end(false); react('celebrate'); say('Hee hee hee!', 'I win! I win!', 'I win. I have been in there for ages.'); }
+      },
+      tap(c, x, y) {
+        if (!c.on || c.found) return !!c.found; if (c.dash) { if (Math.abs(x - c.dash.x) < 30 && y > V.ground - 74) gotcha(c); return true; } if (c.town && Math.abs(x - W() / 2) < 24 && Math.abs(y - V.ground) < 26) { fx('tap'); chase(c); return true; }
+        for (const i of [1, 0]) { const [X, Y] = NOOK.at(G.room, i); if (Math.abs(x - X) < 28 && Math.abs(y - Y) < 30) { seen(c, i); return true; } } return false;
+      },
+      paint(c) {
+        const here = G.room === c.room; for (const i of [0, 1]) { const me = here && c.i === i && !c.dash, tell = me && c.tell ? Math.sin(Math.PI * (1 - c.tell / .9)) : 0; NOOK.hide(G.room, i, me && c.found ? Math.min(1, c.found * 3) : me && c.look ? tell * [.5, .4, .3, .22][lvl()] : shut(c, i), me, me ? tell : c.other); }
+        if (c.dash) { const d = c.dash; stamp(ART.pet(P().species, P().g, { stage: P().stage, hat: SIM.outfit(G.S), wag: G.t * 8, eye: d.t < .25 ? 'wide' : 'happy', mouth: 'open', arms: 'up', dir: d.d, walk: G.t * 3.4 % 1 }), d.x, V.ground - (d.t < .25 ? Math.sin(d.t * 12.6) * 12 : 0)); }
+        if (c.town) { const X = W() / 2 | 0, Y = V.ground - 4, b = Math.sin(G.t * 3) > 0 ? 1 : 0; cx.fillStyle = 'rgba(42,26,56,.2)'; cx.fillRect(X - 17, Y + 11, 36, 4); cx.fillStyle = '#2a1a38'; cx.fillRect(X - 19, Y - 15 - b, 38, 26); cx.fillStyle = '#fff6dc'; cx.fillRect(X - 18, Y - 14 - b, 36, 24); cx.fillStyle = '#e8604c'; for (const [a, q, w, h] of [[-4, 0, 9, 6], [-8, -5, 4, 4], [-2, -8, 5, 5], [6, -5, 4, 4]]) cx.fillRect(X + a, Y + q - b, w, h); cx.fillStyle = '#b8a07a'; cx.fillRect(X - 14, Y + 7 - b, 28, 1); }
+      },
     },
     five: {
       w: () => .9, start(c) { ACTOR.go(W() / 2, 'five', { d: 99 }); say(['Bip?', 'Bop!'], ['High five!', 'Up top!'], ['High five. On the ring.', 'Up top!']); },
@@ -161,7 +200,7 @@
     tap(x, y, on) { if (duet(x, y) && on) return true; const c = M.cur; return !!(c && MO[c.k].tap?.(c, x, y, on)); },
     rub(x, y) { const c = M.cur; if (c) MO[c.k].rub?.(c, x, y); },
     draw() { const c = M.cur; if (c && !A.held) MO[c.k].draw?.(c); else if (!c && A.act === 'run' && G.fly) fly(A.x + A.dir * 20, V.ground - 44 + Math.sin(G.t * 7) * 5, '#ffc145', 14); },
-    peek() { const c = M.cur; if (!c || !c.on || c.room !== G.room) return null; return hideAt(c); },
+    found, tip, peek() { return M.cur?.on ? M.cur : null; }, paint() { MO.hide.paint(M.cur); },
     favourites: S => Object.entries(S.pet.brain.rit || {}).filter(r => r[1][0] >= 6).map(r => LABEL[r[0]].toLowerCase()),
   };
 })();

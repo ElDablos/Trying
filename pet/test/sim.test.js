@@ -1,6 +1,6 @@
 // Run with: node --test pet/test/*.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
-for (const f of ['data', 'sim', 'brain', 'backup']) require(path.join(__dirname, '../src/main/assets/game/js', f + '.js'));
+for (const f of ['data', 'sim', 'brain', 'talk', 'backup']) require(path.join(__dirname, '../src/main/assets/game/js', f + '.js'));
 const T0 = new Date(2026, 5, 1, 9, 0).getTime();
 const start = (seed = 1, mode) => { const S = SIM.newGame(T0, mode, seed); SIM.hatch(S, 'Test'); return S; };
 
@@ -190,4 +190,19 @@ test('a neighbour who is like family gives one keepsake, once, and it is theirs'
   const S = start(6); S.last = new Date(2027, 5, 9, 12).getTime(); SIM.town(S); let got = [];
   for (let i = 0; i < 9; i++) { S.last += SIM.DAY; SIM.town(S); const r = SIM.befriend(S, 'tock', 22); if (r.keep) got.push(r.keep); } assert.deepEqual(got, ['cog']); assert.equal(S.keep.cog, 1);
   for (const id of Object.keys(DATA.TOWN).filter(k => !DATA.TOWN[k].market)) assert.equal(Object.values(DATA.KEEPSAKES).filter(k => k[2] === id).length, 1, id);
+});
+test('it learns from plain sentences, answers, corrects itself, asks and forgets', () => {
+  const S = start(); S.pet.stage = 'adult'; const say = t => BRAIN.chat(S, t).text, T = () => TALK.book(S.pet.brain);
+  say('My dog is called Rex.'); assert.equal(T().dog.v, 'Rex'); assert.match(say('What is my dog called?'), /Rex/); assert.match(say('who is Rex?'), /your dog/); assert.match(say('My dog is called Max'), /Rex.*Max/); assert.match(say('what is my dog called'), /Max/);
+  say('Paris is a very big city'); assert.match(say('What is Paris?'), /big city/); assert.match(say('What is a zorble?'), /zorble/); assert.ok(S.pet.brain.ask); say('It is a kind of hat'); assert.match(say('what is a zorble?'), /kind of hat/);
+  say('I have a cat'); say('Biscuit'); assert.match(say('do you remember my cat'), /Biscuit/); say('forget my cat'); assert.ok(!T().cat);
+  assert.notEqual(BRAIN.chat(S, 'I feel bad today').act, 'scold'); assert.equal(S.pet.brain.facts.mood.f, 'low'); S.last += 6 * SIM.HOUR; assert.match(BRAIN.hello(S, 6), /better/); assert.doesNotMatch(BRAIN.hello(S, 6), /better/);
+  say('my birthday is 12 March'); assert.deepEqual(S.pet.brain.facts.bday, [3, 12]); S.last = new Date(2027, 2, 12, 9).getTime(); assert.match(BRAIN.hello(S, 1), /birthday/i);
+  assert.match(say('what is 7 + 5?'), /12|13/); assert.match(say('I hate spiders'), /spiders/i); assert.match(say('what do i hate'), /spiders/i); say('my favourite colour is green'); assert.match(say('what is my favourite colour?'), /green/i);
+  // the older replies still work
+  assert.match(say('who are you?'), /Test/); assert.equal(BRAIN.chat(S, 'bad pet').act, 'scold'); assert.equal(BRAIN.chat(S, 'i love you').act, 'love'); assert.equal(BRAIN.chat(S, 'good night').act, 'bed'); assert.ok(say('tell me a story')); assert.match(say('how old are you'), /days/); assert.equal(BRAIN.chat(S, 'good boy').act, 'praise');
+  assert.match(say('My name is Ann'), /Ann/); assert.equal(S.owner, 'Ann'); assert.ok(!T().name); assert.match(say('i want to die'), /trust/);
+  for (let i = 0; i < 80; i++) say(`thing${i} is number ${i}`); assert.ok(Object.keys(T()).length <= 60);
+  const K = start(3); assert.ok(BRAIN.chat(K, 'my dog is called Rex').text.length < 12); assert.equal(TALK.book(K.pet.brain).dog.v, 'Rex'); K.pet.stage = 'child'; assert.match(BRAIN.chat(K, 'who is rex').text, /dog/);
+  const W = start(4); W.pet.stage = 'adult'; const q = []; for (let i = 0; i < 60; i++) { const a = TALK.wonder(W); if (a) { q.push(a); W.pet.brain.ask = null; } } assert.equal(q.length, 3); assert.equal(new Set(q).size, 3);
 });

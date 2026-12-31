@@ -9,8 +9,8 @@
 | Area | Done |
 |---|---|
 | Life | Egg to elder in real time, 18 forms, needs, moods, visible character, sleep, illness, Gentle and Classic modes, babysitter |
-| Mind | Learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
-| Play | 5 minigames, hide and seek, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
+| Mind | Understands and remembers plain facts you tell it, asks questions back; learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
+| Play | 5 minigames, hide and seek in ten places at home and seven in the village, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
 | World | 5 rooms, real day and night, seasons, weather, garden with 9 crops, 4 trips with postcards |
 | Make | 23 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 31 keepsakes, trophies, family tree and breeding |
@@ -36,7 +36,11 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | House secrets | Press everything. Which ones are funny, which get old? | Waiting |
 | Smooth presses | Press lots of things while it is busy. Does it finish, then come over? | Waiting |
 | Meals | Drag food up high and let go. Blow out the cake candles | Waiting |
-| Bed and hiding | Does bedtime look natural? Find it in each of the five hiding places | Waiting |
+| Bed | Does it look like it is lying down and tucked in, for your Blipkin? | Waiting |
+| Hide and seek | Play four rounds. The third should run out to the village. Too easy, too hard? | Waiting |
+| Talking | Tell it five things about you, ask about them later, then press the question mark in Talk | Waiting |
+| Music | Listen in the morning, at night, in the garden and in the village. Anything annoying? | Waiting |
+| Easier to use | Settings: Bigger text, Numbers on the bars, Less movement | Waiting |
 | Ages | Tap the yellow question mark. Teens have a mood each day; knock three times on Keep Out | Waiting |
 | Dressing up | Wear something in all six places. Does anything overlap badly on your Blipkin? | Waiting |
 | Decorating | Change something in every room. Is the picture at the top big enough? | Waiting |
@@ -82,8 +86,10 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 ### 4. Ready for strangers
 - [x] A better first five minutes: the egg answers back, a hand shows what to press, and a card says what comes next
 - [ ] Watch someone who has never seen it play their first five minutes
-- [ ] Accessibility: larger text, colour-safe meters, reduced motion
-- [ ] Sound and music pass, by ear, on real speakers
+- [x] Easier to use: larger text, numbers on the bars, less movement
+- [x] Talking that remembers facts, with a page showing everything it knows
+- [x] New music for each time of day, the rain, the garden and the village; quiet, normal and loud
+- [ ] Listen to all of it on real speakers and fix what grates
 - [ ] Other languages
 
 ### 5. Release

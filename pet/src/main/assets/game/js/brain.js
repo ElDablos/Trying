@@ -118,7 +118,7 @@
     const p = S.pet, B = p.brain, big = p.stage !== 'baby' && p.stage !== 'child', o = [() => say(p, 'happy')];
     if (p.stage === 'baby') return say(p, 'happy');
     const words = Object.keys(B.words).filter(w => B.words[w] >= 2); if (words.length) o.push(() => { const w = any(words); return big ? any([`"${w}". Good word.`, `I have been thinking about "${w}".`]) : any([`${w}!`, `${w} ${w} ${w}!`]); });
-    const f = B.facts; if (big && f.like) o.push(() => `You said you like ${f.like}. Had any lately?`); if (S.owner) o.push(() => big ? `${S.owner}. That is you. I checked.` : `${S.owner}!`);
+    if (globalThis.TALK && Object.keys(TALK.book(B)).length) o.push(() => TALK.musings(S), () => TALK.musings(S)); const f = B.facts; if (big && f.like) o.push(() => `You said you like ${f.like}. Had any lately?`); if (S.owner) o.push(() => big ? `${S.owner}. That is you. I checked.` : `${S.owner}!`);
     const loves = Object.keys(B.known).filter(k => B.known[k] > .55), hates = Object.keys(B.known).filter(k => B.known[k] < -.55);
     if (loves.length) o.push(() => big ? `I dreamed about ${DATA.FOODS[any(loves)].name.toLowerCase()}.` : `${DATA.FOODS[any(loves)].name}...`); if (big && hates.length) o.push(() => `Please, never ${DATA.FOODS[any(hates)].name.toLowerCase()} again.`);
     const ms = Object.keys(B.mastered || {}); if (big && ms.length) o.push(() => `Say "${any(ms)}". Go on. I dare you.`);
@@ -137,6 +137,7 @@
     return { icon: r.m.k, text: p.stage === 'child' ? `Remember? ${x[0].toUpperCase() + x.slice(1)}!` : any([`Remember when ${x}? That was ${r.ago}.`, `${A}, ${x}. I still think about it.`, ...(p.stage === 'elder' ? [`${A}, ${x}. Feels like this morning, dear.`] : p.stage === 'teen' ? [`${A}, ${x}. It was fine. Okay, it was great.`] : [`I was just thinking about the time ${x}.`])]) };
   }
   function hello(S, gapH) {
+    const g = globalThis.TALK?.greet(S); if (g) return g;
     if (S.mate && gapH > 3 && S.pet.stage !== 'baby' && R() < .35) return S.pet.stage === 'child' ? `Me and ${S.mate.name} played!` : any(S.mate.rel > 50 ? [`${S.mate.name} and I kept each other company.`, `${S.mate.name} says hello. Loudly.`] : [`${S.mate.name} ate the last of it. Not me.`, `${S.mate.name} snores, you know.`]);
     const p = S.pet, n = S.owner ? ', ' + S.owner : ''; if (p.stage === 'baby') return any(['Bip!!', 'Bubu!']);
     if (gapH > 20) return p.stage === 'child' ? 'You back! You back!' : `You were gone ${gapH > 40 ? Math.round(gapH / 24) + ' days' : 'a whole day'}. I counted.`;
@@ -152,7 +153,7 @@
     if (!s) return { text: '...' };
     p.love = clamp(p.love + 2.5); p.smart += .15; p.bond = clamp(p.bond + .2); SIM.wish(S, 'chat');
     for (const c of Object.keys(B.cues)) if (has(s, [c])) return { cue: c };
-    let k; const orig = String(raw).trim();
+    let k; const orig = String(raw).trim(), told = !/(?:my name is|call me|i am called)\s/i.test(orig) && globalThis.TALK?.hear(S, orig); if (told) return told;
     if ((k = orig.match(/(?:my name is|call me|i am called)\s+([\p{L}'-]{1,14})/iu))) { S.owner = k[1][0].toUpperCase() + k[1].slice(1); SIM.note(S, 'happy', `My human is called ${S.owner}. I will not forget.`); return { text: big(`${S.owner}! ${S.owner}!`, `${S.owner}. I will remember that forever.`), act: 'jump' }; }
     if ((k = s.match(/^i (?:really )?(?:like|love|enjoy) (.{2,24})$/)) && !has(k[1], ['you', nm])) { B.facts.like = k[1]; SIM.note(S, 'happy', `My human likes ${k[1]}. Noted.`); const f = foodIn(k[1]); return { text: f && B.known[f] !== undefined ? (B.known[f] > 0 ? big('Me too!', 'So do I! We are basically twins.') : big('Yucky!', 'Really? No accounting for taste.')) : big(`Ooh! ${k[1]}!`, `${k[1]}? I will remember that.`), act: 'look' }; }
     if (has(s, ['who am i', 'my name', 'know me', 'remember me'])) return { text: S.owner ? big(`You ${S.owner}!`, `You are ${S.owner}. ${B.facts.like ? `You like ${B.facts.like}.` : 'My favourite person.'}`) : big('You! You you!', 'My human. You never told me your name, though.'), act: 'near' };
@@ -162,13 +163,13 @@
     if (has(s, ['sorry', 'forgive me'])) { p.love = clamp(p.love + 4); return { text: big('Okay! Hug!', 'Forgiven. Biscuits help.'), act: 'near' }; }
     if (/how are you|how do you feel|you ok|are you (hungry|tired|happy|sad|sick|bored|dirty|okay|ok)|what.?s wrong|what do you want/.test(s)) { const w = SIM.want(p); if (w) return { text: say(p, w), act: 'near' }; return { text: m > 75 ? big('So happy!', 'Honestly? Never better.') : m > 50 ? big('Good!', 'Pretty good, thanks for asking.') : big('Bit sad...', 'I have been better. Stay a while?'), act: m > 60 ? 'jump' : 'near' }; }
     if (/favou?rite (food|snack)|what do you (like|eat)/.test(s)) { const l = Object.keys(B.known).filter(x => B.known[x] > .3).sort((a, b) => B.known[b] - B.known[a]); return { text: l.length ? big(`${DATA.FOODS[l[0]].name}!`, `${DATA.FOODS[l[0]].name}, no contest.`) : big('Dunno!', 'Not sure yet. We should run some tests.'), act: 'look' }; }
-    if (/what did you do|your day|tell me a story|what happened|remember when/.test(s)) { const d = p.diary.filter(d => d.kind !== 'sad').slice(0, 8); return { text: d.length ? (kid ? 'Did stuff! ' : '') + any(d).text : 'Nothing yet. The day is young.', act: 'look' }; }
+    if (/what did you do|your day|tell me a story|what happened|remember when/.test(s)) { const d = p.diary.filter(d => d.kind !== 'sad' && d.kind !== 'word').slice(0, 8); return { text: d.length ? (kid ? 'Did stuff! ' : '') + any(d).text : 'Nothing yet. The day is young.', act: 'look' }; }
     if (/how old/.test(s)) return { text: big('This many!', `${Math.floor(p.age / SIM.DAY)}. That is ${Math.floor(p.age / SIM.DAY)} whole days of wisdom.`), act: 'wave' };
     if (/who are you|your name|what are you/.test(s)) return { text: big(`${p.name}!`, `I am ${p.name}, a ${DATA.SPECIES[p.species].name}. Obviously.`), act: 'wave' };
     if (has(s, ['good night', 'goodnight', 'night night', 'sleep', 'go to bed', 'bedtime', 'nap'])) return { act: 'bed', text: big('Night night...', 'Goodnight. Mind the light.') };
     if (has(s, ['wake up'])) return { act: 'jump', text: big('Awake!', 'I am up, I am up.') };
     if (has(s, ['bye', 'goodbye', 'see you', 'got to go', 'gotta go'])) return { text: big('Bye bye! Come back!', 'See you soon. I will be here. Obviously.'), act: 'wave' };
-    if (has(s, ['hello', 'hi', 'hey', 'hiya', 'morning', 'good morning', 'good evening', 'yo'])) return { text: hello(S, 0), act: 'wave' };
+    if (has(s, ['hello', 'hi', 'hey', 'hiya', 'morning', 'good morning', 'good evening', 'yo'])) return { ask: 1, text: hello(S, 0), act: 'wave' };
     if (has(s, ['play', 'game', 'ball', 'fetch'])) return { text: big('Ball! Ball!', 'Yes. Always yes.'), act: 'toy' };
     if (has(s, ['come', 'come here', nm])) return { text: big('Coming!', 'You called?'), act: 'near' };
     if (/joke|funny|laugh/.test(s)) return { text: big('Bum! Hee hee!', any(['What do you call a sleeping dinosaur? A dino-snore.', 'I told the fridge a joke. It just hummed.', 'Why did the egg cross the road? It was not a chicken yet.'])), act: 'jump' };
@@ -176,10 +177,10 @@
     if (/^(is|are|do|does|can|will|should|did|would|have) /.test(s) || /\?$/.test(orig)) return { text: big(any(['Yes!', 'No!', 'Maybe!']), any(['I have thought about it. Yes.', 'Signs point to snacks.', 'No. Well. Maybe.', 'Ask me again after dinner.'])), act: 'look' };
     // Nothing matched: it picks a word out and learns it. Heard twice, it starts using it.
     const w = s.split(' ').filter(x => x.length > 2 && !STOP.has(x) && x.length < 14).sort((a, b) => b.length - a.length)[0];
-    if (w) { B.words[w] = (B.words[w] || 0) + 1; const ks = Object.keys(B.words); if (ks.length > 40) delete B.words[ks[0]]; if (B.words[w] === 2) SIM.note(S, 'word', `Learned a new word: "${w}".`); return { text: p.stage === 'baby' ? w.slice(0, 2) + '-' + w.slice(0, 2) + '!' : B.words[w] === 1 ? big(`${w}?`, `"${w}"? Say it again, I am learning.`) : big(`${w}! ${w}!`, any([`"${w}"! I know that word now.`, `Ah yes. ${w}. My area of expertise.`])), act: 'look' }; }
-    return { text: say(p, 'confused'), act: 'look' };
+    if (w) { B.words[w] = (B.words[w] || 0) + 1; const ks = Object.keys(B.words); if (ks.length > 40) delete B.words[ks[0]]; if (B.words[w] === 2) SIM.note(S, 'word', `Learned a new word: "${w}".`); return { ask: 1, text: p.stage === 'baby' ? w.slice(0, 2) + '-' + w.slice(0, 2) + '!' : B.words[w] === 1 ? big(`${w}?`, `"${w}"? Say it again, I am learning.`) : big(`${w}! ${w}!`, any([`"${w}"! I know that word now.`, `Ah yes. ${w}. My area of expertise.`])), act: 'look' }; }
+    return { ask: 1, text: say(p, 'confused'), act: 'look' };
   }
   function foodIn(s) { return Object.keys(DATA.FOODS).find(k => { const n = DATA.FOODS[k].name.toLowerCase(); return s.includes(n) || s.includes(k === 'icecream' ? 'ice cream' : k === 'star' ? 'starfruit' : k); }); }
 
-  globalThis.BRAIN = { mischief, reminisce, dream, drawPicture, memories, softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm };
+  globalThis.BRAIN = { mischief, reminisce, dream, drawPicture, memories, softmax, addCue, obey, teach, mastery, decide, reinforce, rpsGuess, rpsLearn, say, musing, hello, chat, norm, foodIn };
 })();

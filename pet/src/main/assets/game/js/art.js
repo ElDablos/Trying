@@ -102,13 +102,13 @@
     const worn = [].concat(o.hat || []), slot = id => DATA.HATS[id.split(':')[0]]?.[2] || 'head', topped = worn.some(id => slot(id) === 'head');
     B.clear(); const cx = W / 2, sx = k * (1 + o.sq * .5), sy = k * (1 - o.sq), gy = GROUND - (r.float || 0) + (r.float ? Math.sin(o.wag * 1.3) * 1.5 : 0), dir = o.dir, M = c.main, A = c.accent, L = c.belly;
     const step = o.walk === null ? 0 : Math.sin(o.walk * Math.PI * 2), hop = o.walk === null ? 0 : Math.abs(step) * 1.2;
-    let hx, hy, hrx, hry, bx, by, brx, bry, leg = o.sit ? 1.5 : (r.leg || 0) * k;
+    let hx, hy, hrx, hry, bx, by, brx, bry, low = o.crouch ?? (o.sit ? 1 : 0), leg = (r.leg || 0) * k * (1 - low) + 1.5 * low; const drag = o.drag || 0, lift = o.lift || 0;
     if (r.plan === 'blob') { hrx = brx = r.rx * sx; hry = bry = r.ry * sy; hx = bx = cx; hy = by = gy - bry - (r.feet ? 1.5 : 0) - hop - o.bob * .5; }
     else { brx = r.b[0] * sx; bry = r.b[1] * sy; hrx = r.h[0] * sx; hry = r.h[1] * sy; bx = cx - dir * 1; by = gy - leg - bry + 1 - hop; hx = cx + dir * 1.5; hy = by - bry - hry * .52 + 1 - o.bob; }
-    const top = hy - hry, blob = r.plan === 'blob', S = o.back ? -1 : 1, wag = Math.sin(o.wag) * 2.5, tx = bx - (dir || .4) * 2 * S;
+    const top = hy - hry, blob = r.plan === 'blob', S = o.back ? -1 : 1, wag0 = Math.sin(o.wag) * 2.5, tx = bx - (dir || .4) * 2 * S;
 
     const tail = () => {
-      const s = dir > 0 ? -1 : 1, x = bx + s * brx * .75, y = by + bry * .45;
+      const s = dir > .15 ? -1 : 1, x = bx + s * brx * .75, y = by + bry * .45, wag = wag0 + s * drag * 1.4 + lift * .6;
       if (r.tail === 'nub') B.e(x + s * 2, y, 3, 3, M); if (r.tail === 'puff') B.e(x + s * 3, y, 4.5, 4.5, L);
       if (r.tail === 'long') { B.l(x, y + 2, x + s * 8, y - 1, 2.2, M); B.l(x + s * 8, y - 1, x + s * (10 + wag), y - 12, 2.2, M, 2); B.e(x + s * (10 + wag), y - 13, 2.6, 3, A, { sep: false }); }
       if (r.tail === 'fox') { B.e(x + s * 6, y - 4 + wag * .5, 8, 4.5, M, { rot: s * -.7 }); B.e(x + s * 10.5, y - 8.5 + wag * .5, 3.6, 3.2, L, { sep: false }); }
@@ -122,24 +122,24 @@
       if (r.wings === 'bat') { B.p([[x, y + 5], [x + s * 6, y - 7 - f], [x + s * 17, y - 12 - f], [x + s * 18, y - 1 - f * .5], [x + s * 13, y - 2], [x + s * 11, y + 5], [x + s * 6, y + 2]], A); }
       if (r.wings === 'angel') { B.e(x + s * 9, y - 5 - f, 8, 4, C.white, { rot: s * -.7 }); B.e(x + s * 8, y - f * .5, 7, 3.4, C.white, { rot: s * -.35 }); B.e(x + s * 6, y + 4, 5, 3, C.white); }
     } };
-    const ears = (R, front) => { const e = r.ears, t = Math.sin(o.wag * .5) * .8; for (const s of [-1, 1]) {
+    const ears = (R, front) => { const e = r.ears, t = Math.sin(o.wag * .5) * .8 + lift, D = drag * .9; for (const s of [-1, 1]) {
       const x = hx + s * hrx * .62, y = hy - hry * .68;
       if (e === 'round') { B.e(x, y - 1, 4.2, 4.2, R); front && B.e(x, y - .5, 2, 2, A, { sep: false, tone: 3 }); }
       if (e === 'nub') { B.e(x - s * 3, y - 3, 1.6, 3.6, R); B.e(x - s * 3, y - 6, 2, 2, A); }
-      if (e === 'tuft') { B.p([[x - s * 5, y + 2], [x + s * 1, y - 8], [x + s * 5, y - 7 + t], [x + s * 4, y + 4]], A); }
-      if (e === 'horn') { B.p([[x - s * 6, y + 3], [x + s * 1, y - 10 + t], [x + s * 4, y + 5]], A); }
-      if (e === 'cat') { B.p([[x - s * 6, y + 2], [x + s * .5, y - 9 + t], [x + s * 5, y + 5]], R); front && B.p([[x - s * 3, y], [x + s * .5, y - 5 + t], [x + s * 2.5, y + 2]], C.pink, { sep: false, tone: 3 }); }
-      if (e === 'fox') { B.p([[x - s * 6, y + 2], [x + s * 3, y - 13 + t], [x + s * 6, y + 5]], R); front && B.p([[x - s * 2, y - 1], [x + s * 2, y - 8 + t], [x + s * 3, y + 2]], C.dark, { sep: false, tone: 2 }); B.p([[x + s * 0, y - 8 + t], [x + s * 3, y - 13 + t], [x + s * 4.4, y - 7 + t]], C.dark, { sep: false, tone: 1 }); }
-      if (e === 'rabbit' || e === 'rabbitS') { const q = e === 'rabbit' ? 1 : .68, fl = s > 0 && o.eye !== 'happy' ? .25 : 0; B.e(x - s * 2, y - 10 * q, 3.8, 12 * q, R, { rot: s * (.16 + fl) }); front && B.e(x - s * 2, y - 9.5 * q, 1.7, 8.5 * q, C.pink, { rot: s * (.16 + fl), sep: false, tone: 3 }); if (r.bolt) B.e(x + s * 0, y - 18, 2.4, 3, A, { sep: false }); }
-      if (e === 'long') { B.e(x + s * 6, y + 4, 4, 11, R, { rot: s * -.75 }); B.e(x + s * 11.5, y + 9.5, 3, 3.6, A, { rot: s * -.75, sep: false }); }
+      if (e === 'tuft') { B.p([[x - s * 5, y + 2], [x + s * 1 + D, y - 8 + lift], [x + s * 5 + D, y - 7 + t], [x + s * 4, y + 4]], A); }
+      if (e === 'horn') { B.p([[x - s * 6, y + 3], [x + s * 1 + D, y - 10 + t], [x + s * 4, y + 5]], A); }
+      if (e === 'cat') { B.p([[x - s * 6, y + 2], [x + s * .5 + D, y - 9 + t], [x + s * 5, y + 5]], R); front && B.p([[x - s * 3, y], [x + s * .5 + D * .6, y - 5 + t], [x + s * 2.5, y + 2]], C.pink, { sep: false, tone: 3 }); }
+      if (e === 'fox') { B.p([[x - s * 6, y + 2], [x + s * 3 + D, y - 13 + t], [x + s * 6, y + 5]], R); front && B.p([[x - s * 2, y - 1], [x + s * 2 + D * .6, y - 8 + t], [x + s * 3, y + 2]], C.dark, { sep: false, tone: 2 }); B.p([[x + s * 0 + D * .6, y - 8 + t], [x + s * 3 + D, y - 13 + t], [x + s * 4.4 + D * .5, y - 7 + t]], C.dark, { sep: false, tone: 1 }); }
+      if (e === 'rabbit' || e === 'rabbitS') { const q = e === 'rabbit' ? 1 : .68, fl = s > 0 && o.eye !== 'happy' ? .25 : 0; B.e(x - s * 2 + D * 1.3, y - 10 * q + lift * .8, 3.8, 12 * q, R, { rot: s * (.16 + fl) + D * .1 }); front && B.e(x - s * 2 + D * 1.3, y - 9.5 * q + lift * .8, 1.7, 8.5 * q, C.pink, { rot: s * (.16 + fl) + D * .1, sep: false, tone: 3 }); if (r.bolt) B.e(x + s * 0 + D * 2.2, y - 18 + lift, 2.4, 3, A, { sep: false }); }
+      if (e === 'long') { B.e(x + s * 6 + D * .6, y + 4 + lift, 4, 11, R, { rot: s * (-.75 - lift * .08) }); B.e(x + s * 11.5 + D, y + 9.5 + lift * 1.8, 3, 3.6, A, { rot: s * -.75, sep: false }); }
       if (e === 'deer') { B.e(x + s * 5, y + 2, 6, 3.2, R, { rot: s * -.35 }); front && B.e(x + s * 5, y + 2, 3.6, 1.5, C.pink, { rot: s * -.35, sep: false, tone: 3 }); B.l(x - s * 3, y - 1, x - s * 1, y - 11, 1.4, C.brown, 1); B.l(x - s * 1.6, y - 6, x + s * 4, y - 9, 1.1, C.brown, .8); }
       if (e === 'horns') { B.l(x - s * 2, y + 1, x + s * 3, y - 6, 2.8, C.cream, 1.8); B.l(x + s * 3, y - 6, x + s * 2, y - 11, 1.8, C.cream, .8); }
-      if (e === 'antenna') { B.l(x - s * 3, y, x - s * 1, y - 9 + t, 1, C.grey, .8); B.e(x - s * 1, y - 11 + t, 2.8, 2.8, C.yellow); B.e(hx + s * (hrx + .5), hy + 1, 2.6, 4, C.grey); }
-    } if (e === 'sprout' || r.sprout) { const y = top, t2 = Math.sin(o.wag * .5); B.l(hx, y + 1, hx + t2 * .5, y - 5, .9, C.leaf, .7); B.e(hx - 3.6 + t2, y - 6.5, 3.6, 2, C.leaf, { rot: .45 }); B.e(hx + 3.6 + t2, y - 6.5, 3.6, 2, C.leaf, { rot: -.45 }); } };
-    const legs = () => { const R = g.pattern === 4 ? A : M, d = blob ? brx * .5 : brx * .55; for (const s of [-1, 1]) { const lift = Math.max(0, step * s) * 2.5, x = bx + s * d + (o.walk === null ? 0 : -step * s * 1.5 * dir); if (o.sit) { B.e(bx + s * (d + 3), gy - 2, 4, 2.6, R); continue; } if (!blob) B.l(x, by + bry * .6, x, gy - 3 - lift, 2.7, M); B.e(x + dir * .8, gy - 2 - lift, 3.8, 2.4, R); } };
+      if (e === 'antenna') { B.l(x - s * 3, y, x - s * 1 + D * 1.4, y - 9 + t, 1, C.grey, .8); B.e(x - s * 1 + D * 1.6, y - 11 + t, 2.8, 2.8, C.yellow); B.e(hx + s * (hrx + .5), hy + 1, 2.6, 4, C.grey); }
+    } if (e === 'sprout' || r.sprout) { const y = top, t2 = Math.sin(o.wag * .5) + drag * 1.2; B.l(hx, y + 1, hx + t2 * .7, y - 5, .9, C.leaf, .7); B.e(hx - 3.6 + t2, y - 6.5 + lift, 3.6, 2, C.leaf, { rot: .45 + lift * .14 }); B.e(hx + 3.6 + t2, y - 6.5 + lift, 3.6, 2, C.leaf, { rot: -.45 - lift * .14 }); } };
+    const legs = () => { const R = g.pattern === 4 ? A : M, d = blob ? brx * .5 : brx * .55; for (const s of [-1, 1]) { const lift = Math.max(0, step * s) * 2.5, x = bx + s * d + (o.walk === null ? 0 : -step * s * 1.5 * dir); if (low > .5) { B.e(bx + s * (d + 3), gy - 2, 4, 2.6, R); continue; } if (!blob) B.l(x, by + bry * .6, x, gy - 3 - lift, 2.7, M); B.e(x + dir * .8, gy - 2 - lift, 3.8, 2.4, R); } };
     const hands = [], gloves = () => { const id = worn.find(i => slot(i) === 'hands'); if (!id) return; const [k, d] = id.split(':'), K = C[d || DATA.DYE[k]] || C.red; for (const [x, y] of hands) { const q = k === 'boxing' ? 4.4 : 3; B.e(x, y, q, q, K); if (k !== 'gloves') B.box(x - 2, y - (k === 'boxing' ? 5 : 3), 5, 2, C.white[4]); } };
     const arms = () => { if (blob && !r.arms) { for (const s of [-1, 1]) hands.push([bx + s * brx * .96, by + 4]); return; } const R = g.pattern === 4 ? A : M, y = blob ? by + 2 : by - bry * .35, d = blob ? brx * .92 : brx * .85, a = o.arms; for (const s of [-1, 1]) {
-      let ex = s * 4, ey = 5; const sw = step * s * 2; if (a === 'up' || (a === 'wave' && s > 0)) { ex = s * 5; ey = -8 + (a === 'wave' ? Math.sin(o.wag * 3) * 2 : 0); } if (a === 'out') { ex = s * 8; ey = -1; } if (a === 'mouth') { ex = -s * 3; ey = -3; } if (a === 'hold') { ex = -s * 2; ey = 1; }
+      let ex = s * 4, ey = 5; const sw = step * s * 2; if (a === 'up' || (a === 'wave' && s > 0)) { ex = s * 5; ey = -8 + (a === 'wave' ? Math.sin(o.wag * 3) * 2 : 0); } if (a === 'out') { ex = s * 8; ey = -1; } if (a === 'mouth') { ex = -s * 3; ey = -3; } if (a === 'hold') { ex = -s * 2; ey = 1; } if (o.limb) [ex, ey] = o.limb[s < 0 ? 0 : 1]; if (ey < 0 && ex * s > 0) ex += s * Math.max(0, hrx + 2 - d - 5) * Math.min(1, ey / -8);   // raised hands clear the head
       B.l(bx + s * d, y, bx + s * d + ex, y + ey + sw, 2.4, R, 2.2); hands.push([bx + s * d + ex, y + ey + sw]); const w = worn.find(i => ['tee', 'hero', 'stripes', 'jacket', 'cardigan'].includes(i.split(':')[0])); if (w) { const [k, dy] = w.split(':'), q = k === 'tee' || k === 'hero' ? .45 : .8; B.l(bx + s * d, y, bx + s * d + ex * q, y + (ey + sw) * q, 2.9, C[dy || DATA.DYE[k]] || C.teal, 2.7); } } };
 
     // back to front

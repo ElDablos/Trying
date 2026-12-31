@@ -91,7 +91,7 @@
     buzz(10); fx('purr'); act(any(['adore', 'giggle', 'love']), 1.6); voice('happy', 3); WORLD.puff('heart', g.x, V.ground - 46, 3); if (G.sub !== 'guest' && !G.sub) UI.sub('guest'); return true;
   }
   function draw() {
-    const g = G.guest; if (!g) return; const run = g.tx !== null || g.act === 'run', o = { dir: g.dir * .5, ...ACTOR.ACT[g.act](g.t), wag: G.t * 5 }; if (run) o.dir = g.dir; const y = V.ground - 5 - (o.z || 0); shadow(g.x, V.ground - 4, 15); stamp(ART.pet(g.f.species, g.f.g, { ...(g.f.town ? { stage: g.f.stage, hat: g.f.wear, ...(g.sayT > 0 ? { mouth: Math.sin(G.t * 14) > 0 ? 'open' : 'smile' } : {}) } : {}), ...o }), g.x + (o.ox || 0), y, o.rot);
+    const g = G.guest; if (!g) return; const run = g.tx !== null || g.act === 'run', o = { dir: g.dir * .5, ...ACTOR.ACT[g.act](g.t), wag: G.t * 5 }; if (run) o.dir = g.dir; const y = V.ground - 5 - (o.z || 0); shadow(g.x, V.ground - 4, 15); stamp(ART.pet(g.f.species, g.f.g, ACTOR.flow(g.body ||= {}, { ...(g.f.town ? { stage: g.f.stage, hat: g.f.wear, ...(g.sayT > 0 ? { mouth: Math.sin(G.t * 14) > 0 ? 'open' : 'smile' } : {}) } : {}), ...o }, g.x, o.z || 0, g.act)), g.x + (o.ox || 0), y, o.rot);
     if (g.act === 'eat' && g.eat) { const h = 18 - Math.min(3, g.t * 2 | 0) * 5; cx.drawImage(ART.icon(g.eat), 0, 18 - h, 18, h, g.x - 9 | 0, y - 26 + 18 - h | 0, 18, h); }
     if (g.emo) { if (G.t - g.emo.t > g.emo.s) g.emo = null; else { const X = Math.max(3, Math.min(V.W - 25, g.x - 11)) | 0, Y = V.ground - 82; cx.fillStyle = '#2a1a38'; cx.fillRect(X, Y, 22, 22); cx.fillStyle = '#fff'; cx.fillRect(X + 2, Y + 2, 18, 18); cx.drawImage(ART.icon(g.emo.icon), X + 3, Y + 3, 16, 16); } }
   }

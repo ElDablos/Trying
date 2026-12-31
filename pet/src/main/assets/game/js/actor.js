@@ -7,7 +7,7 @@
     idle: t => ({ bob: Math.sin(t * 2.6) > .2 ? 1 : 0 }), sit: t => ({ sit: 1, bob: Math.sin(t * 2) > .3 ? 1 : 0 }), look: t => ({ dir: [0, -1, -1, 0, 1, 1][q(t, 6, 1.4)], lx: Math.sin(t * 2), eye: 'wide', mouth: 'o' }), stretch: t => ({ arms: 'up', sq: -.1 * Math.min(1, t * 2), eye: 'closed', mouth: t < 1 ? 'o' : 'cat' }),
     walk: t => ({ walk: t * 1.7 % 1, arms: 'down' }), run: t => ({ walk: t * 3 % 1, arms: 'out', eye: 'happy', mouth: 'open' }),
     spin: t => ({ dir: [0, 1, 0, -1][q(t, 4, 9)], back: q(t, 4, 9) === 2, arms: 'out', eye: 'happy', mouth: 'open' }), jump: t => { const p = t * 1.7 % 1; return { z: Math.sin(p * Math.PI) * 20, arms: 'up', eye: 'happy', mouth: 'open', sq: p < .1 || p > .92 ? .16 : -.04 }; }, celebrate: t => { const p = t * 2 % 1; return { z: Math.sin(p * Math.PI) * 13, arms: 'up', eye: 'happy', mouth: 'open', sq: p < .1 ? .14 : 0, blush: 1 }; },
-    dance: t => ({ dir: q(t, 2, 2) ? 1 : -1, ox: Math.sin(t * 6.3) * 5, arms: ['up', 'out', 'wave', 'out'][q(t, 4, 4)], bob: q(t, 2, 4) * 2, sq: q(t, 2, 4) * .07, eye: 'happy', mouth: q(t, 4, 2) ? 'smile' : 'open' }), roll: t => ({ rot: q(t, 4, 7), eye: 'happy', mouth: 'open', ox: Math.sin(t * 2.6) * 16, sq: .1 }), sing: t => ({ mouth: q(t, 2, 4) ? 'sing' : 'smile', eye: 'closed', arms: q(t, 2, 1) ? 'out' : 'mouth', bob: q(t, 2, 2) }),
+    dance: t => ({ dir: q(t, 2, 2) ? 1 : -1, ox: Math.sin(t * 6.3) * 5, arms: ['up', 'out', 'wave', 'out'][q(t, 4, 4)], bob: q(t, 2, 4) * 2, sq: q(t, 2, 4) * .07, eye: 'happy', mouth: q(t, 4, 2) ? 'smile' : 'open' }), roll: t => ({ rot: t * 5 % 4, eye: 'happy', mouth: 'open', ox: Math.sin(t * 2.6) * 16, sq: .1 }), sing: t => ({ mouth: q(t, 2, 4) ? 'sing' : 'smile', eye: 'closed', arms: q(t, 2, 1) ? 'out' : 'mouth', bob: q(t, 2, 2) }),
     flop: t => t < .3 ? { arms: 'up', eye: 'wide', mouth: 'o' } : { rot: 1, eye: 'dizzy', mouth: 'tongue', arms: 'out' }, wave: t => ({ arms: 'wave', eye: 'happy', mouth: 'open', dir: 0 }),
     eat: t => ({ arms: 'mouth', mouth: q(t, 2, 5) ? 'chew' : 'open', eye: q(t, 2, 5) ? 'happy' : 'open', bob: q(t, 2, 5) }), refuse: t => ({ dir: q(t, 2, 6) ? 1 : -1, eye: 'closed', mouth: 'frown', arms: 'down' }), yuck: t => ({ eye: 'dizzy', mouth: 'tongue', arms: 'out', ox: q(t, 2, 12) }),
     cry: t => ({ eye: 'closed', mouth: 'cry', bob: q(t, 2, 4), arms: 'mouth' }), sulk: () => ({ back: 1, sit: 1 }), sad: t => ({ eye: 'sad', mouth: 'frown', sit: t > .4 }), tantrum: t => ({ eye: 'angry', mouth: 'cry', arms: q(t, 2, 6) ? 'up' : 'out', z: Math.abs(Math.sin(t * 9)) * 5, ox: q(t, 2, 8) * 2 - 1 }), cross: () => ({ eye: 'angry', mouth: 'frown' }),
@@ -35,11 +35,31 @@
     A.fxT -= dt; if (A.fxT <= 0) { A.fxT = .45; const y = V.ground - 40; ({ sweep: () => puff('crumb', A.x + (Math.random() < .5 ? -14 : 14), V.ground, 3, { vy: -16, g: 40, c: '#d9c7a8' }), scribble: () => { fx('rustle'); puff('crumb', A.x, V.floor - 14, 2, { w: 20, g: 80, c: '#ff6b5e' }); }, bounce: () => fx('bounce'), tramp: () => { A.fxT = .74; fx('bounce'); WORLD.jog('bouncer'); }, splash: () => { fx('water'); puff('drop', A.x, y + 14, 9, { vx: 130, vy: -80, g: 150, w: 30 }); }, toss: () => { fx('throw'); puff('crumb', A.x, y - 6, 9, { vx: 90, vy: -70, g: 170, c: ['#ffc145', '#ff6b5e', '#77b574'][R() * 3 | 0] }); }, stomp: () => { fx('bounce'); puff('crumb', A.x, V.ground, 7, { vx: 60, vy: -50, g: 160, c: '#94603c' }); }, dig: () => puff('crumb', A.x + 8, V.ground - 2, 4, { g: 160, vy: -60, c: '#94603c' }), sneeze: () => A.t > .9 && puff('drop', A.x, y + 10, 5, { vx: 70, vy: -20, g: 60 }), rasp: () => puff('drop', A.x, y + 14, 2, { vx: 40, g: 90 }), nod: () => R() < .5 && puff('z', A.x + 12, y - 8, 1), sway: () => puff('note', A.x, y - 14, 1, { w: 40 }), sing: () => puff('note', A.x, y - 14, 1), dance: () => puff('note', A.x, y - 14, 1, { w: 40 }), adore: () => puff('heart', A.x, y - 10, 1, { w: 40 }), cry: () => puff('drop', A.x, y, 2, { g: 90, vy: -30, w: 24 }), tantrum: () => puff('anger', A.x + 18, y - 14, 1, { vx: 4 }), sulk: () => R() < .3 && puff('anger', A.x + 14, y - 14, 1, { vx: 4 }), squirm: () => puff('drop', A.x + 14, y - 10, 1), eat: () => puff('crumb', A.x, y + 14, 3, { g: 160, vy: -20 }), dizzy: () => puff('spark', A.x, y - 20, 1, { w: 30, vy: -4 }), scratch: () => puff('crumb', A.x, y, 2) }[A.act] || (() => {}))(); if (p.clean < 28 && R() < .5) puff('stink', A.x, y, 1, { w: 36, vy: -10 }); }
     if (A.t > A.d) { const f = A.then; A.then = null; A.busy = false; f ? f() : ctx.next(); }
   }
+  // One springy body for everybody: arms swing to where they are going, turns ease, knees bend, and ears and tails follow late.
+  const reach = (a, s, w) => a === 'up' || (a === 'wave' && s > 0) ? [s * 5, -8 + (a === 'wave' ? Math.sin(w * 3) * 2 : 0)] : a === 'out' ? [s * 8, -1] : a === 'mouth' ? [-s * 3, -3] : a === 'hold' ? [-s * 2, 1] : [s * 4, 5];
+  const near = (v, to, k) => v + (to - v) * k;
+  // b: what this body remembers, o: the pose it wants, x and z: where it is. Bodies that jump across the room start fresh.
+  function flow(b, o, x, z = 0, name = '') {
+    const T = performance.now() / 1000, dt = Math.min(.05, T - (b.T || 0)), arms = [reach(o.arms, -1, o.wag || 0), reach(o.arms, 1, o.wag || 0)], dir = o.dir || 0, sq = o.sq || 0, ox = o.ox || 0; b.wait = T - (b.T || -9) > .4 || Math.abs(x - b.x) > 60;
+    if (b.wait) Object.assign(b, { a: arms.map(p => [...p]), v: [[0, 0], [0, 0]], dir, sq, sv: 0, ox: 0, last: ox, rot: o.rot || 0, low: o.sit ? 1 : 0, bob: o.bob || 0, drag: 0, dv: 0, lift: 0, lv: 0, name, zv: 0 });
+    else if (dt > 0) {
+      const calm = globalThis.G?.calm, vx = (x + ox - b.x - b.last) / dt, vz = (z - b.z) / dt; if (name !== b.name) { b.name = name; b.ox += b.last - ox; if (!calm && z < 2 && Math.abs(ox - b.last) < 12) b.sv += 1.1; }   // a small dip before it starts something new
+      if (b.zv < -45 && vz > b.zv * .2 && !calm) b.sv += Math.min(3.4, -b.zv * .022); b.zv = vz;   // landing
+      for (let n = 0; n < 2; n++) {
+        const h = dt / 2; for (const i of [0, 1]) for (const j of [0, 1]) { b.v[i][j] += ((arms[i][j] - b.a[i][j]) * 420 - b.v[i][j] * (calm ? 41 : 26)) * h; b.a[i][j] += b.v[i][j] * h; }
+        b.sv += ((sq - b.sq) * 520 - b.sv * (calm ? 44 : 21)) * h; b.sq += b.sv * h; const to = calm ? 0 : Math.max(-3, Math.min(3, -vx * .034)), up = calm ? 0 : Math.max(-3, Math.min(3.4, vz * .022));
+        b.dv += ((to - b.drag) * 190 - b.dv * 13) * h; b.drag += b.dv * h; b.lv += ((up - b.lift) * 240 - b.lv * 14) * h; b.lift += b.lv * h;
+      }
+      const k = 1 - Math.exp(-dt * 15); b.dir = near(b.dir, dir, o.back ? 1 : k); b.low = near(b.low, o.sit ? 1 : 0, 1 - Math.exp(-dt * 13)); b.bob = near(b.bob, o.bob || 0, 1 - Math.exp(-dt * 22)); b.ox *= Math.exp(-dt * 11); const turn = (((o.rot || 0) - b.rot + 2) % 4 + 4) % 4 - 2; b.rot = Math.abs(turn) < .05 ? o.rot || 0 : ((b.rot + turn * (1 - Math.exp(-dt * 15))) % 4 + 4) % 4;
+    }
+    b.T = T; b.x = x; b.z = z; b.last = ox; return Object.assign(o, { limb: b.a, dir: b.dir, sq: Math.max(-.22, Math.min(.3, b.sq)), crouch: b.low, bob: b.bob, rot: Math.round(b.rot * 8) / 8 % 4, drag: b.drag, lift: b.lift, ox: ox + b.ox });
+  }
+  const mine = {};
   function pose(p, ptr) {
     const o = { ...ACT[A.act](A.t) }, m = SIM.mood(p); o.dir ??= A.tx !== null || A.force ? A.dir : A.act === 'idle' ? A.dir * .5 : 0;
     o.lx ??= A.look[0]; o.ly ??= A.look[1]; if (ptr) { o.lx = Math.sign(Math.round((ptr[0] - A.x) / 14)); o.ly = Math.sign(Math.round((ptr[1] - (V.ground - 44)) / 14)); if (A.act === 'idle') o.dir = Math.max(-1, Math.min(1, (ptr[0] - A.x) / 40)); }
     o.eye ??= p.sick ? 'sleepy' : p.energy < 12 ? 'sleepy' : m < 32 ? 'sad' : 'open'; o.mouth ??= p.sick || m < 32 ? 'frown' : m < 45 ? 'flat' : 'smile'; if (o.eye === 'open' && A.blink < 0) o.eye = 'blink';
-    o.wag = performance.now() / 1000 * (m > 60 ? 6 : 2.5); o.stage = p.stage; o.suds = p.suds; const q = (performance.now() - (A.poke || -1e4)) / 380; if (q < 1) o.sq = (o.sq || 0) + Math.sin(q * 9) * .13 * (1 - q); return o;
+    o.wag = performance.now() / 1000 * (m > 60 ? 6 : 2.5); o.stage = p.stage; o.suds = p.suds; const q = (performance.now() - (A.poke || -1e4)) / 380; if (q < 1) o.sq = (o.sq || 0) + Math.sin(q * 9) * .13 * (1 - q); return flow(mine, o, A.x, A.z + (o.z || 0), A.act);
   }
-  globalThis.ACTOR = { A, ACT, setAct, go, update, pose };
+  globalThis.ACTOR = { A, ACT, setAct, go, update, pose, flow };
 })();

@@ -83,6 +83,6 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        val TABLE = Color.rgb(0x0d, 0x3a, 0x40)
+        val TABLE = Color.rgb(0x0d, 0x0c, 0x11)
     }
 }

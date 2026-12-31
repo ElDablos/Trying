@@ -54,18 +54,23 @@ function change(e) {
 }
 
 // ---------- pieces
-function cardHTML(id, playable, i) {
-  const c = E.CARDS[id], cls = `card ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''}`;
-  if (!E.isSpell(id)) {
-    const k = E.ARCANA[c.arcana];
-    return `<button class="${cls} arc" style="--g:${A.ARC_HUE[k.group]}" data-card="${id}" aria-label="${k.name}"><span class="hd">${k.kind === 'seal' ? 'Seal' : 'Rite'}</span>${A.arcIcon(c.arcana, '#fff')}<span class="ft">${k.name}</span></button>`;
-  }
-  const h = A.HUE[c.el];
-  return `<button class="${cls}" data-card="${id}" aria-label="${cardName(id)}"><span class="hd" style="color:${h[c.el === 4 || c.el === 3 ? 3 : 0]}"><span class="num">${E.powerOf(v.players[me], c)}</span>${A.elemIcon(c.el)}</span>${A.cardArt(id)}<span class="ft">${E.FORMS[c.form].name}</span></button>`;
+const GEM = ['#e8431a', '#2f8fe6', '#7f9a2c', '#4fb7b4', '#e0a020', '#8d46c8'];
+function cardHTML(id, playable) {   // the small card in your hand
+  const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], gem = spell ? GEM[c.el] : A.ARC_HUE[k.group];
+  return `<button class="card ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''}" data-card="${id}" style="--g:${gem};background-image:url(art/frame-s${spell ? '' : '-arc'}.webp),url(${A.cardImage(id)})" aria-label="${spell ? cardName(id) : k.name}">${spell
+    ? `<span class="gem num">${E.powerOf(v.players[me], c)}</span><span class="gem el">${A.elemIcon(c.el, '#fff')}</span><span class="ft">${E.FORMS[c.form].name}</span>`
+    : `<span class="gem el">${A.arcIcon(c.arcana, '#fff')}</span><span class="ft two">${k.name}</span>`}</button>`;
+}
+function bigCard(id, power) {        // the full card with its rules
+  const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], f = spell && E.FORMS[c.form];
+  const text = spell ? (c.form === E.BRAND ? `<b>${E.BRANDS[c.el].name}.</b> ${E.BRANDS[c.el].text}` : f.text) : k.text;
+  return `<div class="big ${spell ? '' : 'arcana'}" style="--g:${spell ? GEM[c.el] : A.ARC_HUE[k.group]}"><img src="${A.cardImage(id)}" alt="" loading="lazy" draggable="false"><img src="art/frame${spell ? '' : '-arc'}.webp" alt="" draggable="false">
+    <span class="gem num">${spell ? power ?? c.power : A.arcIcon(c.arcana, '#fff')}</span><span class="gem el">${spell ? A.elemIcon(c.el, '#fff') : A.arcIcon(c.arcana, '#fff')}</span>
+    <div class="tx"><b class="ty">${spell ? `${E.ELEMENTS[c.el].name} ${f.name}` : k.kind === 'seal' ? 'Seal, set face down' : 'Rite, works at once'}</b>${text}</div><span class="pl">${c.name}</span></div>`;
 }
 function omenHTML(p) {
   if (!p.omen) return '';
-  return `<span class="omen ${p.omen.kind}" title="${p.omen.kind} ${E.ELEMENTS[p.omen.el].name}">${A.elemIcon(p.omen.el, p.omen.kind === 'warded' ? A.HUE[p.omen.el][0] : A.HUE[p.omen.el][2])}${p.omen.kind === 'warded' ? 'Warded' : 'Exposed'}</span>`;
+  return `<span class="omen ${p.omen.kind}" title="${p.omen.kind} ${E.ELEMENTS[p.omen.el].name}">${A.elemIcon(p.omen.el, A.HUE[p.omen.el][2])}${p.omen.kind === 'warded' ? 'Warded' : 'Exposed'}</span>`;
 }
 function tagsHTML(p, i) {
   const t = [];
@@ -146,6 +151,7 @@ function actions() {
 
 // ---------- table
 let lastKey = '';
+const embers = `<div class="embers">${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 9) % 97}%;animation-duration:${9 + i * 5 % 8}s;animation-delay:-${i * 2.3}s"></i>`).join('')}</div>`;
 function render() {
   if (screen !== 'table') return;
   const n = v.players.length, order = Array.from({ length: n - 1 }, (_, k) => (me + 1 + k) % n);
@@ -153,12 +159,12 @@ function render() {
   const sp = v.spell, p = v.players[me], storm = E.stormBonus(v.round);
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null;
-  app.innerHTML = `<div class="table">
+  app.innerHTML = `<div class="table">${embers}
     <div class="top"><button data-do="menu">Menu</button><span>Round ${v.round}${storm ? `, storm +${storm}` : ''}</span><button data-do="log">Log</button></div>
     <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${(picking || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${A.portrait(q.race)}<span class="nm">${esc(q.name)}</span><div class="num life">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(sp, i)}</button>`; }).join('')}</div>
-    <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}">${A.scene(sp.el)}<svg class="rim" viewBox="0 0 100 100"><path d="M50 1L93.5 25.5V74.5L50 99L6.5 74.5V25.5Z" fill="none" stroke="${A.PAPER}" stroke-width="2"/></svg><div class="core ${sp.heal ? 'heal' : ''}" style="--k:${hue[3]}"><span class="num">${sp.amt}</span><span class="what">${sp.heal ? 'healing' : 'harm'}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
-      : `<div class="hex"><svg class="rim" viewBox="0 0 100 100"><path d="M50 1L93.5 25.5V74.5L50 99L6.5 74.5V25.5Z" fill="${'#0a2f35'}" stroke="#2f727b" stroke-width="1.5" stroke-dasharray="4 3"/></svg><div class="none" style="position:relative;color:var(--soft);max-width:60%">No hex yet.<br>${esc(Nm(v.leader))} ${verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
-    <div class="chain">${Array.from({ length: E.RULES.strands }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === 6 ? 'Final' : ''}</div>`; const d = E.CARDS[c.card]; return `<div class="on" style="background:${A.HUE[d.el][d.el === 3 || d.el === 4 ? 3 : 0]}" title="${esc(v.players[c.by].name)}">${A.elemIcon(d.el)}${A.formIcon(d.form)}</div>`; }).join('')}</div>
+    <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.at(-1).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${sp.heal ? 'heal' : ''}" ><span class="num">${sp.amt}</span><span class="what">${sp.heal ? 'healing' : 'harm'}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
+      : `<div class="hex idle"><img class="rim" src="art/hex.webp" alt=""><div class="none" style="position:relative;color:var(--soft);max-width:60%">No hex yet.<br>${esc(Nm(v.leader))} ${verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
+    <div class="chain">${Array.from({ length: E.RULES.strands }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === 6 ? 'Final' : ''}</div>`; const d = E.CARDS[c.card]; return `<div class="on" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" title="${esc(v.players[c.by].name)}">${A.elemIcon(d.el, '#fff')}${A.formIcon(d.form, '#fff')}</div>`; }).join('')}</div>
     <div class="say" aria-live="polite">${sel !== null && canAct() ? preview() : hint()}</div>
     <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${self ? 'pick' : ''}" data-seat="${me}">${A.portrait(p.race)}<span class="num life">${p.life}</span><span class="r"><b>${esc(p.name)}</b>${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(sp, me)}</button>
     <div class="hand">${p.hand.map(id => cardHTML(id, usable(id))).join('')}</div></div>
@@ -170,10 +176,11 @@ function beams() {
   const el = $('#beams'), sp = v?.spell, hx = $('.hex');
   if (!el || !sp || !hx) return;
   const o = el.getBoundingClientRect(), h = hx.getBoundingClientRect(), x = h.x + h.width / 2 - o.x, y = h.y + h.height / 2 - o.y;
-  el.innerHTML = sp.targets.map(i => {
+  const hue = sp.heal ? '#46d68f' : '#ff3a22';
+  el.innerHTML = `<defs><linearGradient id="bm" gradientUnits="userSpaceOnUse" x1="0" y1="${y}" x2="0" y2="0"><stop offset="0" stop-color="${hue}"/><stop offset="1" stop-color="${hue}" stop-opacity=".35"/></linearGradient></defs>` + sp.targets.map(i => {
     const b = $(`[data-seat="${i}"]`)?.getBoundingClientRect(); if (!b) return '';
     const mine = i === me, tx = mine ? x : b.x + b.width / 2 - o.x, ty = mine ? b.y - o.y : b.bottom - o.y, w = 16;
-    return `<path d="M${x - w} ${y}L${tx - 4} ${ty}H${tx + 4}L${x + w} ${y}Z" fill="${sp.heal ? '#5fd39a' : '#ff6a3d'}" opacity="${mine ? .4 : .85}"/>`;
+    return `<path d="M${x - w} ${y}L${tx - 4} ${ty}H${tx + 4}L${x + w} ${y}Z" fill="url(#bm)" opacity="${mine ? .3 : .9}"/>`;
   }).join('');
 }
 addEventListener('resize', beams);
@@ -234,11 +241,19 @@ async function fly(from, id) {
   const a = $(`[data-seat="${from}"]`)?.getBoundingClientRect(), b = $('.hex')?.getBoundingClientRect();
   if (fast || !a || !b || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const box = document.createElement('div');
-  box.className = 'fly'; box.innerHTML = cardHTML(id, true);
+  box.className = 'fly'; box.innerHTML = bigCard(id, E.isSpell(id) ? E.powerOf(s.players[from], E.CARDS[id]) : 0);
   document.body.append(box);
-  const at = (q, k, o) => ({ transform: `translate(${q.x + q.width / 2 - 38}px,${q.y + q.height / 2 - 60}px) scale(${k})`, opacity: o });
-  try { await box.animate([at(a, .6, .4), { ...at(b, 1.35, 1), offset: .75 }, at(b, .5, 0)], { duration: setup.quick ? 240 : 430, easing: 'ease-out' }).finished; } catch { /* skipped */ }
+  const at = (q, k, o) => ({ transform: `translate(${q.x + q.width / 2 - 85}px,${q.y + q.height / 2 - 118}px) scale(${k})`, opacity: o });
+  try { await box.animate([at(a, .3, .3), { ...at(b, 1.12, 1), offset: .35 }, { ...at(b, 1.16, 1), offset: .82 }, at(b, .8, 0)], { duration: setup.quick ? 420 : 950, easing: 'ease-out' }).finished; } catch { /* skipped */ }
   box.remove();
+}
+
+// The hex goes off: flash in its element's colour, and a shake if it hurts.
+async function strike(sp) {
+  const tb = $('.table'); if (!tb) return;
+  const f = document.createElement('div'); f.className = 'flash'; f.style.setProperty('--g', sp.heal ? '#46d68f' : GEM[sp.el]); tb.append(f);
+  if (!sp.heal) tb.classList.add('shake');
+  await wait(650);
 }
 
 async function perform(a) {
@@ -274,6 +289,8 @@ async function perform(a) {
   }
   if (settled) {
     if (settled.t === 'land') { tone(settled.spell.heal ? 520 : 160, .6, settled.spell.heal ? 'sine' : 'sawtooth', settled.spell.heal ? 1040 : 45, .16); if (!settled.spell.heal && settled.hits.some(h => h.p === me && h.n < 0)) buzz([40, 40, 90]); }
+    if (!fast && settled.t === 'land') await strike(settled.spell);
+    if (my !== epoch) return;
     if (!fast) await resultSheet(settled, recap, before);
     if (my !== epoch) return;
     if (lesson >= 0) { busy = false; judge(settled, recap); return; }
@@ -377,7 +394,7 @@ function home() {
   epoch++; lesson = -1; screen = 'home'; s = null;
   const g = store.get('game', null), ok = g && g.s.v === 1, taught = store.get('taught', false);
   app.innerHTML = `<div class="page home">${A.logo()}<h1>Hexwake</h1><p>One spell on the table. Everyone rewrites it. Nobody wants to be under it.</p>
-    ${ok ? '<button class="btn go" data-do="resume">Continue your game</button>' : ''}${taught || ok ? '' : '<button class="btn go" data-do="teach">Learn in 5 quick puzzles</button>'}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">New game</button>${taught || ok ? '<button class="btn" data-do="teach">Lessons</button>' : ''}<button class="btn" data-do="rules">Rulebook</button></div>`;
+    ${ok ? '<button class="btn go" data-do="resume">Continue your game</button>' : ''}${taught || ok ? '' : '<button class="btn go" data-do="teach">Learn in 5 quick puzzles</button>'}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">New game</button>${taught || ok ? '<button class="btn" data-do="teach">Lessons</button>' : ''}<button class="btn" data-do="cards">See every card</button><button class="btn" data-do="rules">Rulebook</button></div>`;
 }
 function showSetup() {
   epoch++; screen = 'setup'; s = null;
@@ -389,6 +406,13 @@ function showSetup() {
   <button class="btn wide" data-do="ghosts" aria-pressed="${setup.ghosts !== false}">Ghosts: ${setup.ghosts !== false ? 'on. Fallen players keep haunting' : 'off'}</button>
   <p style="color:var(--soft)">Everyone starts with about ${E.RULES.life[setup.seats.length]} life at a table of ${setup.seats.length}.</p>
   <button class="btn go wide" data-do="start">Deal the cards</button></div>`;
+}
+function cards() {
+  screen = 'cards'; epoch++;
+  const all = E.CARDS.filter((c, i) => i % 2 === 0);   // one of each pair
+  const group = (h, a) => `<h2>${h}</h2><div class="shelf">${a.map(c => bigCard(c.id, `${c.power}/${c.power + 2}`)).join('')}</div>`;
+  app.innerHTML = `<div class="page grim"><div class="bar"><h2>Every card</h2><button class="btn" data-do="home">Back</button></div><p>There are two copies of each. Spells come in a weaker and a stronger copy, shown here as two numbers.</p>
+    ${E.ELEMENTS.map((e, i) => group(e.name, all.filter(c => c.el === i))).join('')}${group('Arcana', all.filter(c => c.arcana !== undefined))}</div>`;
 }
 async function rules(back) {
   screen = 'rules'; epoch++;
@@ -430,6 +454,7 @@ const DO = {
   kind(d) { const x = setup.seats[d.i]; x.human = !x.human; keep(); },
   drop(d) { setup.seats.splice(+d.i, 1); keep(); },
   add() { const used = setup.seats.map(x => x.race), names = setup.seats.map(x => x.name); setup.seats.push({ name: BOTS.find(b => !names.includes(b)) || 'Mage', race: [0, 1, 2, 3, 4, 5].find(r => !used.includes(r)) ?? 0, human: false }); keep(); },
+  cards,
   teach: () => teach(0),
   rest() { perform({ type: 'rest' }); },
   ghosts() { setup.ghosts = setup.ghosts === false; keep(); },
@@ -443,7 +468,9 @@ app.addEventListener('click', e => {
   // A second tap can reach a button that is about to disappear.
   if (['play', 'dir', 'pass', 'rest'].includes(t.dataset.do) && !canAct() && !haunting()) return;
   if (t.dataset.do) { DO[t.dataset.do](t.dataset); return; }
-  if (t.dataset.card !== undefined) { const id = +t.dataset.card; sel = sel === id ? null : id; tone(240, .05); render(); return; }
+  if (t.dataset.card !== undefined) { const id = +t.dataset.card; tone(240, .05);
+    if (sel === id) { openSheet(bigCard(id, E.isSpell(id) ? E.powerOf(v.players[me], E.CARDS[id]) : 0), [['Back', 'go'], ['Put it back']]).then(i => { if (i === 1) { sel = null; render(); } }); return; }
+    sel = id; render(); return; }
   const i = +t.dataset.seat;
   if (haunting() && E.isLegal(s, { type: 'haunt', target: i })) { perform({ type: 'haunt', target: i }); return; }
   if (canAct() && sel !== null && usable(sel) && needsTarget(sel) && E.isLegal(s, act(sel, { target: i }))) perform(act(sel, { target: i }));
@@ -464,3 +491,4 @@ window.hexwakeBack = () => {
   return true;
 };
 home();
+A.preload();

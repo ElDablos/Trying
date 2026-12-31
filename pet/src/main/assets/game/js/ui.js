@@ -34,8 +34,8 @@
 
   // ---- bottom bar ----
   const ROOMS = [['living', 'Living room'], ['kitchen', 'Kitchen'], ['bath', 'Bathroom'], ['bedroom', 'Bedroom'], ['garden', 'Garden']];
-  function nav() { $('#nav').innerHTML = ROOMS.map(([r, n]) => `<button data-room="${r}" aria-label="${n}"${r === G.room ? ' aria-current="page"' : ''}>${ic(r)}</button>`).join(''); }
-  $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !P()) return; SND.boot(); sub(null, 1); room(b.dataset.room); });
+  function nav(to = G.room) { $('#nav').innerHTML = ROOMS.map(([r, n]) => `<button data-room="${r}" aria-label="${n}"${r === to ? ' aria-current="page"' : ''}>${ic(r)}</button>`).join(''); }
+  $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !P()) return; SND.boot(); sub(null, 1); goRoom(b.dataset.room); });
   const act = (id, icon, name, o = {}) => `<button class="act${o.on ? ' on' : ''}${o.off ? ' off' : ''}${id === 'back' ? ' slim' : ''}" data-act="${id}"${o.data || ''}>${ic(icon)}<span>${name}</span>${o.n ? `<em>${o.n}</em>` : ''}</button>`;
   let fd = null;   // food being dragged out of the tray
   function sub(k, quiet) { G.sub = k; G.tool = null; if (!quiet) tray(); }

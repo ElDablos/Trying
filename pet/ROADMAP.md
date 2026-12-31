@@ -36,7 +36,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | House secrets | Press everything. Which ones are funny, which get old? | Waiting |
 | Smooth presses | Press lots of things while it is busy. Does it finish, then come over? | Waiting |
 | Meals | Drag food up high and let go. Blow out the cake candles | Waiting |
-| Movement | Do waves, jumps, falls and turns look smooth on your phone? Swipe left and right to change rooms | Waiting |
+| Movement | Do waves, jumps, falls and turns look smooth on your phone? Change rooms: does he run out one side and in from the other? | Waiting |
 | Bed | Does it look like it is lying down and tucked in, for your Blipkin? | Waiting |
 | Hide and seek | Play four rounds. The third should run out to the village. Too easy, too hard? | Waiting |
 | Talking | Tell it five things about you, ask about them later, then press the question mark in Talk | Waiting |
@@ -88,7 +88,7 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [x] A better first five minutes: the egg answers back, a hand shows what to press, and a card says what comes next
 - [ ] Watch someone who has never seen it play their first five minutes
 - [x] Easier to use: larger text, numbers on the bars, less movement
-- [x] Springy movement for every creature: arms swing, knees bend, ears and tails follow; rooms slide, games open with a wipe, swipe between rooms
+- [x] Springy movement for every creature: arms swing, knees bend, ears and tails follow; it runs out of one room and into the next, games open with a wipe
 - [x] Talking that remembers facts, with a page showing everything it knows
 - [x] New music for each time of day, the rain, the garden and the village; quiet, normal and loud
 - [ ] Listen to all of it on real speakers and fix what grates

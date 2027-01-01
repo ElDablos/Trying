@@ -9,6 +9,7 @@ export const RULES = {
   neutralGain: 1,    // weaving in an unrelated element
   strands: 7,        // the 7th strand can't be answered
   stormRound: 4,     // from this round on, openings gain +1 per round
+  short: { life: .6, storm: 4 },   // a short game: this share of the life, and the storm this many rounds sooner
   galeRound: 8,      // and from this one the storm grows by 3 a round, because healing has no limit
   exposed: 4,        // extra harm or healing from the element you're exposed to
   umbralHeal: 3,
@@ -209,17 +210,17 @@ export function shuffle(s, a) {
   return a;
 }
 
-export const maxLife = (race, seats) => RULES.life[seats] + RACES[race].life;
+export const maxLife = (race, seats, short) => Math.round((RULES.life[seats] + RACES[race].life) * (short ? RULES.short.life : 1));
 export const handSize = p => RULES.hand + (p.race === TIDE ? 1 : 0) + (p.life <= p.max / 2 ? RULES.desperate : 0) - p.chill;
 export const sealOf = p => p.seal < 0 ? -1 : CARDS[p.seal].arcana;
 export const powerOf = (p, card) => card.power + (p.race === EMBER && (card.el === FIRE || card.el2 === FIRE) ? 2 : 0);
 
-export function newGame(seats, seed, { ghosts = false } = {}) {
+export function newGame(seats, seed, { ghosts = false, short = false } = {}) {
   const s = {
     v: 3, ring: seats.map((_, i) => i), crown: -1, rng: seed | 0, round: 0, leader: 0, turn: 0, phase: 'open', passes: 0, spell: null,
-    deck: [], discard: [], chain: [], winner: -1, ghosts, haunts: [], dir: 1, silence: -1, toll: -1,
+    deck: [], discard: [], chain: [], winner: -1, ghosts, short, haunts: [], dir: 1, silence: -1, toll: -1,
     players: seats.map(x => ({
-      name: x.name, race: x.race, human: !!x.human, max: maxLife(x.race, seats.length), life: maxLife(x.race, seats.length), hand: [], alive: true,
+      name: x.name, race: x.race, human: !!x.human, max: maxLife(x.race, seats.length, short), life: maxLife(x.race, seats.length, short), hand: [], alive: true,
       omen: null, burn: 0, chill: 0, rooted: false, dazzled: false,
       chillNext: 0, rootNext: false, dazzleNext: false,
       used: false, seal: -1, bloom: 0, blight: 0, bond: -1, haste: false,
@@ -264,7 +265,8 @@ export function reseat(s, who, i, after) {
   return ring;
 }
 export const living = s => s.players.map((p, i) => i).filter(i => s.players[i].alive);
-export const stormBonus = round => Math.max(0, round - RULES.stormRound + 1) + 2 * Math.max(0, round - RULES.galeRound + 1);
+export const stormBonus = s => stormAt(s.round + (s.short ? RULES.short.storm : 0));
+const stormAt = round => Math.max(0, round - RULES.stormRound + 1) + 2 * Math.max(0, round - RULES.galeRound + 1);
 
 function startRound(s, ev) {
   s.dir = 1; s.silence = s.toll = -1;
@@ -327,7 +329,7 @@ export function weave(s, i, a) {
   const [met, left] = sides(old, c);
   let amt, heal, targets, brands;
   if (!old) {
-    amt = pw * k + RULES.openBonus + stormBonus(s.round);
+    amt = pw * k + RULES.openBonus + stormBonus(s);
     heal = false; brands = []; targets = [c.form === INVERT ? i : c.form === TRADE ? nextSeat(s, i, 1, traded(s.ring, i, a.target)) : nextSeat(s, i)];
   } else {
     const r = relation(old, c);

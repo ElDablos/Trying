@@ -13,7 +13,7 @@ for (const n of counts) {
   let rounds = 0, strands = 0, landed = 0, fizz = 0, dmg = 0, final7 = 0, healed = 0, heals = 0, turns = 0, could = 0, casts = 0, forms = E.FORMS.map(() => 0), landR = 0, maxR = 0, firstOut = 0, lead = 0, selfhit = 0, swaps = 0, passes = 0, arc = E.ARCANA.map(() => 0), seal = E.ARCANA.map(() => 0), guards = 0, powers = 0, sparks = 0;
   for (let g = offset; g < offset + N; g++) {
     const r = { rng: g * 31337 + n }, ids = pick(r, [0, 1, 2, 3, 4, 5]);
-    const s = E.newGame(ids.slice(0, n).map(x => ({ name: 'x', race: x })), g * 977 + n, { ghosts: !process.env.NO_GHOSTS });
+    const s = E.newGame(ids.slice(0, n).map(x => ({ name: 'x', race: x })), g * 977 + n, { ghosts: !process.env.NO_GHOSTS, short: !!process.env.SHORT });
     let guard = 5000, out = 0;
     while (s.phase !== 'over') {
       if (!guard--) throw Error('no end');

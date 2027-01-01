@@ -228,6 +228,8 @@ Iškritęs žaidėjas lieka vaiduokliu. Kiekvieno raundo pradžioje kiekvienas v
 
 Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą dar 1 stipresni. Nuo 8 raundo audra įsisiautėja ir kas raundą sustiprėja 3. Kad ir kiek gyvybių sukaupsi, amžinai jų neužteks.
 
+**Trumpame žaidime** visi pradeda su 60 % įprastų gyvybių, o audra ateina 4 raundais anksčiau. Pasirink jį kurdamas naują žaidimą.
+
 ## Patarimai
 
 - **Nebūti taikiniu dar nereiškia būti saugiam.** Žiūrėk, kas eina po tavęs.

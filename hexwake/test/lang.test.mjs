@@ -13,6 +13,7 @@ test('every sentence in the game has a Lithuanian version', () => {
   for (const m of ui.matchAll(/\bT\((?:sp\.heal \? )?('(?:[^'\\]|\\.)*'|"[^"]*")(?: : ('[^']*'))?/g)) for (const k of [m[1], m[2]]) if (k) keys.add(k.slice(1, -1));
   const lessons = ui.slice(ui.indexOf('const LESSONS'), ui.indexOf('function teach('));
   for (const m of lessons.matchAll(/\b(?:name|text|tip): '([^']+)'/g)) keys.add(m[1]);
+  for (const m of ui.slice(ui.indexOf('const NEWS'), ui.indexOf('function home(')).matchAll(/^  '([^']+)'/gm)) keys.add(m[1]);
   assert.ok(keys.size > 150, `found ${keys.size}`);
   assert.deepEqual([...keys].filter(k => !(k in LT)), []);
   assert.deepEqual(Object.keys(LT).filter(k => !keys.has(k)), [], 'translations nothing uses');

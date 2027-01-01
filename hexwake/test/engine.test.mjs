@@ -377,3 +377,10 @@ test('Snare, Quickening and Stolen Crown', () => {
   for (let k = 0; k < 3; k++) { assert.equal(s.round, r); E.apply(s, { type: 'pass' }); } assert.equal(s.round, r + 1);
   s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 2; act(s, E.CROWN); passAll(s); assert.equal(s.leader, 2); assert.equal(s.crown, -1);
 });
+
+test('a short game starts with less life and an earlier storm', () => {
+  const seats = [0, 1, 2, 3].map(r => ({ name: 'x', race: r })), a = E.newGame(seats, 5), b = E.newGame(seats, 5, { short: true });
+  a.players.forEach((p, i) => assert.equal(b.players[i].max, Math.round(p.max * E.RULES.short.life)));
+  assert.equal(E.stormBonus(a), 0);
+  assert.equal(E.stormBonus({ ...b, round: 2 }), E.stormBonus({ ...a, round: 2 + E.RULES.short.storm }));
+});

@@ -228,6 +228,8 @@ If you are knocked out, you stay as a ghost. At the start of every round, before
 
 From round 4, opening spells start 1 higher, and 1 higher again each round after that. From round 8 the storm rages and grows by 3 every round. However much life you have saved up, it will not last forever.
 
+In a **short game** everyone starts with 60% of the usual life, and the storm comes 4 rounds sooner. Choose it when you set up a game.
+
 ## Playing well
 
 - **Not being the target is not the same as being safe.** Look at who weaves after you.

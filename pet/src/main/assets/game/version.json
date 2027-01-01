@@ -1,17 +1,16 @@
 {
- "code": 25,
- "name": "1.24",
+ "code": 26,
+ "name": "1.25",
  "shell": 1,
  "news": [
-  "24 illnesses for every age, each with its own sign and its own cure",
-  "Nine things it can learn to do alone, all on one Growing up page",
-  "Workouts to the beat, bedtime stories and bad dreams",
-  "Gentle is recommended now: Mrs Crumb takes it in if life gets busy",
-  "The Check-up button in the bathroom works again"
+  "See who your Blipkin is becoming, and what made it so",
+  "A height chart in the bedroom: press it to measure",
+  "Dr Hoot makes house calls when you are not sure what is wrong",
+  "Small phones show every label in full"
  ],
  "files": {
   "index.html": "064f79a478fa766e37a468e956eb78f545723cd561496f6e02dffa04ba8c4b55",
-  "style.css": "eb0e95d3b5e00ec83d8a0883abf7ab7bdfe75daef2421ab87a91c38d1cc22a36",
+  "style.css": "aaafb1f41c6c27a35fdea61d6c49011c2c2bf763b8fd4c4ee5404ca46a5a875f",
   "fonts/font.css": "c3f562f4135da21f6acee3058bb1517e1213ebc241adef0b9ca50f403809d46f",
   "js/actor.js": "3f9b8e3e5cfe5eb8222a278d65e175af42227bed7cbf7163a4fa134d4f234b8c",
   "js/ages.js": "72210590038d1ba2c789981437cc3258d882ffd570b481870dd850b5d523091a",
@@ -21,12 +20,12 @@
   "js/booth.js": "e69840927f6d254ef30066b4793082141907c65d4a49a2ddfd92b62af001fd6f",
   "js/brain.js": "0aef9228208d698deaaef498a6d369dba90c1f0d90805b627b8ec1a3ca0cbf9e",
   "js/calling.js": "339ed72f0ec12a4fabac89e9f09f264feef13f1b47620d2958d16190def11524",
-  "js/care.js": "5d0501a4ea9812579b35bc757fb7f4025d294bcd010a0c5443c5dd0f9b486579",
-  "js/data.js": "8668f0e3ede31c84b58e29605f5f9c960e17bbc588ab8a858071c0e8d9db09e6",
+  "js/care.js": "6587c239d6458b6dd8a3d1a662801000163bffbe2872338df472e9957f46ddc8",
+  "js/data.js": "4229ac8a8fb2fde38bc37d8ff1183439ab80936869166dff263094f116bfcaf2",
   "js/firsts.js": "e001c0dbf5f4c6bc195739ad2e1db180299b0dd899c5512fbe9dc8672acb0dd6",
   "js/games.js": "da6444db6771f0fc5d8115a70dba99b23117377755d53595dbd4036d868e3324",
   "js/guest.js": "954cb0ef7ca09f11c0a8cb64bf40e6e069947995705c4fbff36cef080f1f5d64",
-  "js/main.js": "b3e6ed36a38a3b79e1596cade2ba9cd546806bb8aa1d58aed05efd82d5253a1b",
+  "js/main.js": "a3df1c970862c10a721bdb62aa8367b22e6dece0cad833c1e8116407169aaa54",
   "js/mate.js": "b8e38137071ac4a8ff4bc933743a7ba625eaec5282d6c481aad8bc8ea7f85ef0",
   "js/meal.js": "982b42e7ee73befdb76e7ccbd8a432541251a13959f3f62d4f10b5fefbe3a46b",
   "js/moments.js": "ac6fdfe281c21503e4bda9de5672a1e22395ec50043aadf52d9f4750ffad8b2c",
@@ -34,14 +33,14 @@
   "js/party.js": "85d0041a59899a68d5f845558934b617a30a7ab0a3bdd45e39b964ef89ac29a7",
   "js/season.js": "46bb50b80bf024cd8a574938da23daabbf6c516e537f74a8585fbbffac22927e",
   "js/shops.js": "61f8ffd31a8784cafda7c395ca3541897827ad6a231d05c75802d75841645d0d",
-  "js/sim.js": "26facca72d40c3c2c3f33835ca4aa722dec5cfe78a1df3a34ba23342426f013e",
+  "js/sim.js": "78ee9e3b45ccbd0ddcafa49b1f76c4ded1f98025153841859b1234f434edcda9",
   "js/start.js": "f6ed38dcd24e978b8c255195fa0b6e9b688e754c7fd38bcc5dc5143b32322ed3",
   "js/talk.js": "0a0baa4b8145df75581eaa837f49101412bed2fdbe84a3b892610bf65250b7a6",
   "js/touch.js": "4c829b0be4108494f2cc1b904b44dc5c8fd5323dddfb9e012af93b47a3fb4158",
   "js/town.js": "a31c3ff1b4138c161b3c3df774f0aad97867480919170ce59417cef6dec8e6eb",
-  "js/ui.js": "4dde1a2d39e74eb52ad7c4f51e705fc47bd7eb9ffc680bf64baa2584a220ada6",
+  "js/ui.js": "a76fe4da4f7b24d03ade588c9f9929af253e852c0456a6b3b3e60fb95e1cf5a0",
   "js/walk.js": "c6794aa70e9d3f6f7494118d0771229c1524fe27953917446884c48e8b076f22",
   "js/web.js": "0633c03b828171f03e1029769f5a4200d4b4d77304218f6a80af8dd0754bd263",
-  "js/world.js": "46d2a66378edd62a1cdd08665704061b3529d3df12c8f1ab957b60181ccaa4b6"
+  "js/world.js": "6a53b4ddc1084e655c6a17e5e864746616898b5ef778fd7ee613c88fa2cdbc93"
  }
 }

@@ -48,7 +48,7 @@ function nextAct() {
   if (A.act !== 'idle') ACTOR.setAct('idle', { d: .1 });
   if (G.proud) { const f = G.proud; G.proud = null; if (G.t - f.t < 14) return f.go(); }
   if (G.ball && !G.ball.held && S.use.toy === 'ball' && G.ball.live) return fetchBall();
-  if (MOMENTS.busy()) return ACTOR.setAct('idle', { d: .3 }); if (nextUp()) return; if (CARE.gym || CARE.tale || CALL.job || MOMENTS.due() || AGES.act() || CALL.act() || FIRST.act()) return;
+  if (MOMENTS.busy()) return ACTOR.setAct('idle', { d: .3 }); if (nextUp()) return; if (CARE.gym || CARE.tale || CARE.doc || CALL.job || MOMENTS.due() || AGES.act() || CALL.act() || FIRST.act()) return;
   const wx = SIM.weather(S.last), act = BRAIN.decide(S, { room: G.room, night: SIM.isNight(p, S.last), rain: wx.sky === 'rain' || wx.sky === 'snow', last: lastAct, fresh, snack: p.food < 80 && p.snuck !== SIM.dayKey(S.last) && ['cookie', 'cake', 'berry', 'apple'].some(k => S.inv[k]), thirsty: S.garden.some(b => b && b.grow < 1 && b.wet < S.last) }), rx = () => 28 + Math.random() * (V.W - 56); lastAct = act; did[act] = G.t;
   const w = SIM.want(p, S.light), quiet = !G.bub && !G.sheet;
   if (act === 'walk') ACTOR.go(rx(), 'idle'); else if (act === 'explore') { if (!MOMENTS.explore()) ACTOR.setAct('look'); } else if (act === 'dig') MOMENTS.dig();

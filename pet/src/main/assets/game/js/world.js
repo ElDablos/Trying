@@ -181,6 +181,9 @@
       const wh = Math.min(48, f - top - 64), wy = f - 44 - wh, s = win(x, W - 62, wy, 46, wh, now, t, '#8a6a9e'); spot.window = [W - 66, wy, 56, wh];
       const py = f - 88; if (py > top + 16) { const po = D('poster', S); box(x, 14, py, 28, 34, po[3]); x.drawImage(ART.icon(po[2]), 19, py + 6); x.fillStyle = po[2] === 'star' ? '#ffd84a' : dk(po[3], .2); for (const [a, b] of [[18, 26], [36, 5], [33, 28], [24, 30]]) x.fillRect(14 + a - 8, py + b, 1, 1); }
       box(x, W - 36, f - 24, 26, 28, '#c07a4a'); x.fillStyle = '#7a4c34'; x.fillRect(W - 35, f - 11, 24, 1); x.fillStyle = '#f3d08a'; x.fillRect(W - 25, f - 18, 4, 2); x.fillRect(W - 25, f - 5, 4, 2);
+      spot.chart = null; if (S.pet && f - 86 > top + 8) { const X = 48, Y = f - 84, h = 76, at = c => Math.round(Y + h - 2 - c * 1.75); spot.chart = [X - 2, Y - 8, 14, h + 8];   // how tall it was, and when
+        box(x, X, Y, 10, h, '#ffe6a8'); x.fillStyle = '#e0605e'; x.fillRect(X, Y, 10, 3); for (let c = 0; c <= 40; c += 4) { x.fillStyle = '#b98a4a'; x.fillRect(X, at(c), c % 20 ? 3 : 6, 1); }
+        const st = ['baby', 'child', 'teen', 'adult', 'elder'], n = st.indexOf(S.pet.stage); for (let i = 0; i <= n; i++) { x.fillStyle = ['#ff8aa5', '#2bb3a3', '#5b7be0', '#b04fa8', '#8a6a4a'][i]; x.fillRect(X + 3, at(SIM.tall(S.pet, i < n ? st[i] : null)), 7, 1); } }
       x.drawImage(lampArt(used('lamp', S), S.light), W - 36, f - 54); spot.lamp = [W - 42, f - 58, 38, 32];
       x.drawImage(bedFrame(used('bed', S)), 6, bedY() - 46); if (!S.pet?.asleep && !(MOMENTS.hidden() && MOMENTS.peek())) NOOK.empty(x, S); spot.bed = [8, bedY() - 40, 118, 60]; return s;
     },

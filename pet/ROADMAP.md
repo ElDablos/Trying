@@ -10,7 +10,7 @@
 |---|---|
 | Life | Egg to elder in real time, 18 forms, needs, moods, visible character, sleep, illness, Gentle and Classic modes, babysitter |
 | Health | Weight you can see and weigh, workouts to the beat, 24 illnesses across all ages with their own signs and cures (some once, some come back, one food allergy to find out), a doctor's book, good and bad nights, bedtime stories, bad dreams |
-| Growing up | Nine things it learns to do alone by doing them with you, shown with its stages and firsts on one page |
+| Growing up | Nine things it learns to do alone by doing them with you, shown with its stages and firsts on one page. Shows who it is becoming and why, and a height chart hangs in the bedroom |
 | Being left | Gentle (recommended): a neighbour takes it in before it comes to harm, and it forgives after three ordinary days. Classic: the real risk |
 | Mind | Understands and remembers plain facts you tell it, asks questions back; learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
 | Play | 5 minigames with 15 stars to earn, helpers and rising levels, hide and seek in ten places at home and seven in the village, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
@@ -38,6 +38,8 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Beat Bop timing | Do taps feel in time? | Waiting |
 | Updates | Settings, Check for updates. Does the new version open with your pet just as it was? | Confirmed on the phone |
 | Poorly | When he is ill, look at the sign on him, then bathroom, What helps? Can you guess it? Too often, too rare? | Waiting |
+| Height chart | Bedroom, press the ruler on the wall. Again a day later: has he grown? | Waiting |
+| Doctor | When he is ill: What helps?, Call Dr Hoot. Is 15 coins fair? | Waiting |
 | Growing up | Menu, Growing up. Do the nine lessons come at a good pace? | Waiting |
 | Workout | Garden, Workout. Do the dots and your taps feel in time? | Waiting |
 | Bedtime | Bedroom in the evening, Bedtime story. Tap to turn the page | Waiting |

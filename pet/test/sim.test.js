@@ -298,3 +298,8 @@ test('every button in the tray does something, and every symptom is something it
   assert.ok(keys.size > 25); for (const k of keys) assert.ok(new RegExp(`[\\s{,]${k}(:|\\b[,(])`).test(tray), `nothing behind the ${k} button`);
   const a = rd('actor.js'); for (const [k, I] of Object.entries(DATA.ILLS)) assert.ok(new RegExp(`[\\s{,]${I.act}:`).test(a), k + ' ' + I.act);
 });
+
+test('growing: it gets taller until it is grown, and remembers how it got here', () => {
+  const S = start(4), p = S.pet; let last = 0; for (const st of ['baby', 'child', 'teen', 'adult']) { p.stage = st; p.stageAge = 0; const a = SIM.tall(p); p.stageAge = 1e12; const b = SIM.tall(p); assert.ok(a > last && b >= a, st); last = b; } p.stage = 'elder'; assert.ok(SIM.tall(p) < last);
+  const T = start(8), q = T.pet; q.charm = 9; q.smart = 2; assert.equal(SIM.temper(q).top, 'charm'); live(T, 9, 60); assert.deepEqual(q.line.map(l => l.st), ['baby', 'child', 'teen', 'adult']); assert.equal(q.line[3].k, q.species);
+});

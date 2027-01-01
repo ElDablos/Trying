@@ -31,7 +31,7 @@ Kai kurios kortos turi prasmę tik prie didesnio stalo, todėl kitur jos nedalij
 
 ## Burtai
 
-Kiekvienas burtas turi **stichiją**, **formą** ir **stiprumą** nuo 1 iki 5. Kiekvieno stichijos ir šešių įprastų formų derinio yra dvi kortos, ir viena jų 2 stipresnė už kitą. Penkių retų formų ir dvynių burtai yra tik po vieną.
+Kiekvienas burtas turi **stichiją**, **formą** ir **stiprumą** nuo 1 iki 5. Kiekvieno stichijos ir šešių įprastų formų derinio yra dvi kortos, ir viena jų 2 stipresnė už kitą. Kiekviena jų turi savo vardą ir paveikslą. Penkių retų formų ir dvynių burtai yra tik po vieną.
 
 ### Stichija lemia skaičių
 
@@ -99,7 +99,17 @@ Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir g
 
 Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
 
-- **Skydas.** Atidėk bet kurią kortą, net netinkamą. Pusė jos stiprumo, suapvalinus į viršų, šį raundą sumažina kerų tau daromą žalą. Arkana duoda skydą 2. Gintis gali kartą per raundą, o nauja korta vietoj atidėtos gaunama tik raundui pasibaigus.
+- **Skydas.** Kai kerai tau tuoj pakenks, pasuodamas gali atidėti kortą kaip skydą, net netinkamą. Pusė jos stiprumo, suapvalinus į viršų, šį raundą sumažina kerų tau daromą žalą, o stichija prideda savo poveikį. Dvynių burtas prideda abu. Arkana duoda skydą 2 ir nieko neprideda. Gintis gali kartą per raundą, tik ne nuo Dūrio, o nauja korta vietoj atidėtos gaunama tik raundui pasibaigus.
+
+| Stichija | Skydas | Ką prideda |
+|---|---|---|
+| Ugnis | Degantis skydas | Kai kerai tau smogia, paskutinis juos metęs praranda 3 gyvybes. |
+| Vanduo | Gydantis skydas | Iškart pasigydai 3. |
+| Žemė | Akmeninis skydas | Sulaiko 2 daugiau. |
+| Oras | Plunksnų skydas | Iškart paimi naują kortą. |
+| Šviesa | Šventas skydas | Nebeturi silpnybės, o kerų žymės tavęs neliečia. |
+| Šešėlis | Alkanas skydas | Iš paskutinio kerus metusio atimi 2 gyvybes. |
+
 - **Keitimas.** Išmesk kortą ir paimk naują. Tai kainuoja **2 gyvybes**, kortą pamato visi, o turint 2 gyvybes ar mažiau keisti negalima.
 
 ### Kas ką padarė
@@ -121,7 +131,7 @@ Kai kurios kortos perkelia žaidėjus į kitas vietas, praleidžia jų ėjimą a
 - Visi, kas dar nepasavo, į kiekvienus kerus vis tiek atsako po kartą, kad ir kur sėdėtų. Kas juos metė, tas vėl klausiamas tik tada, kai kerai pasikeičia.
 - **Mainai** apkeičia ir pavojų. Jei kerai taiko į tave, o į varžovą ne, po mainų jie taiko į varžovą.
 - Poslinkis ir Grandinė žiūri į dabartines vietas, todėl persėdimas gali pakeisti, ką jie pasieks.
-- Kortos, kuri dabar nieko nepadarytų, žaisti negalima. Paliesk ją ir pamatysi kodėl. Skydui ji vis tiek tinka.
+- Kortos, kuri dabar nieko nepadarytų, žaisti negalima. Paliesk ją ir pamatysi kodėl. Kai kerai tau tuoj pakenks, ji vis tiek gali tapti skydu.
 
 ## Septynios gijos
 

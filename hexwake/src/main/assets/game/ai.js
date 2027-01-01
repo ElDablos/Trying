@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
+import { GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, shieldsOf, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -98,6 +98,8 @@ function ghostMove(s) {
 }
 
 // One-look policy: also what the strong bot assumes everybody else will do.
+// What a shield's element is worth on top of its number.
+const shieldWorth = (s, me, c) => shieldsOf(c).reduce((n, el) => n + [2, 2, 0, 1.5, (s.players[me].omen?.kind === 'exposed' && s.players[me].omen.el === s.spell.el ? RULES.exposed : 0) + s.spell.brands.length, 3][el], 0);
 export function quickMove(s, noise = 1) {
   if (s.phase === 'haunt') return ghostMove(s);
   const me = s.turn, base = s.spell ? worth(s, s.spell, me) : -99;
@@ -119,7 +121,7 @@ export function quickMove(s, noise = 1) {
     }
     if (a.type === 'pass' && a.guard !== undefined) {
       const hurt = Math.max(0, -impact(s, s.spell, me)), c = a.guard;
-      v = base + Math.min(hurt, guardValue(s.players[me], c)) * 0.9 - 0.9 - (isSpell(c) ? matches(s, me, c) ? 0.6 : 0 : 1.2);
+      v = base + Math.min(hurt, guardValue(s.players[me], c)) * 0.9 - 0.9 + shieldWorth(s, me, c) - (isSpell(c) ? matches(s, me, c) ? 0.6 : 0 : 1.2);
     } else if (a.type === 'pass') v = base + 0.3;
     else {
       const sp = weave(s, me, a);
@@ -186,7 +188,7 @@ export function deepMove(s, samples = 40, closer = 0) {
   if (s.phase === 'haunt') return ghostMove(copy(s));
   const me = s.turn;
   // Only the two best guards are worth thinking about.
-  const all = legalActions(s), guards = all.filter(a => a.guard !== undefined).sort((a, b) => guardValue(s.players[me], b.guard) - guardValue(s.players[me], a.guard)).slice(0, 2);
+  const all = legalActions(s), good = g => guardValue(s.players[me], g) + shieldWorth(s, me, g), guards = all.filter(a => a.guard !== undefined).sort((a, b) => good(b.guard) - good(a.guard)).slice(0, 2);
   const acts = [...all.filter(a => a.guard === undefined), ...guards];
   if (s.phase === 'weave') { const w = swapMove(s); if (w.swap !== undefined) acts.push(w); }
   if (acts.length === 1) return acts[0];

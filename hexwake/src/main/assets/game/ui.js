@@ -87,7 +87,7 @@ function tagsHTML(p, i) {
   const t = [];
   if (!p.alive) t.push(v.ghosts ? T('Ghost') : T('Fallen'));
   if (E.awake(p) && i !== me) t.push(`<span class="wake">${T('Awake')}</span>`);
-  if (p.guard) t.push(T('Guard {0}', p.guard));
+  if (p.guard) t.push(p.guarded && (p.shield ?? -1) >= 0 ? `<span class="shielded"><img src="${A.cardImage(p.shield)}" alt="">${T('Guard {0}', p.guard)}</span>` : T('Guard {0}', p.guard));
   if (p.seal >= 0) t.push(`<span class="seal">${i === me ? E.CARDS[p.seal].name : T('Seal')}</span>`);
   if (v.silence === i) t.push(E.ARCANA[E.SILENCE].name);
   if (v.toll === i) t.push(E.ARCANA[E.TOLL].name);
@@ -157,6 +157,7 @@ function preview() {
     return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${whyNot(sel)}</span>`}</div>`;
   }
   const f = E.FORMS[c.form], text = (c.form === E.BRAND ? c.el2 === undefined ? brandsOf(c) : `${E.BRANDS[c.el].name}, ${E.BRANDS[c.el2].name}.` : f.text) + (c.el2 === undefined ? '' : ' ' + T('Match one of its elements and the hex becomes the other.'));
+  if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div>${T("<b>{0}</b> doesn't match, but it can shield you:", c.name)}<br><span class="sub">${T('you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')}</span></div>`; }
   if (!usable(sel)) return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T("It doesn't match {0} or {1}.", E.ELEMENTS[s.spell.el].name, E.FORMS[s.spell.form].name)}</span></div>`;
   const sp = E.weave(s, me, act(sel, { target: me, dir: 1 })), from = s.spell ? s.spell.amt : null;
   const rel = s.spell ? { fuel: T('Same element'), quench: T('Opposite element'), neutral: T('New element') }[E.relation(s.spell, c)] : T('Opens'), spark = E.SPARKS[E.sides(s.spell, c)[0]];
@@ -184,7 +185,7 @@ function actions() {
     } else out.push(`<button class="btn go" data-do="play">${E.isSpell(sel) ? lang === 'en' ? 'Cast' : T('Cast it') : E.ARCANA[E.CARDS[sel].arcana].kind === 'seal' ? T('Set') : T('Play')}</button>`);
   }
   if (s.phase === 'weave') {
-    if (sel !== null && !s.players[me].guarded) out.push(`<button class="btn" data-do="guard">${T('Guard {0}', E.guardValue(s.players[me], sel))}</button>`);
+    if (sel !== null && E.canGuard(s, me)) out.push(`<button class="btn shieldbtn" data-do="guard"><span>${T('Guard {0}', E.guardValue(s.players[me], sel))}${E.isSpell(sel) ? `<small>${E.SHIELDS[E.CARDS[sel].el].short}</small>` : ''}</span></button>`);
     if (canSwap()) out.push(`<button class="btn" data-do="swap">${T('Swap, {0} life', E.RULES.swapCost)}</button>`);
     out.push(   // always there, whatever is selected
       `<button class="btn paper" data-do="pass"><span>${T('Pass')}<small>${E.toAnswer(s).every(i => i === me || s.players[i].rooted) ? T('the hex lands') : s.boss ? T('for now') : T('for the round')}</small></span></button>`);
@@ -323,6 +324,7 @@ function seatInfo(i) {
     else if (p.passed) notes.push(p.passed === 1 ? T('<b>Passed:</b> out until the next round.') : p.passed === 3 ? T('<b>Passed:</b> may answer again once the hex changes.') : T('<b>Stuck:</b> misses this turn, but may answer again once the hex changes.'));
   }
   if (p.guard) notes.push(T('<b>Guard {0}:</b> takes that much off any harm this round.', p.guard));
+  if (p.guarded && (p.shield ?? -1) >= 0) for (const el of E.shieldsOf(p.shield)) notes.push(`<b>${E.SHIELDS[el].name}:</b> ${E.SHIELDS[el].text}`);
   if (p.bloom) notes.push(T('<b>Slow Bloom:</b> heals {0} at the start of the next {1} rounds, until a hex harms them.', E.RULES.bloom, p.bloom));
   if (p.blight) notes.push(T('<b>Blight:</b> cannot heal.'));
   if (p.burn) notes.push(T('<b>Burn:</b> loses {0} life when the next round starts.', p.burn));
@@ -340,7 +342,7 @@ function describe(e) {   // one line for each event, used by the log and the res
     case 'spark': { const k = E.SPARKS[e.el], V = esc(nm(e.victim));
       return `<b>${k.name}:</b> ${[`the hex flares ${E.RULES.flare} higher`, `${nm(e.p)} ${verb(e.p, 'heals', 'heal')} ${e.n}`, `${nm(e.p)} ${verb(e.p, 'gains', 'gain')} ${E.RULES.bulwark} guard`, `${V} ${verb(e.victim, 'loses', 'lose')} a card`, 'older brands are gone', `${e.n} life taken from ${V}`][e.el]}.`; }
     case 'power': return `<b>${P()} ${verb(e.p, 'awakens', 'awaken')}: ${E.POWERS[e.race].name}!</b> ${E.POWERS[e.race].text}${e.n ? ` ${P()} ${verb(e.p, 'heals', 'heal')} ${e.n}.` : ''}`;
-    case 'pass': if (e.guard !== undefined) return `${P()} ${verb(e.p, 'guards', 'guard')} with ${cardName(e.guard)}.`;
+    case 'pass': if (e.guard !== undefined) return `${P()} ${verb(e.p, 'guards', 'guard')} with ${cardName(e.guard)}: ${e.stops} blocked${e.healed ? `, ${e.healed} healed` : ''}${e.took ? `, ${e.took} life taken` : ''}.`;
       return `${P()} ${verb(e.p, 'passes', 'pass')}${e.swap !== undefined ? `, ${verb(e.p, 'pays', 'pay')} ${E.RULES.swapCost} life and ${verb(e.p, 'throws', 'throw')} away ${cardName(e.swap)}` : ''}.`;
     case 'rooted': return `${P()} ${verb(e.p, 'is', 'are')} rooted and can't reply.`;
     case 'arcana': { const k = E.ARCANA[e.id];
@@ -462,6 +464,18 @@ const recordText = () => T('You have won {0} of {1}', record().wins, record().ga
 const clone = x => JSON.parse(JSON.stringify(x));
 function save() { if (lesson < 0) store.set('game', s && s.phase !== 'over' ? { s, me, tally, run, earned, plays, log: log.slice(-80), level: setup.level } : null); }
 
+// A guarding card turns into a shield in front of its owner.
+async function shield(i, id) {
+  const b = $(`[data-seat="${i}"]`)?.getBoundingClientRect(), a = i === me ? $('.hand')?.getBoundingClientRect() : b;
+  if (fast || !a || !b || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const box = document.createElement('div'), y = i === me ? b.y - 130 : b.bottom + 130, x = Math.min(Math.max(b.x + b.width / 2, 95), innerWidth - 95);
+  box.className = 'fly ward'; box.innerHTML = `<b class="whose">${T('Guard {0}', s.players[i].guard)}</b>${bigCard(id, E.isSpell(id) ? E.powerOf(s.players[i], E.CARDS[id]) : 0)}${E.isSpell(id) ? `<em>${E.shieldsOf(id).map(el => `<b>${E.SHIELDS[el].name}.</b> ${E.SHIELDS[el].text}`).join(' ')}</em>` : ''}`;
+  document.body.append(box);
+  const at = (x, y, k, o) => ({ transform: `translate(${x - 85}px,${y - 118}px) scale(${k})`, opacity: o });
+  try { await box.animate([at(a.x + a.width / 2, a.y + a.height / 2, .4, .2), { ...at(x, y, 1, 1), offset: .2 }, { ...at(x, y, 1, 1), offset: .8 }, at(b.x + b.width / 2, b.y + b.height / 2, .2, 0)], { duration: pace() ? 2200 : 1400 }).finished; } catch { /* skipped */ }
+  box.remove();
+  $(`[data-seat="${i}"]`)?.animate([{ boxShadow: '0 0 0 0 #9fd8ff' }, { boxShadow: '0 0 0 16px #9fd8ff00' }], { duration: 500 });
+}
 // The played card travels from its owner's seat to the hex.
 async function fly(from, id) {
   const a = $(`[data-seat="${from}"]`)?.getBoundingClientRect(), b = $('.hex')?.getBoundingClientRect();
@@ -526,6 +540,7 @@ async function perform(a) {
       if (e.t === 'power') { sfx('power'); buzz(120); wakeUp(e); }
       if (e.t === 'secret') { sfx('arcana'); buzz(60); }
       if (e.t === 'pass') sfx(e.guard !== undefined ? 'guard' : 'pass');
+      if (e.t === 'pass' && e.guard !== undefined) { await shield(e.p, e.guard); if (my !== epoch) return; }
       if (e.t === 'pass' && sp) sfx('toll', { at: .25, vol: .7 });
       if (e.t === 'broken') sfx('break'); if (e.t === 'haunt') sfx('haunt');
       if (e.t === 'cast' || e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite') await fly(before.turn, a.card);
@@ -650,9 +665,9 @@ const LESSONS = [
   { name: 'Not so fast', text: 'Moss is about to heal 10 and you cannot match the hex. Play the skill card Stolen Grace: it waits face down and takes a healing meant for a rival. Then pass.', life: 14, rival: 12,
     hex: { el: 5, form: E.INVERT, amt: 10, heal: true, targets: [1] }, hand: [aid(E.THIEF), cid(2, E.BRAND), cid(3, E.BOLT)],
     ok: (l, r) => r.some(e => e.t === 'seal' && e.id === E.THIEF), tip: 'Tap Stolen Grace, set it face down, then pass.' },
-  { name: 'Brace yourself', text: 'You have 6 life and nothing that matches. Any card can still save you: set one aside as a guard, and half its number comes off the harm. Choose the strongest.', life: 6,
+  { name: 'Brace yourself', text: 'You have 6 life and nothing that matches. Any card can still save you: set one aside as a guard. Half its number comes off the harm, and its element helps too.', life: 6,
     hex: { el: 4, form: E.NOVA, amt: 8, targets: [0, 1] }, hand: [cid(1, E.SWELL), cid(2, E.BOLT, 1), cid(3, E.SHIFT)],
-    ok: (l, r) => !r.some(e => e.t === 'fall' && e.p === 0), tip: 'Earth Bolt 5 guards for 3. Select it, then tap Guard 3.' },
+    ok: (l, r) => !r.some(e => e.t === 'fall' && e.p === 0), tip: 'Earth Bolt 5 blocks 3, and Earth blocks 2 more. Select it, then tap Guard 5.' },
   { name: 'Awaken', text: 'At half life or less your race power wakes. You are Emberkin: Immolate turns the hex to Fire and adds 5. Moss is warded against Earth, so this hex does nothing. Change that.', life: 12, rival: 10, wake: true, omen: { kind: 'warded', el: 2 },
     hex: { el: 2, form: E.BOLT, amt: 5, targets: [1] }, hand: [cid(1, E.NOVA), cid(3, E.SWELL), cid(5, E.BRAND)],
     ok: (l, r) => r.some(e => e.t === 'fall' && e.p === 1), tip: 'Tap Immolate beside your life, use it, then pass.' },
@@ -719,9 +734,9 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>A whole new cathedral,</b> and every boss has a hall of their own.',
-  '<b>Clearer arrows:</b> light runs along them to whoever the hex is aimed at.',
-  '<b>Progress stays in the campaign.</b> Other games pay no souls and play by the plain rules.',
+  '<b>156 cards, 156 different pictures.</b> Dragons, reapers, krakens, thrones and crypts, and every spell is named after what you see.',
+  '<b>Guarding now matters.</b> The card becomes your shield, and its element adds its own effect.',
+  '<b>You can guard only when a hex would hurt you,</b> and you see exactly what it saves.',
 ];
 const ICON = {
   back: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -875,7 +890,7 @@ function showSetup() {
 }
 
 // ---------- every card, with filters
-const KINDS = E.CARDS.filter((c, i) => i >= 96 || i % 2 === 0).map(c => c.id);   // one of each pair
+const KINDS = E.CARDS.map(c => c.id);
 const isRelic = c => c.arcana >= E.TITHE, seats = c => c.arcana === E.WIDDER || c.arcana >= E.SNARE;
 const none = () => ({ type: 'all', els: [], forms: [], use: '', q: '' });
 let filter = none(), shown = [], look = 0;
@@ -890,7 +905,6 @@ function matches(id, f = filter) {
   if (f.use && (spell || !useOf(c, f.use))) return false;
   return !f.q || plain(`${c.name} ${spell ? `${spellName(c)} ${E.ELEMENTS[c.el].name} ${E.FORMS[c.form].name} ${c.form === E.BRAND ? brandsOf(c) : E.FORMS[c.form].text}` : E.ARCANA[c.arcana].text}`).includes(plain(f.q));
 }
-const powers = c => c.id < 72 ? `${c.power}/${c.power + 2}` : c.power;
 function filtersHTML() {
   const f = filter, spells = ['all', 'spell', 'twin'].includes(f.type), chip = (on, attr, inner, hue = '') => `<button class="chip" aria-pressed="${on}" data-do="filter" ${attr} ${hue && `style="--g:${hue}"`}>${inner}</button>`;
   return `<div class="strip types">${[['all', T('All')], ['spell', T('Spells')], ['twin', T('Twin spells')], ['arcana', T('Arcana')], ['relic', T('Relics')]].map(([k, name]) => chip(f.type === k, `data-k="type" data-v="${k}"`, name)).join('')}</div>
@@ -902,11 +916,11 @@ function shelfHTML() {
   shown = KINDS.filter(id => matches(id));
   if (!shown.length) return `<div class="empty"><p>${T('No card fits all of these filters.')}</p><button class="btn" data-do="unfilter">${T('Clear the filters')}</button></div>`;
   const groups = [...E.ELEMENTS.map((e, i) => [e.name, c => c.el === i && c.el2 === undefined, GEM[i], A.elemIcon(i)]), [T('Twin spells'), c => c.el2 !== undefined], [T('Arcana'), c => c.arcana < E.TITHE], [T('Relics'), isRelic]];
-  return groups.map(([name, is, hue = '#b9a06a', icon = '']) => { const a = shown.filter(id => is(E.CARDS[id])); return a.length ? `<h3 style="--g:${hue}">${icon}${name}<small>${a.length}</small></h3><div class="shelf ${setup.large ? 'large' : ''}">${a.map(id => `<button data-do="look" data-id="${id}" aria-label="${E.CARDS[id].name}">${setup.large ? bigCard(id, powers(E.CARDS[id])) : smallCard(id)}</button>`).join('')}</div>` : ''; }).join('');
+  return groups.map(([name, is, hue = '#b9a06a', icon = '']) => { const a = shown.filter(id => is(E.CARDS[id])); return a.length ? `<h3 style="--g:${hue}">${icon}${name}<small>${a.length}</small></h3><div class="shelf ${setup.large ? 'large' : ''}">${a.map(id => `<button data-do="look" data-id="${id}" aria-label="${E.CARDS[id].name}">${setup.large ? bigCard(id, E.CARDS[id].power) : smallCard(id)}</button>`).join('')}</div>` : ''; }).join('');
 }
 function smallCard(id) {
   const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana];
-  return `<span class="mini" style="--g:${spell ? GEM[c.el] : A.ARC_HUE[k.group]}"><img src="${A.cardImage(id)}" alt="" loading="lazy" draggable="false"><span class="gem el">${spell ? A.elemIcon(c.el, '#fff') : A.arcIcon(c.arcana, '#fff')}</span>${spell ? `${second(c)}<span class="pw2 num">${powers(c)}</span>` : ''}<span class="cap"><b>${c.name}</b><small>${spell ? A.formIcon(c.form) + E.FORMS[c.form].name : k.kind === 'seal' ? T('Seal') : T('Rite')}</small></span></span>`;
+  return `<span class="mini" style="--g:${spell ? GEM[c.el] : A.ARC_HUE[k.group]}"><img src="${A.cardImage(id)}" alt="" loading="lazy" decoding="async" draggable="false"><span class="gem el">${spell ? A.elemIcon(c.el, '#fff') : A.arcIcon(c.arcana, '#fff')}</span>${spell ? `${second(c)}<span class="pw2 num">${c.power}</span>` : ''}<span class="cap"><b>${c.name}</b><small>${spell ? A.formIcon(c.form) + E.FORMS[c.form].name : k.kind === 'seal' ? T('Seal') : T('Rite')}</small></span></span>`;
 }
 const countText = () => T('{0} cards', shown.length) + (shown.length < KINDS.length ? ` <button data-do="unfilter">${T('Clear')}</button>` : '');
 function cards() {
@@ -936,8 +950,8 @@ function lookHTML() {
     if (E.needsSeats(c)) facts.push(ALONE()); else if (k.table === 3) facts.push(T('Only in the deck while three or more players are left.'));
     facts.push(T('You can play one arcana a round.'));
   }
-  facts.push(id < 72 ? T('<b>In the deck:</b> two copies, with power {0} and {1}.', c.power, c.power + 2) : !spell && !isRelic(c) ? T('<b>In the deck:</b> two copies.') : T('<b>In the deck:</b> only this one.'));
-  return `<div class="viewer">${bigCard(id, powers(c))}<div class="turner"><button class="round" data-turn="-1" aria-label="${T('Previous card')}" ${look ? '' : 'disabled'}>${ICON.back}</button><span>${look + 1} / ${shown.length}</span><button class="round" data-turn="1" aria-label="${T('Next card')}" ${look < shown.length - 1 ? '' : 'disabled'}>${ICON.next}</button></div><ul class="notes">${facts.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+  facts.push(id < 72 ? T('<b>In the deck:</b> this one and {0}, the same spell with power {1}.', E.CARDS[id ^ 1].name, E.CARDS[id ^ 1].power) : !spell && !isRelic(c) ? T('<b>In the deck:</b> two copies.') : T('<b>In the deck:</b> only this one.'));
+  return `<div class="viewer">${bigCard(id, c.power)}<div class="turner"><button class="round" data-turn="-1" aria-label="${T('Previous card')}" ${look ? '' : 'disabled'}>${ICON.back}</button><span>${look + 1} / ${shown.length}</span><button class="round" data-turn="1" aria-label="${T('Next card')}" ${look < shown.length - 1 ? '' : 'disabled'}>${ICON.next}</button></div><ul class="notes">${facts.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
 function turnPage(d) {
   const to = look + d, el = $('#sheet .viewer'); if (!el || !shown[to] && shown[to] !== 0) return;

@@ -7,7 +7,7 @@ import * as F from '../src/main/assets/game/feats.js';
 import { LT, T, count, describeLT, setLang } from '../src/main/assets/game/lang.js';
 
 const read = f => readFileSync(new URL('../src/main/assets/game/' + f, import.meta.url), 'utf8');
-const sets = () => [...E.ELEMENTS, ...E.SPARKS, ...E.FORMS, ...E.BRANDS, ...E.ARCANA, ...E.RACES, ...E.POWERS, ...E.CARDS, ...E.EVENTS, ...E.BOSSES, ...E.CHARMS, ...E.VOWS, ...E.NIGHTS, ...E.SECRETS, ...F.FEATS, ...LEVELS];
+const sets = () => [...E.ELEMENTS, ...E.SPARKS, ...E.FORMS, ...E.BRANDS, ...E.ARCANA, ...E.RACES, ...E.POWERS, ...E.CARDS, ...E.EVENTS, ...E.BOSSES, ...E.CHARMS, ...E.SHIELDS, ...E.VOWS, ...E.NIGHTS, ...E.SECRETS, ...F.FEATS, ...LEVELS];
 
 test('every sentence in the game has a Lithuanian version', () => {
   const ui = read('ui.js'), keys = new Set();
@@ -23,7 +23,7 @@ test('every sentence in the game has a Lithuanian version', () => {
 });
 
 test('switching language changes every name and text, and back again', () => {
-  const words = () => sets().flatMap(x => [x.name, x.text, x.boon, x.flaw, x.riddle]), en = words();
+  const words = () => sets().flatMap(x => [x.name, x.text, x.short, x.boon, x.flaw, x.riddle]), en = words();
   setLang('lt'); const lt = words();
   en.forEach((w, i) => { if (w && w !== 'Nova' && w !== 'Hexwake') assert.notEqual(lt[i], w); });
   assert.equal(new Set(E.RACES.map(r => r.name)).size, 6);

@@ -72,7 +72,7 @@ export const LT = {
   'Thank you': 'Ačiū', '14 harm is coming at you, and you are hurt. Invert keeps the number but turns harm into healing.': 'Tau gresia 14 žalos, o gyvybių turi mažai. Virsmas palieka skaičių, bet žalą paverčia gydymu.', 'Cast the Light Invert.': 'Mesk Šviesos virsmą.',
   'The weak spot': 'Silpna vieta', 'Moss has 9 life and is exposed to Water, so a Water hex does 4 more to them. This is the 7th strand: nobody can answer you. Finish Moss.': 'Moss turi 9 gyvybes ir silpnybę Vandeniui, todėl Vandens kerai padaro 4 daugiau žalos. Tai 7-oji gija: niekas nebegalės atsakyti. Pribaik varžovą.', 'Water Bolt turns it to 5, plus 4 for the exposure.': 'Vandens strėlė padaro 5, o silpnybė prideda dar 4.',
   'Not so fast': 'Ne taip greitai', 'Moss is about to heal 10 and you cannot match the hex. Play the skill card Stolen Grace: it waits face down and takes a healing meant for a rival. Then pass.': 'Moss tuoj pasigydys 10, o tinkamo burto neturi. Žaisk kortą Pavogta malonė: ji laukia užversta ir pasiima varžovui skirtą gydymą. Tada pasuok.', 'Tap Stolen Grace, set it face down, then pass.': 'Paliesk Pavogtą malonę, padėk ją užverstą, tada pasuok.',
-  'Brace yourself': 'Laikykis', 'You have 6 life and nothing that matches. Any card can still save you: set one aside as a guard, and half its number comes off the harm. Choose the strongest.': 'Turi 6 gyvybes ir nė vienos tinkamos kortos. Vis tiek gali išsigelbėti: atidėk kortą kaip skydą, ir pusė jos skaičiaus sumažins žalą. Rinkis stipriausią.', 'Earth Bolt 5 guards for 3. Select it, then tap Guard 3.': 'Žemės strėlė 5 duoda skydą 3. Pasirink ją, tada spausk „Skydas 3“.',
+  'Brace yourself': 'Laikykis', 'You have 6 life and nothing that matches. Any card can still save you: set one aside as a guard. Half its number comes off the harm, and its element helps too.': 'Turi 6 gyvybes ir nė vienos tinkamos kortos. Išgelbėti vis tiek gali bet kuri: atidėk ją kaip skydą. Pusė jos skaičiaus sumažins žalą, o padės ir jos stichija.', 'Earth Bolt 5 blocks 3, and Earth blocks 2 more. Select it, then tap Guard 5.': 'Žemės strėlė 5 sulaiko 3, o Žemė dar 2. Pasirink ją ir spausk „Skydas 5“.',
   'Awaken': 'Pabudimas', 'At half life or less your race power wakes. You are Emberkin: Immolate turns the hex to Fire and adds 5. Moss is warded against Earth, so this hex does nothing. Change that.': 'Kai lieka pusė gyvybių ar mažiau, pabunda tavo rasės galia. Tu esi žarijonis: Liepsnojimas paverčia kerus Ugnimi ir prideda 5. Moss turi apsaugą nuo Žemės, todėl šie kerai nieko nepadarys. Pakeisk tai.', 'Tap Immolate beside your life, use it, then pass.': 'Šalia savo gyvybių paliesk „Liepsnojimas“, panaudok, tada pasuok.',
   'Try it': 'Bandyti', 'Leave the lessons': 'Baigti pamokas', "You're ready": 'Jau moki', 'Well played': 'Puikiai', 'Not quite': 'Dar ne visai',
   'Each round also gives everyone a new ward or weak spot, so read the table before you cast. The rulebook has the rest.': 'Kiekvieną raundą visi gauna naują apsaugą arba silpnybę, todėl prieš mesdamas kortą apžvelk stalą. Visa kita rasi taisyklėse.', 'Lesson {0} of {1} done.': 'Pamoka {0} iš {1} baigta.',
@@ -132,9 +132,10 @@ export const LT = {
   // achievements and the music room
   'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}',
   'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
-  '<b>A whole new cathedral,</b> and every boss has a hall of their own.': '<b>Visiškai nauja katedra,</b> o kiekvienas valdovas turi savo salę.',
-  '<b>Clearer arrows:</b> light runs along them to whoever the hex is aimed at.': '<b>Aiškesnės rodyklės:</b> jomis šviesa bėga link to, į ką taiko kerai.',
-  '<b>Progress stays in the campaign.</b> Other games pay no souls and play by the plain rules.': '<b>Pažanga lieka kampanijoje.</b> Kiti žaidimai sielų neduoda, o jų taisyklės paprastos.',
+  '<b>156 cards, 156 different pictures.</b> Dragons, reapers, krakens, thrones and crypts, and every spell is named after what you see.': '<b>156 kortos, 156 skirtingi paveikslai.</b> Drakonai, giltinės, krakenai, sostai ir kriptos, o kiekvieno burto vardas sako, ką matai.',
+  '<b>Guarding now matters.</b> The card becomes your shield, and its element adds its own effect.': '<b>Skydas dabar svarbus.</b> Korta virsta tavo skydu, o jos stichija prideda savo poveikį.',
+  '<b>You can guard only when a hex would hurt you,</b> and you see exactly what it saves.': '<b>Gintis gali tik tada, kai kerai tau pakenktų,</b> ir tiksliai matai, kiek išsaugosi.',
+  "<b>{0}</b> doesn't match, but it can shield you:": '<b>{0}</b> netinka, bet gali tapti skydu:', 'you lose {0} life instead of {1}.': (a, b) => `prarasi ${lives(a)}, o ne ${b}.`,
   // souls, vows, hidden cards and nights
   'Choose one': 'Pasirink', 'Beat a boss to win one': 'Įveik valdovą ir gausi', 'Every boss you beat for the first time leaves you a charm.': 'Kiekvienas pirmą kartą įveiktas valdovas palieka tau talismaną.',
   'Her Burn travels with the hex. Aim it back at her with a Bolt, and she is the one who burns.': 'Jos Nudegimas keliauja kartu su kerais. Nutaikyk juos strėle atgal į ją, ir degs ji pati.',
@@ -185,7 +186,7 @@ export const LT = {
   '<b>Play it on</b> a hex of {0}, or on any {1}.': '<b>Tinka,</b> kai kerų stichija yra {0} arba forma yra {1}.', ' or ': ' arba ',
   '<b>On {0}:</b> it adds its number and sets off {1}. {2}': '<b>{0}:</b> korta prideda savo skaičių ir sukelia kibirkštį {1}. {2}', '<b>On {0}:</b> it subtracts its number.': '<b>{0}:</b> korta atima savo skaičių.',
   'Needs a hex on the table, so it cannot be played before the round is opened.': 'Reikia kerų ant stalo, todėl prieš pirmą raundo burtą žaisti negalima.', 'Only in the deck while three or more players are left.': 'Kaladėje būna tik tol, kol lieka bent trys žaidėjai.', 'Only in games of three or more, where seats matter. It is never dealt in the campaign.': 'Tik žaidimuose, kur yra bent trys žaidėjai ir vietos prie stalo svarbios. Kampanijoje jos nebūna.',
-  '<b>In the deck:</b> two copies, with power {0} and {1}.': '<b>Kaladėje:</b> dvi kortos, jų stiprumas {0} ir {1}.', '<b>In the deck:</b> two copies.': '<b>Kaladėje:</b> dvi kortos.', '<b>In the deck:</b> only this one.': '<b>Kaladėje:</b> tik viena.',
+  '<b>In the deck:</b> this one and {0}, the same spell with power {1}.': '<b>Kaladėje:</b> ši ir {0}, toks pat burtas, kurio stiprumas {1}.', '<b>In the deck:</b> two copies.': '<b>Kaladėje:</b> dvi kortos.', '<b>In the deck:</b> only this one.': '<b>Kaladėje:</b> tik viena.',
   'Previous card': 'Ankstesnė korta', 'Next card': 'Kita korta', 'Back to the top': 'Į viršų',
   
   
@@ -208,6 +209,7 @@ const DATA = {
   SECRETS: [['Įkapės', `Paimk ${R.graveCards} papildomas kortas.`], ['Kraujo skola', 'Pasigydai trečdalį visų nuo kovos pradžios prarastų gyvybių.'], ['Juodasis veidrodis', `Prarask ${livesA(R.mirrorCost)}. Kerai dabar taiko tik į tą, kas juos metė.`], ['Juodosios mišios', 'Padvigubink kerų stiprumą, kad ir į ką jie taikytų.'],
     ['Antroji aušra', 'Tavo rasės galia pabunda dabar, kad ir kiek turi gyvybių, net jei ją jau panaudojai.'], ['Varno akis', 'Iki kovos pabaigos matai varžovų kortas.'], ['Naktis be mėnulio', 'Kerai išnyksta ir raundas baigiasi. Kitą pradedi tu.']],
   ELEMENTS: [['Ugnis'], ['Vanduo'], ['Žemė'], ['Oras'], ['Šviesa'], ['Šešėlis']],
+  SHIELDS: [['Degantis skydas', `Kai kerai tau smogia, paskutinis juos metęs praranda ${livesA(R.shieldFire)}.`, `atsako ${R.shieldFire} žalos`], ['Gydantis skydas', `Iškart pasigydai ${R.shieldWater}.`, `pagydo ${R.shieldWater}`], ['Akmeninis skydas', `Sulaiko ${R.shieldEarth} daugiau.`, `${R.shieldEarth} stipresnis`], ['Plunksnų skydas', 'Iškart paimi naują kortą.', 'duoda kortą'], ['Šventas skydas', 'Nebeturi silpnybės, o kerų žymės tavęs neliečia.', 'stabdo žymes'], ['Alkanas skydas', `Iš paskutinio kerus metusio atimi ${livesA(R.shieldShadow)}.`, `atima ${R.shieldShadow} gyvybes`]],
   SPARKS: [['Pliūpsnis', `Kerai sustiprėja dar ${R.flare}.`], ['Rūkas', `Pasigydai ${R.mist}.`], ['Tvirtovė', `Šiam raundui gauni skydą ${R.bulwark}.`], ['Gūsis', 'Prieš tave kerus keitęs žaidėjas netenka atsitiktinės kortos.'], ['Malonė', 'Nuo kerų nuvalomos senesnės žymės.'], ['Nusiurbimas', `Pavagi ${livesA(R.siphon)} iš prieš tave kerus keitusio žaidėjo.`]],
   FORMS: [['Strėlė', 'Nutaikyk kerus į bet kurį vieną žaidėją.'], ['Nova', 'Kerai dabar taiko į visus, išskyrus tave.'], ['Poslinkis', 'Visi taikiniai pasislenka per vieną vietą į kairę arba į dešinę.'], ['Antplūdis', 'Ši korta skaičių keičia dvigubai.'], ['Virsmas', 'Žala virsta gydymu. Gydymas virsta žala.'], ['Žymė', 'Pririšk prie kerų papildomą blogybę.'],
     ['Grandinė', 'Visi, esantys šalia taikinių, irgi tampa taikiniais, tik ne tu.'], ['Dūris', 'Kol niekas nepakeitė šių kerų, apsauga ir skydas jų žalos nesustabdo.'], ['Dėlė', `Jei šis burtas liks paskutinis, pasigydysi pusę varžovams padarytos žalos.`], ['Teismas', 'Nutaikyk kerus į varžovą, kuris turi daugiausia gyvybių.'], ['Mainai', 'Susikeisk su varžovu vietomis ir prie stalo, ir po kerais.']],
@@ -240,14 +242,22 @@ const RACES = [
   ['Šešėlininkas', `Pradedi su 1 gyvybe daugiau. Pasigydai ${R.umbralHeal}, kai kerai padaro žalos, o paskutinė gija buvo tavo.`, 'Gydantys burtai tave gydo perpus silpniau.'],
 ];
 const SPELLS = [
-  ['Žarijų ietis', 'Gaisras', 'Šokanti žarija', 'Dumplės', 'Fenikso virsmas', 'Deginanti žymė', 'Bėganti liepsna', 'Lydyta adata', 'Alkana ugnis', 'Išbandymas ugnimi', 'Žarijų valsas'],
-  ['Srovės ietis', 'Potvynis', 'Priešsrovė', 'Aukštas vanduo', 'Ramus vanduo', 'Nušalimas', 'Dūžtančios bangos', 'Ledo yla', 'Gelmės trauka', 'Gelmių nuosprendis', 'Potvynio posūkis'],
-  ['Akmens ietis', 'Nuošliauža', 'Lūžio linija', 'Kalno širdis', 'Apversta žemė', 'Gniaužianti šaknis', 'Drebėjimas', 'Geležinis dyglys', 'Geriančios šaknys', 'Akmens svoris', 'Slenkantys smėliai'],
-  ['Dangaus ietis', 'Vėtra', 'Vėtrungė', 'Stiprėjantis vėjas', 'Kylantis vėjas', 'Išblaškantis vėjas', 'Šakotas žaibas', 'Skustuvo vėjas', 'Pavogtas kvapas', 'Dangaus akis', 'Vėjo permaina'],
-  ['Saulės ietis', 'Aušra', 'Prizmė', 'Zenitas', 'Išrišimas', 'Akinanti žymė', 'Šokanti šviesa', 'Tyriausias spindulys', 'Auksinis troškulys', 'Vidurdienis', 'Veidrodžių šviesa'],
-  ['Nakties adata', 'Užtemimas', 'Ilgas šešėlis', 'Tirštėjanti tamsa', 'Tamsus sandoris', 'Dėlės ženklas', 'Šliaužianti tamsa', 'Tylusis durklas', 'Vampyro bučinys', 'Juodas nuosprendis', 'Šešėlio žingsnis'],
+  ['Laužo šauklys', 'Feniksas', 'Pragaro vartai', 'Pragaro drakonas', 'Pelenų laikrodis', 'Demono kaukolė', 'Sukaustyta saulė', 'Pragaro kalavijas', 'Žarijų taurė', 'Liepsnų sostas', 'Pragaro sandoris'],
+  ['Jūrų gyvatė', 'Krakenas', 'Nuskendęs varpas', 'Paskendęs karalius', 'Potvynių gralis', 'Leviatano kaukolė', 'Sukaustytas perlas', 'Gelmių giltinė', 'Skenduolio ranka', 'Gelmių angelas', 'Nuskendęs karstas'],
+  ['Kapų giltinė', 'Kartuvių medis', 'Kapinių vartai', 'Pilkapio karalius', 'Neramus karstas', 'Kapų voras', 'Požemių baisūnas', 'Sargo kalavijas', 'Ranka iš kapo', 'Laidotuvių varpas', 'Pilkapio sandoris'],
+  ['Audros varnas', 'Krintanti žvaigždė', 'Vėjų bokštas', 'Dangaus drakonas', 'Audrų laikrodis', 'Audros akis', 'Sukaustytas griaustinis', 'Dangaus šauklys', 'Vėtros nagai', 'Audros serafas', 'Vėjų narvas'],
+  ['Aušros šauklys', 'Katedros žvaigždė', 'Dangaus durys', 'Saulės karūna', 'Šventasis gralis', 'Šventojo kaukolė', 'Katedros varpas', 'Šventųjų kalavijas', 'Auksinis voras', 'Auksinis arkangelas', 'Tuščias sostas'],
+  ['Mėnulio giltinė', 'Juodoji žvaigždė', 'Vidurnakčio bokštas', 'Košmarų medis', 'Vidurnakčio laikrodis', 'Stebėtojas', 'Įkalinta siela', 'Nakties audėja', 'Vampyro karstas', 'Košmarų karūna', 'Vidurnakčio sandoris'],
 ];
-const TWINS = ['Magmos ietis', 'Ugnies audra', 'Saulės atgimimas', 'Pragaro žymė', 'Klampynė', 'Vandens stulpas', 'Šventas vanduo', 'Bedugnės potvynis', 'Krištolo dyglys', 'Kapų drebėjimas', 'Dangaus griaustinis', 'Vaiduoklių vėjas'];
+const SPELLS_B = [   // the stronger copies
+  ['Degantis serafas', 'Degantis medis', 'Žarijų bokštas', 'Pelenų karalius', 'Žarijų karstas', 'Demono gniaužtai'],
+  ['Audros šauklys', 'Nuskendusi žvaigždė', 'Nugrimzdę vartai', 'Perlų karūna', 'Gelmių narvas', 'Bedugnės akis'],
+  ['Kapų šauklys', 'Erškėčių žvaigždė', 'Kartuvių narvas', 'Samanų sostas', 'Duobkasio valanda', 'Pilkapio kaukolė'],
+  ['Dangaus kalavijas', 'Debesų krakenas', 'Debesų sostas', 'Debesų karalius', 'Vėjų taurė', 'Audros kaukolė'],
+  ['Auksinis varnas', 'Auksinis drakonas', 'Šventas sandoris', 'Paauksuotas karalius', 'Šventojo laikrodis', 'Visa reginti akis'],
+  ['Vidurnakčio varnas', 'Košmarų drakonas', 'Vidurnakčio vartai', 'Košmarų karalius', 'Puolęs angelas', 'Košmarų kaukolė'],
+];
+const TWINS = ['Magmos drakonas', 'Kometos žvaigždė', 'Liepsnų karūna', 'Pragaro ugnies akis', 'Klampynės ąžuolas', 'Vėtros vartai', 'Ašarų laikrodis', 'Bedugnės krakenas', 'Kapų angelas', 'Kaulų bokštas', 'Dangaus grandinės', 'Giltinė vaiduoklė'];
 const FEATS = [
   ['Iš pelenų', 'Įveik Pelenų našlę.'], ['Išblaškytos plunksnos', 'Įveik Varnų karalių.'], ['Kerų laužytojas', 'Įveik Hexwake.'], ['Greitas teismas', 'Įveik valdovą per 6 raundus ar greičiau.'], ['Nepaliestas', 'Įveik valdovą turėdamas daugiau gyvybių, nei pradėjai.'],
   ['Tiesiai į sostą', 'Įveik valdovą, kol jo tarnas dar stovi.'], ['Plikomis rankomis', 'Įveik antrą ar vėlesnį valdovą be talismano.'], ['Šeši herojai', 'Įveik valdovus visomis šešiomis rasėmis.'], ['Talismano nereikia', 'Įveik visus septynis valdovus be talismano.'],
@@ -263,13 +273,13 @@ const english = {};
 export function setLang(to) {
   lang = to === 'lt' ? 'lt' : 'en';
   const put = (id, o, k, lt) => { const e = english[id + k] ??= o[k]; o[k] = lang === 'lt' ? lt : e; };
-  for (const [set, rows] of Object.entries(DATA)) rows.forEach((r, i) => { put(set + i, E[set][i], 'name', r[0]); if (r[1]) put(set + i, E[set][i], 'text', r[1]); });
+  for (const [set, rows] of Object.entries(DATA)) rows.forEach((r, i) => { put(set + i, E[set][i], 'name', r[0]); if (r[1]) put(set + i, E[set][i], 'text', r[1]); if (r[2]) put(set + i, E[set][i], 'short', r[2]); });
   RACES.forEach((r, i) => ['name', 'boon', 'flaw'].forEach((k, n) => put('RACE' + i, E.RACES[i], k, r[n])));
   E.SECRETS.forEach((c, i) => put('SECRET' + i, c, 'riddle', ['Grįžk pas tą, kuris tave palaidojo, ir palaidok jį.', 'Leisk žvakei sudegti iki dešimties ir vis tiek laimėk.', 'Leisk valdovui tau smogti ir susižeisti į tavo odą arba dyglius.', 'Vienas didis smūgis valdovui, dvidešimt penkių stiprumo.', 'Pažadink, kas miega tavo kraujyje, ir įveik tuo valdovą.', 'Varnų karalius mato kiekvieną ranką. Atimk jo akį.', 'Kovoje su valdovu gesink kerus, kol iš jų nieko neliks.'][i]));
   F.FEATS.forEach((f, i) => ['name', 'text'].forEach((k, n) => put('FEAT' + i, f, k, FEATS[i][n])));
   F.GROUPS.forEach((g, i) => put('GROUP', F.GROUPS, i, ['Kampanija', 'Gudrūs ėjimai', 'Svarbūs žingsniai'][i]));
   SKILL.forEach((r, i) => ['name', 'text'].forEach((k, n) => put('LEVEL' + i, LEVELS[i], k, r[n])));
-  E.CARDS.forEach((c, i) => put('CARD' + i, c, 'name', c.twin !== undefined ? TWINS[c.twin] : E.isSpell(i) ? SPELLS[c.el][c.form] : DATA.ARCANA[c.arcana][0]));
+  E.CARDS.forEach((c, i) => put('CARD' + i, c, 'name', c.twin !== undefined ? TWINS[c.twin] : E.isSpell(i) ? (i < 72 && i % 2 ? SPELLS_B : SPELLS)[c.el][c.form] : DATA.ARCANA[c.arcana][0]));
 }
 // "Water Bolt" / "Vandens strėlė"
 export const spellName = c => c.el2 !== undefined ? lang === 'lt' ? `${GEN[c.el]} ir ${GEN[c.el2]} ${E.FORMS[c.form].name.toLowerCase()}` : `${E.ELEMENTS[c.el].name} and ${E.ELEMENTS[c.el2].name} ${E.FORMS[c.form].name}`
@@ -282,7 +292,7 @@ export function describeLT(e, { nm, Nm, is, cardName }) {
     case 'cast': return `${P} ${is(e.p, 'meta', 'meti')} kortą <b>${E.CARDS[e.card].name}</b>${e.rel === 'open' ? `. Kerų pradžia: ${e.to}` : ` ir ${{ fuel: is(e.p, 'sustiprina', 'sustiprini'), quench: is(e.p, 'gesina', 'gesini'), neutral: is(e.p, 'pakeičia', 'pakeiti') }[e.rel]} kerus, ${e.from} → ${e.to}`}.${e.target !== undefined ? ` ${P} ir ${nm(e.target)} apsikeičia vietomis.` : ''}`;
     case 'spark': return `<b>${E.SPARKS[e.el].name}:</b> ${[`kerai sustiprėja dar ${R.flare}`, `${nm(e.p)} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}`, `${nm(e.p)} ${is(e.p, 'gauna', 'gauni')} skydą ${R.bulwark}`, `${on} ${is(e.victim, 'netenka', 'netenki')} kortos`, 'senesnės žymės nuvalytos', `${nm(e.p)} ${is(e.p, 'pavagia', 'pavagi')} ${livesA(e.n)}. Auka: ${on}`][e.el]}.`;
     case 'power': return `<b>${P}: pabunda galia ${E.POWERS[e.race].name}!</b> ${E.POWERS[e.race].text}${e.n ? ` ${P} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}.` : ''}`;
-    case 'pass': return e.guard !== undefined ? `${P} ${is(e.p, 'ginasi', 'giniesi')}. Skydu virsta ${cardName(e.guard)}.`
+    case 'pass': return e.guard !== undefined ? `${P} ${is(e.p, 'ginasi', 'giniesi')}. Skydu virsta ${cardName(e.guard)}: sulaiko ${e.stops}${e.healed ? `, pagydo ${e.healed}` : ''}${e.took ? `, atima ${livesA(e.took)}` : ''}.`
       : `${P} ${is(e.p, 'pasuoja', 'pasuoji')}${e.swap !== undefined ? `, ${is(e.p, 'sumoka', 'sumoki')} ${livesA(R.swapCost)} ir ${is(e.p, 'išmeta', 'išmeti')} kortą: ${cardName(e.swap)}` : ''}.`;
     case 'rooted': return `${P} ${is(e.p, 'praleidžia', 'praleidi')} ėjimą: laiko šaknys.`;
     case 'arcana': return E.ARCANA[e.id].kind === 'seal' ? `${P} ${is(e.p, 'padeda', 'padedi')} užverstą antspaudą.`

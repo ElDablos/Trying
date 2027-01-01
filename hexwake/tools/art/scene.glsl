@@ -1,5 +1,5 @@
 precision highp float;
-uniform vec2 res; uniform float el, two, form, seed, kind; // kind 0 spell, 1 relic (arcana), 3 portrait
+uniform vec2 res; uniform float el, two, form, seed, kind; // kind 1 relic (arcana), 3 portrait
 uniform sampler2D tex;   // relic / portrait height map: r = height, g = glow, b = mask
 uniform vec3 tint;
 #define PI 3.14159265
@@ -21,136 +21,46 @@ void hue(float z,out vec3 d,out vec3 m,out vec3 h,out vec3 c){
  else {d=vec3(.016,.006,.03);m=vec3(.17,.05,.27);h=vec3(.66,.26,.92);c=vec3(.97,.82,1.);} }
 #undef E
 void pal(out vec3 d,out vec3 m,out vec3 h,out vec3 c){hue(el,d,m,h,c);}
-vec3 shade(){return E(0.)?vec3(.05,.05,.17):E(1.)?vec3(.13,.04,.20):E(2.)?vec3(.02,.12,.15):E(3.)?vec3(.15,.09,.24):E(4.)?vec3(.05,.08,.25):vec3(.24,.015,.07);}
-// height of a skyline layer at x: each element has its own silhouette
-float sky(float x,float k){
- float n=fbm(vec2(x*2.1+k*9.,k*3.));
- if(E(2.)) return ridged(vec2(x*.8+k*5.,k))*.75-.22;
- if(E(1.)) return .10*sin(x*5.+k*4.+n*5.)+.16*ridged(vec2(x*1.7+k*3.,k))-.1;
- if(E(3.)) return fbm(vec2(x*1.6+k*7.,k))*.7-.3;
- float w=.17+.05*k, c=floor(x/w), f=fract(x/w)-.5, r=h1(vec2(c,k+3.));   // gothic spires
- float body=.02+.34*r, tip=max(0.,1.-abs(f)*(5.+4.*r))*(.16+.36*r);
- float b=step(abs(f),.33)*body; return max(b,max(b,.02)+tip*step(.35,r))+n*.05-.1;}
-float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
-float strike(vec2 p,vec2 a,vec2 b,float amp,float s){vec2 d=normalize(b-a),n=vec2(-d.y,d.x);float t=dot(p-a,d);
- float o=(fbm(vec2(t*3.2,s))-.5)*amp+(fbm(vec2(t*11.,s+4.))-.5)*amp*.35;p-=n*o*smoothstep(0.,.25,t);return seg(p,a,b);}
-// the caster: robe, hood, raised arm with staff
-float caster(vec2 p,float dir){p.x*=dir; float tat=fbm(vec2(p.x*22.,p.y*7.))-.5;
- float w=mix(.115,.062,smoothstep(0.,.25,p.y)); w=mix(w,.092,smoothstep(.24,.36,p.y)); w=mix(w,.028,smoothstep(.38,.46,p.y));
- float r=max(abs(p.x)-w-.015*sin(p.y*30.)*(1.-smoothstep(.1,.3,p.y)),max(-p.y,p.y-.46));
- // cloak torn sideways by the spell
- float up=smoothstep(.40,.02,p.y); float tail=-.05-.30*pow(up,1.4)-.05*sin(p.y*17.)-tat*.12*up; float cl=max(max(tail-p.x,p.x),max(-p.y+.03+.10*smoothstep(-.12,-.36,p.x)+tat*.06,p.y-.40)); r=min(r,cl);
- float hd=length((p-vec2(.006,.462))*vec2(1.12,.84))-.050; hd=min(hd,seg(p,vec2(-.012,.49),vec2(-.055,.535))-.020*smoothstep(.56,.48,p.y)-.004);
- float arm=min(seg(p,vec2(.05,.36),vec2(.15,.40))-.020,seg(p,vec2(.07,.33),vec2(.12,.36))-.030);
- float st=seg(p,vec2(.145,.0),vec2(.165,.62))-.0065; st=min(st,abs(length((p-vec2(.166,.67))*vec2(1.,.8))-.034)-.007); st=min(st,seg(p,vec2(.166,.70),vec2(.166,.76))-.005);
- return min(min(r,hd),min(arm,st));}
+float seg2(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
 float ringG(float d,float w){return w/(abs(d)+w*.35);}
 
-vec3 spell(vec2 uv){
- vec3 D,M,H,C;pal(D,M,H,C);
- if(two>.5){vec3 d,m,h,c;hue(two-1.,d,m,h,c);float t=smoothstep(-.10,.10,uv.x*.8+uv.y*.35-.1+(fbm(uv*2.4+seed)-.5)*.9);D=mix(D,d,t);M=mix(M,m,t);H=mix(H,h,t);C=mix(C,c,t);}
- vec2 p=uv; vec2 L=vec2(.0,.3);                           // focus of the spell
- vec2 warp=vec2(fbm(p*2.2+seed),fbm(p*2.2+seed+31.))-.5;
- if(E(0.))warp=vec2(warp.x*1.1,warp.y*2.2-.2); if(E(3.))warp*=vec2(2.6,.8); if(E(4.))warp*=.35; if(E(1.))warp.y*=.6;
- vec2 q=p-L, qw=q+warp*.22; float r=length(q), a=atan(q.y,q.x), rw=length(qw), aw=atan(qw.y,qw.x);
- // sky
- float cl=fbm(p*vec2(1.5,2.3)+warp*1.9+seed*.7), cl2=ridged(p*1.4+warp*1.2+seed);
- vec3 col=mix(D,M,smoothstep(.25,.85,cl)*.95);
- vec3 SH=shade(); col=mix(col,SH*(.35+1.5*cl),smoothstep(.35,1.25,r+(cl2-.5)*.7)*.9);
- col+=H*pow(cl2,3.)*.5*smoothstep(1.5,.1,r);
- col*=mix(.45,1.25,smoothstep(1.35,.0,r));
- float shaft=pow(fbm(vec2(a*5.+seed,.5+r*.25)),2.6)*smoothstep(1.7,.1,r);
- col+=mix(M,H,.6)*shaft*(E(4.)?3.4:1.5);
- // the spell itself: e = energy, k = darkness punched into the sky
- float e=0.,k=0.;
- if(F(0.)){ vec2 A=vec2(.78,1.15),B=vec2(-.3,-.36); float d=strike(p,A,B,.55,seed);
-  e=.026/(d+.006)+.10/(d+.22); for(int i=0;i<4;i++){float fi=float(i),t=.25+.17*fi;vec2 S=mix(A,B,t);d=strike(p,S,S+vec2(.5*sin(fi*2.4+seed),-.5),.6,seed+fi*3.);e+=.008/(d+.006);}
-  e+=.09/(length(p-B)+.07);}
- else if(F(1.)){ float ray=pow(fbm(vec2(aw*4.5,seed)),2.)*2.6+pow(abs(sin(a*7.+seed)),18.);
-  e=.085/(rw+.035)+ringG(rw-.44-.07*(fbm(vec2(aw*3.,seed))-.5),.028)*(.45+ray)+ray*.38*smoothstep(1.15,.1,r)+.35*ringG(rw-.72,.012);}
- else if(F(2.)){ float s=aw*2.+log(rw+.03)*4.6; float arm=pow(.5+.5*sin(s),3.);
-  e=arm*smoothstep(1.05,.18,rw)*(.7+1.4*fbm(vec2(s*.8,rw*7.)))+.07/(rw+.04); k=smoothstep(.13,.05,rw)*.0;
-  float d=abs(q.y+.0)-.0; e+=.2*pow(.5+.5*sin(aw*2.+log(rw+.03)*9.),12.);}
- else if(F(3.)){ float w=.10+.15*smoothstep(-.7,1.1,p.y)+.05*sin(p.y*9.+warp.x*9.); float d=abs(p.x+warp.x*.13)-w;
-  e=.05/(max(d,0.)+.04)*(.4+1.5*ridged(vec2(p.x*5.,p.y*1.6-seed)))+.3*smoothstep(.0,-.1,d);
-  for(int i=0;i<4;i++){float y=-.28+.32*float(i),s=.26+.12*float(i);vec2 z=(p-vec2(0.,y))*vec2(1.,3.4);e+=.75*ringG(length(z+warp*.08)-s,.014)*smoothstep(-.35,.1,z.y+.2+s*.4);}}
- else if(F(4.)){ float R=.36,d=r-R; k=smoothstep(.015,-.015,d); float cor=pow(fbm(vec2(a*4.,seed)),1.6)*2.4;
-  e=(1.-k)*(.05/(max(d,0.)+.02)*(.5+cor)*.9+.3*smoothstep(.9,.0,d)*cor); e+=.9*ringG(d,.012);
-  float in1=length(q-vec2(0.,R*.5))-R*.5, in2=length(q+vec2(0.,R*.5))-R*.5; float yy=max(min(in1,q.x),-in2);
-  k*=1.; e+=k*(.5*ringG(yy,.008)+smoothstep(.0,-.03,yy)*(.45+.7*cl2));}
- else if(F(6.)){ vec2 n0=vec2(-.62,.12),n1=vec2(-.2,.66),n2=vec2(.22,.16),n3=vec2(.66,.58);   // leaps from one to the next
-  float d=min(strike(p,n0,n1,.42,seed),min(strike(p,n1,n2,.42,seed+5.),strike(p,n2,n3,.42,seed+9.)));
-  e=.020/(d+.006)+.07/(d+.2); d=min(strike(p,n0,n1,.7,seed+21.),min(strike(p,n1,n2,.7,seed+25.),strike(p,n2,n3,.7,seed+29.))); e+=.007/(d+.006);
-  for(int i=0;i<4;i++){vec2 c=i==0?n0:i==1?n1:i==2?n2:n3;float l=length(p-c);e+=.05/(l+.05)+.55*ringG(l-.115,.008)+.3*ringG(l-.15,.004);}}
- else if(F(7.)){ vec2 A=vec2(-.75,-.28),B=vec2(.5,.80),d1=normalize(B-A),n=vec2(-d1.y,d1.x); float t=dot(p-A,d1),s=dot(p-A,n),l=length(B-A);   // one straight lance
-  float w=.045*smoothstep(0.,1.1,t)*smoothstep(l,l-.28,t)+.004; float d=max(abs(s)-w,max(t-l,-t));
-  e=.016/(max(d,0.)+.010)+1.2*smoothstep(.004,-.01,d); 
-  for(int i=0;i<3;i++){float c=.45+.33*float(i);vec2 z=vec2((t-c)*3.6,s);e+=.8*ringG(length(z)-(.16+.085*float(i)),.012);}
-  e+=.5*pow(fbm(vec2(s*16.,t*1.3)),2.)*smoothstep(.45,0.,abs(s))*smoothstep(l+.1,0.,t);}
- else if(F(8.)){ float s=aw+1.1*log(rw+.05);   // threads drawn into a dark heart
-  float th=pow(ridged(vec2(s*2.2,log(rw+.05)*1.1+seed)),3.)*2.1+pow(.5+.5*sin(s*9.),14.)*.9; k=smoothstep(.20,.13,rw);
-  e=(1.-k)*(th*smoothstep(1.15,.14,rw)+.03/(abs(rw-.19)+.03)); e+=k*.06/(rw+.05);}
- else if(F(9.)){ vec2 z=q*vec2(1.,1.); float R=.74; float lid=max(length(z-vec2(0.,-.46))-R,length(z+vec2(0.,-.46))-R);   // an eye that opens in the sky
-  float iris=r-.20; float ray=pow(fbm(vec2(a*6.,seed)),2.2)*2.6; k=smoothstep(.01,-.02,lid)*.55;
-  e=ringG(lid,.014)*1.1+(1.-smoothstep(-.02,.01,lid))*(.75*ringG(iris,.014)+smoothstep(.02,-.02,iris)*(.35+1.1*ridged(vec2(a*4.,r*5.))));
-  float slit=length(vec2(q.x*4.2,q.y))-.155; float cut=smoothstep(.015,-.015,slit); e*=1.-cut; k=max(k,cut); e+=.35*ringG(slit,.008); e+=smoothstep(.0,.05,lid)*ray*.8*smoothstep(1.3,.3,r);}
- else if(F(10.)){ float R=.44,t=fract(a/PI),tl=pow(t,1.15);   // two comets chasing each other round the ring
-  e=tl*(.055/(abs(r-R-.05*(fbm(vec2(a*3.,seed))-.5))+.016+.03*(1.-t)))*(.6+.8*fbm(vec2(a*6.,r*9.)))+.22*ringG(r-R,.006)+.25*tl*pow(ridged(vec2(aw*2.,rw*6.)),2.)*smoothstep(.34,.0,abs(rw-R));
-  for(int i=0;i<2;i++){vec2 c=vec2(i==0?R:-R,0.);float l=length(q-c);e+=.10/(l+.04)+.5*ringG(l-.14,.008);}}
- else { vec2 z=q; float d=ringG(length(z)-.5,.009)+ringG(length(z)-.43,.005)+.6*ringG(length(z)-.2,.006);
-  float A=PI*2./3.; for(int s=0;s<2;s++){vec2 t=s==0?z:-z; float m=-9.;for(int i=0;i<3;i++){float an=float(i)*A+PI/2.;m=max(m,dot(t,vec2(cos(an),sin(an))));}d+=ringG(m-.215,.007);}
-  float tk=step(.5,h1(vec2(floor(a*9.),floor((length(z)-.43)*46.))))*smoothstep(.435,.44,length(z))*smoothstep(.495,.49,length(z));
-  e=d*.75*(.55+.9*fbm(p*7.+seed))+tk*1.1+.045/(r+.05)+.3*smoothstep(.62,.1,r)*cl2;}
- if(E(2.)){vec2 v=vor(p*5.+warp*2.);e*=.55+.75*smoothstep(.02,.22,v.y);} if(E(1.))e*=.75+.5*ridged(p*4.+warp*3.); if(E(5.))e*=.7+.6*cl;
- col=mix(col,D*.35,k); 
- vec3 glow=mix(H,C,smoothstep(.7,2.6,e))*e; col+=glow*.85;
- // embers, spray, dust
- for(int i=0;i<3;i++){float s=9.+7.*float(i);vec2 g=p*s+warp*3.+float(i)*7.;vec2 id=floor(g),f=fract(g)-.5;float n=h1(id+3.);vec2 o=vec2(h1(id),h1(id+9.))-.5;col+=mix(H,C,n)*step(.82,n)*smoothstep(.12,.0,length(f-o*.7))*1.1*smoothstep(1.5,.3,r);}
- // receding skylines, lit from the spell
- for(int i=0;i<4;i++){float fi=float(i),base=-.30-.17*fi,x=p.x*(1.25-.17*fi);float hgt=base+sky(x+seed*.31+fi*3.7,fi)*(.95-.12*fi);
-  float m=smoothstep(-.004,.004,hgt-p.y);float fog=1.-fi/4.;
-  float lit=exp(-abs(hgt-p.y)*22.)*.55+ridged(p*vec2(3.,5.)+fi*3.)*.16; if(E(1.))lit+=.35*pow(ridged(vec2(p.x*3.,p.y*9.)+fi),3.);
-  vec3 lay=mix(D*.5,mix(M*.55,SH*1.0,.55),fog*.8)+H*lit*.42*(.35+fog)*smoothstep(1.5,.1,length(p-vec2(L.x,hgt)));
-  col=mix(col,lay,m);}
- // cliff and caster, black against the light with a hot rim
- float side=(F(0.)||F(5.))?-1.:F(1.)?0.:1.; if(F(3.))side=-1.; float sc=1.22; vec2 cp=(p-vec2(side*.42,-.93))/sc;
- float g=-.86+.05*(fbm(vec2(p.x*5.,seed))-.5)-.34*smoothstep(.14,.75,abs(p.x-side*.42))-.06*ridged(vec2(p.x*3.,2.));
- float cs=min(caster(cp,side>.5?-1.:1.)*sc,p.y-g); float ca=smoothstep(.004,-.004,cs);
- col+=H*.10*smoothstep(.12,0.,cs)*(1.-ca);
- vec3 blk=D*.32+M*.10*fbm(p*9.); blk+=mix(H,C,.3)*smoothstep(-.022,-.002,cs)*.85*smoothstep(-1.1,-.2,p.y);
- col=mix(col,blk,ca);
- if(F(0.)==false){vec2 orb=vec2(.166,.67);orb.x*=side>.5?-1.:1.;col+=C*.010/(dot(cp-orb,cp-orb)+.004)*.35;}
- return col;}
 
-vec3 relief(vec2 st,vec2 uv,float metal){ // lit height map
- float e=1.6/res.x; vec4 t=texture2D(tex,st);
- float hx=texture2D(tex,st+vec2(e,0)).r-texture2D(tex,st-vec2(e,0)).r, hy=texture2D(tex,st+vec2(0,e)).r-texture2D(tex,st-vec2(0,e)).r;
- float e2=e*5.; hx+=.5*(texture2D(tex,st+vec2(e2,0)).r-texture2D(tex,st-vec2(e2,0)).r); hy+=.5*(texture2D(tex,st+vec2(0,e2)).r-texture2D(tex,st-vec2(0,e2)).r);
- float g=fbm(uv*11.)*.5+fbm(uv*34.)*.3; vec2 gn=vec2(fbm(uv*20.+.05)-fbm(uv*20.-.05),fbm(uv*20.+9.)-fbm(uv*20.+9.1))*.9;
- vec3 n=normalize(vec3(-vec2(hx,hy)*3.4+gn*.35,1.)); vec3 l=normalize(vec3(-.55,.75,.6)),l2=normalize(vec3(.8,-.45,.35));
- float df=max(dot(n,l),0.),sp=pow(max(dot(reflect(-l,n),vec3(0,0,1)),0.),metal>.5?14.:7.),rm=max(dot(n,l2),0.);
- vec3 base=mix(vec3(.11,.105,.12),vec3(.42,.40,.42),df)*(.45+g*1.0); base=mix(base,base*(tint*1.7+.25),.5);
- if(metal>.5)return base*base*(.35+t.r*5.2)+base*.22+vec3(1.,.93,.84)*(sp*1.25+pow(df,6.)*.16)+tint*pow(rm,2.)*.95;
- return base*(.35+t.r*.95)+vec3(1.,.95,.88)*sp*.28+tint*pow(rm,2.)*.75;}
+uniform sampler2D back; uniform float gild;   // the altar behind a relic; how much of the metal takes the colour of its tint
+float ht(vec2 p){return texture2D(tex,p).r;}
+// What polished metal sees around it: a dark hall, a tall window to the left, candles below.
+vec3 around(vec3 r){vec3 c=mix(vec3(.05,.045,.06),vec3(.30,.32,.42),smoothstep(-.3,.9,r.y));
+ c+=vec3(1.05,1.08,1.2)*smoothstep(.22,.05,abs(r.x+.42))*smoothstep(-.1,.35,r.y)*(.55+.45*step(.06,abs(fract(r.y*3.)-.5)));
+ c+=vec3(1.,.55,.22)*.75*smoothstep(-.05,-.7,r.y)*smoothstep(.9,.2,abs(r.x-.25));return c+tint*.55*pow(max(0.,r.x),2.);}
+vec3 relief(vec2 st,vec2 uv,float metal){ // a lit height map: shadows, hollows, worn edges, reflections
+ vec2 px=1.6/res;float h=ht(st);vec2 d=vec2(0.);float ao=0.,near=0.;
+ for(int i=1;i<4;i++){float s=i==1?1.:i==2?2.6:6.;vec2 e=px*s;d+=vec2(ht(st+vec2(e.x,0.))-ht(st-vec2(e.x,0.)),ht(st+vec2(0.,e.y))-ht(st-vec2(0.,e.y)))*(i==1?1.1:i==2?.8:.55);}
+ for(int i=0;i<16;i++){float a=float(i)*2.399,q=sqrt(float(i)+.5)*.25;vec2 o=vec2(cos(a),sin(a))*q*.045*vec2(1.,res.x/res.y);float k=ht(st+o);ao+=max(0.,k-h);near+=k;}
+ ao=clamp(1.-ao/16.*2.6,.12,1.);float wear=smoothstep(.02,.22,h-near/16.);
+ vec3 l=normalize(vec3(-.55,.72,.55));float sh=1.;for(int i=1;i<16;i++){float k=float(i)*.0042;sh=min(sh,1.-smoothstep(0.,.14,ht(st+l.xy*k*vec2(1.,res.x/res.y))-h-k*7.));}sh=mix(.30,1.,sh);
+ float gr=fbm(uv*9.+seed),fine=fbm(uv*42.);vec2 gn=vec2(fbm(uv*16.+.06)-fbm(uv*16.-.06),fbm(uv*16.+9.)-fbm(uv*16.+9.12))*(metal>.5?.55:1.1);
+ vec3 n=normalize(vec3(-d*3.1+gn,1.)),v=vec3(0.,0.,1.);float df=max(dot(n,l),0.)*sh,hl=max(dot(n,normalize(l+v)),0.),rim=pow(max(dot(n,normalize(vec3(.8,-.45,.35))),0.),2.);
+ if(metal>.5){vec3 b=mix(vec3(.60,.59,.62),tint,gild);b=mix(b*b*.9,b,.35);b=mix(b*vec3(.30,.27,.28),b,smoothstep(.15,.75,h)*.75+.25);   // hollows stay tarnished
+  b*=.72+.5*gr;vec3 rf=around(reflect(-v,n));vec3 c=b*(df*1.15+.13)*ao+b*rf*(1.25+.8*fine)*ao*mix(.55,1.,sh);
+  c+=mix(b,vec3(1.,.95,.86),.55)*(pow(hl,42.)*2.1+pow(hl,9.)*.28)*sh;c+=mix(b,vec3(1.),.4)*wear*.42*ao;return c+tint*rim*.50*ao;}
+ vec3 b=mix(vec3(.16,.15,.17),vec3(.50,.47,.48),gr)*(.75+.5*fine);b=mix(b,b*(tint*1.5+.35),.45);
+ return (b*(df*1.5+.16)+vec3(1.,.95,.88)*pow(hl,12.)*.22*sh+b*wear*.7)*ao*(.45+h*.85)+tint*rim*.65*ao;}
 
-vec3 relic(vec2 uv,vec2 st){ float r=length(uv-vec2(0.,.12)),a=atan(uv.y-.12,uv.x); vec2 w=vec2(fbm(uv*2.+seed),fbm(uv*2.+seed+9.))-.5;
- vec3 dk=tint*.07+vec3(.012,.01,.014); vec3 col=mix(dk,tint*.42,smoothstep(.25,.9,fbm(uv*1.7+w*2.4))*smoothstep(1.5,.2,r));
- col+=tint*pow(fbm(vec2(a*5.,seed)),2.5)*2.6*smoothstep(1.4,.15,r);
- col+=tint*.45*(ringG(r-.74,.006)+ringG(r-.69,.003))*(.4+fbm(uv*6.)); 
- for(int i=0;i<12;i++){float an=float(i)*PI/6.;vec2 c=vec2(0.,.12)+.74*vec2(cos(an),sin(an));col+=tint*.0032/(dot(uv-c,uv-c)+.0012)*.5;}
- // altar smoke below
- col=mix(col,tint*.13+.01,smoothstep(-.35,-1.2,uv.y+(fbm(uv*3.+w)-.5)*.7)*.85);
- vec4 t=texture2D(tex,st); float halo=0.; for(int i=0;i<16;i++){float an=float(i)*PI/8.;vec2 o=vec2(cos(an),sin(an)*res.x/res.y);halo+=texture2D(tex,st+o*.03).b*.6+texture2D(tex,st+o*.075).b*.4;}
- col+=mix(tint,vec3(1.),.4)*halo/16.*1.1;
- col=mix(col,relief(st,uv,1.),smoothstep(.35,.65,t.b)); col+=mix(tint,vec3(1.),.45)*t.g*t.g*1.7; return col;}
-
+vec3 relic(vec2 uv,vec2 st){ float r=length(uv-vec2(0.,.12)),a=atan(uv.y-.12,uv.x);
+ vec3 col=texture2D(back,st).rgb;col=pow(col,vec3(1.25))*1.25;col+=tint*.16*smoothstep(1.1,.1,r);
+ // a ring of runes turns behind it
+ col+=tint*(.55*ringG(r-.80,.005)+.35*ringG(r-.70,.003))*(.35+fbm(uv*6.));float sec=floor((a/PI+1.)*12.),f=fract((a/PI+1.)*12.)-.5;
+ vec2 g=vec2(f*.26,r-.75);float ru=min(min(abs(g.x+.02*(h1(vec2(sec,1.))-.5)),seg2(g,vec2(-.022,.022*(h1(vec2(sec,2.))-.5)*2.),vec2(.022,.022*(h1(vec2(sec,3.))-.5)*2.))),seg2(g,vec2(0.,.024),vec2(.02*sign(h1(vec2(sec,4.))-.5),.0)));
+ col+=mix(tint,vec3(1.),.3)*smoothstep(.006,.001,ru)*step(abs(g.y),.027)*.8;
+ vec4 t=texture2D(tex,st);float halo=0.,sd=0.;for(int i=0;i<16;i++){float an=float(i)*PI/8.;vec2 o=vec2(cos(an),sin(an)*res.x/res.y);halo+=texture2D(tex,st+o*.022).b*.6+texture2D(tex,st+o*.07).b*.4;sd+=texture2D(tex,st+o*.03+vec2(-.02,.03)).b;}
+ col*=1.-.45*sd/16.;col+=mix(tint,vec3(1.),.25)*pow(halo/16.,1.5)*.85;
+ col=mix(col,relief(st,uv,1.),smoothstep(.35,.65,t.b));col+=mix(tint,vec3(1.),.35)*t.g*t.g*1.9+tint*t.g*.35;return col;}
 vec3 bust(vec2 uv,vec2 st){ vec3 D,M,H,C;pal(D,M,H,C); vec2 w=vec2(fbm(uv*1.6+seed),fbm(uv*1.6+seed+9.))-.5;
  float r=length(uv-vec2(0.,.15)); vec3 col=mix(D,M*.9,smoothstep(.3,.8,fbm(uv*1.8+w*2.6))); col+=H*pow(ridged(uv*1.5+w*1.6),3.)*.75*smoothstep(1.5,.3,r);
  vec4 t=texture2D(tex,st); vec3 b=relief(st,uv,0.); float m=smoothstep(.3,.7,t.b);
  col=mix(col,b*mix(1.,.35,smoothstep(-.2,-1.1,uv.y)),m); col+=mix(H,C,smoothstep(.35,1.,t.g))*t.g*1.5; return col;}
 
 void main(){ vec2 st=gl_FragCoord.xy/res, uv=(gl_FragCoord.xy*2.-res)/res.x; vec3 c;
- if(kind<.5)c=spell(uv*vec2(.82)); else if(kind<1.5)c=relic(uv,st); else c=bust(uv,st);
+ if(kind<1.5)c=relic(uv,st); else c=bust(uv,st);
  c=max(c,0.); c=c/(1.+c*.38); c=pow(c,vec3(.80)); 
  float lum=dot(c,vec3(.3,.55,.15)); c=mix(vec3(lum),c,1.08);
  vec2 v=st-.5; c*=1.-dot(v,v)*(kind<2.5&&kind>1.5?.5:1.05); c+=(h1(gl_FragCoord.xy)-.5)*.022;

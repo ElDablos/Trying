@@ -22,6 +22,7 @@ export const RULES = {
   guardShare: 0.5,   // a guard blocks this share of its card's power, rounded up
   desperate: 1,      // extra cards held at half life or less
   arcanaGuard: 2,    // what an arcana is worth as a guard
+  shieldFire: 3, shieldWater: 3, shieldEarth: 2, shieldShadow: 2,   // what its element adds
   flare: 2, mist: 2, bulwark: 2, siphon: 1,     // element sparks
   eventEvery: 3, moon: 3, fuse: 5, level: 8,     // round events
   bossGuard: 4, bossHeal: 3,                                    // campaign bosses
@@ -54,6 +55,16 @@ export const SPARKS = [
   { name: 'Siphon', text: `Steal ${RULES.siphon} life from the weaver before you.` },
 ];
 
+// Shields: what a guard's element does on top of its number.
+export const SHIELDS = [
+  { name: 'Burning shield', short: `strikes back for ${RULES.shieldFire}`, text: `When the hex lands on you, whoever cast it last loses ${RULES.shieldFire} life.` },
+  { name: 'Healing shield', short: `heals you ${RULES.shieldWater}`, text: `You heal ${RULES.shieldWater} at once.` },
+  { name: 'Stone shield', short: `${RULES.shieldEarth} stronger`, text: `It blocks ${RULES.shieldEarth} more.` },
+  { name: 'Feather shield', short: 'draws a card', text: 'You draw a new card at once.' },
+  { name: 'Holy shield', short: 'stops brands', text: 'You are no longer exposed, and no brand of the hex touches you.' },
+  { name: 'Hungry shield', short: `takes ${RULES.shieldShadow} life`, text: `You take ${RULES.shieldShadow} life from whoever cast the hex last.` },
+];
+
 export const FORMS = [
   { id: 'bolt', name: 'Bolt', text: 'Aim the hex at any one player.' },
   { id: 'nova', name: 'Nova', text: 'The hex now hits everyone except you.' },
@@ -79,20 +90,30 @@ export const BRANDS = [
   { name: 'Drain', text: `The last weaver heals ${RULES.drain} for each victim.` },
 ];
 
+// Every spell is named after its picture: no two cards share a picture.
 const NAMES = [
-  ['Cinder Lance', 'Wildfire', 'Leaping Ember', 'Bellows', 'Phoenix Turn', 'Searing Mark', 'Running Flame', 'Molten Needle', 'Hungry Fire', 'Trial by Fire', 'Ember Waltz'],
-  ['Riptide Spear', 'Flood', 'Crosscurrent', 'High Tide', 'Still Water', 'Frostbite', 'Breaking Waves', 'Ice Pick', 'Undertide', 'Watery Grave', 'Turning Tide'],
-  ['Stone Javelin', 'Landslide', 'Fault Line', 'Mountain Heart', 'Turned Soil', 'Grasping Root', 'Tremor', 'Iron Thorn', 'Drinking Roots', 'Weight of Stone', 'Shifting Sands'],
-  ['Skylance', 'Tempest', 'Weathervane', 'Gathering Gale', 'Updraft', 'Scattering Wind', 'Forked Lightning', 'Razor Wind', 'Stolen Breath', 'Eye of Heaven', 'Change of Wind'],
-  ['Sunspear', 'Daybreak', 'Prism', 'Zenith', 'Absolution', 'Blinding Seal', 'Dancing Light', 'Purest Ray', 'Golden Thirst', 'High Noon', 'Mirror Light'],
-  ['Night Needle', 'Eclipse', 'Long Shadow', 'Deepening Dark', 'Dark Bargain', 'Leech Sigil', 'Creeping Gloom', 'Silent Blade', 'Vampire Kiss', 'Black Sentence', 'Shadow Step'],
+  ['Pyre Caller', 'Phoenix', 'Infernal Gate', 'Hell Dragon', 'Hourglass of Ash', 'Demon Skull', 'Chained Sun', 'Hellforged Blade', 'Cup of Cinders', 'Throne of Flames', 'Infernal Pact'],
+  ['Sea Serpent', 'The Kraken', 'Sunken Bell', 'Drowned King', 'Grail of Tides', 'Leviathan Skull', 'Chained Pearl', 'Drowned Reaper', 'Drowned Hand', 'Angel of the Deep', 'Sunken Coffin'],
+  ['Grave Reaper', 'Hanging Tree', 'Cemetery Gate', 'Barrow King', 'Restless Coffin', 'Grave Spider', 'Thing Below', 'Warden\'s Sword', 'Hand from the Grave', 'Funeral Bell', 'Barrow Pact'],
+  ['Storm Raven', 'Falling Star', 'Tower of Winds', 'Sky Dragon', 'Hourglass of Storms', 'Eye of the Storm', 'Chained Thunder', 'Sky Caller', 'Claw of the Gale', 'Storm Seraph', 'Cage of Winds'],
+  ['Dawn Caller', 'Cathedral Star', 'Heaven\'s Door', 'Crown of the Sun', 'Holy Grail', 'Skull of a Saint', 'Cathedral Bell', 'Blade of Saints', 'Gilded Spider', 'Golden Archangel', 'Empty Throne'],
+  ['Moon Reaper', 'Black Star', 'Midnight Tower', 'Nightmare Tree', 'Midnight Hourglass', 'The Watcher', 'Captive Soul', 'Night Weaver', 'Vampire\'s Coffin', 'Crown of Nightmares', 'Midnight Pact'],
+];
+// The stronger copy of a common spell has a name and a picture of its own.
+const NAMES_B = [
+  ['Burning Seraph', 'Burning Tree', 'Tower of Embers', 'Cinder King', 'Coffin of Embers', 'Demon\'s Grasp'],
+  ['Storm Caller', 'Drowned Star', 'Sunken Gate', 'Crown of Pearls', 'Cage of the Deep', 'Eye of the Abyss'],
+  ['Grave Caller', 'Bramble Star', 'Hanging Cage', 'Moss Throne', 'Gravedigger\'s Hour', 'Skull of the Barrow'],
+  ['Skyfall Blade', 'Cloud Kraken', 'Throne of Clouds', 'Cloud King', 'Chalice of Winds', 'Storm Skull'],
+  ['Gilded Raven', 'Golden Dragon', 'Sacred Pact', 'Gilded King', 'Saint\'s Hourglass', 'All-Seeing Eye'],
+  ['Midnight Raven', 'Nightmare Dragon', 'Midnight Gate', 'King of Nightmares', 'Fallen Angel', 'Nightmare Skull'],
 ];
 
 // One shared deck of 156 cards: 114 spells and 42 arcana.
 // 72 spells: 6 elements x 6 forms x 2 copies. The copies differ by 2 power (1-5).
 export const CARDS = [];
 for (let el = 0; el < 6; el++) for (let form = 0; form < 6; form++) for (let c = 0; c < 2; c++) {
-  CARDS.push({ id: CARDS.length, el, form, power: 1 + ((el + form) % 3) + c * 2, name: NAMES[el][form] });
+  CARDS.push({ id: CARDS.length, el, form, power: 1 + ((el + form) % 3) + c * 2, name: (c ? NAMES_B : NAMES)[el][form] });
 }
 
 // 42 arcana: 12 skills x 2 copies and 18 relics, one of each. Rites work at once.
@@ -167,9 +188,9 @@ for (const relic of [false, true]) for (let k = 0; k < ARCANA.length; k++) if (!
 // 12 twin spells, one of each: every pair of elements that are not opposites.
 // Matched by one of their elements, they turn the hex into the other.
 export const TWINS = [
-  [0, 2, 7, 3, 'Magma Lance'], [0, 3, 1, 3, 'Firestorm'], [0, 4, 4, 3, 'Solar Rebirth'], [0, 5, 5, 2, 'Hellbrand'],
-  [1, 2, 5, 2, 'Quagmire'], [1, 3, 2, 3, 'Waterspout'], [1, 4, 4, 3, 'Holy Water'], [1, 5, 8, 3, 'Abyssal Tide'],
-  [2, 4, 7, 3, 'Crystal Spike'], [2, 5, 3, 2, 'Gravequake'], [3, 4, 6, 3, 'Heavenly Thunder'], [3, 5, 10, 3, 'Phantom Wind'],
+  [0, 2, 7, 3, 'Magma Dragon'], [0, 3, 1, 3, 'Comet Star'], [0, 4, 4, 3, 'Crown of Flames'], [0, 5, 5, 2, 'Hellfire Eye'],
+  [1, 2, 5, 2, 'Mire Oak'], [1, 3, 2, 3, 'Tempest Gate'], [1, 4, 4, 3, 'Hourglass of Tears'], [1, 5, 8, 3, 'Abyssal Kraken'],
+  [2, 4, 7, 3, 'Angel of Graves'], [2, 5, 3, 2, 'Bone Tower'], [3, 4, 6, 3, 'Shackles of Heaven'], [3, 5, 10, 3, 'Phantom Reaper'],
 ];
 TWINS.forEach(([el, el2, form, power, name], twin) => CARDS.push({ id: CARDS.length, el, el2, form, power, name, twin }));
 // 30 rare spells: the last five forms, one of each element.
@@ -322,7 +343,7 @@ export function newGame(seats, seed, { ghosts = false, short = false, events = f
       omen: null, burn: 0, chill: 0, rooted: false, dazzled: false,
       chillNext: 0, rootNext: false, dazzleNext: false,
       used: false, seal: -1, bloom: 0, blight: 0, bond: -1, haste: false,
-      guard: 0, guarded: false, passed: 0, spent: false, nightfall: false,
+      guard: 0, guarded: false, shield: -1, passed: 0, spent: false, nightfall: false,
     })),
   };
   setup?.(s);
@@ -361,7 +382,7 @@ function draw(s, p) {
 }
 export function refill(s, p, extra = 0) {
   // A card set aside as a guard is not replaced until the round is over.
-  while (p.hand.length < handSize(p) + extra - (p.guarded ? 1 : 0)) {
+  while (p.hand.length < handSize(p) + extra - (p.guarded && !wardOf(p, AIR) ? 1 : 0)) {
     if (!draw(s, p)) break;
   }
 }
@@ -412,7 +433,7 @@ function startRound(s, ev) {
     const p = s.players[i];
     p.haunted = false;
     p.omen = { kind: j % 2 ? 'exposed' : 'warded', el: els[j] };
-    p.used = p.guarded = p.nightfall = p.haste = false; p.bond = -1; p.guard = 0; p.passed = 0;
+    p.used = p.guarded = p.nightfall = p.haste = false; p.bond = -1; p.guard = 0; p.shield = -1; p.passed = 0;
     p.rooted = p.rootNext; p.dazzled = p.dazzleNext; p.chill = Math.min(2, p.chillNext);
     p.rootNext = p.dazzleNext = false; p.chillNext = 0;
     if (s.eye >= 0 && rivals(s, i, s.eye)) p.dazzled = true;
@@ -484,7 +505,11 @@ export function relation(spell, card) {
 // Pure: the hex that would exist after player i plays this action.
 export const wakesAt = p => Math.floor(p.max * (wears(p, FEATHER) ? .75 : .5));
 export const awake = p => p.alive && !p.spent && (!!p.woken || p.life <= wakesAt(p));
-export const guardValue = (p, id) => isSpell(id) ? Math.ceil(powerOf(p, CARDS[id]) * RULES.guardShare) : RULES.arcanaGuard;
+export const shieldsOf = id => [CARDS[id].el, CARDS[id].el2].filter(e => e !== undefined);   // a twin brings both its elements
+const wardOf = (p, el) => p.guarded && (p.shield ?? -1) >= 0 && shieldsOf(p.shield).includes(el);
+export const guardValue = (p, id) => isSpell(id) ? Math.ceil(powerOf(p, CARDS[id]) * RULES.guardShare) + (shieldsOf(id).includes(EARTH) ? RULES.shieldEarth : 0) : RULES.arcanaGuard;
+// Guarding answers a hex that is about to hurt you. Nothing stops a piercing one.
+export const canGuard = (s, i = s.turn) => s.phase === 'weave' && !s.players[i].guarded && s.spell.form !== PIERCE && s.spell.targets.includes(i) && impact(s, s.spell, i) < 0;
 
 // Pure: the hex after player i uses their race power on it.
 export function empower(s, i, a) {
@@ -583,7 +608,7 @@ export function legalActions(s) {
   }
   if (s.phase === 'weave') {
     for (const a of awake(p) ? [{ type: 'power' }, ...living(s).map(target => ({ type: 'power', target }))] : []) if (isLegal(s, a)) out.push(a);
-    if (!p.guarded) for (const g of p.hand) out.push({ type: 'pass', guard: g });
+    if (canGuard(s, i)) for (const g of p.hand) out.push({ type: 'pass', guard: g });
     out.push({ type: 'pass' });
   }
   return out;
@@ -643,7 +668,7 @@ export function isLegal(s, a) {
     return a.target === undefined && (p.race !== TIDE || s.spell.targets.length < living(s).length);
   }
   if (a.type === 'secret') return (p.secret ?? -1) >= 0 && !p.told && !secretBlocked(s);
-  if (a.type === 'pass' && a.guard !== undefined) return s.phase === 'weave' && a.swap === undefined && !p.guarded && p.hand.includes(a.guard);
+  if (a.type === 'pass' && a.guard !== undefined) return a.swap === undefined && canGuard(s) && p.hand.includes(a.guard);
   if (a.type === 'pass') return s.phase === 'weave' && (a.swap === undefined || (p.race !== STONE && p.life > RULES.swapCost && p.hand.includes(a.swap)));
   if (a.type === 'arcana') {
     const k = c && ARCANA[c.arcana];
@@ -705,19 +730,29 @@ export function apply(s, a) {
     else s.spell = empower(s, i, a);
     return ev;   // your turn continues
   } else {
+    let stops, gains = {};
     // 1: passed, out until the next round. 2: only missed a turn. 3: passed in the campaign, which only lasts until the
     // hex changes, or a boss with servants could weave on with nobody left to answer. Declining to change your own hex is not a pass.
     if (s.spell.last !== i) p.passed = s.boss ? 3 : 1;
     if (a.swap !== undefined) { p.hand.splice(p.hand.indexOf(a.swap), 1); s.discard.push(a.swap); p.life -= RULES.swapCost; }
-    if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); s.discard.push(a.guard); p.guard += guardValue(p, a.guard); p.guarded = true; }
+    if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); s.discard.push(a.guard); stops = guardValue(p, a.guard); p.guard += stops; p.guarded = true; p.shield = a.guard; gains = raise(s, i); }
     p.nightfall = p.haste = false;
     refill(s, p);
-    ev.push({ t: 'pass', p: i, swap: a.swap, guard: a.guard });
+    ev.push({ t: 'pass', p: i, swap: a.swap, guard: a.guard, stops, ...gains });
     const due = s.toll >= 0 && (p.passed === 1 || p.passed === 3) && rivals(s, s.toll, i) ? Math.min(RULES.toll, p.life - 1) : 0;
     if (due) { p.life -= due; ev.push({ t: 'toll', p: i, n: due }); }
   }
   advance(s, ev);
   return ev;
+}
+
+// A card becomes a shield: what its element does at once.
+function raise(s, i) {
+  const p = s.players[i], q = s.players[s.spell.last], out = { healed: 0, took: 0 };
+  if (wardOf(p, WATER)) out.healed = mend(s, i, RULES.shieldWater);
+  if (wardOf(p, LIGHT) && p.omen?.kind === 'exposed') p.omen = null;
+  if (wardOf(p, SHADOW) && rivals(s, s.spell.last, i)) { const n = Math.min(RULES.shieldShadow, q.life - 1); q.life -= n; out.took = n; mend(s, i, n); }
+  return out;
 }
 
 function spark(s, i, el, before, ev) {
@@ -816,6 +851,7 @@ function land(s, ev) {
     }
   } else {
     for (const h of struck) {
+      if (wardOf(s.players[h.p], FIRE) && rivals(s, sp.last, h.p)) change[sp.last] -= RULES.shieldFire;
       if (h.raw >= 0) continue;
       let n = -h.raw;
       const p = s.players[h.p];
@@ -853,6 +889,7 @@ function land(s, ev) {
     const victims = struck.filter(h => h.raw < 0);
     for (const h of victims) for (const b of sp.brands) {
       const p = s.players[h.p];
+      if (wardOf(p, LIGHT)) continue;
       if (b === FIRE) p.burn += RULES.burn;
       else if (b === WATER) p.chillNext++;
       else if (b === EARTH) p.rootNext = true;

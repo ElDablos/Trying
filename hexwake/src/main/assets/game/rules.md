@@ -31,7 +31,7 @@ Some cards only make sense at a bigger table, so they are not dealt where they d
 
 ## Spells
 
-Every spell has an **element**, a **form** and a **power** from 1 to 5. For the six common forms there are two copies of each element and form pairing, one 2 power stronger than the other. The five rare forms and the twin spells exist only once each.
+Every spell has an **element**, a **form** and a **power** from 1 to 5. For the six common forms there are two copies of each element and form pairing, one 2 power stronger than the other. Each copy has its own name and picture. The five rare forms and the twin spells exist only once each.
 
 ### Elements decide the number
 
@@ -99,7 +99,17 @@ If the leader holds no spells, they discard their hand and draw a new one.
 
 When you pass you may also do **one** of these:
 
-- **Guard.** Set aside any card, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round. An arcana guards for 2. You can guard once a round, and the card is not replaced until the round is over.
+- **Guard.** When a hex is about to harm you, you can set a card aside as your shield as you pass, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round, and its element adds an effect of its own. A twin spell brings both. An arcana guards for 2 and adds nothing. You can guard once a round, not against Pierce, and the card is not replaced until the round is over.
+
+| Element | Shield | What it adds |
+|---|---|---|
+| Fire | Burning shield | When the hex lands on you, whoever cast it last loses 3 life. |
+| Water | Healing shield | You heal 3 at once. |
+| Earth | Stone shield | It blocks 2 more. |
+| Air | Feather shield | You draw a new card at once. |
+| Light | Holy shield | You are no longer exposed, and no brand of the hex touches you. |
+| Shadow | Hungry shield | You take 2 life from whoever cast the hex last. |
+
 - **Swap.** Throw away a card and draw a new one. It costs **2 life**, everyone sees the card, and you cannot do it with 2 life or less.
 
 ### Who has done what
@@ -121,7 +131,7 @@ Some cards move players to new seats, skip them or turn the order around. A new 
 - Everyone who has not passed still gets one answer to each hex, wherever they sit. Whoever cast it is not asked again until it changes.
 - **Trade** swaps the danger too. If the hex is aimed at you and not at your rival, it is aimed at them after the trade.
 - Shift and Chain follow the seats as they are now, so a move can change who they reach.
-- A card that would do nothing right now cannot be played. Tap it to read why. It still works as a guard.
+- A card that would do nothing right now cannot be played. Tap it to read why. It can still be your shield when a hex is about to harm you.
 
 ## The seven strands
 

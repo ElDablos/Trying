@@ -27,6 +27,9 @@ float figure(vec3 p,float king){
   vec3 f=vec3(abs(p.x),p.yz);vec3 m=f-vec3(.13,1.18,-.27);d=smin(d,length(m*vec3(.8,.8,.55))-.085,.08);             // sleeves meet on the hilt
   if(king>.5){float r=length(q.xz),k=abs(mod(a+.2618,.5236)-.2618)*r,h=.30+.13*cos(a*3.)*cos(a*3.)+.1*smoothstep(.5,.0,abs(a));d=min(d,max(abs(r-.165-.12*max(q.y-.1,0.))-.012,max(.08-q.y,q.y-.13)));d=min(d,max(max(k-.035*clamp((h-q.y)*5.,0.,1.),abs(r-.165-.12*max(q.y-.1,0.))-.014),max(.1-q.y,q.y-h))*.6);}
   return d;}
+#ifdef CARD
+#define map nave   // on the cards the nave is only one of six places
+#endif
 float map(vec3 p){
   float x=abs(p.x),c=cell(p.z),m=mid(p.z),d=p.y;
   // clustered pillars
@@ -52,6 +55,7 @@ float map(vec3 p){
   // the far wall, steps, altar with its spires
   d=min(d,END-p.z);
   d=min(d,box(vec3(p.x,p.y-.1,p.z-END+2.),vec3(4.,.22,4.2)));d=min(d,box(vec3(p.x,p.y-.4,p.z-END+1.6),vec3(3.,.25,2.9)));
+#ifndef CARD
   // the crowned giant before the window
   vec3 g=(p-vec3(0.,.6,END-3.2))/2.75;if(abs(p.x)<4.&&p.z>END-7.)d=min(d,figure(g,1.)*2.75*.7);else d=min(d,max(1.,END-6.-p.z));
   // hooded guardians against the pillars
@@ -60,13 +64,19 @@ float map(vec3 p){
   vec3 k3=vec3(p.x,p.y-8.3,mod(p.z-1.,BAY*2.)-BAY);float cr=length(k3.xz),ca=atan(k3.z,k3.x);float hoop=length(vec2(cr-1.05,k3.y))-.055;
   hoop=min(hoop,length(vec2(cr-.5,k3.y-.55))-.035);hoop=min(hoop,max(cr-.03-.02*sin(p.y*30.),-k3.y));float sa=abs(mod(ca,1.0472)-.5236)*cr;hoop=min(hoop,max(length(vec2(sa,k3.y-.55+(cr-.5)*1.))-.022,abs(cr-.78)-.3));
   hoop=min(hoop,max(length(vec2(abs(mod(ca+.5236,1.0472)-.5236)*cr,cr-1.05))-.05*clamp(1.-abs(k3.y)*2.6,0.,1.),abs(k3.y)-.38)*.7);d=min(d,hoop*.9);
+#endif
   return d*.9;
 }
+#ifdef CARD
+#undef map
+float map(vec3 p);
+#endif
 vec3 nor(vec3 p){vec2 e=vec2(.004,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
 float march(vec3 o,vec3 d,float far){float t=.02;for(int i=0;i<150;i++){float h=map(o+d*t);if(h<.0012*t+.0004||t>far)break;t+=h;}return t;}
 // Moonlight falls through the left windows.
 const vec3 L=vec3(-.60,.80,.42);
 float beam(vec3 p){float t=(p.x+3.1)/.60;if(t<0.)return 0.;vec3 q=p+L*t;float w=clere(vec2(mid(q.z),q.y));return smoothstep(.10+.02*t,-.10-.02*t,w)*step(7.,q.y);}
+//== cards.mjs takes everything above this line
 // Stained glass of the end wall: one hue, so nothing in front of it gets lost.
 const vec2 ROSE=vec2(0.,9.35);
 float glassy(vec2 p){   // 1 where there is glass, 0 where there is stone

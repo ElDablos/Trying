@@ -14,7 +14,7 @@ const take = () => defs.join('');
 
 // ---- arcana relics, 72 x 100 field
 const T = { heal: [.16, .95, .5], guard: [.25, .55, 1], antiheal: [1, .10, .28], trick: [.66, .35, 1] };
-const relic = (name, tint, body, glow = '', seed = 1) => { const d = take(), h = doc('0 0 72 100', body, d); return { name, w: 360, h: 500, tint, u: { kind: 1, seed }, height: h, mask: doc('0 0 72 100', white(body)), glow: doc('0 0 72 100', glow || white(body)) }; };
+const relic = (name, tint, body, glow = '', seed = 1) => { const d = take(), h = doc('0 0 72 100', body, d); return { name, w: 432, h: 600, q: .8, tint, back: Object.keys(T).find(k => T[k] === tint), u: { kind: 1, seed, gild: .30 }, height: h, mask: doc('0 0 72 100', white(body)), glow: doc('0 0 72 100', glow || white(body)) }; };
 const W = (d, w = 1.6) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round"/>`, dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`;
 const heart = 'M36 66C16 53 12 42 15 33C18 23 31 22 36 32C41 22 54 23 57 33C60 42 56 53 36 66Z';
 const half = s => s + `<g transform="translate(72 0) scale(-1 1)">${s}</g>`;
@@ -116,31 +116,40 @@ const bosses = [
 ];
 
 // ---- metal frames. "cut" keeps only the metal, so the picture behind shows through.
-const metal = (name, w, h, vb, body, tint = [.62, .6, .66], q = .86, seed = 4, glow = '') => { const d = take(); return { name, w, h, q, cut: true, tint, u: { kind: 1, seed }, height: doc(vb, body, d), mask: doc(vb, white(body)), glow: doc(vb, glow), soft: [[.4, .6], [1.6, .4]] }; };
-const win = 'M22 404V178C24 104 98 60 180 24C262 60 336 104 338 178V404Q338 412 330 412H30Q22 412 22 404Z';
+const metal = (name, w, h, vb, body, tint = [.62, .6, .66], q = .86, seed = 4, glow = '') => { const d = take(); return { name, w, h, q, cut: true, tint, u: { kind: 1, seed, gild: 1 }, height: doc(vb, body, d), mask: doc(vb, white(body)), glow: doc(vb, glow), soft: [[.4, .6], [1.6, .4]] }; };
 const half36 = s => s + `<g transform="translate(360 0) scale(-1 1)">${s}</g>`;
-const frameBody = P(`M14 0H346Q360 0 360 14V486Q360 500 346 500H14Q0 500 0 486V14Q0 0 14 0Z ${win}`, g(.42), 'fill-rule="evenodd"') +
-  L('M14 5H346Q355 5 355 14V486Q355 495 346 495H14Q5 495 5 486V14Q5 5 14 5Z', .95, 5) + L(win, .95, 6) + L('M13 404V176C15 96 92 50 180 12C268 50 345 96 347 176V404', .7, 2.5) +
-  half36([[30, 150, -60], [52, 116, -45], [86, 84, -36], [124, 58, -28]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})">${P('M-9 2Q-8 -12 0 -15Q8 -12 9 2Q0 -4 -9 2Z', dome(1, .5))}</g>`).join('') +
-    L('M14 236Q22 250 14 264M14 300Q22 314 14 328', .9, 3) + `<circle cx="14" cy="282" r="5" fill="${dome(1, .5)}"/>`) +
-  P('M180 2L192 20L180 40L168 20Z', dome(1, .45)) + P('M14 420H346V486H14Z', g(.16)) + L('M16 420H344V484H16Z', .9, 4) + half36(P('M14 420L36 452L14 484Z', dome(.95, .5))) +
-  half36(`<circle cx="50" cy="52" r="47" fill="${g(.55)}"/><circle cx="50" cy="52" r="44" fill="none" stroke="${g(1)}" stroke-width="5"/><circle cx="50" cy="52" r="36" fill="${g(.08)}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<g transform="rotate(${a} 50 52)">${P('M46 7L50 -3L54 7Z', g(.95))}</g>`).join(''));
-// The small hand card: a plain, heavy border. Its numbers are drawn by the game so they stay readable.
-const winS = 'M26 474V150C28 96 104 62 180 26C256 62 332 96 334 150V474Z';
-const frameS = P(`M16 0H344Q360 0 360 16V484Q360 500 344 500H16Q0 500 0 484V16Q0 0 16 0Z ${winS}`, g(.4), 'fill-rule="evenodd"') +
-  L('M16 7H344Q353 7 353 16V484Q353 493 344 493H16Q7 493 7 484V16Q7 7 16 7Z', 1, 8) + L(winS, 1, 9) + half36(P('M6 300L30 322L6 344Z', dome(1, .5)) + P('M70 104Q66 74 88 62Q96 80 118 74Q104 96 70 104Z', dome(1, .4)) + P('M130 72Q130 48 150 42Q152 54 166 50Q156 68 130 72Z', dome(1, .4))) + P('M180 0L200 26L180 58L160 26Z', dome(1, .45));
+const at = (x, y, k, s, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${s}</g>`;
+const skull = () => P('M0 -22Q21 -22 21 -2Q21 9 13 13L12 22Q0 27 -12 22L-13 13Q-21 9 -21 -2Q-21 -22 0 -22Z', dome(1, .6)) + P('M-16 1Q-9 -6 -3 1Q-4 9 -10 9Q-16 8 -16 1Z', g(.03)) + P('M16 1Q9 -6 3 1Q4 9 10 9Q16 8 16 1Z', g(.03)) + P('M0 7L3.500 14H-3.500Z', g(.03)) + L('M-7 17V23M-2.500 18V24.500M2.500 18V24.500M7 17V23', .2, 1.5);
+const leaf = () => P('M0 4Q-16 2 -15 -13Q-7 -9 -5 -20Q0 -12 0 -27Q0 -12 5 -20Q7 -9 15 -13Q16 2 0 4Z', dome(1, .5, 50, 70)) + L('M0 2V-18', .35, 1.5);
+const four = r => [0, 90, 180, 270].map(a => `<circle cx="${r * .62 * Math.cos(a * Math.PI / 180)}" cy="${r * .62 * Math.sin(a * Math.PI / 180)}" r="${r * .52}" fill="${g(.07)}"/>`).join('') + P(`M0 ${-r * .3}L${r * .3} 0L0 ${r * .3}L${-r * .3} 0Z`, dome(1, .6));
+// a bundle of slender shafts with a capital and a foot
+const shafts = (x, y0, y1, w) => [-1, 0, 1].map(k => L(`M${x + k * w} ${y0}V${y1}`, k ? .72 : 1, k ? w * .7 : w * .95)).join('') + [y0, y1].map((y, k) => P(`M${x - w * 2.3} ${y - 5}H${x + w * 2.3}L${x + w * 1.7} ${y + 5}H${x - w * 1.7}Z`, dome(1, .6), k ? `transform="rotate(180 ${x} ${y})"` : '') + L(`M${x - w * 2} ${y + (k ? -11 : 11)}H${x + w * 2}`, .95, 3)).join('');
+const win = 'M30 404V186C34 128 96 78 180 34C264 78 326 128 330 186V404Q330 410 324 410H36Q30 410 30 404Z';
+// cusps: stone tracery hanging inside the arch
+const cusps = P('M30 196Q34 132 92 92Q82 118 98 126Q62 138 60 166Q44 166 30 196Z M98 90Q128 66 174 42Q170 68 148 72Q150 92 122 96Q114 84 98 90Z', dome(.8, .5)) + L('M34 190Q46 160 58 162Q62 138 94 125Q82 116 90 98M104 91Q118 84 123 92Q146 88 145 70Q164 66 172 46', 1, 4);
+const frameBody = P(`M14 0H346Q360 0 360 14V486Q360 500 346 500H14Q0 500 0 486V14Q0 0 14 0Z ${win}`, g(.34), 'fill-rule="evenodd"') + half36(cusps) +
+  L('M14 5H346Q355 5 355 14V486Q355 495 346 495H14Q5 495 5 486V14Q5 5 14 5Z', .95, 5) + L(win, 1, 6) + L('M21 404V186C25 120 92 68 180 22C268 68 335 120 339 186V404', .8, 3.5) + L('M25.500 404V186C30 124 94 72 180 28C266 72 330 124 334.500 186V404', .1, 2) +
+  half36(shafts(13, 206, 398, 4.2) + at(12, 168, .62, leaf()) + [[62, 118, -48], [92, 90, -38], [126, 65, -30]].map(([x, y, a]) => at(x, y, .62, leaf(), a)).join('') + at(139, 26, 1, four(12)) + at(112, 15, .7, four(9))) +
+  P('M10 414H350V490H10Z', g(.30)) + P('M34 424H326L340 452L326 480H34L20 452Z', g(.10)) + L('M34 424H326L340 452L326 480H34L20 452Z', 1, 4.5) + L('M10 416H350', .95, 5) + half36(at(14, 427, .8, four(7)) + at(14, 478, .8, four(7)) + at(20, 452, .5, P('M0 -16L14 0L0 16L-14 0Z', dome(1, .5)))) +
+  half36(`<circle cx="50" cy="52" r="47" fill="${g(.5)}"/><circle cx="50" cy="52" r="44" fill="none" stroke="${g(1)}" stroke-width="6"/><circle cx="50" cy="52" r="38" fill="none" stroke="${g(.25)}" stroke-width="3"/><circle cx="50" cy="52" r="36" fill="${g(.06)}"/>` + Array.from({ length: 12 }, (_, i) => `<g transform="rotate(${i * 30} 50 52)">${P(i % 3 ? 'M47 6L50 0L53 6Z' : 'M45 9L50 -5L55 9Z', dome(1, .7))}</g>`).join('')) +
+  P('M180 64L170 44H190Z', dome(1, .5)) + at(180, 27, 1.02, skull());
+// The small hand card: the same arch, bolder. Its numbers are drawn by the game so they stay readable.
+const winS = 'M28 476V160C32 104 104 66 180 30C256 66 328 104 332 160V476Z';
+const cuspS = P('M28 172Q34 112 98 78Q90 110 104 120Q66 128 62 150Q44 148 28 172Z M106 74Q138 56 176 38Q172 68 148 72Q146 94 122 92Q116 74 106 74Z', dome(.9, .55)) + L('M32 166Q46 146 60 148Q66 126 100 119Q88 108 95 84M110 77Q120 78 123 90Q144 90 145 70Q166 66 174 44', 1, 6);
+const frameS = P(`M16 0H344Q360 0 360 16V484Q360 500 344 500H16Q0 500 0 484V16Q0 0 16 0Z ${winS}`, g(.36), 'fill-rule="evenodd"') + half36(cuspS) +
+  L('M16 7H344Q353 7 353 16V484Q353 493 344 493H16Q7 493 7 484V16Q7 7 16 7Z', 1, 8) + L(winS, 1, 9) + half36(shafts(15, 196, 440, 4.6) + at(14, 160, .8, leaf()) + [[58, 104, -48], [100, 76, -34]].map(([x, y, a]) => at(x, y, .95, leaf(), a)).join('')) + P('M180 76L166 50H194Z', dome(1, .5)) + at(180, 32, 1.35, skull());
 const hexPts = r => Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3 - Math.PI / 2; return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; });
 const hexD = r => 'M' + hexPts(r).map(p => p.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z';
-const hexBody = P(hexD(182) + hexD(150), g(.42), 'fill-rule="evenodd"') + L(hexD(180), .95, 6) + L(hexD(152), .95, 5) + L(hexD(166), .2, 4) +
-  Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60} 200 200)">${P('M200 0L211 24L228 38L200 62L172 38L189 24Z', dome(1, .4))}${P('M160 48Q180 30 200 34Q220 30 240 48Q220 44 200 58Q180 44 160 48Z', dome(.8, .4))}</g>`).join('');
-const panelBody = P('M8 0H112L120 8V112L112 120H8L0 112V8Z', g(.12)) + L('M10 3H110L117 10V110L110 117H10L3 110V10Z', .9, 3.4) + L('M16 9H104L111 16V104L104 111H16L9 104V16Z', .5, 1.6) +
-  [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 60 60)">${P('M1 1H26Q16 6 14 14Q6 16 1 26Z', dome(1, .5))}<circle cx="8" cy="8" r="3.2" fill="${g(.1)}"/></g>`).join('');
+const hexBody = P(hexD(184) + hexD(146), g(.36), 'fill-rule="evenodd"') + L(hexD(181), .95, 7) + L(hexD(149), 1, 6) + L(hexD(165), .12, 5) + Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60 + 30} 200 200)">${at(200, 57, .9, four(11))}${at(166, 57, .6, four(9))}${at(234, 57, .6, four(9))}${at(200, 41, .7, leaf())}</g>`).join('') +
+  Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60} 200 200)">${P('M200 -2L212 22L230 38L200 66L170 38L188 22Z', dome(1, .45))}${P('M158 52Q178 30 200 34Q222 30 242 52Q220 46 200 60Q180 46 158 52Z', dome(.85, .45))}${i === 0 ? at(200, 32, .95, skull()) : P('M200 20L208 34L200 48L192 34Z', g(.08))}</g>`).join('');
+const panelBody = P('M8 0H112L120 8V112L112 120H8L0 112V8Z', g(.12)) + L('M10 3H110L117 10V110L110 117H10L3 110V10Z', 1, 4) + L('M18 9H102L111 18V102L102 111H18L9 102V18Z', .62, 2) + L('M14 6H106', .1, 1) +
+  [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 60 60)">${P('M0 0H30Q20 5 17 10Q24 12 24 19Q17 17 15 15Q17 17 19 24Q12 24 10 17Q5 20 0 30Z', dome(1, .5, 20, 20, 90))}<circle cx="8" cy="8" r="3.4" fill="${g(.06)}"/></g>`).join('');
 const logoBody = P(hexD(150) + hexD(128), g(.4), 'fill-rule="evenodd"') + L(hexD(150), .95, 6) + L(hexD(130), .9, 4) + Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60} 200 200)">${P('M200 4L214 46L200 74L186 46Z', dome(1, .4))}${L('M200 74V118', .6, 4)}</g>`).join('') +
   `<circle cx="200" cy="200" r="84" fill="none" stroke="${g(.5)}" stroke-width="16"/><circle cx="200" cy="200" r="91" fill="none" stroke="${g(1)}" stroke-width="4"/><circle cx="200" cy="200" r="76" fill="none" stroke="${g(1)}" stroke-width="4"/><circle cx="200" cy="200" r="74" fill="${g(0)}"/>` +
   P('M228 60L150 214H192L168 338L258 180H212Z', dome(1, .45));
 const logoGlow = P('M226 70L152 212H194L172 326L255 182H210Z', '#fff');
 const frames = [
-  metal('frame', 360, 500, '0 0 360 500', frameBody), metal('frame-arc', 360, 500, '0 0 360 500', frameBody, [.95, .66, .3]),
+  metal('frame', 504, 700, '0 0 360 500', frameBody), metal('frame-arc', 504, 700, '0 0 360 500', frameBody, [.95, .66, .3]),
   metal('frame-s', 360, 500, '0 0 360 500', frameS), metal('frame-s-arc', 360, 500, '0 0 360 500', frameS, [.95, .66, .3]),
   metal('hex', 400, 400, '0 0 400 400', hexBody),
   { ...metal('panel', 240, 240, '0 0 120 120', panelBody, [.36, .35, .42]) }, { ...metal('panel-red', 240, 240, '0 0 120 120', panelBody, [1, .16, .12]) },

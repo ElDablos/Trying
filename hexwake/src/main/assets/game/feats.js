@@ -70,7 +70,7 @@ export function watch(run, before, a, ev, s, me, { wins = 1, level = 0, lost = 0
     if (bitten.length && sp.brands.length > 2) out.push('signed');
     const felled = fell.filter(i => bitten.some(h => h.p === i));
     if (felled.length > 1) out.push('double');
-    if (felled.some(i => before.players[i].omen.kind === 'exposed' && before.players[i].omen.el === sp.el)) out.push('weak');
+    if (felled.some(i => before.players[i].omen?.kind === 'exposed' && before.players[i].omen.el === sp.el)) out.push('weak');
     if (seal([E.THIEF]).length && got >= 10) out.push('thief');
     if (seal([E.CUP]).some(e => fell.includes(e.victim))) out.push('cup');
     if (seal([E.MIRROR, E.THORNS, E.BREATH]).some(e => fell.includes(e.victim))) out.push('back');

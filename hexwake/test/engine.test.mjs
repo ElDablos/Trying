@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as E from '../src/main/assets/game/engine.js';
 import { LEVELS, quickMove } from '../src/main/assets/game/ai.js';
 import * as F from '../src/main/assets/game/feats.js';
+import { cardImage } from '../src/main/assets/game/art.js';
 
 const card = (el, form, high = 0) => (el * 6 + form) * 2 + high;
 const arc = k => 72 + k * 2;
@@ -24,6 +25,12 @@ test('the deck is 156 cards and every common pairing appears twice', () => {
   assert.equal(E.CARDS.length, 156);
   assert.equal(E.CARDS.filter(c => E.isSpell(c.id)).length, 114);
   assert.deepEqual([...new Set(E.CARDS.slice(0, 72).map(c => c.power))].sort(), [1, 2, 3, 4, 5]);
+});
+
+test('no two cards share a picture or, among spells, a name', () => {
+  const pics = E.CARDS.map(c => cardImage(c.id)), names = E.CARDS.filter(c => E.isSpell(c.id)).map(c => c.name);
+  assert.equal(new Set(pics).size, 156); assert.equal(new Set(names).size, 114);
+  const bytes = pics.map(p => readFileSync(new URL('../src/main/assets/game/' + p, import.meta.url)).toString('base64')); assert.equal(new Set(bytes).size, 156);
 });
 
 test('spells match on element or form only', () => {
@@ -157,11 +164,31 @@ test('a rooted player misses one reply', () => {
 
 test('a guard softens the blow, is not replaced, and lasts one round', () => {
   const s = table(4, [1, 1, 1, 1]); hex(s, { el: 0, amt: 9 }); s.turn = 1; give(s, 1, card(2, 0, 1), card(2, 1), card(2, 2), card(3, 3), card(3, 4));
-  const g = Math.ceil(E.CARDS[card(2, 0, 1)].power / 2);
+  const g = Math.ceil(E.CARDS[card(2, 0, 1)].power / 2) + E.RULES.shieldEarth;
   E.apply(s, { type: 'pass', guard: card(2, 0, 1) });
   assert.equal(s.players[1].guard, g); assert.equal(E.impact(s, s.spell, 1), g - 9); assert.equal(s.players[1].hand.length, 5, 'Tidefolk hold 6, less the guard');
   passAll(s);
   assert.equal(s.players[1].life, 25 - 9 + g); assert.equal(s.players[1].guard, 0);
+});
+
+test('you can guard only against a hex that would hurt you', () => {
+  const at = o => { const s = table(4, [1, 1, 1, 1]); hex(s, { el: 0, amt: 9, targets: [1], ...o }); s.turn = 1; give(s, 1, card(2, 0)); return s; };
+  const may = s => E.canGuard(s) && E.isLegal(s, { type: 'pass', guard: card(2, 0) }) && E.legalActions(s).some(a => a.guard !== undefined);
+  const not = s => !E.canGuard(s) && !E.isLegal(s, { type: 'pass', guard: card(2, 0) }) && !E.legalActions(s).some(a => a.guard !== undefined);
+  assert.ok(may(at({}))); assert.ok(not(at({ targets: [2] }))); assert.ok(not(at({ heal: true }))); assert.ok(not(at({ form: E.PIERCE })));
+  const s = at({}); s.players[1].guarded = true; assert.ok(not(s)); const w = at({}); w.players[1].guard = 20; assert.ok(not(w), 'nothing left to stop');
+});
+
+test('each element gives its shield an effect of its own', () => {
+  const at = (id, o = {}, omen) => { const s = table(4, [1, 1, 1, 1]); s.players.forEach(p => { p.life = 20; }); hex(s, { el: 1, last: 0, amt: 9, targets: [1], ...o }); s.turn = 1; if (omen) s.players[1].omen = omen; give(s, 1, id, card(0, 1), card(0, 2)); const ev = E.apply(s, { type: 'pass', guard: id }); return [s, ev]; };
+  const half = id => Math.ceil(E.CARDS[id].power / 2), R = E.RULES;
+  let [s] = at(card(0, 0)); assert.equal(s.players[0].life, 20); passAll(s); assert.equal(s.players[0].life, 20 - R.shieldFire); assert.equal(s.players[1].life, 20 - 9 + half(card(0, 0)));
+  [s] = at(card(1, 0)); assert.equal(s.players[1].life, 20 + R.shieldWater);
+  [s] = at(card(2, 0)); assert.equal(s.players[1].guard, half(card(2, 0)) + R.shieldEarth);
+  const held = el => at(card(el, 0))[0].players[1].hand.length; assert.equal(held(3), held(2) + 1, 'Air draws at once');
+  [s] = at(card(4, 0), { brands: [2, 0] }, { kind: 'exposed', el: 1 }); assert.equal(E.impact(s, s.spell, 1), half(card(4, 0)) - 9); passAll(s); assert.ok(!s.players[1].rooted && !s.players[1].burn);
+  [s] = at(card(5, 0)); assert.deepEqual([s.players[0].life, s.players[1].life], [20 - R.shieldShadow, 20 + R.shieldShadow]);
+  const arc = E.CARDS.findIndex(c => c.arcana !== undefined); [s] = at(arc); assert.equal(s.players[1].guard, R.arcanaGuard);
 });
 
 test('sparks fire only when the element matches', () => {

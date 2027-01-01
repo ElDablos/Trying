@@ -12,7 +12,7 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 
 ## Pasiruošimas
 
-Žaidžia nuo 2 iki 5 žaidėjų. Kiekvienas pasirenka rasę ir gauna 5 kortas iš vienos bendros 96 kortų kaladės. Kuo daugiau žaidėjų, tuo stipresni smūgiai, todėl visi pradeda su daugiau gyvybių.
+Žaidžia nuo 2 iki 5 žaidėjų. Kiekvienas pasirenka rasę ir gauna 5 kortas iš vienos bendros 144 kortų kaladės. Kuo daugiau žaidėjų, tuo stipresni smūgiai, todėl visi pradeda su daugiau gyvybių.
 
 | Žaidėjai | Pradinės gyvybės |
 |---|---|
@@ -21,11 +21,11 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 | 4 | 29 |
 | 5 | 31 |
 
-Kaladėje yra 72 burtai ir 24 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos.
+Kaladėje yra 108 burtai ir 36 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos.
 
 ## Burtai
 
-Kiekvienas burtas turi **stichiją**, **formą** ir **stiprumą** nuo 1 iki 5. Kiekvieno stichijos ir formos derinio yra dvi kortos, ir viena jų 2 stipresnė už kitą.
+Kiekvienas burtas turi **stichiją**, **formą** ir **stiprumą** nuo 1 iki 5. Kiekvieno stichijos ir šešių įprastų formų derinio yra dvi kortos, ir viena jų 2 stipresnė už kitą. Keturių retų formų ir dvynių burtai yra tik po vieną.
 
 ### Stichija lemia skaičių
 
@@ -66,6 +66,16 @@ Jei sumažini kerus iki 0, jie **užgęsta**. Raundas iškart baigiasi, niekas n
 | Antplūdis | Ši korta skaičių keičia dvigubai. |
 | Virsmas | Žala virsta gydymu. Gydymas virsta žala. |
 | Žymė | Pririšk prie kerų savo kortos blogybę. Žymės kaupiasi. |
+| Grandinė | Reta. Visi, esantys šalia taikinių, irgi tampa taikiniais, tik ne tu. |
+| Dūris | Reta. Kol niekas nepakeitė šių kerų, apsauga ir skydas jų žalos nesustabdo. |
+| Dėlė | Reta. Jei šis burtas liks paskutinis, pasigydysi pusę varžovams padarytos žalos, iki 8. |
+| Teismas | Reta. Nutaikyk kerus į varžovą, kuris turi daugiausia gyvybių. Jei tokių keli, kerai taiko į visus juos. |
+
+### Dvynių burtai
+
+12 burtų priklauso **dviem stichijoms** iškart. Pritaikyk vieną iš jų, ir kerai virs kita, todėl dvynys ir sustiprina kerus, ir pakeičia jų stichiją. Įsižiebia tos stichijos, kurią pritaikei, kibirkštis. Jei sutampa tik forma, kerai perima pirmąją stichiją, kuri kortoje parodyta viršuje. Dvynių žymė pririša abi savo blogybes.
+
+Kai dvynys pradeda raundą, kerai taip pat prasideda nuo pirmosios jo stichijos.
 
 ## Raundo pradžia
 
@@ -136,7 +146,7 @@ Svarbi tik ta stichija, kurią kerai turi suveikdami. Paskutine gija paversti ke
 
 ## Arkanos
 
-Arkanos yra ypatingos kortos toje pačioje kaladėje, kiekvienos po dvi. **Apeigos** veikia iškart. **Antspaudai** dedami priešais save užversti ir laukia tiek, kiek reikia, kol kas nors juos pažadina. Visi mato, kad turi antspaudą, bet nemato kokį. Vienu metu gali turėti vieną antspaudą.
+Arkanos yra ypatingos kortos toje pačioje kaladėje, kiekvienos po dvi, o dar yra žemiau aprašytos relikvijos. **Apeigos** veikia iškart. **Antspaudai** dedami priešais save užversti ir laukia tiek, kiek reikia, kol kas nors juos pažadina. Visi mato, kad turi antspaudą, bet nemato kokį. Vienu metu gali turėti vieną antspaudą.
 
 | Korta | Rūšis | Poveikis |
 |---|---|---|
@@ -152,6 +162,25 @@ Arkanos yra ypatingos kortos toje pačioje kaladėje, kiekvienos po dvi. **Apeig
 | Tyla | Apeiga, gudrybė | Sudaužyk visų varžovų antspaudus. Už kiekvieną pasigydai 2. |
 | Išardymas | Apeiga, gudrybė | Ištrauk iš kerų 2 gijas ir nuvalyk žymes. |
 | Lemties varpas | Apeiga, gudrybė | Kerai priartėja prie pabaigos 2 gijomis, bet ne toliau kaip iki 6-osios. |
+
+### Relikvijos
+
+Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėje yra tik **po vieną** kiekvieną.
+
+| Korta | Rūšis | Poveikis |
+|---|---|---|
+| Dešimtinė | Apeiga, gydo | Atimk 3 gyvybes iš varžovo, kuris jų turi daugiausia, ir pasiimk sau. |
+| Apvalantis lietus | Apeiga, gydo | Nusiplauk Nudegimą, Šaltį, Šaknis, Akinimą ir Marą. Tada pasigydyk 3. |
+| Šydas | Apeiga, gina | Prarask 3 gyvybes ir pasitrauk iš kerų. Jei jie taikė tik į tave, taikiniu tampa paskutinis juos pakeitęs žaidėjas. |
+| Dyglių apsiaustas | Antspaudas, gina | Kai kerai tave sužeidžia, žala 3 mažesnė, o paskutinis juos pakeitęs žaidėjas praranda 3 gyvybes. |
+| Paskutinis atodūsis | Antspaudas, gina | Kai kerai tave pribaigia, paskutinis juos pakeitęs žaidėjas praranda 8 gyvybes. |
+| Prieš laikrodį | Apeiga, gudrybė | Iki raundo pabaigos eilė eina į priešingą pusę. |
+| Likimų mainai | Apeiga, gudrybė | Susikeisk ženklais su pasirinktu varžovu. |
+| Aidas | Apeiga, gudrybė | Pasiimk į ranką paskutinį į šiuos kerus mestą burtą. |
+| Atpirkimo ožys | Apeiga, gudrybė | Kerai ima taikyti dar ir į pasirinktą varžovą. |
+| Geležinė tyla | Apeiga, gudrybė | Iki raundo pabaigos varžovai negali žaisti arkanų. |
+| Laukinis likimas | Apeiga, gudrybė | Išmesk visą ranką ir paimk naują, 1 korta didesnę. |
+| Mirties rinkliava | Apeiga, gudrybė | Iki raundo pabaigos kiekvienas pasuojantis varžovas praranda 2 gyvybes. Pribaigti ji negali. |
 
 ## Rasės
 
@@ -170,9 +199,9 @@ Viskas vyksta tokia tvarka:
 
 1. Apskaičiuojamas kiekvieno taikinio skaičius: pirma ženklas, tada rasė, tada skydas.
 2. Atsako antspaudai. Jei keli galėtų pavogti arba sugadinti tą patį gydymą, pirmas veikia paskutinio kerus pakeitusio žaidėjo antspaudas, tada kiti pagal laikrodžio rodyklę. Vienas antspaudas atsako į vieno žaidėjo gydymą, pradedant nuo didžiausio.
-3. Veidrodinė oda padalija žalą, tada Kraujo ryšys nukopijuoja tai, kas liko.
+3. Veidrodinė oda padalija žalą arba Dyglių apsiaustas ją sumažina, tada Kraujo ryšys nukopijuoja tai, kas liko.
 4. Visi gauna arba praranda gyvybes. Pasigydyti virš pradinio skaičiaus negalima. Kerų gydymas užgesina ir Nudegimą.
-5. Suveikia Fenikso antspaudai, tada žymės ir siurbimas.
+5. Suveikia Paskutinis atodūsis, tada Fenikso antspaudai, tada žymės, siurbimas ir dėlė.
 6. Kas turi 0 gyvybių, iškrinta. Jei taip neliktų nė vieno, paskutinis kerus pakeitęs žaidėjas išlieka su 1 gyvybe.
 
 ## Vaiduokliai
@@ -191,4 +220,5 @@ Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą 
 - **Sužeistų varžovų nekliudyk arba juos pribaik.** Likus pusei gyvybių jie gauna papildomą kortą ir savo galią.
 - **Gesink anksti, stiprink vėlai.** Į mažus kerus galima nekreipti dėmesio. Į didelius atsakyti būtina.
 - **Nežinomas antspaudas keičia visą stalą.** Varžovai, įtariantys Pavogtą malonę, nustoja gydytis.
+- **Žiūrėk, kas kur sėdi.** Grandinė kliudo taikinio kaimynus, o teismas medžioja pirmaujantį.
 - **Stebėk ženklus.** Apsauga padaro tave saugiu poslinkio taikiniu, o silpnybė sustiprina ir gydymą.

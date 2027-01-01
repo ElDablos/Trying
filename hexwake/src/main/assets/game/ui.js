@@ -65,18 +65,21 @@ function change(e) {
 
 // ---------- pieces
 const GEM = ['#e8431a', '#2f8fe6', '#7f9a2c', '#4fb7b4', '#e0a020', '#8d46c8'];
+const second = c => c.el2 === undefined ? '' : `<span class="gem el two" style="--g:${GEM[c.el2]}">${A.elemIcon(c.el2, '#fff')}</span>`;   // a twin's other element
+const brandsOf = c => [c.el, c.el2].filter(b => b !== undefined).map(b => `<b>${E.BRANDS[b].name}.</b> ${E.BRANDS[b].text}`).join(' ');
+const typeOf = k => k.relic ? k.kind === 'seal' ? T('Relic seal, set face down') : T('Relic, works at once') : k.kind === 'seal' ? T('Seal, set face down') : T('Rite, works at once');
 function cardHTML(id, playable) {   // the small card in your hand
   const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], gem = spell ? GEM[c.el] : A.ARC_HUE[k.group];
   return `<button class="card ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''}" data-card="${id}" style="--g:${gem};background-image:url(art/frame-s${spell ? '' : '-arc'}.webp),url(${A.cardImage(id)})" aria-label="${spell ? cardName(id) : k.name}">${spell
-    ? `<span class="gem num">${E.powerOf(v.players[me], c)}</span><span class="gem el">${A.elemIcon(c.el, '#fff')}</span><span class="ft">${E.FORMS[c.form].name}</span>`
+    ? `<span class="gem num">${E.powerOf(v.players[me], c)}</span><span class="gem el">${A.elemIcon(c.el, '#fff')}</span>${second(c)}<span class="ft">${E.FORMS[c.form].name}</span>`
     : `<span class="gem el">${A.arcIcon(c.arcana, '#fff')}</span><span class="ft two">${k.name}</span>`}</button>`;
 }
 function bigCard(id, power) {        // the full card with its rules
   const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], f = spell && E.FORMS[c.form];
-  const text = spell ? (c.form === E.BRAND ? `<b>${E.BRANDS[c.el].name}.</b> ${E.BRANDS[c.el].text}` : f.text) : k.text;
-  return `<div class="big ${spell ? '' : 'arcana'}" style="--g:${spell ? GEM[c.el] : A.ARC_HUE[k.group]}"><img src="${A.cardImage(id)}" alt="" loading="lazy" draggable="false"><img src="art/frame${spell ? '' : '-arc'}.webp" alt="" draggable="false">
-    <span class="gem num">${spell ? power ?? c.power : A.arcIcon(c.arcana, '#fff')}</span><span class="gem el">${spell ? A.elemIcon(c.el, '#fff') : A.arcIcon(c.arcana, '#fff')}</span>
-    <div class="tx"><b class="ty">${spell ? spellName(c) : k.kind === 'seal' ? T('Seal, set face down') : T('Rite, works at once')}</b>${text}</div><span class="pl">${c.name}</span></div>`;
+  const text = spell ? c.form === E.BRAND ? brandsOf(c) : f.text : k.text;
+  return `<div class="big ${spell ? c.el2 !== undefined && c.form === E.BRAND ? 'wordy' : '' : 'arcana'}" style="--g:${spell ? GEM[c.el] : A.ARC_HUE[k.group]}"><img src="${A.cardImage(id)}" alt="" loading="lazy" draggable="false"><img src="art/frame${spell ? '' : '-arc'}.webp" alt="" draggable="false">
+    <span class="gem num">${spell ? power ?? c.power : A.arcIcon(c.arcana, '#fff')}</span><span class="gem el">${spell ? A.elemIcon(c.el, '#fff') : A.arcIcon(c.arcana, '#fff')}</span>${spell ? second(c) : ''}
+    <div class="tx"><b class="ty">${spell ? spellName(c) : typeOf(k)}</b>${text}</div><span class="pl">${c.name}</span></div>`;
 }
 function omenHTML(p) {
   if (!p.omen) return '';
@@ -88,6 +91,8 @@ function tagsHTML(p, i) {
   if (E.awake(p) && i !== me) t.push(`<span class="wake">${T('Awake')}</span>`);
   if (p.guard) t.push(T('Guard {0}', p.guard));
   if (p.seal >= 0) t.push(`<span class="seal">${i === me ? E.CARDS[p.seal].name : T('Seal')}</span>`);
+  if (v.silence === i) t.push(E.ARCANA[E.SILENCE].name);
+  if (v.toll === i) t.push(E.ARCANA[E.TOLL].name);
   if (p.bloom) t.push(T('Bloom {0}', p.bloom));
   if (p.blight) t.push(T('Blight'));
   if (p.bond >= 0) t.push(T('Bond: {0}', esc(nm(p.bond))));
@@ -117,6 +122,7 @@ function foresee() {
   if (sel === null || !canAct() || !usable(sel)) return null;
   const c = E.CARDS[sel];
   if (E.isSpell(sel)) return c.form === E.BOLT || c.form === E.SHIFT ? null : E.weave(s, me, act(sel));
+  if (c.arcana === E.VEIL) return E.unveil(s, me);
   return c.arcana === E.PRICE ? { ...s.spell, amt: s.spell.amt + E.RULES.priceGrow } : null;
 }
 const act = (id, extra = {}) => ({ type: E.isSpell(id) ? 'cast' : 'arcana', card: id, ...extra });
@@ -139,16 +145,17 @@ function preview() {
   const c = E.CARDS[sel];
   if (!E.isSpell(sel)) {
     const k = E.ARCANA[c.arcana];
-    return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${s.players[me].used ? T('You can play one arcana a round.') : k.kind === 'seal' && s.players[me].seal >= 0 ? T('You already have a seal in place.') : T("It can't be used right now.")}</span>`}</div>`;
+    return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${s.players[me].used ? T('You can play one arcana a round.') : s.silence >= 0 && s.silence !== me ? T('Iron Silence: no arcana until the round ends.') : k.kind === 'seal' && s.players[me].seal >= 0 ? T('You already have a seal in place.') : T("It can't be used right now.")}</span>`}</div>`;
   }
-  const f = E.FORMS[c.form], text = c.form === E.BRAND ? `${E.BRANDS[c.el].name}: ${E.BRANDS[c.el].text}` : f.text;
+  const f = E.FORMS[c.form], text = (c.form === E.BRAND ? c.el2 === undefined ? brandsOf(c) : `${E.BRANDS[c.el].name}, ${E.BRANDS[c.el2].name}.` : f.text) + (c.el2 === undefined ? '' : ' ' + T('Match one of its elements and the hex becomes the other.'));
   if (!usable(sel)) return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T("It doesn't match {0} or {1}.", E.ELEMENTS[s.spell.el].name, E.FORMS[s.spell.form].name)}</span></div>`;
   const sp = E.weave(s, me, act(sel, { target: me, dir: 1 })), from = s.spell ? s.spell.amt : null;
-  const rel = s.spell ? { fuel: T('Same element'), quench: T('Opposite element'), neutral: T('New element') }[E.relation(s.spell, c)] : T('Opens');
+  const rel = s.spell ? { fuel: T('Same element'), quench: T('Opposite element'), neutral: T('New element') }[E.relation(s.spell, c)] : T('Opens'), spark = E.SPARKS[E.sides(s.spell, c)[0]];
   let out = `${rel}: ${from === null ? '' : T('{0} to ', from)}<b>${sp.amt} ${sp.heal ? T('healing') : T('harm')}</b>`;
+  if (c.el2 !== undefined) out += `, ${E.ELEMENTS[sp.el].name}`;
   if (!sp.amt) out += T(', so it fizzles');
   else if (!needsTarget(sel) && c.form !== E.SHIFT) out += T(' for {0}', esc(who(sp.targets)));
-  return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${out}.${s.spell && E.relation(s.spell, c) === 'fuel' ? ` <b>${E.SPARKS[c.el].name}:</b> ${E.SPARKS[c.el].text}` : ''}${sp.strands === E.RULES.strands ? T(' Final strand!') : ''}</span></div>`;
+  return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${out}.${s.spell && E.relation(s.spell, c) === 'fuel' ? ` <b>${spark.name}:</b> ${spark.text}` : ''}${sp.strands === E.RULES.strands ? T(' Final strand!') : ''}</span></div>`;
 }
 function actions() {
   if (v.phase === 'over') return `<button class="btn go" data-do="results">${T('See the result')}</button>`;
@@ -177,7 +184,7 @@ const embers = `<div class="embers">${Array.from({ length: 12 }, (_, i) => `<i s
 // Who plays when, starting from whoever is playing now. Rooted players lose their turn, so they have no place in it.
 function queue() {
   const n = v.players.length, from = v.phase === 'haunt' ? v.leader : v.turn;
-  return Array.from({ length: n }, (_, k) => (from + k) % n).filter(i => v.players[i].alive && (i === from || !v.players[i].rooted));
+  return Array.from({ length: n }, (_, k) => (from + k * v.dir + n * n) % n).filter(i => v.players[i].alive && (i === from || !v.players[i].rooted));
 }
 function placeHTML(line, i) {
   const k = line.indexOf(i);
@@ -206,7 +213,7 @@ function render() {
   if (sel !== null && !s.players[me].hand.includes(sel)) sel = null;   // it has been played or lost
   // Rivals stand in playing order, whoever is next to act on the left. The fallen go last.
   const n = v.players.length, from = v.phase === 'haunt' ? v.leader : v.turn, line = queue();
-  const order = Array.from({ length: n }, (_, k) => (from + k) % n).filter(i => i !== me).sort((a, b) => v.players[b].alive - v.players[a].alive);
+  const order = Array.from({ length: n }, (_, k) => (from + k * v.dir + n * n) % n).filter(i => i !== me).sort((a, b) => v.players[b].alive - v.players[a].alive);
   const was = new Map([...document.querySelectorAll('.rivals .seat')].map(el => [el.dataset.seat, el.getBoundingClientRect().x]));
   if (!canAct()) aiming = false;
   const next = foresee(), picking = aiming || canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && !aiming && E.isSpell(sel);
@@ -214,11 +221,11 @@ function render() {
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null;
   app.innerHTML = `<div class="table">${embers}
-    <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.living(v).length - 1 - v.passes > 1 ? T(', lands in {0} passes', E.living(v).length - 1 - v.passes) : T(', lands in 1 pass') : ''}</span><button data-do="log">${T('Log')}</button></div>
-    <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${(picking || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
+    <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.living(v).length - 1 - v.passes > 1 ? T(', lands in {0} passes', E.living(v).length - 1 - v.passes) : T(', lands in 1 pass') : ''}</span><button data-do="log">${T('Log')}</button></div>
+    <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
     <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${next ? T(', was {0}', sp.amt) : ''}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
       : `<div class="hex idle"><img class="rim" src="art/hex.webp" alt=""><div class="none" style="position:relative;color:var(--soft);max-width:60%">${T('No hex yet.')}<br>${esc(Nm(v.leader))} ${lang === 'lt' ? verb(v.leader, 'pradeda', 'pradedi') : verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
-    <div class="chain">${Array.from({ length: E.RULES.strands }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === 6 ? T('Final') : ''}</div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}${by(c)}</div>`; const d = E.CARDS[c.card]; return `<div class="on" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" title="${esc(named(v.players[c.by].name))}">${A.elemIcon(d.el, '#fff')}${A.formIcon(d.form, '#fff')}${by(c)}</div>`; }).join('')}</div>
+    <div class="chain">${Array.from({ length: E.RULES.strands }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === 6 ? T('Final') : ''}</div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}${by(c)}</div>`; const d = E.CARDS[c.card]; return `<div class="on" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" title="${esc(named(v.players[c.by].name))}">${A.elemIcon(d.el, '#fff')}${d.el2 === undefined ? A.formIcon(d.form, '#fff') : A.elemIcon(d.el2, '#fff')}${by(c)}</div>`; }).join('')}</div>
     <div class="say" aria-live="polite">${sel !== null && canAct() ? preview() : hint()}</div>
     <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life">${p.life}</span><span class="r"><b>${esc(named(p.name))}</b>${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
     <div class="hand">${p.hand.map(id => cardHTML(id, usable(id))).join('')}</div></div>
@@ -286,9 +293,10 @@ function describe(e) {   // one line for each event, used by the log and the res
     case 'rooted': return `${P()} ${verb(e.p, 'is', 'are')} rooted and can't reply.`;
     case 'arcana': { const k = E.ARCANA[e.id];
       if (k.kind === 'seal') return `${P()} ${verb(e.p, 'sets', 'set')} a seal face down.`;
-      return `${P()} ${verb(e.p, 'plays', 'play')} <b>${k.name}</b>${e.target !== undefined ? ' on ' + esc(nm(e.target)) : ''}${e.n ? ` and ${verb(e.p, 'heals', 'heal')} ${e.n}` : ''}.`; }
+      return `${P()} ${verb(e.p, 'plays', 'play')} <b>${k.name}</b>${e.target !== undefined ? ' on ' + esc(nm(e.target)) : ''}${e.n ? ` and ${verb(e.p, 'heals', 'heal')} ${e.n}` : ''}${e.id === E.ECHO ? `, taking back ${cardName(e.took)}` : ''}.`; }
+    case 'toll': return `The Death Toll takes ${e.n} life from ${esc(nm(e.p))}.`;
     case 'broken': return `The seal of ${esc(nm(e.p))} breaks. It was ${E.ARCANA[e.id].name}.`;
-    case 'seal': return `<b>${E.ARCANA[e.id].name}</b> (${esc(nm(e.p))}): ${{ [E.PHOENIX]: `back up with ${E.RULES.phoenix} life`, [E.MIRROR]: e.victim === e.p ? 'half the harm is shrugged off' : `half the harm strikes ${esc(nm(e.victim))}`, [E.THIEF]: `steals the healing meant for ${esc(nm(e.victim))}`, [E.CUP]: `the healing for ${esc(nm(e.victim))} turns to poison` }[e.id]}.`;
+    case 'seal': return `<b>${E.ARCANA[e.id].name}</b> (${esc(nm(e.p))}): ${{ [E.PHOENIX]: `back up with ${E.RULES.phoenix} life`, [E.MIRROR]: e.victim === e.p ? 'half the harm is shrugged off' : `half the harm strikes ${esc(nm(e.victim))}`, [E.THIEF]: `steals the healing meant for ${esc(nm(e.victim))}`, [E.CUP]: `the healing for ${esc(nm(e.victim))} turns to poison`, [E.THORNS]: `blocks ${E.RULES.thorns}, and ${esc(nm(e.victim))} ${verb(e.victim, 'loses', 'lose')} ${E.RULES.thorns}`, [E.BREATH]: `${esc(nm(e.victim))} ${verb(e.victim, 'loses', 'lose')} ${E.RULES.lastBreath} life` }[e.id]}.`;
     case 'fizzle': return `The hex fizzles out. ${P()} ${verb(e.p, 'heals', 'heal')} ${e.n}.`;
     case 'brand': return `${P()}: ${E.BRANDS[e.el].name}.`;
     case 'gain': return `${P()} ${verb(e.p, 'drains', 'drain')} ${e.n} life back.`;
@@ -359,10 +367,10 @@ async function perform(a) {
   for (const e of ev) {
     const line = describe(e);
     if (line) log.push(line);
-    if (e.t === 'spark') continue;   // told together with its spell
+    if (e.t === 'spark' || e.t === 'toll') continue;   // told together with its spell or pass
     if (['cast', 'pass', 'rooted', 'arcana', 'broken', 'haunt', 'power'].includes(e.t)) {
       say = line;
-      const sp = e.t === 'cast' && ev.find(x => x.t === 'spark');
+      const sp = e.t === 'cast' ? ev.find(x => x.t === 'spark') : e.t === 'pass' && ev.find(x => x.t === 'toll');
       if (sp) say += ' ' + describe(sp);
       if (e.t === 'power') { tone(220, .9, 'sawtooth', 880, .1); buzz(120); wakeUp(e); }
       if (e.t === 'cast') await fly(before.turn, e.card);
@@ -498,7 +506,7 @@ const SWITCH = { en: 'Lietuviškai', lt: 'In English' };   // each in the langua
 function switchLang() { setup.lang = lang === 'lt' ? 'en' : 'lt'; setLang(setup.lang); document.documentElement.lang = lang; store.set('setup', setup); }
 function home() {
   epoch++; lesson = -1; screen = 'home'; s = null;
-  const g = store.get('game', null), ok = g && g.s.v === 2, taught = store.get('taught', false);
+  const g = store.get('game', null), ok = g && g.s.v === 3, taught = store.get('taught', false);
   app.innerHTML = `<div class="page home">${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p>
     ${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : ''}${taught || ok ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">${T('New game')}</button>${taught || ok ? `<button class="btn" data-do="teach">${T('Lessons')}</button>` : ''}<button class="btn" data-do="cards">${T('See every card')}</button><button class="btn" data-do="rules">${T('Rulebook')}</button><div class="foot"><button data-do="lang" lang="${lang === 'lt' ? 'en' : 'lt'}">${SWITCH[lang]}</button>${VERSION ? `<a href="${LATEST}">${T('Get the latest version')}</a><small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div></div>`;
 }
@@ -515,10 +523,10 @@ function showSetup() {
 }
 function cards() {
   screen = 'cards'; epoch++;
-  const all = E.CARDS.filter((c, i) => i % 2 === 0);   // one of each pair
-  const group = (h, a) => `<h2>${h}</h2><div class="shelf">${a.map(c => bigCard(c.id, `${c.power}/${c.power + 2}`)).join('')}</div>`;
-  app.innerHTML = `<div class="page grim"><div class="bar"><h2>${T('Every card')}</h2><button class="btn" data-do="home">${T('Back')}</button></div><p>${T('There are two copies of each. Spells come in a weaker and a stronger copy, shown here as two numbers.')}</p>
-    ${E.ELEMENTS.map((e, i) => group(e.name, all.filter(c => c.el === i))).join('')}${group(T('Arcana'), all.filter(c => c.arcana !== undefined))}</div>`;
+  const all = E.CARDS.filter((c, i) => i >= 96 || i % 2 === 0);   // one of each pair
+  const group = (h, a, note = '') => `<h2>${h}</h2>${note && `<p>${note}</p>`}<div class="shelf">${a.map(c => bigCard(c.id, c.id < 72 ? `${c.power}/${c.power + 2}` : c.power)).join('')}</div>`;
+  app.innerHTML = `<div class="page grim"><div class="bar"><h2>${T('Every card')}</h2><button class="btn" data-do="home">${T('Back')}</button></div><p>${T('A spell with two numbers comes in a weaker and a stronger copy. A spell with one number exists only once. There are two of each arcana, but only one of each relic.')}</p>
+    ${E.ELEMENTS.map((e, i) => group(e.name, all.filter(c => c.el === i && c.el2 === undefined))).join('')}${group(T('Twin spells'), all.filter(c => c.el2 !== undefined), T('Match one of its elements and the hex becomes the other.'))}${group(T('Arcana'), all.filter(c => c.arcana < E.TITHE))}${group(T('Relics'), all.filter(c => c.arcana >= E.TITHE))}</div>`;
 }
 async function rules(back) {
   screen = 'rules'; epoch++;

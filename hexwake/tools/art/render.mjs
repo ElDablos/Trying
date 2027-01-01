@@ -3,11 +3,14 @@
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { shapes } from './shapes.mjs';
+import { TWINS } from '../../src/main/assets/game/engine.js';
 const here = new URL('.', import.meta.url), out = new URL('../../src/main/assets/game/art/', here);
 const { chromium } = createRequire(process.env.PW_ROOT || '/opt/node-tools/')('playwright');
 mkdirSync(out, { recursive: true });
 const jobs = [], els = ['fire', 'water', 'earth', 'air', 'light', 'shadow'], forms = ['bolt', 'nova', 'shift', 'swell', 'invert', 'brand'];
 els.forEach((e, i) => forms.forEach((f, j) => jobs.push({ name: `${e}-${f}`, w: 360, h: 500, u: { el: i, form: j, seed: 3 + i * 7 + j * 13, kind: 0 } })));
+els.forEach((e, i) => ['chain', 'pierce', 'leech', 'judge'].forEach((f, j) => jobs.push({ name: `${e}-${f}`, w: 360, h: 500, u: { el: i, form: 6 + j, seed: 5 + i * 11 + j * 17, kind: 0 } })));
+TWINS.forEach(([a, b2, f], i) => jobs.push({ name: `twin-${i}`, w: 360, h: 500, u: { el: a, two: b2 + 1, form: f, seed: 101 + i * 9, kind: 0 } }));
 jobs.push(...shapes.map(x => ({ seed: 1, ...x })), { name: 'hall', w: 640, h: 1280, q: .72, u: { kind: 2, seed: 5 } });
 const pick = process.argv[2], todo = jobs.filter(j => !pick || new RegExp(pick).test(j.name));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -22,7 +25,7 @@ await Promise.all([0, 1, 2, 3].map(async lane => {
     window.paint = async j => {
       const S = 1.5, W = Math.round(j.w * S), H = Math.round(j.h * S); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
       const U = n => gl.getUniformLocation(P, n); gl.uniform2f(U('res'), W, H);
-      for (const k of ['el', 'form', 'seed', 'kind']) gl.uniform1f(U(k), j.u[k] || 0);
+      for (const k of ['el', 'two', 'form', 'seed', 'kind']) gl.uniform1f(U(k), j.u[k] || 0);
       gl.uniform3f(U('tint'), ...(j.tint || [1, 1, 1]));
       if (j.height) {   // red = height, green = glow, blue = mask
         const t = document.createElement('canvas'); t.width = W; t.height = H; const x = t.getContext('2d', { willReadFrequently: true });

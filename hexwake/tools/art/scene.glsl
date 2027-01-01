@@ -1,5 +1,5 @@
 precision highp float;
-uniform vec2 res; uniform float el, form, seed, kind; // kind 0 spell, 1 relic (arcana), 2 hall, 3 portrait
+uniform vec2 res; uniform float el, two, form, seed, kind; // kind 0 spell, 1 relic (arcana), 2 hall, 3 portrait
 uniform sampler2D tex;   // relic / portrait height map: r = height, g = glow, b = mask
 uniform vec3 tint;
 #define PI 3.14159265
@@ -11,13 +11,16 @@ float ridged(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){float n=1.-abs(ns(p)*2
 vec2 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=vec2(h1(i+g),h1(i+g+7.7));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(a,b-a);}
 bool E(float k){return abs(el-k)<.5;} bool F(float k){return abs(form-k)<.5;}
 // deep, mid, hot, core
-void pal(out vec3 d,out vec3 m,out vec3 h,out vec3 c){
+#define E(k) (abs(z-(k))<.5)
+void hue(float z,out vec3 d,out vec3 m,out vec3 h,out vec3 c){
  if(E(0.)){d=vec3(.055,.008,.01);m=vec3(.46,.06,.02);h=vec3(1.,.36,.06);c=vec3(1.,.86,.5);}
  else if(E(1.)){d=vec3(.006,.022,.06);m=vec3(.03,.19,.38);h=vec3(.16,.62,.95);c=vec3(.82,.97,1.);}
  else if(E(2.)){d=vec3(.02,.026,.012);m=vec3(.18,.2,.07);h=vec3(.62,.72,.2);c=vec3(1.,.98,.66);}
  else if(E(3.)){d=vec3(.018,.045,.055);m=vec3(.15,.31,.34);h=vec3(.5,.88,.86);c=vec3(.95,1.,1.);}
  else if(E(4.)){d=vec3(.07,.04,.015);m=vec3(.5,.31,.1);h=vec3(1.,.74,.28);c=vec3(1.,.97,.84);}
  else {d=vec3(.016,.006,.03);m=vec3(.17,.05,.27);h=vec3(.66,.26,.92);c=vec3(.97,.82,1.);} }
+#undef E
+void pal(out vec3 d,out vec3 m,out vec3 h,out vec3 c){hue(el,d,m,h,c);}
 vec3 shade(){return E(0.)?vec3(.05,.05,.17):E(1.)?vec3(.13,.04,.20):E(2.)?vec3(.02,.12,.15):E(3.)?vec3(.15,.09,.24):E(4.)?vec3(.05,.08,.25):vec3(.24,.015,.07);}
 // height of a skyline layer at x: each element has its own silhouette
 float sky(float x,float k){
@@ -45,6 +48,7 @@ float ringG(float d,float w){return w/(abs(d)+w*.35);}
 
 vec3 spell(vec2 uv){
  vec3 D,M,H,C;pal(D,M,H,C);
+ if(two>.5){vec3 d,m,h,c;hue(two-1.,d,m,h,c);float t=smoothstep(-.10,.10,uv.x*.8+uv.y*.35-.1+(fbm(uv*2.4+seed)-.5)*.9);D=mix(D,d,t);M=mix(M,m,t);H=mix(H,h,t);C=mix(C,c,t);}
  vec2 p=uv; vec2 L=vec2(.0,.3);                           // focus of the spell
  vec2 warp=vec2(fbm(p*2.2+seed),fbm(p*2.2+seed+31.))-.5;
  if(E(0.))warp=vec2(warp.x*1.1,warp.y*2.2-.2); if(E(3.))warp*=vec2(2.6,.8); if(E(4.))warp*=.35; if(E(1.))warp.y*=.6;
@@ -74,6 +78,22 @@ vec3 spell(vec2 uv){
   e=(1.-k)*(.05/(max(d,0.)+.02)*(.5+cor)*.9+.3*smoothstep(.9,.0,d)*cor); e+=.9*ringG(d,.012);
   float in1=length(q-vec2(0.,R*.5))-R*.5, in2=length(q+vec2(0.,R*.5))-R*.5; float yy=max(min(in1,q.x),-in2);
   k*=1.; e+=k*(.5*ringG(yy,.008)+smoothstep(.0,-.03,yy)*(.45+.7*cl2));}
+ else if(F(6.)){ vec2 n0=vec2(-.62,.12),n1=vec2(-.2,.66),n2=vec2(.22,.16),n3=vec2(.66,.58);   // leaps from one to the next
+  float d=min(strike(p,n0,n1,.42,seed),min(strike(p,n1,n2,.42,seed+5.),strike(p,n2,n3,.42,seed+9.)));
+  e=.020/(d+.006)+.07/(d+.2); d=min(strike(p,n0,n1,.7,seed+21.),min(strike(p,n1,n2,.7,seed+25.),strike(p,n2,n3,.7,seed+29.))); e+=.007/(d+.006);
+  for(int i=0;i<4;i++){vec2 c=i==0?n0:i==1?n1:i==2?n2:n3;float l=length(p-c);e+=.05/(l+.05)+.55*ringG(l-.115,.008)+.3*ringG(l-.15,.004);}}
+ else if(F(7.)){ vec2 A=vec2(-.75,-.28),B=vec2(.5,.80),d1=normalize(B-A),n=vec2(-d1.y,d1.x); float t=dot(p-A,d1),s=dot(p-A,n),l=length(B-A);   // one straight lance
+  float w=.045*smoothstep(0.,1.1,t)*smoothstep(l,l-.28,t)+.004; float d=max(abs(s)-w,max(t-l,-t));
+  e=.016/(max(d,0.)+.010)+1.2*smoothstep(.004,-.01,d); 
+  for(int i=0;i<3;i++){float c=.45+.33*float(i);vec2 z=vec2((t-c)*3.6,s);e+=.8*ringG(length(z)-(.16+.085*float(i)),.012);}
+  e+=.5*pow(fbm(vec2(s*16.,t*1.3)),2.)*smoothstep(.45,0.,abs(s))*smoothstep(l+.1,0.,t);}
+ else if(F(8.)){ float s=aw+1.1*log(rw+.05);   // threads drawn into a dark heart
+  float th=pow(ridged(vec2(s*2.2,log(rw+.05)*1.1+seed)),3.)*2.1+pow(.5+.5*sin(s*9.),14.)*.9; k=smoothstep(.20,.13,rw);
+  e=(1.-k)*(th*smoothstep(1.15,.14,rw)+.03/(abs(rw-.19)+.03)); e+=k*.06/(rw+.05);}
+ else if(F(9.)){ vec2 z=q*vec2(1.,1.); float R=.74; float lid=max(length(z-vec2(0.,-.46))-R,length(z+vec2(0.,-.46))-R);   // an eye that opens in the sky
+  float iris=r-.20; float ray=pow(fbm(vec2(a*6.,seed)),2.2)*2.6; k=smoothstep(.01,-.02,lid)*.55;
+  e=ringG(lid,.014)*1.1+(1.-smoothstep(-.02,.01,lid))*(.75*ringG(iris,.014)+smoothstep(.02,-.02,iris)*(.35+1.1*ridged(vec2(a*4.,r*5.))));
+  float slit=length(vec2(q.x*4.2,q.y))-.155; float cut=smoothstep(.015,-.015,slit); e*=1.-cut; k=max(k,cut); e+=.35*ringG(slit,.008); e+=smoothstep(.0,.05,lid)*ray*.8*smoothstep(1.3,.3,r);}
  else { vec2 z=q; float d=ringG(length(z)-.5,.009)+ringG(length(z)-.43,.005)+.6*ringG(length(z)-.2,.006);
   float A=PI*2./3.; for(int s=0;s<2;s++){vec2 t=s==0?z:-z; float m=-9.;for(int i=0;i<3;i++){float an=float(i)*A+PI/2.;m=max(m,dot(t,vec2(cos(an),sin(an))));}d+=ringG(m-.215,.007);}
   float tk=step(.5,h1(vec2(floor(a*9.),floor((length(z)-.43)*46.))))*smoothstep(.435,.44,length(z))*smoothstep(.495,.49,length(z));

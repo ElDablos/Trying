@@ -46,7 +46,7 @@ test('the Lithuanian rulebook quotes the same numbers and names', () => {
 
 test('every event of whole games reads well in Lithuanian', () => {
   setLang('lt'); const seen = new Set();
-  for (let g = 0; g < 60; g++) {
+  for (let g = 0; g < 120; g++) {
     const s = E.newGame([0, 1, 2, 3].map(i => ({ name: 'P' + i, race: (g + i) % 6 })), g, { ghosts: true });
     const o = { nm: i => i ? 'P' + i : 'tu', Nm: i => i ? 'P' + i : 'Tu', is: (i, a, b) => i ? a : b, cardName: id => E.CARDS[id].name };
     while (s.phase !== 'over') for (const e of E.apply(s, quickMove(s, 2))) {
@@ -54,6 +54,6 @@ test('every event of whole games reads well in Lithuanian', () => {
       assert.ok(t && !/undefined|NaN|\bthe\b|\{/.test(t), `${e.t}: ${t}`);
     }
   }
-  for (const t of ['cast', 'spark', 'power', 'pass', 'rooted', 'arcana', 'broken', 'seal', 'fizzle', 'brand', 'gain', 'burn', 'bloom', 'fall', 'win', 'haunt', 'land', 'round']) assert.ok(seen.has(t), t);
+  for (const t of ['cast', 'spark', 'power', 'pass', 'rooted', 'arcana', 'broken', 'seal', 'fizzle', 'brand', 'gain', 'burn', 'bloom', 'fall', 'win', 'haunt', 'land', 'round', 'toll']) assert.ok(seen.has(t), t);
   setLang('en'); assert.equal(T('Pass'), 'Pass');
 });

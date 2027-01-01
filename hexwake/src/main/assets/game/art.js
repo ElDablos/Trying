@@ -23,6 +23,10 @@ const FORM = [
   c => `<path d="M24 3L43 21H33L24 13L15 21H5Z M24 17L43 35H33L24 27L15 35H5Z M24 31L38 45H10Z" fill="${c}"/>`,
   c => `<circle cx="24" cy="24" r="20" fill="none" stroke="${c}" stroke-width="4"/><path d="M24 4A20 20 0 0 1 24 44A10 10 0 0 1 24 24A10 10 0 0 0 24 4Z" fill="${c}"/>`,
   c => `<path d="M24 2L42 10V25Q42 39 24 46Q6 39 6 25V10Z M24 12L20 21H11L18 27L15 36L24 30L33 36L30 27L37 21H28Z" fill-rule="evenodd" fill="${c}"/>`,
+  c => `<g fill="none" stroke="${c}" stroke-width="5.5"><rect x="3" y="15" width="24" height="18" rx="9" transform="rotate(-35 15 24)"/><rect x="21" y="15" width="24" height="18" rx="9" transform="rotate(-35 33 24)"/></g>`,
+  c => `<path d="M45 3L42 21L35 14L12 37L16 41L11 46L7 41L2 36L7 32L11 36L34 13L27 6Z" fill="${c}"/>`,
+  c => `<path d="M5 6Q24 14 43 6L38 20L33 42L26 21H22L15 42L10 20Z" fill="${c}"/>`,
+  c => `<path d="M2 24Q12 8 24 8T46 24Q36 40 24 40T2 24Z M24 14Q17 24 24 34Q31 24 24 14Z" fill-rule="evenodd" fill="${c}"/>`,
 ];
 const ELEM = [
   c => `<path d="M24 2Q40 16 40 30A16 16 0 0 1 8 30Q8 22 15 16Q16 22 20 23Q26 14 24 2Z" fill="${c}"/>`,
@@ -45,6 +49,18 @@ const ARC = [
   c => `<path d="M6 18H15L27 7V41L15 30H6Z" fill="${c}"/><path d="M33 17L44 31M44 17L33 31" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
   c => `<path d="M9 3H39V9H35Q35 19 28 24Q35 29 35 39H39V45H9V39H13Q13 29 20 24Q13 19 13 9H9Z M18 39H30Q29 32 24 29Q19 32 18 39Z" fill-rule="evenodd" fill="${c}"/>`,
   c => `<path d="M24 3Q36 5 37 20Q37 30 43 35V39H5V35Q11 30 11 20Q12 5 24 3Z M18 41H30Q29 47 24 47T18 41Z" fill="${c}"/>`,
+  c => `<g fill="${c}"><ellipse cx="24" cy="12" rx="17" ry="7"/><path d="M7 18Q24 29 41 18V25Q24 36 7 25Z M7 30Q24 41 41 30V37Q24 48 7 37Z"/></g>`,
+  c => `<path d="M12 24A9 9 0 0 1 12 9A13 13 0 0 1 36 9A9 9 0 0 1 36 24Z M13 29L9 41M25 29L21 45M37 29L33 41" fill="${c}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`,
+  c => `<path d="M24 2Q39 5 39 23Q39 36 45 46L34 41L24 46L14 41L3 46Q9 36 9 23Q9 5 24 2Z M24 10Q15 13 16 23Q17 31 24 34Q31 31 32 23Q33 13 24 10Z" fill-rule="evenodd" fill="${c}"/>`,
+  c => `<path d="M24 1L29 11L38 6L37 17L47 20L39 28L44 38L33 37L24 47L15 37L4 38L9 28L1 20L11 17L10 6L19 11Z" fill="${c}"/>`,
+  c => `<path d="M26 2Q38 14 31 23Q40 21 38 14Q48 27 38 38Q32 46 24 46Q14 46 10 37Q6 27 15 19Q15 26 20 26Q17 14 26 2Z" fill="${c}"/>`,
+  c => `<path d="M24 6A18 18 0 1 1 7 18" fill="none" stroke="${c}" stroke-width="6"/><path d="M24 -2V14L12 6Z M21 15H27V27H21Z" fill="${c}"/>`,
+  c => `<path d="M3 15L15 4V11H42V19H15V26Z M45 33L33 44V37H6V29H33V22Z" fill="${c}"/>`,
+  c => `<g fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"><path d="M14 15Q20 24 14 33M24 9Q34 24 24 39M34 4Q48 24 34 44"/></g><circle cx="6" cy="24" r="4" fill="${c}"/>`,
+  c => `<path d="M16 15Q2 17 4 3Q18 2 20 12H28Q30 2 44 3Q46 17 32 15L36 24L31 27L27 43Q24 47 21 43L17 27L12 24Z" fill="${c}"/>`,
+  c => `<path d="M8 21H12V15A12 12 0 0 1 36 15V21H40V46H8Z M18 21H30V15A6 6 0 0 0 18 15Z" fill-rule="evenodd" fill="${c}"/>`,
+  c => `<path d="M10 4H38A6 6 0 0 1 44 10V38A6 6 0 0 1 38 44H10A6 6 0 0 1 4 38V10A6 6 0 0 1 10 4Z M14 10A4 4 0 1 0 14 18A4 4 0 1 0 14 10Z M34 10A4 4 0 1 0 34 18A4 4 0 1 0 34 10Z M24 20A4 4 0 1 0 24 28A4 4 0 1 0 24 20Z M14 30A4 4 0 1 0 14 38A4 4 0 1 0 14 30Z M34 30A4 4 0 1 0 34 38A4 4 0 1 0 34 30Z" fill-rule="evenodd" fill="${c}"/>`,
+  c => `<path d="M13 46L29 8" stroke="${c}" stroke-width="5" stroke-linecap="round"/><path d="M6 12Q26 -4 45 24Q29 13 9 18Z" fill="${c}"/>`,
 ];
 
 const svg = (vb, inner, cls = '') => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
@@ -56,7 +72,7 @@ export const arcIcon = (k, c = 'currentColor', cls = 'ic') => svg('0 0 48 48', A
 export const ARC_HUE = { heal: '#1d9e5c', guard: '#2b6fd0', antiheal: '#c81e50', trick: '#7d3fd0' };
 
 // Paintings live in art/*.webp. tools/art/render.mjs makes them.
-export const cardImage = id => { const c = CARDS[id]; return `art/${isSpell(id) ? ELEMENTS[c.el].id + '-' + FORMS[c.form].id : 'arc-' + c.arcana}.webp`; };
+export const cardImage = id => { const c = CARDS[id]; return `art/${c.twin !== undefined ? 'twin-' + c.twin : isSpell(id) ? ELEMENTS[c.el].id + '-' + FORMS[c.form].id : 'arc-' + c.arcana}.webp`; };
 // A race of -1 is one still to be drawn at random.
 export const portrait = race => `<img class="face" src="art/race-${race < 0 ? 'x' : race}.webp" alt="" draggable="false">`;
 export const logo = () => '<img class="logo" src="art/logo.webp" alt="" draggable="false">';

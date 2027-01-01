@@ -21,6 +21,8 @@ export const RULES = {
   arcanaGuard: 2,    // what an arcana is worth as a guard
   flare: 2, mist: 2, bulwark: 2, siphon: 1,     // element sparks
   immolate: 5, standFirm: 10, awakenHeal: 8,                    // race powers
+  leechCap: 8,       // most life one Leech can give back
+  tithe: 3, rain: 3, veil: 3, thorns: 3, lastBreath: 8, toll: 2,         // relics
   windBase: 3, priceHeal: 6, priceGrow: 3, bloom: 3, bloomRounds: 4, phoenix: 5,
 };
 
@@ -51,8 +53,13 @@ export const FORMS = [
   { id: 'swell', name: 'Swell', text: 'This card changes the number by double.' },
   { id: 'invert', name: 'Invert', text: 'Harm becomes healing. Healing becomes harm.' },
   { id: 'brand', name: 'Brand', text: 'Tie an affliction to the hex.' },
+  // the rare forms: one card for each element
+  { id: 'chain', name: 'Chain', text: 'Everyone beside a target becomes a target too, except you.' },
+  { id: 'pierce', name: 'Pierce', text: 'Until someone changes this hex, wards and guards cannot stop its harm.' },
+  { id: 'leech', name: 'Leech', text: `If this is the last spell, heal half the harm it does to rivals, up to ${RULES.leechCap}.` },
+  { id: 'judge', name: 'Verdict', text: 'Aim the hex at the rival with the most life.' },
 ];
-export const BOLT = 0, NOVA = 1, SHIFT = 2, SWELL = 3, INVERT = 4, BRAND = 5;
+export const BOLT = 0, NOVA = 1, SHIFT = 2, SWELL = 3, INVERT = 4, BRAND = 5, CHAIN = 6, PIERCE = 7, LEECH = 8, JUDGE = 9;
 
 export const BRANDS = [
   { name: 'Burn', text: `Victims lose ${RULES.burn} more life when the next round starts.` },
@@ -64,22 +71,22 @@ export const BRANDS = [
 ];
 
 const NAMES = [
-  ['Cinder Lance', 'Wildfire', 'Leaping Ember', 'Bellows', 'Phoenix Turn', 'Searing Mark'],
-  ['Riptide Spear', 'Flood', 'Crosscurrent', 'High Tide', 'Still Water', 'Frostbite'],
-  ['Stone Javelin', 'Landslide', 'Fault Line', 'Mountain Heart', 'Turned Soil', 'Grasping Root'],
-  ['Skylance', 'Tempest', 'Weathervane', 'Gathering Gale', 'Updraft', 'Scattering Wind'],
-  ['Sunspear', 'Daybreak', 'Prism', 'Zenith', 'Absolution', 'Blinding Seal'],
-  ['Night Needle', 'Eclipse', 'Long Shadow', 'Deepening Dark', 'Dark Bargain', 'Leech Sigil'],
+  ['Cinder Lance', 'Wildfire', 'Leaping Ember', 'Bellows', 'Phoenix Turn', 'Searing Mark', 'Running Flame', 'Molten Needle', 'Hungry Fire', 'Trial by Fire'],
+  ['Riptide Spear', 'Flood', 'Crosscurrent', 'High Tide', 'Still Water', 'Frostbite', 'Breaking Waves', 'Ice Pick', 'Undertide', 'Watery Grave'],
+  ['Stone Javelin', 'Landslide', 'Fault Line', 'Mountain Heart', 'Turned Soil', 'Grasping Root', 'Tremor', 'Iron Thorn', 'Drinking Roots', 'Weight of Stone'],
+  ['Skylance', 'Tempest', 'Weathervane', 'Gathering Gale', 'Updraft', 'Scattering Wind', 'Forked Lightning', 'Razor Wind', 'Stolen Breath', 'Eye of Heaven'],
+  ['Sunspear', 'Daybreak', 'Prism', 'Zenith', 'Absolution', 'Blinding Seal', 'Dancing Light', 'Purest Ray', 'Golden Thirst', 'High Noon'],
+  ['Night Needle', 'Eclipse', 'Long Shadow', 'Deepening Dark', 'Dark Bargain', 'Leech Sigil', 'Creeping Gloom', 'Silent Blade', 'Vampire Kiss', 'Black Sentence'],
 ];
 
-// One shared deck of 96 cards.
+// One shared deck of 144 cards: 108 spells and 36 arcana.
 // 72 spells: 6 elements x 6 forms x 2 copies. The copies differ by 2 power (1-5).
 export const CARDS = [];
 for (let el = 0; el < 6; el++) for (let form = 0; form < 6; form++) for (let c = 0; c < 2; c++) {
   CARDS.push({ id: CARDS.length, el, form, power: 1 + ((el + form) % 3) + c * 2, name: NAMES[el][form] });
 }
 
-// 24 arcana: 12 skills x 2 copies, shuffled into the same deck. Rites work at once.
+// 36 arcana: 12 skills x 2 copies and 12 relics, one of each. Rites work at once.
 // Seals wait face down until something sets them off.
 export const ARCANA = [
   { id: 'wind', name: 'Second Wind', kind: 'rite', group: 'heal',
@@ -106,9 +113,46 @@ export const ARCANA = [
     text: 'Pull 2 strands out of the hex, so the end is further away, and strip its brands.' },
   { id: 'bell', name: 'Doom Bell', kind: 'rite', group: 'trick', needsHex: true,
     text: 'The hex jumps 2 strands closer to the end, up to the 6th.' },
+  { id: 'tithe', name: 'Tithe', kind: 'rite', group: 'heal', relic: true,
+    text: `Take ${RULES.tithe} life from the rival who has the most.` },
+  { id: 'rain', name: 'Cleansing Rain', kind: 'rite', group: 'heal', relic: true,
+    text: `Wash off everything that ails you, even Blight. Then heal ${RULES.rain}.` },
+  { id: 'veil', name: 'Veil', kind: 'rite', group: 'guard', needsHex: true, relic: true,
+    text: `Lose ${RULES.veil} life and step out of the hex. If it was aimed only at you, it turns on the last weaver.` },
+  { id: 'thorns', name: 'Coat of Thorns', kind: 'seal', group: 'guard', relic: true,
+    text: `When a hex harms you, take ${RULES.thorns} less. The last weaver loses ${RULES.thorns} life.` },
+  { id: 'breath', name: 'Last Breath', kind: 'seal', group: 'guard', relic: true,
+    text: `When a hex fells you, the last weaver loses ${RULES.lastBreath} life.` },
+  { id: 'widdershins', name: 'Widdershins', kind: 'rite', group: 'trick', needsHex: true, relic: true,
+    text: 'Turns run the other way around the table until the round ends.' },
+  { id: 'fates', name: 'Trade Fates', kind: 'rite', group: 'trick', target: true, relic: true,
+    text: 'Swap omens with a rival.' },
+  { id: 'echo', name: 'Echo', kind: 'rite', group: 'trick', needsHex: true, relic: true,
+    text: 'Take the last spell played on this hex into your hand.' },
+  { id: 'goat', name: 'Scapegoat', kind: 'rite', group: 'trick', needsHex: true, target: true, relic: true,
+    text: "Add a rival to the hex's targets." },
+  { id: 'silence', name: 'Iron Silence', kind: 'rite', group: 'trick', needsHex: true, relic: true,
+    text: 'Rivals cannot play arcana until the round ends.' },
+  { id: 'wild', name: 'Wild Fate', kind: 'rite', group: 'trick', needsHex: true, relic: true,
+    text: 'Throw away your hand and draw a new one with 1 extra card.' },
+  { id: 'toll', name: 'Death Toll', kind: 'rite', group: 'trick', needsHex: true, relic: true,
+    text: `Until the round ends, a rival who passes loses ${RULES.toll} life. It cannot finish them.` },
 ];
-export const WIND = 0, PRICE = 1, BLOOM = 2, PHOENIX = 3, MIRROR = 4, BLIGHT = 5, THIEF = 6, CUP = 7, BOND = 8, HUSH = 9, UNRAVEL = 10, BELL = 11;
-for (let k = 0; k < ARCANA.length; k++) for (let c = 0; c < 2; c++) CARDS.push({ id: CARDS.length, arcana: k, name: ARCANA[k].name });
+export const WIND = 0, PRICE = 1, BLOOM = 2, PHOENIX = 3, MIRROR = 4, BLIGHT = 5, THIEF = 6, CUP = 7, BOND = 8, HUSH = 9, UNRAVEL = 10, BELL = 11,
+  TITHE = 12, RAIN = 13, VEIL = 14, THORNS = 15, BREATH = 16, WIDDER = 17, FATES = 18, ECHO = 19, GOAT = 20, SILENCE = 21, WILD = 22, TOLL = 23;
+for (const relic of [false, true]) for (let k = 0; k < ARCANA.length; k++) if (!!ARCANA[k].relic === relic) for (let c = 0; c < (relic ? 1 : 2); c++) CARDS.push({ id: CARDS.length, arcana: k, name: ARCANA[k].name });
+// 12 twin spells, one of each: every pair of elements that are not opposites.
+// Matched by one of their elements, they turn the hex into the other.
+export const TWINS = [
+  [0, 2, 7, 3, 'Magma Lance'], [0, 3, 1, 3, 'Firestorm'], [0, 4, 4, 3, 'Solar Rebirth'], [0, 5, 5, 2, 'Hellbrand'],
+  [1, 2, 5, 2, 'Quagmire'], [1, 3, 2, 3, 'Waterspout'], [1, 4, 4, 3, 'Holy Water'], [1, 5, 8, 3, 'Abyssal Tide'],
+  [2, 4, 7, 3, 'Crystal Spike'], [2, 5, 3, 2, 'Gravequake'], [3, 4, 6, 3, 'Heavenly Thunder'], [3, 5, 2, 3, 'Phantom Wind'],
+];
+TWINS.forEach(([el, el2, form, power, name], twin) => CARDS.push({ id: CARDS.length, el, el2, form, power, name, twin }));
+// 24 rare spells: the last four forms, one of each element.
+for (let el = 0; el < 6; el++) for (let form = CHAIN; form <= JUDGE; form++) CARDS.push({ id: CARDS.length, el, form, power: 2 + ((el + form) % 3), name: NAMES[el][form] });
+// [the element a card meets this hex with, the element it leaves behind]
+export const sides = (spell, c) => c.el2 === undefined || !spell ? [c.el, c.el] : spell.el === c.el ? [c.el, c.el2] : spell.el === c.el2 ? [c.el2, c.el] : [c.el, c.el];
 export const isSpell = id => CARDS[id].arcana === undefined;
 
 export const RACES = [
@@ -152,12 +196,12 @@ export function shuffle(s, a) {
 export const maxLife = (race, seats) => RULES.life[seats] + RACES[race].life;
 export const handSize = p => RULES.hand + (p.race === TIDE ? 1 : 0) + (p.life <= p.max / 2 ? RULES.desperate : 0) - p.chill;
 export const sealOf = p => p.seal < 0 ? -1 : CARDS[p.seal].arcana;
-export const powerOf = (p, card) => card.power + (p.race === EMBER && card.el === FIRE ? 2 : 0);
+export const powerOf = (p, card) => card.power + (p.race === EMBER && (card.el === FIRE || card.el2 === FIRE) ? 2 : 0);
 
 export function newGame(seats, seed, { ghosts = false } = {}) {
   const s = {
-    v: 2, rng: seed | 0, round: 0, leader: 0, turn: 0, phase: 'open', passes: 0, spell: null,
-    deck: [], discard: [], chain: [], winner: -1, ghosts, haunts: [],
+    v: 3, rng: seed | 0, round: 0, leader: 0, turn: 0, phase: 'open', passes: 0, spell: null,
+    deck: [], discard: [], chain: [], winner: -1, ghosts, haunts: [], dir: 1, silence: -1, toll: -1,
     players: seats.map(x => ({
       name: x.name, race: x.race, human: !!x.human, max: maxLife(x.race, seats.length), life: maxLife(x.race, seats.length), hand: [], alive: true,
       omen: null, burn: 0, chill: 0, rooted: false, dazzled: false,
@@ -173,9 +217,9 @@ export function newGame(seats, seed, { ghosts = false } = {}) {
   return s;
 }
 
-export function refill(s, p) {
+export function refill(s, p, extra = 0) {
   // A card set aside as a guard is not replaced until the round is over.
-  while (p.hand.length < handSize(p) - (p.guarded ? 1 : 0)) {
+  while (p.hand.length < handSize(p) + extra - (p.guarded ? 1 : 0)) {
     if (!s.deck.length) { if (!s.discard.length) break; s.deck = shuffle(s, s.discard); s.discard = []; }
     p.hand.push(s.deck.pop());
   }
@@ -199,6 +243,7 @@ export const living = s => s.players.map((p, i) => i).filter(i => s.players[i].a
 export const stormBonus = round => Math.max(0, round - RULES.stormRound + 1);
 
 function startRound(s, ev) {
+  s.dir = 1; s.silence = s.toll = -1;
   s.round++; s.phase = 'open'; s.spell = null; s.passes = 0; s.chain = []; s.turn = s.leader;
   const order = [s.leader];
   for (let i = nextSeat(s, s.leader); i !== s.leader; i = nextSeat(s, i)) order.push(i);
@@ -230,12 +275,13 @@ export function matches(s, i, cardId) {
   const c = CARDS[cardId];
   if (c.arcana !== undefined) return false;
   if (!s.spell) return true;
-  return c.el === s.spell.el || c.form === s.spell.form || (c.form === SHIFT && s.players[i].race === GALE);
+  return c.el === s.spell.el || c.el2 === s.spell.el || c.form === s.spell.form || (c.form === SHIFT && s.players[i].race === GALE);
 }
 
 // What element relation a card has with the live hex: fuel, quench or neutral.
 export function relation(spell, card) {
-  return card.el === spell.el ? 'fuel' : ELEMENTS[spell.el].opposite === card.el ? 'quench' : 'neutral';
+  const [el] = sides(spell, card);
+  return el === spell.el ? 'fuel' : ELEMENTS[spell.el].opposite === el ? 'quench' : 'neutral';
 }
 
 // Pure: the hex that would exist after player i plays this action.
@@ -254,6 +300,7 @@ export function empower(s, i, a) {
 
 export function weave(s, i, a) {
   const c = CARDS[a.card], pw = powerOf(s.players[i], c), k = c.form === SWELL ? 2 : 1, old = s.spell;
+  const [met, left] = sides(old, c);
   let amt, heal, targets, brands;
   if (!old) {
     amt = pw * k + RULES.openBonus + stormBonus(s.round);
@@ -262,22 +309,35 @@ export function weave(s, i, a) {
     const r = relation(old, c);
     amt = Math.max(0, old.amt + k * (r === 'fuel' ? pw : r === 'quench' ? -pw : RULES.neutralGain));
     heal = old.heal; targets = old.targets; brands = old.brands;
-    if (r === 'fuel' && c.el === FIRE) amt += RULES.flare;
-    if (r === 'fuel' && c.el === LIGHT) brands = [];
+    if (r === 'fuel' && met === FIRE) amt += RULES.flare;
+    if (r === 'fuel' && met === LIGHT) brands = [];
   }
   if (c.form === BOLT) targets = [a.target];
   else if (c.form === NOVA) targets = living(s).filter(x => x !== i);
-  else if (c.form === SHIFT) targets = targets.map(x => nextSeat(s, x, a.dir)).sort((x, y) => x - y);
+  else if (c.form === CHAIN) targets = living(s).filter(x => targets.includes(x) || (x !== i && (targets.includes(nextSeat(s, x)) || targets.includes(nextSeat(s, x, -1)))));
+  else if (c.form === JUDGE) {
+    const foes = living(s).filter(x => x !== i), most = Math.max(...foes.map(x => s.players[x].life));
+    targets = foes.filter(x => s.players[x].life === most);
+  } else if (c.form === SHIFT) targets = targets.map(x => nextSeat(s, x, a.dir)).sort((x, y) => x - y);
   else if (c.form === INVERT) heal = !heal;
-  else if (c.form === BRAND) brands = [...brands, c.el];
-  return { el: c.el, form: c.form, amt, heal, targets, brands, last: i, strands: (old ? old.strands : 0) + 1 };
+  else if (c.form === BRAND) brands = [...brands, c.el, ...(c.el2 === undefined ? [] : [c.el2])];
+  return { el: left, form: c.form, amt, heal, targets, brands, last: i, strands: (old ? old.strands : 0) + 1 };
 }
+
+// Pure: the hex after player i steps out of it.
+export function unveil(s, i) {
+  const rest = s.spell.targets.filter(x => x !== i);
+  return { ...s.spell, targets: rest.length ? rest : [s.spell.last] };
+}
+// The last spell on the chain that can still be picked up.
+export const echoOf = s => { const c = s.chain.findLast(x => !x.bell); return c && s.discard.includes(c.card) ? c.card : -1; };
 
 // Pure: signed life change for player i if this hex landed now (before life caps).
 export function impact(s, spell, i) {
   if (!spell.targets.includes(i) || spell.amt <= 0) return 0;
   const p = s.players[i], o = p.omen;
-  if (o && o.kind === 'warded' && o.el === spell.el) return 0;
+  const pierce = spell.form === PIERCE && !spell.heal;
+  if (o && o.kind === 'warded' && o.el === spell.el && !pierce) return 0;
   let n = spell.amt + (o && o.kind === 'exposed' && o.el === spell.el ? RULES.exposed : 0);
   if (spell.heal) {
     if (p.race === DAWN) n += RULES.dawnHeal;
@@ -288,7 +348,7 @@ export function impact(s, spell, i) {
   if (p.race === TIDE && spell.el === AIR) n += 2;
   if (p.race === DAWN && spell.el === SHADOW) n += 1;
   if (p.race === STONE) n -= 1;
-  n -= p.guard;
+  if (!pierce) n -= p.guard;
   return -Math.max(0, n) || 0;
 }
 
@@ -300,12 +360,12 @@ export function legalActions(s) {
     const k = CARDS[card].arcana;
     if (k === undefined || seen.has('a' + k)) continue;
     seen.add('a' + k);
-    if (ARCANA[k].target) { for (const t of living(s)) if (t !== i) out.push({ type: 'arcana', card, target: t }); }
+    if (ARCANA[k].target) { for (const target of living(s)) if (isLegal(s, { type: 'arcana', card, target })) out.push({ type: 'arcana', card, target }); }
     else if (isLegal(s, { type: 'arcana', card })) out.push({ type: 'arcana', card });
   }
   for (const id of p.hand) {
     if (!matches(s, i, id)) continue;
-    const c = CARDS[id], key = c.el * 100 + c.form * 10 + c.power;
+    const c = CARDS[id], key = c.el2 === undefined ? c.el * 100 + c.form * 10 + c.power : 'twin' + id;
     if (seen.has(key)) continue;
     seen.add(key);
     if (c.form === BOLT) for (const t of living(s)) out.push({ type: 'cast', card: id, target: t });
@@ -338,6 +398,10 @@ export function isLegal(s, a) {
     if (!k || p.used || !p.hand.includes(a.card)) return false;
     if (k.kind === 'seal' && p.seal >= 0) return false;
     if (k.needsHex && !s.spell) return false;
+    if (s.silence >= 0 && s.silence !== s.turn) return false;
+    if (c.arcana === VEIL && (p.life <= RULES.veil || !s.spell.targets.includes(s.turn) || (s.spell.targets.length === 1 && s.spell.last === s.turn))) return false;
+    if (c.arcana === ECHO && echoOf(s) < 0) return false;
+    if (c.arcana === GOAT && s.spell.targets.includes(a.target)) return false;
     return !k.target || (a.target !== s.turn && !!s.players[a.target]?.alive);
   }
   if (!c || !p.hand.includes(a.card) || !matches(s, s.turn, a.card)) return false;
@@ -372,7 +436,7 @@ export function apply(s, a) {
     s.phase = 'weave'; s.passes = 0;
     for (const q of s.players) if (q.passed) q.passed = 2;   // those passes no longer count
     ev.push({ t: 'cast', p: i, card: a.card, rel, from: before ? before.amt : 0, to: s.spell.amt, dir: a.dir });
-    if (rel === 'fuel') spark(s, i, c.el, before.last, ev);
+    if (rel === 'fuel') spark(s, i, sides(before, c)[0], before.last, ev);
     refill(s, p);
     if (s.spell.amt === 0) {
       ev.push({ t: 'fizzle', p: i, n: mend(s, i, RULES.fizzleHeal) });
@@ -394,6 +458,8 @@ export function apply(s, a) {
     p.nightfall = false;
     refill(s, p);
     ev.push({ t: 'pass', p: i, swap: a.swap, guard: a.guard });
+    const due = s.toll >= 0 && s.toll !== i ? Math.min(RULES.toll, p.life - 1) : 0;
+    if (due) { p.life -= due; ev.push({ t: 'toll', p: i, n: due }); }
   }
   advance(s, ev);
   return ev;
@@ -424,6 +490,19 @@ function playArcana(s, i, a, ev) {
   else if (id === BOND) p.bond = a.target;
   else if (id === UNRAVEL) { s.spell = { ...s.spell, strands: Math.max(1, s.spell.strands - 2), brands: [] }; while (s.chain.length > s.spell.strands) s.chain.shift(); }
   else if (id === BELL) { const to = Math.max(s.spell.strands, Math.min(RULES.strands - 1, s.spell.strands + 2)); s.spell = { ...s.spell, strands: to }; while (s.chain.length < to) s.chain.unshift({ bell: true, by: i }); }
+  else if (id === TITHE) {
+    const rich = living(s).filter(j => j !== i).reduce((x, y) => s.players[y].life > s.players[x].life ? y : x), n = Math.min(RULES.tithe, s.players[rich].life - 1);
+    s.players[rich].life -= n; e.target = rich; e.n = mend(s, i, n); e.took = n;
+  }
+  else if (id === RAIN) { p.burn = p.blight = p.chill = p.chillNext = 0; p.rooted = p.rootNext = p.dazzled = p.dazzleNext = false; e.n = mend(s, i, RULES.rain); }
+  else if (id === VEIL) { p.life -= RULES.veil; s.spell = unveil(s, i); }
+  else if (id === WIDDER) s.dir = -(s.dir || 1);
+  else if (id === FATES) { const q = s.players[a.target]; [p.omen, q.omen] = [q.omen, p.omen]; }
+  else if (id === ECHO) { const c = echoOf(s); s.discard.splice(s.discard.lastIndexOf(c), 1); p.hand.push(c); e.took = c; }
+  else if (id === GOAT) s.spell = { ...s.spell, targets: [...s.spell.targets, a.target].sort((x, y) => x - y) };
+  else if (id === SILENCE) s.silence = i;
+  else if (id === TOLL) s.toll = i;
+  else if (id === WILD) { s.discard.push(...p.hand); p.hand = []; refill(s, p, 1); }
   else if (id === HUSH) {
     let broken = 0;
     s.players.forEach((q, j) => { if (j !== i && q.seal >= 0) { broken++; ev.push({ t: 'broken', p: j, id: sealOf(q) }); s.discard.push(q.seal); q.seal = -1; } });
@@ -440,7 +519,7 @@ function spendSeal(s, i, ev, victim) {
 function advance(s, ev) {
   for (;;) {
     if (s.passes >= living(s).length - 1) { land(s, ev); return; }
-    s.turn = nextSeat(s, s.turn);
+    s.turn = nextSeat(s, s.turn, s.dir || 1);
     const p = s.players[s.turn];
     if (!p.rooted) return;
     p.rooted = false; s.passes++; p.passed = 1;
@@ -475,6 +554,10 @@ function land(s, ev) {
         n -= back; spendSeal(s, h.p, seals, sp.last);
         if (sp.last !== h.p) change[sp.last] -= back;
       }
+      if (sealOf(p) === THORNS && sp.last !== h.p) {
+        spendSeal(s, h.p, seals, sp.last);
+        n = Math.max(0, n - RULES.thorns); change[sp.last] -= RULES.thorns;
+      }
       change[h.p] -= n;
       if (p.bond >= 0) change[p.bond] -= n;
     }
@@ -487,6 +570,9 @@ function land(s, ev) {
     if (sp.targets.includes(i) || change[i]) hits.push({ p: i, n: p.life - before });
   }
   ev.push({ t: 'land', spell: sp, hits }, ...seals);
+  for (const i of alive) if (i !== sp.last && s.players[i].life <= 0 && sealOf(s.players[i]) === BREATH) {
+    spendSeal(s, i, ev, sp.last); last.life -= RULES.lastBreath;
+  }
   for (const i of alive) if (s.players[i].life <= 0 && sealOf(s.players[i]) === PHOENIX) {
     spendSeal(s, i, ev, i); s.players[i].life = RULES.phoenix;
   }
@@ -503,18 +589,19 @@ function land(s, ev) {
     }
     let gain = victims.length * RULES.drain * sp.brands.filter(b => b === SHADOW).length;
     if (victims.length && last.race === UMBRAL) gain += RULES.umbralHeal;
+    if (sp.form === LEECH) gain += Math.min(RULES.leechCap, hits.reduce((n, h) => h.p !== sp.last && sp.targets.includes(h.p) && h.n < 0 ? n - h.n : n, 0) >> 1);
     if (gain && last.life > 0) { const n = mend(s, sp.last, gain); if (n) ev.push({ t: 'gain', p: sp.last, n }); }
   }
   // If the hex would leave nobody standing, the last weaver clings on.
   if (alive.every(i => s.players[i].life <= 0)) { last.life = 1; ev.push({ t: 'cling', p: sp.last }); }
-  for (const h of hits) {
-    const p = s.players[h.p];
+  for (const i of alive) {
+    const p = s.players[i];
     if (p.life > 0) continue;
     p.life = 0; p.alive = false; p.omen = null; p.felledBy = sp.last;
     p.burn = p.bloom = p.blight = p.chillNext = 0; p.rootNext = p.dazzleNext = p.rooted = p.dazzled = false; p.bond = -1;
     s.discard.push(...p.hand); p.hand = [];
     if (p.seal >= 0) { s.discard.push(p.seal); p.seal = -1; }
-    ev.push({ t: 'fall', p: h.p });
+    ev.push({ t: 'fall', p: i });
   }
   endRound(s, ev);
 }

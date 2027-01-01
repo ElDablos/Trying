@@ -12,7 +12,7 @@ There is only ever one spell on the table: **the hex**. Each player in turn may 
 
 ## Setup
 
-Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 96. Bigger tables hit harder, so everyone starts tougher.
+Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 144. Bigger tables hit harder, so everyone starts tougher.
 
 | Players | Starting life |
 |---|---|
@@ -21,11 +21,11 @@ Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuff
 | 4 | 29 |
 | 5 | 31 |
 
-The deck holds 72 spells and 24 arcana. When it runs out, shuffle the discards.
+The deck holds 108 spells and 36 arcana. When it runs out, shuffle the discards.
 
 ## Spells
 
-Every spell has an **element**, a **form** and a **power** from 1 to 5. There are two copies of each element and form pairing, one 2 power stronger than the other.
+Every spell has an **element**, a **form** and a **power** from 1 to 5. For the six common forms there are two copies of each element and form pairing, one 2 power stronger than the other. The four rare forms and the twin spells exist only once each.
 
 ### Elements decide the number
 
@@ -66,6 +66,16 @@ If you quench the hex to 0 it **fizzles**. The round ends at once, nobody is hur
 | Swell | This card changes the number by double. |
 | Invert | Harm becomes healing. Healing becomes harm. |
 | Brand | Tie your card's affliction to the hex. Brands stack. |
+| Chain | Rare. Everyone beside a target becomes a target too, except you. |
+| Pierce | Rare. Until someone changes this hex, wards and guards cannot stop its harm. |
+| Leech | Rare. If this is the last spell, heal half the harm it does to rivals, up to 8. |
+| Verdict | Rare. Aim the hex at the rival with the most life. A tie aims at all of them. |
+
+### Twin spells
+
+12 spells belong to **two elements** at once. Match the hex with one of them and the hex becomes the other, so a twin both fuels the hex and changes its element. The element you matched sets off its spark. If you match only the form, the hex takes the first element, shown at the top. A twin Brand ties both of its afflictions.
+
+When a twin opens the round, the hex also starts as its first element.
 
 ## Opening a round
 
@@ -136,7 +146,7 @@ A brand bites only when the hex lands as harm, and only players it actually hurt
 
 ## Arcana
 
-Arcana are skill cards in the same deck, two copies of each. **Rites** work at once. **Seals** are set face down in front of you and wait, for as long as it takes, until something sets them off. Everyone can see that you have a seal, but not which one. You can have one seal at a time.
+Arcana are skill cards in the same deck, two copies of each, plus the relics below. **Rites** work at once. **Seals** are set face down in front of you and wait, for as long as it takes, until something sets them off. Everyone can see that you have a seal, but not which one. You can have one seal at a time.
 
 | Card | Type | Effect |
 |---|---|---|
@@ -152,6 +162,25 @@ Arcana are skill cards in the same deck, two copies of each. **Rites** work at o
 | Hush | Rite, trick | Break every rival's seal. Heal 2 for each one broken. |
 | Unravel | Rite, trick | Pull 2 strands out of the hex and strip its brands. |
 | Doom Bell | Rite, trick | The hex jumps 2 strands closer to the end, up to the 6th. |
+
+### Relics
+
+Relics are arcana too, and follow the same rules, but there is only **one of each** in the deck.
+
+| Card | Type | Effect |
+|---|---|---|
+| Tithe | Rite, healing | Take 3 life from the rival who has the most. |
+| Cleansing Rain | Rite, healing | Wash off Burn, Chill, Root, Dazzle and Blight. Then heal 3. |
+| Veil | Rite, guard | Lose 3 life and step out of the hex. If it was aimed only at you, it turns on the last weaver. |
+| Coat of Thorns | Seal, guard | When a hex harms you, take 3 less. The last weaver loses 3 life. |
+| Last Breath | Seal, guard | When a hex fells you, the last weaver loses 8 life. |
+| Widdershins | Rite, trick | Turns run the other way around the table until the round ends. |
+| Trade Fates | Rite, trick | Swap omens with a rival. |
+| Echo | Rite, trick | Take the last spell played on this hex into your hand. |
+| Scapegoat | Rite, trick | Add a rival to the hex's targets. |
+| Iron Silence | Rite, trick | Rivals cannot play arcana until the round ends. |
+| Wild Fate | Rite, trick | Throw away your hand and draw a new one with 1 extra card. |
+| Death Toll | Rite, trick | Until the round ends, a rival who passes loses 2 life. It cannot finish them. |
 
 ## Races
 
@@ -170,9 +199,9 @@ Work through it in this order:
 
 1. Work out each target's number: omen first, then race, then guard.
 2. Seals answer. If several could steal or spoil the same healing, the last weaver's goes first, then clockwise. One seal answers one player's healing, starting with the biggest.
-3. Mirror Skin splits the harm, then Blood Bond copies what is left.
+3. Mirror Skin splits the harm or Coat of Thorns cuts it, then Blood Bond copies what is left.
 4. Everyone gains or loses life. You cannot heal above your starting life. Being healed by a hex also puts out Burn.
-5. Phoenix Seals trigger, then brands and drains.
+5. Last Breath triggers, then Phoenix Seals, then brands, drains and Leech.
 6. Anyone at 0 life is out. If that would leave nobody, the last weaver clings on with 1 life.
 
 ## Ghosts
@@ -191,4 +220,5 @@ From round 4, opening spells start 1 higher, and 1 higher again each round after
 - **Leave the wounded alone, or finish them.** At half life they get an extra card and their power.
 - **Quench early, fuel late.** A small hex is cheap to ignore. A big one has to be answered.
 - **An unexplained seal changes the table.** Rivals who suspect Stolen Grace stop healing themselves.
+- **Mind the seats.** Chain punishes whoever sits beside a target, and Verdict hunts the leader.
 - **Watch the omens.** A ward makes you a safe target for a Shift, and an exposure doubles as a healing bonus.

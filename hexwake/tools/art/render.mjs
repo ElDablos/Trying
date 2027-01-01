@@ -21,7 +21,7 @@ await Promise.all([0, 1, 2, 3].map(async lane => {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/svg+xml,' + encodeURIComponent(s); });
     window.paint = async j => {
-      const S = 1.5, W = Math.round(j.w * S), H = Math.round(j.h * S); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
+      const Z = j.w > 400 ? 5 / 3 : j.w > 380 ? 1.8 : 1, OW = Math.round(j.w * Z), OH = Math.round(j.h * Z), S = 1.5 * Z, W = Math.round(j.w * S), H = Math.round(j.h * S); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
       const U = n => gl.getUniformLocation(P, n); gl.uniform2f(U('res'), W, H);
       for (const k of ['el', 'two', 'form', 'seed', 'kind', 'gild']) gl.uniform1f(U(k), j.u[k] || 0);
       gl.uniform3f(U('tint'), ...(j.tint || [1, 1, 1]));
@@ -37,11 +37,11 @@ await Promise.all([0, 1, 2, 3].map(async lane => {
       if (j.back) { const im = new Image(); im.src = j.src; await im.decode(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
       for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
-      const o = document.createElement('canvas'); o.width = j.w; o.height = j.h; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, j.w, j.h);
-      if (j.cut) { c.globalCompositeOperation = 'destination-in'; c.drawImage(await load(j.mask.replace('<rect width="100%" height="100%" fill="#000"/>', '')), 0, 0, j.w, j.h); }
+      const o = document.createElement('canvas'); o.width = OW; o.height = OH; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, OW, OH);
+      if (j.cut) { c.globalCompositeOperation = 'destination-in'; c.drawImage(await load(j.mask.replace('<rect width="100%" height="100%" fill="#000"/>', '')), 0, 0, OW, OH); }
       return o.toDataURL('image/webp', j.q || .8).split(',')[1];
     };
   }, readFileSync(new URL('scene.glsl', here), 'utf8'));
-  for (let i = lane; i < todo.length; i += 4) { const d = Buffer.from(await pg.evaluate(j => window.paint(j), { ...todo[i], src: backs[todo[i].back + '-' + (todo[i].place ?? todo[i].name.replace(/\D/g, '') % 3)] }), 'base64'); writeFileSync(todo[i].name === 'icon' ? new URL('../../src/main/res/drawable-nodpi/ic_launcher_art.webp', here) : new URL(todo[i].name + '.webp', dir), d); }
+  for (let i = lane; i < todo.length; i += 4) { const d = Buffer.from(await pg.evaluate(j => window.paint(j), { ...todo[i], src: backs[todo[i].back + '-' + (todo[i].place ?? todo[i].name.replace(/\D/g, '') % 3)] }), 'base64'); writeFileSync(new URL(todo[i].name + '.webp', dir), d); }
 }));
 await b.close(); console.log(todo.length, 'pictures');

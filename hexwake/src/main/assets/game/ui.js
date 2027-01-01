@@ -3,6 +3,7 @@ import { LEVELS } from './ai.js';
 import * as A from './art.js';
 import * as Sound from './audio.js';
 import * as F from './feats.js';
+import * as FX from './fx.js';
 import { T, lang, setLang, spellName, describeLT } from './lang.js';
 
 const $ = q => document.querySelector(q), app = $('#app'), sheet = $('#sheet');
@@ -157,7 +158,7 @@ function preview() {
     return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${whyNot(sel)}</span>`}</div>`;
   }
   const f = E.FORMS[c.form], text = (c.form === E.BRAND ? c.el2 === undefined ? brandsOf(c) : `${E.BRANDS[c.el].name}, ${E.BRANDS[c.el2].name}.` : f.text) + (c.el2 === undefined ? '' : ' ' + T('Match one of its elements and the hex becomes the other.'));
-  if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div>${T("<b>{0}</b> doesn't match, but it can shield you:", c.name)}<br><span class="sub">${T('you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')}</span></div>`; }
+  if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div>${T("<b>{0}</b> doesn't match, but it can shield you:", c.name)}<br><span class="sub">${T('you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')} ${T('The card will be destroyed.')}</span></div>`; }
   if (!usable(sel)) return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T("It doesn't match {0} or {1}.", E.ELEMENTS[s.spell.el].name, E.FORMS[s.spell.form].name)}</span></div>`;
   const sp = E.weave(s, me, act(sel, { target: me, dir: 1 })), from = s.spell ? s.spell.amt : null;
   const rel = s.spell ? { fuel: T('Same element'), quench: T('Opposite element'), neutral: T('New element') }[E.relation(s.spell, c)] : T('Opens'), spark = E.SPARKS[E.sides(s.spell, c)[0]];
@@ -266,7 +267,8 @@ function render() {
     <div class="acts">${actions()}</div><svg id="beams"></svg></div>`;
   lastKey = key;
   if (turned && canAct()) yourTurn();
-  Sound.scene(v.phase === 'over' ? 'quiet' : s.boss ? 'boss' + s.boss.k : Sound.TABLE[(lesson < 0 ? store.get('tune', 0) + ((v.round - 1) / 5 | 0) : 0) % 3]);   // another piece each game, and every fifth round Sound.danger(peril());
+  Sound.scene(v.phase === 'over' ? 'quiet' : s.boss ? 'boss' + s.boss.k : Sound.TABLE[(lesson < 0 ? store.get('tune', 0) + ((v.round - 1) / 5 | 0) : 0) % 3]);   // another piece each game, and every fifth round
+  Sound.danger(peril());
   beams();   // drawn to where the seats will end up
   glide(was);
 }
@@ -395,8 +397,9 @@ function award(before, a, ev) {
   return s.phase === 'over' ? [] : fresh;   // the last ones are on the sheet with the result
 }
 let medals = Promise.resolve();
-const secretPic = k => `<img class="medal dark" src="art/${E.SECRETS[k].pic}.webp" alt="">`;
-const medalPic = f => `<img class="medal" src="art/${f.pic}.webp" alt="">`;
+const coin = (pic, cls = '') => `<span class="medal ${cls}" style="--pic:url(art/${pic}.webp)"></span>`;   // a picture in a ring of thorns
+const secretPic = k => coin(E.SECRETS[k].pic, 'dark');
+const medalPic = f => coin(f.pic);
 function medal(f, title = T('Achievement'), art = medalPic(f)) {
   medals = medals.then(async () => {
     const d = document.createElement('div'); d.className = 'won'; d.setAttribute('role', 'status'); d.innerHTML = `${art}<span><small>${title}</small><b>${f.name}</b></span>`;
@@ -474,7 +477,7 @@ async function shield(i, id) {
   const at = (x, y, k, o) => ({ transform: `translate(${x - 85}px,${y - 118}px) scale(${k})`, opacity: o });
   try { await box.animate([at(a.x + a.width / 2, a.y + a.height / 2, .4, .2), { ...at(x, y, 1, 1), offset: .2 }, { ...at(x, y, 1, 1), offset: .8 }, at(b.x + b.width / 2, b.y + b.height / 2, .2, 0)], { duration: pace() ? 2200 : 1400 }).finished; } catch { /* skipped */ }
   box.remove();
-  $(`[data-seat="${i}"]`)?.animate([{ boxShadow: '0 0 0 0 #9fd8ff' }, { boxShadow: '0 0 0 16px #9fd8ff00' }], { duration: 500 });
+  FX.shield(E.CARDS[id].el ?? 1, seatBox(i) || b);
 }
 // The played card travels from its owner's seat to the hex.
 async function fly(from, id) {
@@ -496,12 +499,43 @@ function wakeUp(e) {
   app.append(d); setTimeout(() => d.remove(), pace() ? 1700 : 900);
 }
 
-// The hex goes off: flash in its element's colour, and a shake if it hurts.
-async function strike(sp) {
-  const tb = $('.table'); if (!tb) return;
-  const f = document.createElement('div'); f.className = 'flash'; f.style.setProperty('--g', sp.heal ? '#46d68f' : GEM[sp.el]); tb.append(f);
-  if (!sp.heal) tb.classList.add('shake');
-  await wait(650);
+const seatBox = i => $(`[data-seat="${i}"]`)?.getBoundingClientRect(), hexBox = () => $('.hex')?.getBoundingClientRect();
+// The hex goes off. What is seen follows from its element and form, and everything the blow sets off comes after it.
+async function strike(land, ev, before) {
+  const tb = $('.table'), hex = hexBox(), sp = land.spell, my = epoch; if (!tb || !hex) return;
+  const struck = [...new Set([...sp.targets, ...land.hits.map(h => h.p)])].filter(i => before.players[i].alive && seatBox(i));
+  const targets = struck.map(i => ({ rect: seatBox(i), n: land.hits.find(h => h.p === i)?.n || 0 }));
+  let first = true;
+  const hit = k => {
+    if (my !== epoch) return;
+    const { n } = targets[k], seat = $(`[data-seat="${struck[k]}"]`);
+    if (first) { first = false; sfx(sp.heal ? 'heal' : 'hit', { vol: sp.heal ? 1 : Math.min(1, .6 + sp.amt / 50) }); if (targets.some(x => x.n < 0)) tb.classList.add('shake'); }
+    if (struck[k] === me && n < 0) { sfx('hurt', { at: .25 }); buzz([40, 40, 90]); }
+    seat?.animate(n < 0 ? [{ transform: 'none', filter: 'brightness(3) saturate(.4)' }, { transform: 'translate(-7px,6px) rotate(-1.6deg)', filter: 'brightness(1.7) sepia(1) hue-rotate(-50deg) saturate(4)', offset: .18 }, { transform: 'translate(6px,-4px) rotate(1.2deg)', offset: .4 }, { transform: 'none', filter: 'none' }] : n ? [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(1.05)', filter: 'brightness(1.8) drop-shadow(0 0 14px #3dffa0)', offset: .3 }, { transform: 'none', filter: 'none' }] : [{ filter: 'brightness(1.9)' }, { filter: 'none' }], { duration: 620, easing: 'ease-out' });
+  };
+  if (!targets.length) sfx('fizzle');
+  const took = FX.land(sp, hex, seatBox(sp.last), targets, { hit });
+  await wait(targets.length ? Math.max(650, took - 450) : 300); if (my !== epoch) return;
+  let more = 0;
+  before.players.forEach((p, i) => { if (p.guarded && (p.shield ?? -1) >= 0 && seatBox(i)) { FX.shatter(E.CARDS[p.shield].el ?? 1, A.cardImage(p.shield), seatBox(i)); more = Math.max(more, 900); } });
+  for (const e of ev) {
+    const box = e.p !== undefined && seatBox(e.p); if (!box) continue;
+    if (e.t === 'seal') { FX.arcana(17 + e.id, E.ARCANA[e.id].group, box, e.victim !== undefined && e.victim !== e.p ? seatBox(e.victim) : null); sfx('seal', { vol: .7 }); more = Math.max(more, 1250); }
+    if (e.t === 'fall') { FX.fall(box); sfx('fall', { at: .2 }); more = Math.max(more, 1200); }
+    if (e.t === 'rise' || e.t === 'stand') { FX.rise(box); more = Math.max(more, 1200); }
+  }
+  await wait(more);
+}
+
+// What a single move looks like. A seal is set face down, so nothing may give away which one it is.
+function show(e, a) {
+  const hex = hexBox(), seat = e.p !== undefined && seatBox(e.p); if (!hex) return;
+  if (e.t === 'cast') { const c = E.CARDS[a.card]; FX.weave({ el: c.el, el2: c.el2, form: c.form, heal: v.spell?.heal }, hex); }
+  else if (e.t === 'arcana') E.ARCANA[e.id].kind === 'seal' ? seat && FX.arcana(A.SIGN.seal, 'trick', seat) : FX.arcana(17 + e.id, E.ARCANA[e.id].group, hex, seatBox(e.target ?? e.p));
+  else if (e.t === 'secret') FX.arcana(A.SIGN.arcana, 'trick', hex, seat);
+  else if (e.t === 'broken') seat && FX.arcana(A.SIGN.seal, 'antiheal', seat);
+  else if (e.t === 'power') seat && setTimeout(FX.power, 250, E.RACES[e.race].el, seat);
+  else if (e.t === 'haunt') seat && seatBox(e.target) && FX.haunt(seat, seatBox(e.target));
 }
 
 async function perform(a) {
@@ -548,6 +582,7 @@ async function perform(a) {
       if (e.t === 'cast') sfx('cast-' + v.spell.el, { rate: 1 + .03 * (v.spell.strands - 1) });   // a little higher with every strand
       if (e.t === 'arcana') sfx(E.ARCANA[e.id].kind === 'seal' ? 'seal' : e.id === E.BELL || e.id === E.TOLL ? 'toll' : 'arcana');
       render();
+      if (!fast) show(e, a);
       if (pace() === 2 && !fast && !settled && !before.players[before.turn].human && e.t !== 'broken') { await new Promise(r => { stepping = r; render(); }); stepping = null; }
       else if (!before.players[before.turn].human || settled || e.t === 'rooted') await wait(e.t === 'pass' ? 420 : e.t === 'power' ? 1900 : sp ? 1600 : 1250);
       if (my !== epoch) return;
@@ -555,12 +590,9 @@ async function perform(a) {
   }
   if (settled) {
     if (settled.t === 'land') {
-      const hurt = !settled.spell.heal && settled.hits.some(h => h.p === me && h.n < 0);
-      sfx(settled.spell.heal ? 'heal' : 'hit', { vol: settled.spell.heal ? 1 : Math.min(1, .6 + settled.spell.amt / 50) });
-      if (hurt) { sfx('hurt', { at: .55 }); buzz([40, 40, 90]); }
-      if (ev.some(x => x.t === 'fall')) sfx('fall', { at: 1 });
-    } else sfx('fizzle');
-    if (!fast && settled.t === 'land') await strike(settled.spell);
+      if (fast) sfx(settled.spell.heal ? 'heal' : 'hit', { vol: .5 });
+    } else { sfx('fizzle'); const took = !fast && hexBox() && FX.fizzle(before.spell?.el ?? 1, hexBox(), settled.n); if (took) await wait(took - 200); }
+    if (!fast && settled.t === 'land') await strike(settled, ev, before);
     if (my !== epoch) return;
     won.splice(0).forEach(f => medal(f));   // not before the blow has landed
     if (!fast) await resultSheet(settled, recap, before);
@@ -574,7 +606,8 @@ async function perform(a) {
   next();
 }
 
-const eventHTML = now => `${now ? `<p class="evt on">${now}</p>` : ''}${s.coming >= 0 ? `<p class="evt">${T('Next round: {0}', `<b>${E.EVENTS[s.coming].name}.</b> ${E.EVENTS[s.coming].text}`)}</p>` : ''}`;
+const omenPic = k => `<img class="sign" src="art/event-${k}.webp" alt="">`;
+const eventHTML = now => `${now ? `<p class="evt on">${s.event >= 0 ? omenPic(s.event) : ''}<span>${now}</span></p>` : ''}${s.coming >= 0 ? `<p class="evt">${omenPic(s.coming)}<span>${T('Next round: {0}', `<b>${E.EVENTS[s.coming].name}.</b> ${E.EVENTS[s.coming].text}`)}</span></p>` : ''}`;
 function resultSheet(land, recap, before) {
   const notes = recap.filter(e => !['land', 'win', 'brand', 'event'].includes(e.t) && !(e.t === 'rest')).map(describe), ev = recap.find(e => e.t === 'event');
   const sp = land.spell;
@@ -665,7 +698,7 @@ const LESSONS = [
   { name: 'Not so fast', text: 'Moss is about to heal 10 and you cannot match the hex. Play the skill card Stolen Grace: it waits face down and takes a healing meant for a rival. Then pass.', life: 14, rival: 12,
     hex: { el: 5, form: E.INVERT, amt: 10, heal: true, targets: [1] }, hand: [aid(E.THIEF), cid(2, E.BRAND), cid(3, E.BOLT)],
     ok: (l, r) => r.some(e => e.t === 'seal' && e.id === E.THIEF), tip: 'Tap Stolen Grace, set it face down, then pass.' },
-  { name: 'Brace yourself', text: 'You have 6 life and nothing that matches. Any card can still save you: set one aside as a guard. Half its number comes off the harm, and its element helps too.', life: 6,
+  { name: 'Brace yourself', text: 'You have 6 life and nothing that matches. Any card can still save you: set one aside as a guard. Half its number comes off the harm, and its element helps too. The card is destroyed.', life: 6,
     hex: { el: 4, form: E.NOVA, amt: 8, targets: [0, 1] }, hand: [cid(1, E.SWELL), cid(2, E.BOLT, 1), cid(3, E.SHIFT)],
     ok: (l, r) => !r.some(e => e.t === 'fall' && e.p === 0), tip: 'Earth Bolt 5 blocks 3, and Earth blocks 2 more. Select it, then tap Guard 5.' },
   { name: 'Awaken', text: 'At half life or less your race power wakes. You are Emberkin: Immolate turns the hex to Fire and adds 5. Moss is warded against Earth, so this hex does nothing. Change that.', life: 12, rival: 10, wake: true, omen: { kind: 'warded', el: 2 },
@@ -717,15 +750,18 @@ const trouble = () => ({
   space: [T('Not enough free space'), T('Free up some space on the phone, then try again.'), T('Open storage settings')],
   permission: [T('Android needs your permission'), T('Open the setting and switch on “Allow from this source” for Hexwake. Then come back, and the update carries on by itself. If the game has closed, open it and press update again.'), T('Open the setting')],
   forbidden: [T('This phone does not allow it'), T('A work profile, parental controls or the owner of the phone forbid installing apps from outside the store. Only they can change that.')],
-  blocked: [T('Android blocked the update'), T('If Play Protect asks, choose “More details”, then “Install anyway”. On a Samsung, switch off Auto Blocker in the security settings. Then try again.'), T('Open security settings')],
+  autoblock: [T('Samsung Auto Blocker stopped the update'), T('You did nothing wrong. Auto Blocker stops every app that is not from the Play Store or the Galaxy Store. Open Settings, Security and privacy, Auto Blocker and switch it off. Come back and press “Try again”. Once the game has updated you can switch it on again.'), T('Open security settings')],
+  blocked: [T('Android blocked the update'), T('This is usually Play Protect. Press “Try again”. If it asks, choose “More details”, then “Install anyway”.'), T('Open security settings')],
+  restricted: [T('The phone refused the update'), T('This phone has its own switch for installing apps from outside the store. Look for “Install unknown apps” in the security settings and allow Hexwake. Then try again.'), T('Open security settings')],
+  interrupted: [T('The update was interrupted'), T('Android stopped halfway, and the version you have still works. Close the game and open it again: if the version at the bottom is new, the update worked after all. Otherwise press “Try again”.')],
   signature: [T('This copy cannot be updated'), T('It was signed with a different key. Uninstall Hexwake and download it again. Progress saved on this phone will be lost.')],
   unsupported: [T('This phone is too old for the new version'), T('The version you have keeps working.')],
-  cancelled: [T('The update was cancelled'), T('Nothing has changed. To update, try again and choose “Update” when Android asks.')],
+  cancelled: [T('The update was cancelled'), T('To update, press “Try again” and choose “Update” when Android asks. If the new version is already on the phone, just open the game again.')],
 })[updating[2]] || [T('Something unexpected went wrong'), T('The line below is what Android said. Try again, or download the game in the browser.')];
 function whyFailed() {
   const [title, text, fix] = trouble(), why = updating[2], detail = updating[3];
   const go = [...(fix ? [[fix, 'go', () => window.HexwakeApp?.fix?.(why)]] : []), ...(['signature', 'unsupported', 'forbidden'].includes(why) ? [] : [[T('Try again'), fix ? '' : 'go', () => DO.update({ again: 1 })]])];
-  openSheet(`<h2>${title}</h2><p>${text}</p>${detail ? `<p class="detail">${esc(detail)}</p>` : ''}${why === 'permission' ? '' : `<p><a href="${LATEST}">${T('Download it in the browser')}</a></p>`}`, [...go, [T('Close')]]).then(i => go[i]?.[2]());
+  openSheet(`<h2>${title}</h2><p>${text}</p>${detail ? `<p class="detail"><small>${T('What Android said:')}</small>${esc(detail)}</p>` : ''}${why === 'permission' ? '' : `<p><a href="${LATEST}">${T('Download it in the browser')}</a></p>`}`, [...go, [T('Close')]]).then(i => go[i]?.[2]());
 }
 window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'ready') { waiting = true; if (screen === 'home' && !updating[0]) home(); return; }
@@ -734,15 +770,12 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>156 cards, 156 different pictures.</b> Dragons, reapers, krakens, thrones and crypts, and every spell is named after what you see.',
-  '<b>Guarding now matters.</b> The card becomes your shield, and its element adds its own effect.',
-  '<b>You can guard only when a hex would hurt you,</b> and you see exactly what it saves.',
+  '<b>Every form strikes in its own way.</b> Lightning, comets, chains and pillars of light, in the colours of the element. Seals, arcana and powers have effects too.',
+  '<b>New art everywhere.</b> Races, bosses, charms, vows, categories and menus are redrawn, and every picture is sharper.',
+  '<b>A guard is now a sacrifice.</b> The card you guard with is destroyed, so choose it well.',
 ];
 const ICON = {
-  back: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  next: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L17 12L9 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  gear: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.300 2h3.400l.5 2.600 1.900.8 2.200-1.500 2.400 2.400-1.500 2.200.8 1.900 2.600.5v3.400l-2.600.5-.8 1.900 1.500 2.200-2.400 2.400-2.200-1.500-1.900.8-.5 2.600h-3.400l-.5-2.600-1.900-.8-2.200 1.500-2.400-2.400 1.500-2.200-.8-1.900L1.500 14v-3.400l2.600-.5.8-1.900-1.500-2.200 2.400-2.400 2.200 1.500 1.900-.8zM12 8.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400z" fill-rule="evenodd" fill="currentColor"/></svg>',
-  find: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 3.500a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15.800 15.800L21 21" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/></svg>',
+  back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),
 };
 // Every menu page: it slides in when you arrive, but stays put when something on it changes.
 // Every boss receives you in their own hall.
@@ -791,8 +824,8 @@ function home() {
     ${waiting ? updateButton('btn go') : ''}${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : taught ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}
     <nav class="tiles">${tile('setup', T('New game'), record().games ? recordText() : T('Two to five players, people or bots'), pic('fire-nova'))}
     ${tile('quest', T('Campaign'), T('{0} of 7 bosses beaten', beat) + `<i class="meter"><i style="width:${beat / 7 * 100}%"></i></i>`, pic('boss-' + Math.min(beat, 6)))}</nav>
-    <nav class="tiles small">${tile('feats', T('Achievements'), T('{0} of {1} earned', medalsWon(), F.FEATS.length) + `<i class="meter"><i style="width:${medalsWon() / F.FEATS.length * 100}%"></i></i>`, pic('arc-29'))}${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('twin-6'))}
-    ${taught || ok ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('light-judge')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('arc-18'))}</nav>
+    <nav class="tiles small">${tile('feats', T('Achievements'), T('{0} of {1} earned', medalsWon(), F.FEATS.length) + `<i class="meter"><i style="width:${medalsWon() / F.FEATS.length * 100}%"></i></i>`, pic('menu-0'))}${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('menu-1'))}
+    ${taught || ok ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('menu-2')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('menu-3'))}</nav>
     <div class="foot">${VERSION ? `${waiting ? '' : window.HexwakeApp ? updateButton('') : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div>`, 'home');
   if (!looked) { looked = true; window.HexwakeApp?.look?.(); }
   // Once after each update, say what is new. Someone who has just installed the game has nothing to compare with.
@@ -814,7 +847,7 @@ function pickRace(now, life, random) {
 }
 // ---------- the campaign: seven bosses, each with a rule of its own and a charm to win
 const quest = () => ({ beat: 0, race: 0, charm: -1, charm2: -1, night: 1, nights: {}, ...store.get('quest', {}) });
-const SOUL = '<svg class="soul" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7 2 1 2.500 2 2.500 4 1.500-2 1.500-5 1-9z"/></svg>';
+const SOUL = A.sign('soul', 'soul');
 // What to try against each boss, shown once it has beaten you.
 const TIPS = [
   'Her Burn travels with the hex. Aim it back at her with a Bolt, and she is the one who burns.',
@@ -833,22 +866,22 @@ function showQuest() {
   page('quest', `${head(T('Campaign'), `<span class="count">${beat}/7</span>`)}<i class="meter tall"><i style="width:${beat / 7 * 100}%"></i></i>
   ${beat ? '' : `<p>${T('Seven bosses, and the last of them is Hexwake itself. Each breaks one rule, and some bring servants. Beat the boss and you win, whoever else is standing.')}</p>`}
   ${open > 1 ? `<div class="nights">${E.NIGHTS.slice(0, open).map((n, i) => `<button data-do="night" data-n="${i + 1}" aria-pressed="${i + 1 === night}">${n.name}</button>`).join('')}</div><p class="soft">${E.NIGHTS.slice(night > 1 ? 1 : 0, night).map(n => n.text).join(' ')}</p>` : ''}
-  <div class="tiles two">${way('hero', 'race-' + q.race, T('Your hero'), r.name)}${q.beat ? way('charms', 'boss-' + Math.max(0, q.charm), T('Your charm'), q.charm < 0 ? T('Choose one') : [q.charm, two ? q.charm2 : -1].filter(c => c >= 0).map(c => E.CHARMS[c].name).join(', '), q.charm < 0) : way('charms', 'boss-0', T('Your charm'), T('Beat a boss to win one'))}
-  ${way('vows', 'light-judge', T('Vows'), `${SOUL}${T('{0} souls', purse())}`, canSwear())}${way('secrets', 'twin-8', T('Hidden cards'), x.secret >= 0 ? E.SECRETS[x.secret].name : T('{0} of {1} found', x.found.length, E.SECRETS.length))}</div>
+  <div class="tiles two">${way('hero', 'race-' + q.race, T('Your hero'), r.name)}${q.beat ? way('charms', 'charm-' + Math.max(0, q.charm), T('Your charm'), q.charm < 0 ? T('Choose one') : [q.charm, two ? q.charm2 : -1].filter(c => c >= 0).map(c => E.CHARMS[c].name).join(', '), q.charm < 0) : way('charms', 'charm-0', T('Your charm'), T('Beat a boss to win one'))}
+  ${way('vows', 'vow-4', T('Vows'), `${SOUL}${T('{0} souls', purse())}`, canSwear())}${way('secrets', 'secret-2', T('Hidden cards'), x.secret >= 0 ? E.SECRETS[x.secret].name : T('{0} of {1} found', x.found.length, E.SECRETS.length))}</div>
   <h3>${T('Bosses')}</h3><div class="bosses">${E.BOSSES.map((b, k) => { const open = k <= beat, now = k === beat; return `<button data-do="boss" data-k="${k}" style="--hall:url(art/hall-${k}.webp)" ${open ? '' : 'disabled'} class="${k < beat ? 'beaten' : now ? 'now' : ''}">${A.portrait('boss-' + k)}<span><b>${k + 1}. ${open ? b.name : T('Not yet')}</b><small>${k < beat ? T('Beaten') : open ? b.text : T('Beat the one before first.')}</small></span>${now ? `<em>${T('Fight')}</em>` : open ? ICON.next : ''}</button>`; }).join('')}</div>`, 'quest');
 }
 function charms() {
   epoch++; s = null;
   const q = quest(), two = soul().vows[E.OATH] > 0;
   page('charms', `${head(T('Your charm'), `<span class="count">${Math.min(q.beat, 7)}/7</span>`, 'quest')}<p>${T('Every boss you beat for the first time leaves you a charm.')} ${two ? T('You can carry two into a fight.') : T('You can carry one into a fight.')}</p>
-  <div class="secrets charmed">${E.CHARMS.map((c, k) => { const got = k < q.beat; return `<button data-do="charm" data-k="${k}" ${got ? '' : 'disabled'} aria-pressed="${k === q.charm || two && k === q.charm2}"><img src="art/boss-${k}.webp" alt=""><span><b>${c.name}</b><small>${got ? c.text : T('Not yet')}</small></span></button>`; }).join('')}</div>`, 'secrets-page');
+  <div class="secrets charmed">${E.CHARMS.map((c, k) => { const got = k < q.beat; return `<button data-do="charm" data-k="${k}" ${got ? '' : 'disabled'} aria-pressed="${k === q.charm || two && k === q.charm2}"><img src="art/charm-${k}.webp" alt=""><span><b>${c.name}</b><small>${got ? c.text : T('Not yet')}</small></span></button>`; }).join('')}</div>`, 'secrets-page');
 }
 // Vows: what the souls are for.
 function vows() {
   epoch++; s = null;
   const x = soul(), have = purse();
   page('vows', `${head(T('Vows'), `<span class="count souls">${SOUL}${have}</span>`, 'quest')}<p>${T('Beating bosses and earning campaign achievements pays souls. Vows make you stronger for good, in the campaign only. The bosses never get weaker.')}</p>
-  <div class="vows">${E.VOWS.map((w, k) => { const r = x.vows[k], top = r === w.cost.length, c = w.cost[r]; return `<div class="vow ${r ? 'sworn' : ''}"><img class="medal" src="art/${w.pic}.webp" alt=""><span><b>${w.name}</b><small>${w.text}</small><i class="pips" role="img" aria-label="${r}/${w.cost.length}">${w.cost.map((_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</i></span>${top ? '<em>✓</em>' : `<button class="btn ${c <= have ? 'go' : ''}" data-do="swear" data-k="${k}" ${c <= have ? '' : 'disabled'} aria-label="${w.name}, ${c}">${SOUL}${c}</button>`}</div>`; }).join('')}</div>
+  <div class="vows">${E.VOWS.map((w, k) => { const r = x.vows[k], top = r === w.cost.length, c = w.cost[r]; return `<div class="vow ${r ? 'sworn' : ''}">${coin(w.pic)}<span><b>${w.name}</b><small>${w.text}</small><i class="pips" role="img" aria-label="${r}/${w.cost.length}">${w.cost.map((_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</i></span>${top ? '<em>✓</em>' : `<button class="btn ${c <= have ? 'go' : ''}" data-do="swear" data-k="${k}" ${c <= have ? '' : 'disabled'} aria-label="${w.name}, ${c}">${SOUL}${c}</button>`}</div>`; }).join('')}</div>
   ${x.vows.some(Boolean) ? `<button class="btn paper" data-do="unswear">${T('Take all souls back and choose again')}</button>` : ''}`, 'vows-page');
 }
 function secrets() {
@@ -907,15 +940,15 @@ function matches(id, f = filter) {
 }
 function filtersHTML() {
   const f = filter, spells = ['all', 'spell', 'twin'].includes(f.type), chip = (on, attr, inner, hue = '') => `<button class="chip" aria-pressed="${on}" data-do="filter" ${attr} ${hue && `style="--g:${hue}"`}>${inner}</button>`;
-  return `<div class="strip types">${[['all', T('All')], ['spell', T('Spells')], ['twin', T('Twin spells')], ['arcana', T('Arcana')], ['relic', T('Relics')]].map(([k, name]) => chip(f.type === k, `data-k="type" data-v="${k}"`, name)).join('')}</div>
+  return `<div class="strip types">${[['all', T('All')], ['spell', T('Spells')], ['twin', T('Twin spells')], ['arcana', T('Arcana')], ['relic', T('Relics')]].map(([k, name]) => chip(f.type === k, `data-k="type" data-v="${k}"`, A.sign(k) + name)).join('')}</div>
   ${spells ? `<div class="elems">${E.ELEMENTS.map((e, i) => `<button aria-pressed="${f.els.includes(i)}" data-do="filter" data-k="els" data-v="${i}" style="--g:${GEM[i]}"><i>${A.elemIcon(i, '#fff')}</i>${e.name}</button>`).join('')}</div>
   <div class="strip forms">${E.FORMS.map((x, i) => chip(f.forms.includes(i), `data-k="forms" data-v="${i}"`, A.formIcon(i) + x.name)).join('')}</div>`
-    : `<div class="strip uses">${USES().filter(([u]) => KINDS.some(id => matches(id, { ...none(), type: f.type, use: u }))).map(([u, name]) => chip(f.use === u, `data-k="use" data-v="${u}"`, name, A.ARC_HUE[u] || '')).join('')}</div>`}`;
+    : `<div class="strip uses">${USES().filter(([u]) => KINDS.some(id => matches(id, { ...none(), type: f.type, use: u }))).map(([u, name]) => chip(f.use === u, `data-k="use" data-v="${u}"`, A.sign(u) + name)).join('')}</div>`}`;
 }
 function shelfHTML() {
   shown = KINDS.filter(id => matches(id));
   if (!shown.length) return `<div class="empty"><p>${T('No card fits all of these filters.')}</p><button class="btn" data-do="unfilter">${T('Clear the filters')}</button></div>`;
-  const groups = [...E.ELEMENTS.map((e, i) => [e.name, c => c.el === i && c.el2 === undefined, GEM[i], A.elemIcon(i)]), [T('Twin spells'), c => c.el2 !== undefined], [T('Arcana'), c => c.arcana < E.TITHE], [T('Relics'), isRelic]];
+  const groups = [...E.ELEMENTS.map((e, i) => [e.name, c => c.el === i && c.el2 === undefined, GEM[i], A.elemIcon(i)]), [T('Twin spells'), c => c.el2 !== undefined, '#9a4be0', A.sign('twin')], [T('Arcana'), c => c.arcana < E.TITHE, '#4c86e8', A.sign('arcana')], [T('Relics'), isRelic, '#d9a441', A.sign('relic')]];
   return groups.map(([name, is, hue = '#b9a06a', icon = '']) => { const a = shown.filter(id => is(E.CARDS[id])); return a.length ? `<h3 style="--g:${hue}">${icon}${name}<small>${a.length}</small></h3><div class="shelf ${setup.large ? 'large' : ''}">${a.map(id => `<button data-do="look" data-id="${id}" aria-label="${E.CARDS[id].name}">${setup.large ? bigCard(id, E.CARDS[id].power) : smallCard(id)}</button>`).join('')}</div>` : ''; }).join('');
 }
 function smallCard(id) {
@@ -1094,4 +1127,4 @@ window.hexwakeBack = () => {
 document.documentElement.lang = lang;
 catchUp(); Sound.setup(musicLevel(), setup.sound); window.hexwakeHide = Sound.hide;
 home();
-A.preload();
+A.preload(); FX.preload();

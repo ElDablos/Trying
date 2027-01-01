@@ -56,7 +56,12 @@ void energy(vec2 p,out float e,out float k){vec2 L=vec2(0.,.3),warp=vec2(fbm(p*2
  if(E(2.)){vec2 v=vor(p*5.+warp*2.);e*=.55+.75*smoothstep(.02,.22,v.y);} if(E(1.))e*=.75+.5*ridged(p*4.+warp*3.); if(E(5.))e*=.7+.6*cl;
 }
 
-const float TILT=.05;const vec3 EYE=vec3(0.,1.6,-6.2);const vec3 HEART=vec3(0.,2.8,0.);   // where the spell lives
+#ifdef BUST
+const float TILT=0.;const vec3 EYE=vec3(0.,2.72,-3.85);
+#else
+const float TILT=.05;const vec3 EYE=vec3(0.,1.6,-6.2);
+#endif
+const vec3 HEART=vec3(0.,2.8,0.);   // where the spell lives
 vec2 screen(vec3 p){vec3 v=p-EYE;return v.xy*2.05/v.z/.93-vec2(0.,TILT/.93);}
 vec3 blaze(vec2 uv,out float k){float e;energy(uv*.82,e,k);pick(uv.x+uv.y*.35-.15);return H*min(e,1.4)*.75+mix(H,C,smoothstep(.6,2.2,e))*max(e-.35,0.)*1.05;}
 float seg3(vec3 p,vec3 a,vec3 b){vec3 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
@@ -317,6 +322,9 @@ vec3 shade(vec3 p,vec3 n,vec3 d,out float wet){
 #if FORM==0 || FORM==10 || FORM==3 || FORM==16
     alb*=.55;sp*=.4;
 #endif
+#ifdef BUST
+    hero(p);dress(p,u,st,gr,alb,sp,sh,glow);
+#endif
   }else{
 #if PLACE==0
     if(p.z>7.){vec2 w=vec2(mod(p.x+p.z,.8)-.4,mod(p.y,1.5)-.9);glow=(H+C*.3)*step(max(abs(w.x)*2.2,abs(w.y)),.28)*step(.3,h1(floor(vec2((p.x+p.z)/.8,p.y/1.5))))*1.3;alb*=.4;}
@@ -337,11 +345,21 @@ vec3 shade(vec3 p,vec3 n,vec3 d,out float wet){
   // the sky behind, the spell in the middle, and a cold light from behind us
   vec3 c=(M*.28+other()*.95)*(.50+.32*n.y)*ao;vec3 v=-d;float fr=pow(1.-max(0.,dot(n,v)),3.);
   vec3 lb=normalize(vec3(side*-.5,.75,.75));c+=mix(M,H,.55)*1.5*max(0.,dot(n,lb))*ao;c+=mix(H,C,.3)*fr*.75*max(0.,.45+.55*dot(n,lb))*ao;
+#ifdef BUST
+  if(me){c*=.55;for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec3 q=HEART+vec3(s*2.1,.5,.55)-p,l=normalize(q);c+=mix(H,C,.25)*3.6*max(dot(n,l),0.)*ao/(dot(q,q)*.35+.7);c+=mix(H,C,.5)*pow(max(0.,dot(reflect(-l,n),v)),sh)*sp*1.5*ao;}
+   vec3 q=HEART+vec3(0.,-1.5,-1.7)-p;c+=H*.55*max(dot(n,normalize(q)),0.)*ao;   // rims on both sides, a fire below, one hard window light
+   vec3 l=normalize(vec3(-.80,.75,-.62));float k=max(0.,dot(n,l)),s2=1.;for(int i=1;i<9;i++){float t=.07*float(i);s2=min(s2,smoothstep(-.02,.05+.03*t,hero(p+n*.02+l*t)+.02));}
+   c+=mix(vec3(1.,.98,1.02),H,.12)*2.5*k*mix(.12,1.,s2)*ao;c+=vec3(.95,.97,1.)*pow(max(0.,dot(reflect(-l,n),v)),sh)*sp*1.5*s2;return alb*c+glow+(sp>.9?alb*c*.35:vec3(0.));}
+#endif
   for(int i=0;i<2;i++){float s=i==0?-1.:1.;pick(s);vec3 q=HEART+vec3(s*.55,0.,(FORM==0||FORM==3)?1.0:-1.25)-p;float d2=dot(q,q);vec3 l=normalize(q);c+=mix(H,C,.3)*(FORM==20?1.6:3.4)*(max(dot(n,l),0.)+.06)/(d2+.7)*mix(ao,1.,.3);c+=mix(H,C,.5)*pow(max(0.,dot(reflect(-l,n),v)),sh)*sp*2.2/(d2+.8)*ao;}
   vec3 lk=normalize(vec3(-.55,.70,-.75));c+=mix(vec3(.78,.78,.86),other()*3.2,.35)*(me?1.25:.42)*max(0.,dot(n,lk))*ao;c+=vec3(.9,.92,1.)*pow(max(0.,dot(reflect(-lk,n),v)),sh)*sp*(me?.9:.3)*ao;
   return alb*c*(1.)+glow+(sp>.9?alb*c*.35+M*.25*fr:vec3(0.));}
 float bat(vec2 p,float s){p/=s;p.x=abs(p.x);float w=max(p.y-.34*sin(p.x*3.2)*(1.-p.x*.55)-.04,-(p.y+.10-.30*abs(sin(p.x*5.2))*(1.-p.x)+.10*p.x-.16*p.x));return max(w,p.x-1.)*s;}
-void main(){vec2 uv=((gl_FragCoord.xy+off)*2.-res)/res.x;vec3 o=EYE,d=normalize(vec3(uv.x*.93,uv.y*.93+TILT,2.05));
+void main(){vec2 uv=((gl_FragCoord.xy+off)*2.-res)/res.x;
+#ifdef ICON
+  uv*=1.42;   // phones cut the corners off an icon
+#endif
+  vec3 o=EYE,d=normalize(vec3(uv.x*.93,uv.y*.93+TILT,2.05));
   float T=march(o,d,46.);vec3 c,p=o+d*T;float wet=0.;bool open=T>45.;
 #if PLACE==3
   if(p.y<-3.3)open=true;
@@ -396,6 +414,19 @@ void main(){vec2 uv=((gl_FragCoord.xy+off)*2.-res)/res.x;vec3 o=EYE,d=normalize(
   {float l=length(uv-screen(HEART+(FORM==8?vec3(0.,.62,-.15):vec3(0.))));c+=H*.035/(l*l+.03)+C*.006/(l*l+.006);}
 #endif
 #endif
+#ifdef BUST
+#if FORM>=200
+  {float l=length(uv-vec2(0.,.05));c+=H*.018/(l*l+.10)*mix(.45,1.,smoothstep(4.6,6.,T));}
+#elif FORM!=106 && FORM!=114
+  for(int i=0;i<2;i++){vec3 q=vec3(i==0?-EX:EX,FORM==113?.10:FORM==103?.04:-.01,-.56);q.xz=rot(.16*side)*q.xz;vec2 w=uv-screen(HEART+q);float l=dot(w*vec2(.8,1.25),w*vec2(.8,1.25));c+=H*(.0045/(l+.0045)+.010/(l+.035))*(FORM==104?.5:.95);}   // fire in the eyes
+#else
+  {vec2 w=uv-screen(HEART);c+=H*.02/(dot(w,w)+.06);}
+#endif
+#endif
   // embers, spray, dust
   for(int i=0;i<4;i++){float s=5.+5.*float(i);vec2 g=uv*s+vec2(sm*2.,float(i)*7.),id=floor(g),fr=fract(g)-.5;float q=h1(id+3.);vec2 w=vec2(h1(id),h1(id+9.))-.5;float l=length((fr-w*.7)*(PLACE==1?vec2(2.,.6):PLACE==3?vec2(.5,1.7):vec2(1.)));c+=mix(H,C,q)*step(PLACE==0?.84:.90,q)*(smoothstep(.10,.0,l)+.12*smoothstep(.4,.0,l))*(T<7.?.25:1.)*smoothstep(1.7,.2,r);}
-  c=max(c,0.)*.98;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(c,vec3(.98));float lm=dot(c,vec3(.3,.55,.15));c=mix(vec3(lm),c,1.08);vec2 v=(gl_FragCoord.xy+off)/res-.5;c*=1.-dot(v,v)*1.15;c+=(h1(gl_FragCoord.xy+off)-.5)*.014;gl_FragColor=vec4(c,1.);}
+  c=max(c,0.)*.98;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(c,vec3(.98));float lm=dot(c,vec3(.3,.55,.15));c=mix(vec3(lm),c,1.08);vec2 v=(gl_FragCoord.xy+off)/res-.5;c*=1.-dot(v,v)*1.15;c+=(h1(gl_FragCoord.xy+off)-.5)*.014;float al=1.;
+#if FORM==250 && defined(CUT)
+  {float l=length(uv-vec2(0.,-.03));al=T<5.4&&hero(p)<.05?1.:0.;if(al<.5){vec3 gg=H*.9;float e=smoothstep(.98,.30,l);e*=e;c=gg*e;al=e*.8;}}
+#endif
+  gl_FragColor=vec4(c,al);}

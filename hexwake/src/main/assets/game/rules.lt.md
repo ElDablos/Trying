@@ -21,7 +21,7 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 | 4 | 50 |
 | 5 | 55 |
 
-Kaladėje yra 114 burtų ir 42 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos.
+Kaladėje yra 114 burtų ir 42 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos. Skydu sudegintos kortos į žaidimą nebegrįžta, nebent nebėra ko daugiau traukti.
 
 Kai kurios kortos turi prasmę tik prie didesnio stalo, todėl kitur jos nedalijamos:
 
@@ -99,7 +99,7 @@ Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir g
 
 Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
 
-- **Skydas.** Kai kerai tau tuoj pakenks, pasuodamas gali atidėti kortą kaip skydą, net netinkamą. Pusė jos stiprumo, suapvalinus į viršų, šį raundą sumažina kerų tau daromą žalą, o stichija prideda savo poveikį. Dvynių burtas prideda abu. Arkana duoda skydą 2 ir nieko neprideda. Gintis gali kartą per raundą, tik ne nuo Dūrio, o nauja korta vietoj atidėtos gaunama tik raundui pasibaigus.
+- **Skydas.** Kai kerai tau tuoj pakenks, pasuodamas gali atidėti kortą kaip skydą, net netinkamą. Pusė jos stiprumo, suapvalinus į viršų, šį raundą sumažina kerų tau daromą žalą, o stichija prideda savo poveikį. Dvynių burtas prideda abu. Arkana duoda skydą 2 ir nieko neprideda. Gintis gali kartą per raundą, tik ne nuo Dūrio, o korta yra auka: raundui pasibaigus ji sunaikinama, prie išmestų nepatenka, ir tik tada gauni naują.
 
 | Stichija | Skydas | Ką prideda |
 |---|---|---|
@@ -341,7 +341,7 @@ Septynių kortų kaladėje nėra. Kiekviena laukia už savo mįslės, o rasi ją
 
 - **Nebūti taikiniu dar nereiškia būti saugiam.** Žiūrėk, kas eina po tavęs.
 - **Žala gali būti dovana.** Jei į tave nutaikyti stiprūs kerai, virsmas palieka skaičių ir paverčia jį tavo gydymu.
-- **Ginkis tuo, ko negali žaisti.** Stipri netinkama korta vis tiek yra skydas.
+- **Ginkis tuo, ko negali žaisti.** Stipri netinkama korta vis tiek yra skydas. Tačiau ji dingsta visam laikui, tad nedegink tos, kurios dar prireiks.
 - **Sužeistų varžovų nekliudyk arba juos pribaik.** Likus pusei gyvybių jie gauna papildomą kortą ir savo galią.
 - **Gesink anksti, stiprink vėlai.** Į mažus kerus galima nekreipti dėmesio. Į didelius atsakyti būtina.
 - **Nežinomas antspaudas keičia visą stalą.** Varžovai, įtariantys Pavogtą malonę, nustoja gydytis.

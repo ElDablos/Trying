@@ -28,7 +28,7 @@ await pg.evaluate(src => {
     window.big = document.createElement('canvas'); big.width = W; big.height = H; window.bx = big.getContext('2d');
   };
   window.strip = y => { gl.uniform2f(U('off'), 0, y); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); bx.drawImage(cv, 0, big.height - y - F); };   // in strips, so no single draw takes long
-  window.done = () => { const o = document.createElement('canvas'); o.width = 720; o.height = 1440; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, 720, 1440); return o.toDataURL('image/webp', .74).split(',')[1]; };
+  window.done = () => { const o = document.createElement('canvas'); o.width = 1080; o.height = 2160; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, 1080, 2160); return o.toDataURL('image/webp', .74).split(',')[1]; };
 }, readFileSync(new URL('hall.glsl', here), 'utf8'));
 for (const h of HALLS.filter(h => !process.argv[3] || new RegExp(process.argv[3]).test(h[0]))) {
   const t = Date.now(); await pg.evaluate(([X, h]) => start(X, h), [X, h]);

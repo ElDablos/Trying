@@ -30,8 +30,8 @@ import kotlin.concurrent.thread
  * Android itself refuses anything that isn't signed with the same key as this app.
  *
  * [tell] reports how it is going: ready (a newer one is out), checking, loading (with a percentage), installing, latest,
- * or failed with a reason the page explains: offline, server, secure, cut, broken, space, permission, forbidden, blocked, signature,
- * unsupported, cancelled or unknown. `detail` is what Android or the server said, for when the reason isn't enough.
+ * or failed with a reason the page explains: offline, server, secure, cut, broken, space, permission, forbidden, autoblock, blocked,
+ * restricted, signature, unsupported, interrupted, cancelled or unknown. `detail` is what Android or the server said, for when the reason isn't enough.
  */
 class Updater(private val activity: Activity, private val tell: (state: String, percent: Int, reason: String, detail: String) -> Unit) {
 
@@ -41,7 +41,8 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
     private val done = activity.packageName + ".UPDATE"
     private var busy = false
     private var waitingForPermission = false
-    private var session = -1
+    @Volatile private var session = -1
+    private var quiet = true   // try without Android's question first, where that is possible
     private var confirm: Intent? = null   // Android's own question, still to be shown
     private var visible = true
 
@@ -49,7 +50,8 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
         override fun onReceive(context: Context, intent: Intent) {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
             val said = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"
-            if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, session) != session) return   // an older attempt
+            val from = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, session)
+            if (session == -1 || from != session) return   // an older attempt, which was dropped for a newer one
             when (status) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     @Suppress("DEPRECATION")
@@ -57,14 +59,38 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
                     if (confirm == null) fail("unknown", said) else if (visible) ask()
                 }
                 PackageInstaller.STATUS_SUCCESS -> end("installing")
-                PackageInstaller.STATUS_FAILURE_ABORTED -> fail("cancelled", said)
-                PackageInstaller.STATUS_FAILURE_BLOCKED -> fail("blocked", said)
-                PackageInstaller.STATUS_FAILURE_CONFLICT -> fail("signature", said)
-                PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> fail("unsupported", said)
-                PackageInstaller.STATUS_FAILURE_INVALID -> fail("broken", said)
-                PackageInstaller.STATUS_FAILURE_STORAGE -> fail("space", said)
-                else -> fail("unknown", said)
+                else -> {
+                    val reason = reasonFor(status, said)
+                    // Some phones refuse an update that asks nothing. Do it once more, this time with Android's own question.
+                    if (quiet && Build.VERSION.SDK_INT >= 31 && reason in listOf("blocked", "restricted", "interrupted", "unknown") && file.exists()) {
+                        quiet = false
+                        install()
+                    } else {
+                        fail(reason, said)
+                    }
+                }
             }
+        }
+    }
+
+    /**
+     * Android uses the same number for very different things: a Samsung whose Auto Blocker steps in reports it as "aborted",
+     * exactly like somebody who pressed Cancel. Only the words that come with it tell them apart.
+     */
+    private fun reasonFor(status: Int, said: String): String {
+        val words = said.lowercase()
+        return when {
+            "unknown source" in words || "auto blocker" in words || "autoblocker" in words -> "autoblock"
+            "user_restricted" in words -> "restricted"
+            "verification" in words -> "blocked"
+            status == PackageInstaller.STATUS_FAILURE_CONFLICT || "update_incompatible" in words -> "signature"
+            status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "unsupported"
+            status == PackageInstaller.STATUS_FAILURE_INVALID -> "broken"
+            status == PackageInstaller.STATUS_FAILURE_STORAGE -> "space"
+            status == PackageInstaller.STATUS_FAILURE_BLOCKED || "block" in words -> "blocked"
+            "reject" in words || "denied" in words || "cancel" in words -> "cancelled"
+            status == PackageInstaller.STATUS_FAILURE_ABORTED -> "interrupted"
+            else -> "unknown"
         }
     }
 
@@ -97,6 +123,7 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
     fun start() {
         if (busy) return
         busy = true
+        quiet = true
         tell("checking", 0, "", "")
         work {
             if (newest() <= installed()) {
@@ -256,10 +283,11 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             params.setAppPackageName(activity.packageName)
             // Once this app has installed itself, newer Androids let it update without asking again.
-            if (Build.VERSION.SDK_INT >= 31) {
+            if (Build.VERSION.SDK_INT >= 31 && quiet) {
                 params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
             val installer = activity.packageManager.packageInstaller
+            session = -1
             for (old in installer.mySessions) {   // what earlier attempts left behind
                 try {
                     installer.abandonSession(old.sessionId)

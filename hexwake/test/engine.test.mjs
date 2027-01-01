@@ -267,7 +267,7 @@ test('full games always finish with every card accounted for', () => {
     while (s.phase !== 'over') {
       assert.ok(guard--, 'game never ended');
       E.apply(s, LEVELS[g % 10 ? 0 : 1].move(s));
-      const all = [...(s.out || []), ...s.deck, ...s.discard, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
+      const all = [...(s.out || []), ...s.deck, ...s.discard, ...s.ash, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
       assert.equal(new Set(all).size, n > 2 ? 156 : DUEL); assert.equal(all.length, n > 2 ? 156 : DUEL);
       if (E.living(s).length < 3 && s.phase !== 'over') assert.ok(!all.some(id => !s.out?.includes(id) && !E.fits(E.CARDS[id], 2)), 'cards about seats are gone once two are left');
       for (const p of s.players) assert.ok(p.life >= 0 && p.alive === p.life > 0);
@@ -573,4 +573,15 @@ test('every riddle can be solved', () => {
   const found = new Set();
   for (let g = 0; g < 900 && found.size < 7; g++) { const s = E.newFight(g % 6, { name: 'x', race: g % 6, vows: [5, 3, 3, 3, 3, 0, 1] }, g), run = {}; while (s.phase !== 'over') { const b = structuredClone(s), a = quickMove(s, .5), ev = E.apply(s, a); for (const k of F.discover(run, b, a, ev, s, 0, { lost: g })) found.add(k); } }
   assert.deepEqual([...found].sort(), [0, 1, 2, 3, 4, 5, 6]);
+});
+
+test('a card used as a guard is destroyed, and comes back only when nothing else is left to draw', () => {
+  let s = null;
+  for (let g = 0; !s; g++) { const t = E.newGame([{ name: 'a', race: 2 }, { name: 'b', race: 2 }], g); for (let k = 0; k < 40 && t.phase !== 'over' && !E.canGuard(t); k++) E.apply(t, E.legalActions(t)[0]); if (t.phase === 'weave' && E.canGuard(t)) s = t; }
+  const me = s.turn, id = s.players[me].hand[0]; delete s.ash;   // a game saved by an older version has no ashes
+  E.apply(s, { type: 'pass', guard: id });
+  assert.deepEqual(s.ash, [id]); assert.ok(!s.discard.includes(id) && !s.deck.includes(id));
+  const p = s.players[me]; p.guarded = false; s.discard = [s.deck.pop()]; s.deck = []; p.hand.length = E.handSize(p) - 1;
+  E.refill(s, p); assert.deepEqual(s.ash, [id], 'the discards come first'); assert.ok(!p.hand.includes(id));
+  s.deck = []; s.discard = []; p.hand.pop(); E.refill(s, p); assert.ok(p.hand.includes(id)); assert.deepEqual(s.ash, []);
 });

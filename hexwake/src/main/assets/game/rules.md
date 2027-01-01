@@ -21,7 +21,7 @@ Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuff
 | 4 | 50 |
 | 5 | 55 |
 
-The deck holds 114 spells and 42 arcana. When it runs out, shuffle the discards.
+The deck holds 114 spells and 42 arcana. When it runs out, shuffle the discards. Cards burnt as a guard stay out of the game, and return only when there is nothing else left to draw.
 
 Some cards only make sense at a bigger table, so they are not dealt where they don't:
 
@@ -99,7 +99,7 @@ If the leader holds no spells, they discard their hand and draw a new one.
 
 When you pass you may also do **one** of these:
 
-- **Guard.** When a hex is about to harm you, you can set a card aside as your shield as you pass, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round, and its element adds an effect of its own. A twin spell brings both. An arcana guards for 2 and adds nothing. You can guard once a round, not against Pierce, and the card is not replaced until the round is over.
+- **Guard.** When a hex is about to harm you, you can set a card aside as your shield as you pass, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round, and its element adds an effect of its own. A twin spell brings both. An arcana guards for 2 and adds nothing. You can guard once a round, not against Pierce, and the card is a sacrifice: it is destroyed when the round ends, never reaches the discards, and is not replaced until then.
 
 | Element | Shield | What it adds |
 |---|---|---|
@@ -341,7 +341,7 @@ There are 41 achievements: for the campaign, for clever plays and for milestones
 
 - **Not being the target is not the same as being safe.** Look at who weaves after you.
 - **Harm can be a gift.** If a big hex is aimed at you, Invert keeps the number and turns it into your healing.
-- **Guard with what you can't use.** A strong card that doesn't match is still a shield.
+- **Guard with what you can't use.** A strong card that doesn't match is still a shield. It is gone for good, though, so don't burn one you will need.
 - **Leave the wounded alone, or finish them.** At half life they get an extra card and their power.
 - **Quench early, fuel late.** A small hex is cheap to ignore. A big one has to be answered.
 - **An unexplained seal changes the table.** Rivals who suspect Stolen Grace stop healing themselves.

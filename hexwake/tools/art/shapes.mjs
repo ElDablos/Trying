@@ -53,68 +53,6 @@ const relics = [
   relic('arc-29', T.trick, P('M10 62L5 24L22 42L36 12L50 42L67 24L62 62Z', dome(1, .45)) + P('M10 62H62V73H10Z', dome(.9, .6)) + [[5, 23], [36, 11], [67, 23]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4" fill="${dome(1, .6)}"/>`).join('') + [20, 36, 52].map(x => `<circle cx="${x}" cy="67.5" r="3.6" fill="${g(.1)}"/>`).join('') + P('M36 34L42 46L36 57L30 46Z', g(.12)), P('M36 36L41 46L36 55L31 46Z', '#fff') + [20, 36, 52].map(x => dot(x, 67.5, 2.6)).join('') + [[5, 23], [36, 11], [67, 23]].map(([x, y]) => dot(x, y, 1.6)).join(''), 61),
 ];
 
-// ---- race busts, 100 x 100
-const bust = (name, el, tint, body, glow, seed) => { const d = take(); return { name, w: 300, h: 300, tint, q: .84, u: { kind: 3, el, seed }, height: doc('0 0 100 100', body, d), mask: doc('0 0 100 100', white(body)), glow: doc('0 0 100 100', glow), soft: [[.5, .35], [2.6, .65]] }; };
-const socket = (x, y, rx, ry, rotA = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${g(.05)}" transform="rotate(${rotA} ${x} ${y})"/>`;
-const busts = [
-  bust('race-0', 0, [1, .36, .12],
-    mir(P('M50 78Q22 74 4 86L0 100H50Z', dome(.6, .25)) + P('M8 84L2 66L18 80Z M20 80L16 62L30 77Z', dome(.9, .4))) + P('M38 60H62L64 84H36Z', g(.35)) +
-    mir(P('M34 30Q14 32 9 12Q8 4 14 2Q15 16 28 17Q38 18 40 26Z', dome(.95, .4)) + L('M13 10L18 8M15 17L20 13M22 22L25 16', .3, 1)) +
-    P('M50 18Q70 18 71 40L66 58L56 74L50 77L44 74L34 58L29 40Q30 18 50 18Z', dome(.95, .4)) + mir(P('M52 41L70 34L68 42L55 46Z', dome(1, .6)) + socket(60, 47, 6.5, 3.4, -18) + P('M58 54L67 50L62 62Z', g(.45))) + P('M50 40L54 57H46Z', dome(1, .65)) + P('M41 64Q50 60 59 64Q50 71 41 64Z', g(.12)) + L('M44 63V67M48 62V68M52 62V68M56 63V67', .85, 1.1),
-    mir(P('M54 49L65 44L62 50Z', '#fff')) + W('M50 20L47 28L52 34M50 88L46 80M30 92L36 84M72 90L66 84', .9) + W('M43 65Q50 62 57 65', 1.1) + W('M36 58L41 54M64 58L59 54', .6), 3),
-  bust('race-1', 1, [.22, .66, 1],
-    mir(P('M50 80Q26 78 10 90L6 100H50Z', dome(.6, .25)) + P('M31 46L6 20L10 36L0 38L10 50L2 58L14 62L10 72L33 64Z', dome(.75, .3)) + L('M31 48L8 24M31 51L4 40M31 55L6 57M32 60L13 69', .95, 1.3)) + P('M40 62H60L64 86H36Z', g(.4)) +
-    P('M50 2Q58 16 55 34H45Q42 16 50 2Z', dome(1, .4)) + P('M50 14Q74 16 72 44Q70 66 50 80Q30 66 28 44Q26 16 50 14Z', dome(.95, .4)) + mir(socket(61, 45, 7.5, 6, -20) + L('M60 34Q68 33 71 39', .95, 2.2) + L('M63 68L68 62M60 72L66 66', .2, 1.2)) + P('M50 42L52.5 57H47.5Z', dome(.95, .7)) + L('M43 67Q50 64 57 67', .15, 1.8) + L('M50 14V30M44 17Q42 24 44 30M56 17Q58 24 56 30', .5, 1),
-    mir(`<ellipse cx="61" cy="45" rx="4.6" ry="3.4" fill="#fff" transform="rotate(-20 61 45)"/>` + dot(66, 56, .8) + dot(63, 59, .7) + dot(40, 24, .8)) + dot(50, 24, 1.8) + mir(W('M12 27L24 40M8 41L22 47', .5)), 5),
-  bust('race-2', 2, [.72, .78, .28],
-    mir(P('M50 74L30 70L6 78L-2 100H50Z', dome(.6, .3)) + P('M4 80L10 62L28 64L30 76Z', dome(.9, .45)) + P('M14 60L20 50L27 62Z', dome(.8, .4))) + P('M34 60H66L70 82H30Z', g(.35)) +
-    P('M30 18L44 8L60 10L72 22L76 50L68 72L52 80L36 74L25 54Z', g(.55)) + P('M30 18L44 8L46 30L28 38Z', g(.85)) + P('M44 8L60 10L58 30L46 30Z', g(.98)) + P('M60 10L72 22L74 40L58 30Z', g(.7)) + P('M26 40L46 34L48 42L28 48Z', g(1)) + P('M54 42L56 34L75 41L74 48Z', g(.92)) + socket(38, 50, 7, 4, 6) + socket(63, 50, 7, 4, -6) + P('M46 40H56L58 58L44 58Z', g(.95)) + P('M27 56L42 60L40 74L34 70Z', g(.78)) + P('M75 54L60 60L62 74L68 70Z', g(.62)) + P('M40 64L62 64L58 78L52 80L44 77Z', g(.88)) + L('M41 66H61', .1, 2.4),
-    `<ellipse cx="38" cy="50" rx="3.6" ry="2" fill="#fff"/><ellipse cx="63" cy="50" rx="3.6" ry="2" fill="#fff"/>` + W('M50 12L47 20L52 26L49 33M70 26L65 32M30 60L35 66L33 71M20 84L26 90L22 97M78 82L74 90L80 96', .8), 7),
-  bust('race-3', 3, [.5, .95, .92],
-    [0, 1, 2].map(k => mir(Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${20 + i * 19 - k * 7} 50 ${66 + k * 3})">${P(`M50 ${66 + k * 3}Q44 ${88 - k * 5} 50 ${112 - k * 9}Q56 ${88 - k * 5} 50 ${66 + k * 3}Z`, dome(.5 + k * .15, .2 + k * .1))}</g>`).join(''))).join('') +
-    P('M50 4Q80 8 78 44Q76 64 66 72H34Q24 64 22 44Q20 8 50 4Z', dome(.7, .3)) + mir(L('M55 6Q72 14 72 40Q71 56 64 68', .85, 1.8)) + P('M50 14Q68 18 68 40Q68 52 60 58H40Q32 52 32 40Q32 18 50 14Z', dome(.8, .35)) +
-    P('M38 44Q50 36 62 44Q60 62 50 92Q40 62 38 44Z', dome(1, .45, 40, 25)) + L('M50 42Q51 64 50 88', .4, 1) + mir(`<circle cx="61" cy="38" r="8" fill="${dome(1, .7)}"/><circle cx="61" cy="38" r="5.4" fill="${g(.05)}"/>` + dot(57, 50, .1) + L('M56 52L55 58', .2, 1)) + P('M50 14L53 30H47Z', dome(1, .5)),
-    mir(dot(61, 38, 4)) + W('M50 16V26', .9), 9),
-  bust('race-4', 4, [1, .8, .36],
-    Array.from({ length: 24 }, (_, i) => `<g transform="rotate(${i * 15} 50 38)">${P(i % 2 ? 'M48.5 4H51.500L50 -6Z' : 'M47.5 4H52.500L50 -14Z', g(.85))}</g>`).join('') + `<circle cx="50" cy="38" r="35" fill="none" stroke="${g(.6)}" stroke-width="5"/><circle cx="50" cy="38" r="35" fill="none" stroke="${g(1)}" stroke-width="1.5"/>` +
-    mir(P('M50 72Q24 72 8 88L4 100H50Z', dome(.7, .3)) + L('M30 78Q24 88 24 100M40 76Q37 88 38 100', .3, 1.4)) + P('M50 12Q76 14 74 48Q74 64 82 80H18Q26 64 26 48Q24 14 50 12Z', dome(.85, .4)) + mir(L('M56 15Q71 22 69 48Q69 62 75 78', .35, 1.3)) + P('M50 23Q66 25 65 44Q64 62 50 73Q36 62 35 44Q34 25 50 23Z', dome(1, .5)) +
-    mir(L('M53.5 44Q59 40 63 44', .85, 1.6) + socket(58, 47, 4.8, 2.4, 0) + L('M53.5 48Q58 51 62.5 47', .75, 1)) + P('M50 42L52.5 56H47.500Z', dome(1, .75)) + P('M44.5 62Q50 59 55.5 62Q50 66.5 44.5 62Z', g(.55)) + P('M33 27L36 12L42 21L50 6L58 21L64 12L67 27Q50 20 33 27Z', dome(1, .55)),
-    mir(W('M55 47.500Q58 49.5 61.5 47', 1.2) + W('M58.5 50L58 60', .7)) + dot(50, 17, 2) + `<circle cx="50" cy="38" r="35" fill="none" stroke="#999" stroke-width="1"/>`, 11),
-  bust('race-x', 5, [.95, .78, .5],
-    mir(P('M50 60Q24 66 6 86L0 100H50Z', dome(.6, .2)) + L('M34 72Q22 84 20 100M42 74Q36 86 37 100', .75, 2.2)) + P('M50 -2Q84 14 82 56Q80 74 70 84Q50 94 30 84Q20 74 18 56Q16 14 50 -2Z', dome(.85, .3, 50, 20)) + mir(L('M52 0Q77 16 75 54Q74 70 66 80', .95, 2.4)) + P('M50 14Q68 24 67 52Q66 70 50 80Q34 70 33 52Q32 24 50 14Z', g(.04)) + L('M41 40Q41 29 50 29Q60 29 60 39Q60 46 50 50V58', .9, 5) + `<circle cx="50" cy="67" r="3.6" fill="${g(.9)}"/>`,
-    W('M41 40Q41 29 50 29Q60 29 60 39Q60 46 50 50V58', 3.4) + dot(50, 67, 2.8), 17),
-  bust('race-5', 5, [.74, .34, 1],
-    mir(P('M50 60Q24 66 6 86L0 100H50Z', dome(.6, .2)) + L('M34 72Q22 84 20 100M42 74Q36 86 37 100', .75, 2.2)) + P('M50 -2Q84 14 82 56Q80 74 70 84Q50 94 30 84Q20 74 18 56Q16 14 50 -2Z', dome(.85, .3, 50, 20)) + mir(L('M52 0Q77 16 75 54Q74 70 66 80', .95, 2.4) + L('M58 6Q82 28 79 60', .35, 1.2)) + P('M50 14Q68 24 67 52Q66 70 50 80Q34 70 33 52Q32 24 50 14Z', g(.04)) +
-    P('M50 34Q62 38 61 54Q59 68 50 74Q41 68 39 54Q38 38 50 34Z', dome(.42, .06)) + mir(socket(56, 50, 4.5, 3, -14)) + P('M50 54L52 61H48Z', g(.05)) + L('M44 66V70M47 67V72M50 67V73M53 67V72M56 66V70', .3, 1) + P('M50 84L56 91L50 98L44 91Z', dome(1, .5)),
-    mir(`<ellipse cx="56" cy="50" rx="3.4" ry="1.7" fill="#fff" transform="rotate(-14 56 50)"/>`) + dot(50, 91, 2.6) + W('M28 60Q22 74 26 86M74 62Q80 74 73 88', .5), 13),
-];
-
-// ---- campaign bosses, painted like the races but each with a crown of its own
-const arc = (n, r, from, to, f) => Array.from({ length: n }, (_, i) => { const a = (from + (to - from) * i / (n - 1)) * Math.PI / 180; return f(50 + r * Math.cos(a), 46 + r * Math.sin(a), (from + (to - from) * i / (n - 1)) + 90, i); }).join('');
-const bosses = [
-  bust('boss-0', 0, [1, .42, .14],   // The Ashen Widow: a long veil under a ring of candles
-    mir(P('M50 30Q22 34 16 70L4 100H50Z', dome(.6, .2)) + L('M40 34Q26 60 22 98M46 36Q36 66 35 99', .75, 1.6)) + P('M50 20Q74 24 72 54Q70 76 50 88Q30 76 28 54Q26 24 50 20Z', dome(.9, .35)) + mir(socket(60, 50, 7.5, 5, -12) + L('M62 56L60 72M57 56L56 66', .15, 1.1)) + P('M50 50L53 62H47Z', g(.1)) + P('M43 71Q50 67 57 71Q50 75 43 71Z', g(.1)) + P('M26 30Q50 14 74 30L72 37Q50 23 28 37Z', dome(1, .5)) + [30, 40, 50, 60, 70].map((x, i) => P(`M${x - 2.2} ${i === 2 ? 20 : i % 4 ? 22 : 27}V${i === 2 ? 6 : i % 4 ? 10 : 16}H${x + 2.2}V${i === 2 ? 20 : i % 4 ? 22 : 27}Z`, g(.95))).join(''),
-    mir(P('M55 51L66 47L62 53Z', '#fff') + W('M62 56L60 72', .6)) + [30, 40, 50, 60, 70].map((x, i) => { const y = i === 2 ? 5 : i % 4 ? 9 : 15; return P(`M${x} ${y - 9}Q${x + 4} ${y - 3} ${x} ${y}Q${x - 4} ${y - 3} ${x} ${y - 9}Z`, '#fff'); }).join('') + W('M18 92L26 84M82 92L74 84', .9), 31),
-  bust('boss-1', 1, [.16, .6, .95],   // The Drowner: a sunken diving helmet
-    mir(P('M50 78Q20 78 4 92L0 100H50Z', dome(.6, .25)) + P('M20 82Q34 74 50 74V84Q34 84 22 91Z', dome(.95, .5))) + `<circle cx="50" cy="45" r="36" fill="${dome(.95, .35)}"/>` + mir(`<circle cx="84" cy="48" r="8" fill="${dome(.95, .5)}"/>`) + `<circle cx="50" cy="48" r="23" fill="${g(1)}"/><circle cx="50" cy="48" r="18.500" fill="${g(.06)}"/>` + arc(12, 20.800, 0, 330, (x, y) => `<circle cx="${x}" cy="${y + 2}" r="1.500" fill="${g(.35)}"/>`) + mir(L('M56 62Q60 52 56 44', .35, 1.6)) + P('M50 8L58 2V-4H42V2Z', g(.9)) + L('M50 10V24M24 24Q34 14 44 11M76 24Q66 14 56 11', .6, 1.3),
-    dot(43, 46, 3) + dot(57, 46, 3) + W('M42 58Q50 54 58 58', 1) + [[24, 14, 2], [18, 6, 1.3], [80, 16, 1.8], [86, 8, 1.2], [30, 4, 1.2]].map(([x, y, r]) => dot(x, y, r)).join(''), 33),
-  bust('boss-2', 2, [.66, .7, .4],   // The Gargoyle: wings, horns and a fanged muzzle
-    mir(P('M52 92Q84 74 82 30L96 4L100 30L98 100H52Z', dome(.55, .2)) + L('M84 32L97 8M82 52L99 40M76 72L99 66', .75, 2)) + mir(P('M58 24Q74 22 74 4Q84 18 76 30Q70 38 62 36Z', dome(1, .45))) + P('M50 16Q72 18 72 42Q72 60 62 72L50 82L38 72Q28 60 28 42Q28 18 50 16Z', dome(.9, .4)) + mir(P('M52 40L70 30L72 38L55 47Z', g(1)) + socket(61, 46, 6, 3.4, -20) + P('M72 42L88 34L78 52Z', dome(.9, .4))) + P('M40 54Q50 46 60 54L62 66Q50 74 38 66Z', dome(1, .55)) + mir(`<circle cx="54" cy="56" r="1.800" fill="${g(.05)}"/>`) + P('M39 65Q50 71 61 65L58 73Q50 77 42 73Z', g(.06)) + [42, 47, 53, 58].map(x => P(`M${x - 1.8} 66H${x + 1.8}L${x} 74Z`, g(1))).join('') + L('M50 18L48 28L52 34', .2, 1.2),
-    mir(P('M56 47L66 42L63 48Z', '#fff')) + W('M50 18L48 28L52 34M34 60L30 66M68 64L72 70', .8), 35),
-  bust('boss-3', 3, [.42, .86, .86],   // The Crow King: a bird's skull in a feathered crown
-    arc(11, 40, 190, 350, (x, y, a, i) => `<g transform="translate(${x} ${y}) rotate(${a})">${P(i % 2 ? 'M0 -14Q6 0 0 16Q-6 0 0 -14Z' : 'M0 -24Q7 0 0 18Q-7 0 0 -24Z', dome(.8, .3))}</g>`) + mir(P('M50 74Q24 74 6 92L2 100H50Z', dome(.6, .2)) + L('M36 78L26 99M44 78L40 99', .3, 1.5)) + P('M50 18Q74 20 72 44Q70 58 60 62L50 98L40 62Q30 58 28 44Q26 20 50 18Z', dome(1, .4)) + mir(socket(61, 43, 8, 7, 0)) + L('M50 56V92', .25, 1.3) + mir(`<ellipse cx="53.500" cy="64" rx="1.200" ry="3.500" fill="${g(.05)}"/>`) + P('M28 26L32 10L41 20L50 4L59 20L68 10L72 26Q50 16 28 26Z', dome(1, .6)),
-    mir(dot(61, 43, 3.6)) + dot(50, 14, 2.2) + mir(dot(67, 18, 1.4)) + W('M38 30L42 24L40 20', .7), 37),
-  bust('boss-4', 4, [1, .84, .5],   // The Pale Abbess: blindfolded, before a sun of blades
-    Array.from({ length: 16 }, (_, i) => `<g transform="rotate(${i * 22.5} 50 42)">${P(i % 2 ? 'M47.500 8H52.500L50 -8Z' : 'M46 10H54L50 -24Z', g(.85))}</g>`).join('') + `<circle cx="50" cy="42" r="34" fill="none" stroke="${g(.9)}" stroke-width="3"/>` + mir(P('M50 10Q78 12 78 46Q80 74 94 100H50Z', dome(.7, .3)) + L('M58 14Q74 24 73 48Q74 76 84 98', .4, 1.6)) + P('M50 22Q68 24 67 46Q66 68 50 80Q34 68 33 46Q32 24 50 22Z', dome(1, .5)) + P('M31 40Q50 34 69 40V53Q50 47 31 53Z', dome(.55, .25)) + L('M32 44Q50 38 68 44M32 49Q50 43 68 49', .75, .9) + P('M50 52L53 62H47Z', dome(1, .75)) + P('M43 69Q50 66 57 69Q50 73 43 69Z', g(.4)) + P('M36 24Q50 14 64 24L62 32Q50 24 38 32Z', dome(1, .6)),
-    mir(W('M58 54L59 74M62 53L64 66', 1)) + dot(50, 24, 2.4) + `<circle cx="50" cy="42" r="34" fill="none" stroke="#aaa" stroke-width="1"/>`, 39),
-  bust('boss-5', 5, [.7, .36, 1],   // The Nightmother: crescent horns and too many eyes
-    mir(P('M50 62Q20 66 4 88L0 100H50Z', dome(.55, .2)) + P('M54 22Q86 26 84 -4Q100 26 78 40Q64 48 54 36Z', dome(1, .4)) + L('M58 28Q84 30 88 10', .4, 1.2)) + P('M50 12Q80 16 78 50Q76 76 50 92Q24 76 22 50Q20 16 50 12Z', dome(.8, .3)) + P('M50 24Q68 28 66 52Q64 72 50 82Q36 72 34 52Q32 28 50 24Z', dome(.3, .05)) + mir(socket(58, 46, 5, 2.6, -18) + socket(57, 56, 3.6, 1.9, -12) + socket(62, 37, 3, 1.700, -28) + socket(55, 64, 2.6, 1.4, -8)) + L('M46 74Q50 71 54 74', .5, 1),
-    mir(`<ellipse cx="58" cy="46" rx="4" ry="1.900" fill="#fff" transform="rotate(-18 58 46)"/><ellipse cx="57" cy="56" rx="2.800" ry="1.300" fill="#fff" transform="rotate(-12 57 56)"/><ellipse cx="62" cy="37" rx="2.300" ry="1.100" fill="#fff" transform="rotate(-28 62 37)"/>` + dot(55, 64, 1.1)) + `<path d="M50 14A6 6 0 1 0 55 22A5 5 0 0 1 50 14Z" fill="#fff"/>`, 41),
-  bust('boss-6', 5, [1, .22, .3],   // Hexwake itself: a six-sided mask, one gem for each element
-    mir(P('M50 80Q24 78 4 94L0 100H50Z', dome(.55, .2))) + [0, 1, 2, 3, 4, 5].map(i => `<g transform="rotate(${i * 60} 50 48)">${P('M44 8L50 -18L56 8Z', dome(1, .4))}${P('M36 16L40 2L44 14Z', g(.8))}</g>`).join('') + P('M50 4L88 26V70L50 92L12 70V26Z', dome(.95, .5)) + P('M50 15L78 31V65L50 81L22 65V31Z', g(.3)) + P('M50 20L74 34V62L50 76L26 62V34Z', dome(.95, .45)) + mir(P('M53 46L71 37L68 48L56 52Z', g(.04))) + P('M50 26L55 34L50 42L45 34Z', g(.04)) + P('M50 50L53 59H47Z', g(.1)) + P('M36 62L42 64L46 62L50 65L54 62L58 64L64 62L50 73Z', g(.05)) + [0, 1, 2, 3, 4, 5].map(i => { const a = (i * 60 - 90) * Math.PI / 180; return `<circle cx="${50 + 38 * Math.cos(a)}" cy="${48 + 38 * Math.sin(a)}" r="4" fill="${g(.15)}"/>`; }).join(''),
-    mir(P('M56 48L69 40L66 47Z', '#fff')) + P('M50 28L53.500 34L50 40L46.500 34Z', '#fff') + [0, 1, 2, 3, 4, 5].map(i => { const a = (i * 60 - 90) * Math.PI / 180; return dot(50 + 38 * Math.cos(a), 48 + 38 * Math.sin(a), 3); }).join('') + W('M40 65L50 70L60 65', 1.2), 43),
-];
-
 // ---- metal frames. "cut" keeps only the metal, so the picture behind shows through.
 const metal = (name, w, h, vb, body, tint = [.62, .6, .66], q = .86, seed = 4, glow = '') => { const d = take(); return { name, w, h, q, cut: true, tint, u: { kind: 1, seed, gild: 1 }, height: doc(vb, body, d), mask: doc(vb, white(body)), glow: doc(vb, glow), soft: [[.4, .6], [1.6, .4]] }; };
 const half36 = s => s + `<g transform="translate(360 0) scale(-1 1)">${s}</g>`;
@@ -144,16 +82,10 @@ const hexBody = P(hexD(184) + hexD(146), g(.36), 'fill-rule="evenodd"') + L(hexD
   Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60} 200 200)">${P('M200 -2L212 22L230 38L200 66L170 38L188 22Z', dome(1, .45))}${P('M158 52Q178 30 200 34Q222 30 242 52Q220 46 200 60Q180 46 158 52Z', dome(.85, .45))}${i === 0 ? at(200, 32, .95, skull()) : P('M200 20L208 34L200 48L192 34Z', g(.08))}</g>`).join('');
 const panelBody = P('M8 0H112L120 8V112L112 120H8L0 112V8Z', g(.12)) + L('M10 3H110L117 10V110L110 117H10L3 110V10Z', 1, 4) + L('M18 9H102L111 18V102L102 111H18L9 102V18Z', .62, 2) + L('M14 6H106', .1, 1) +
   [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 60 60)">${P('M0 0H30Q20 5 17 10Q24 12 24 19Q17 17 15 15Q17 17 19 24Q12 24 10 17Q5 20 0 30Z', dome(1, .5, 20, 20, 90))}<circle cx="8" cy="8" r="3.4" fill="${g(.06)}"/></g>`).join('');
-const logoBody = P(hexD(150) + hexD(128), g(.4), 'fill-rule="evenodd"') + L(hexD(150), .95, 6) + L(hexD(130), .9, 4) + Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60} 200 200)">${P('M200 4L214 46L200 74L186 46Z', dome(1, .4))}${L('M200 74V118', .6, 4)}</g>`).join('') +
-  `<circle cx="200" cy="200" r="84" fill="none" stroke="${g(.5)}" stroke-width="16"/><circle cx="200" cy="200" r="91" fill="none" stroke="${g(1)}" stroke-width="4"/><circle cx="200" cy="200" r="76" fill="none" stroke="${g(1)}" stroke-width="4"/><circle cx="200" cy="200" r="74" fill="${g(0)}"/>` +
-  P('M228 60L150 214H192L168 338L258 180H212Z', dome(1, .45));
-const logoGlow = P('M226 70L152 212H194L172 326L255 182H210Z', '#fff');
 const frames = [
   metal('frame', 504, 700, '0 0 360 500', frameBody), metal('frame-arc', 504, 700, '0 0 360 500', frameBody, [.95, .66, .3]),
   metal('frame-s', 360, 500, '0 0 360 500', frameS), metal('frame-s-arc', 360, 500, '0 0 360 500', frameS, [.95, .66, .3]),
   metal('hex', 400, 400, '0 0 400 400', hexBody),
   { ...metal('panel', 240, 240, '0 0 120 120', panelBody, [.36, .35, .42]) }, { ...metal('panel-red', 240, 240, '0 0 120 120', panelBody, [1, .16, .12]) },
-  metal('logo', 480, 480, '0 0 400 400', logoBody, [.75, .12, .1], .86, 4, logoGlow),
-  { ...metal('icon', 432, 432, '-100 -100 600 600', logoBody, [1, .2, .14], .9, 6, logoGlow), cut: false },
 ];
-export const shapes = [...relics, ...busts, ...bosses, ...frames];
+export const shapes = [...relics, ...frames];

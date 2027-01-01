@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TWINS } from '../../src/main/assets/game/engine.js';
-const here = new URL('.', import.meta.url), out = process.argv[3] ? new URL('file://' + process.argv[3] + '/') : new URL('../../src/main/assets/game/art/', here), X = +process.argv[4] || 1.5, W = 432, H = 600;
+const here = new URL('.', import.meta.url), out = process.argv[3] ? new URL('file://' + process.argv[3] + '/') : new URL('../../src/main/assets/game/art/', here), X = +process.argv[4] || 1.5, W = 720, H = 1000;
 const { chromium } = createRequire(process.env.PW_ROOT || '/opt/node-tools/')('playwright');
 const jobs = [], els = ['fire', 'water', 'earth', 'air', 'light', 'shadow'], forms = ['bolt', 'nova', 'shift', 'swell', 'invert', 'brand', 'chain', 'pierce', 'leech', 'judge', 'trade'];
 const side = (j, i) => (i * 5 + j * 3) % 4 < 2 ? 1 : -1;   // which way a picture leans
@@ -49,7 +49,7 @@ await pg.evaluate(src => {
     build(j.form + ' ' + j.place); const w = W * X, h = H * X, big = document.createElement('canvas'); big.width = w; big.height = h; cv.width = w; cv.height = 100; gl.viewport(0, 0, w, 100);
     gl.uniform2f(U('res'), w, h); gl.uniform3f(U('moon'), .6, .65, 1); gl.uniform3f(U('own'), ...(j.own || [-1, 0, 0])); for (const k of ['el', 'two', 'form', 'seed', 'side']) gl.uniform1f(U(k), j[k] || 0);
     const bx = big.getContext('2d'); for (let y = 0; y < h; y += 100) { gl.uniform2f(U('off'), 0, y); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); bx.drawImage(cv, 0, h - y - 100); }
-    const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, W, H); return o.toDataURL('image/webp', .78).split(',')[1];
+    const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, W, H); return o.toDataURL('image/webp', .8).split(',')[1];
   };
 }, src);
 const t = Date.now(); let n = 0;

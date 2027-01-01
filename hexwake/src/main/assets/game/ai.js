@@ -152,7 +152,7 @@ function swapMove(s) {
 }
 
 function copy(s) {
-  return { ...s, deck: s.deck.slice(), discard: s.discard.slice(), chain: s.chain.slice(), haunts: [...s.haunts], players: s.players.map(p => ({ ...p, hand: p.hand.slice() })) };
+  return { ...s, deck: s.deck.slice(), discard: s.discard.slice(), ash: (s.ash || []).slice(), chain: s.chain.slice(), haunts: [...s.haunts], players: s.players.map(p => ({ ...p, hand: p.hand.slice() })) };
 }
 
 // Deal the unseen cards at random to opponents, respecting what is public.

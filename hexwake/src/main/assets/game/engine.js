@@ -267,13 +267,13 @@ export const CHARMS = [
 ];
 // Vows make you stronger for good, in the campaign only. They cost souls, which only winning pays. One price for each rank.
 export const VOWS = [
-  { name: 'Stone Heart', pic: 'earth-swell', cost: [10, 15, 20, 30, 40], text: `You start with ${RULES.vowLife} more life for each rank.` },
-  { name: 'Iron Vigil', pic: 'race-2', cost: [15, 30, 50], text: `You start every round with ${RULES.vowGuard} guard for each rank.` },
-  { name: 'Wild Blood', pic: 'arc-2', cost: [10, 20, 30], text: `Using your race power heals ${RULES.vowHeal} more for each rank.` },
-  { name: 'First Word', pic: 'fire-bolt', cost: [15, 25, 40], text: `Your opening spells are ${RULES.vowOpen} stronger for each rank.` },
-  { name: 'Last Stand', pic: 'arc-3', cost: [30, 50, 80], text: `Once in a fight, when you would fall, you stay up with ${RULES.vowStand} life for each rank.` },
-  { name: 'Twofold Oath', pic: 'twin-6', cost: [70], text: 'You carry two charms into a fight.' },
-  { name: 'Deep Pockets', pic: 'twin-1', cost: [80], text: 'You hold 1 more card.' },
+  { name: 'Stone Heart', pic: 'vow-0', cost: [10, 15, 20, 30, 40], text: `You start with ${RULES.vowLife} more life for each rank.` },
+  { name: 'Iron Vigil', pic: 'vow-1', cost: [15, 30, 50], text: `You start every round with ${RULES.vowGuard} guard for each rank.` },
+  { name: 'Wild Blood', pic: 'vow-2', cost: [10, 20, 30], text: `Using your race power heals ${RULES.vowHeal} more for each rank.` },
+  { name: 'First Word', pic: 'vow-3', cost: [15, 25, 40], text: `Your opening spells are ${RULES.vowOpen} stronger for each rank.` },
+  { name: 'Last Stand', pic: 'vow-4', cost: [30, 50, 80], text: `Once in a fight, when you would fall, you stay up with ${RULES.vowStand} life for each rank.` },
+  { name: 'Twofold Oath', pic: 'vow-5', cost: [70], text: 'You carry two charms into a fight.' },
+  { name: 'Deep Pockets', pic: 'vow-6', cost: [80], text: 'You hold 1 more card.' },
 ];
 export const HEART = 0, VIGIL = 1, BLOOD = 2, WORD = 3, STAND = 4, OATH = 5, POCKETS = 6;
 export const rank = (p, k) => p.vows?.[k] || 0;
@@ -281,13 +281,13 @@ const wears = (p, k) => p.charm === k || p.charm2 === k;
 // Hidden cards: found by doing what the riddle asks, in the campaign. You carry one into a fight, beside your hand where nothing can
 // steal it. It works once in a fight and counts as your arcana for the round.
 export const SECRETS = [
-  { name: 'Grave Goods', pic: 'earth-trade', text: `Draw ${RULES.graveCards} extra cards.`, riddle: 'Go back to the one who buried you, and bury them.' },
-  { name: 'Blood Debt', pic: 'fire-leech', text: 'Heal a third of all the life you have lost since the fight began.', riddle: 'Let your candle burn down to ten, and win all the same.' },
-  { name: 'Black Mirror', pic: 'shadow-invert', needsHex: true, text: `Lose ${RULES.mirrorCost} life. The hex now aims only at whoever cast it.`, riddle: 'Let the boss strike you, and be cut by your skin or your thorns.' },
-  { name: 'Black Mass', pic: 'shadow-nova', needsHex: true, text: 'Double the number of the hex, whoever it is aimed at.', riddle: 'One great blow on a boss, five and twenty strong.' },
-  { name: 'Second Dawn', pic: 'light-swell', text: 'Your race power wakes now, whatever your life, even if you have used it.', riddle: 'Wake what sleeps in your blood, and beat a boss with it.' },
-  { name: "Raven's Eye", pic: 'boss-3', text: "Until the fight ends you see your rivals' hands.", riddle: 'The Crow King sees every hand. Take his eye.' },
-  { name: 'Moonless Night', pic: 'shadow-shift', needsHex: true, text: 'The hex vanishes and the round ends. You open the next one.', riddle: 'Quench a hex in a boss fight until nothing is left of it.' },
+  { name: 'Grave Goods', pic: 'secret-0', text: `Draw ${RULES.graveCards} extra cards.`, riddle: 'Go back to the one who buried you, and bury them.' },
+  { name: 'Blood Debt', pic: 'secret-1', text: 'Heal a third of all the life you have lost since the fight began.', riddle: 'Let your candle burn down to ten, and win all the same.' },
+  { name: 'Black Mirror', pic: 'secret-2', needsHex: true, text: `Lose ${RULES.mirrorCost} life. The hex now aims only at whoever cast it.`, riddle: 'Let the boss strike you, and be cut by your skin or your thorns.' },
+  { name: 'Black Mass', pic: 'secret-3', needsHex: true, text: 'Double the number of the hex, whoever it is aimed at.', riddle: 'One great blow on a boss, five and twenty strong.' },
+  { name: 'Second Dawn', pic: 'secret-4', text: 'Your race power wakes now, whatever your life, even if you have used it.', riddle: 'Wake what sleeps in your blood, and beat a boss with it.' },
+  { name: "Raven's Eye", pic: 'secret-5', text: "Until the fight ends you see your rivals' hands.", riddle: 'The Crow King sees every hand. Take his eye.' },
+  { name: 'Moonless Night', pic: 'secret-6', needsHex: true, text: 'The hex vanishes and the round ends. You open the next one.', riddle: 'Quench a hex in a boss fight until nothing is left of it.' },
 ];
 export const GOODS = 0, DEBT = 1, GLASS = 2, MASS = 3, SECOND = 4, EYE = 5, MOONLESS = 6;
 // Once all seven have fallen they come back for another night, each harder than the last. What a night adds stays for the next ones.
@@ -336,7 +336,7 @@ export const powerOf = (p, card) => card.power + (p.race === EMBER && (card.el =
 export function newGame(seats, seed, { ghosts = false, short = false, events = false, setup = null } = {}) {
   const s = {
     v: 3, ring: seats.map((_, i) => i), crown: -1, rng: seed | 0, round: 0, leader: 0, turn: 0, phase: 'open', spell: null,
-    deck: [], discard: [], chain: [], winner: -1, ghosts, short, haunts: [], dir: 1, silence: -1, toll: -1,
+    deck: [], discard: [], ash: [], chain: [], winner: -1, ghosts, short, haunts: [], dir: 1, silence: -1, toll: -1,
     events, event: -1, coming: -1, boss: null,
     players: seats.map(x => ({
       name: x.name, race: x.race, human: !!x.human, max: maxLife(x.race, seats.length, short), life: maxLife(x.race, seats.length, short), hand: [], alive: true,
@@ -376,7 +376,10 @@ export function newFight(k, me, seed) {
 }
 
 function draw(s, p) {
-  if (!s.deck.length) { if (!s.discard.length) return false; s.deck = shuffle(s, s.discard); s.discard = []; }
+  if (!s.deck.length) {   // burnt cards come back only when there is nothing else left to draw
+    const pile = s.discard.length ? s.discard : s.ash || []; if (!pile.length) return false;
+    s.deck = shuffle(s, pile); if (s.discard.length) s.discard = []; else s.ash = [];
+  }
   p.hand.push(s.deck.pop());
   return true;
 }
@@ -388,7 +391,7 @@ export function refill(s, p, extra = 0) {
 }
 // Once only two are left, the cards that need more players leave the game. Whoever held one draws another.
 function trim(s, ev) {
-  const left = living(s).length, bad = id => !fits(CARDS[id], left, s.boss), gone = [...s.deck, ...s.discard].filter(bad);
+  const left = living(s).length, bad = id => !fits(CARDS[id], left, s.boss), gone = [...s.deck, ...s.discard, ...(s.ash ||= [])].filter(bad); s.ash = s.ash.filter(id => !bad(id));
   s.deck = s.deck.filter(id => !bad(id)); s.discard = s.discard.filter(id => !bad(id));
   for (const p of s.players) { const out = p.hand.filter(bad); p.hand = p.hand.filter(id => !bad(id)); gone.push(...out); for (const _ of out) draw(s, p); }
   if (gone.length) { s.out = [...(s.out || []), ...gone]; ev.push({ t: 'trim', n: gone.length }); }
@@ -735,7 +738,7 @@ export function apply(s, a) {
     // hex changes, or a boss with servants could weave on with nobody left to answer. Declining to change your own hex is not a pass.
     if (s.spell.last !== i) p.passed = s.boss ? 3 : 1;
     if (a.swap !== undefined) { p.hand.splice(p.hand.indexOf(a.swap), 1); s.discard.push(a.swap); p.life -= RULES.swapCost; }
-    if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); s.discard.push(a.guard); stops = guardValue(p, a.guard); p.guard += stops; p.guarded = true; p.shield = a.guard; gains = raise(s, i); }
+    if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); (s.ash ||= []).push(a.guard); stops = guardValue(p, a.guard); p.guard += stops; p.guarded = true; p.shield = a.guard; gains = raise(s, i); }
     p.nightfall = p.haste = false;
     refill(s, p);
     ev.push({ t: 'pass', p: i, swap: a.swap, guard: a.guard, stops, ...gains });

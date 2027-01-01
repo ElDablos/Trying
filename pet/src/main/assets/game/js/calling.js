@@ -126,5 +126,5 @@
   }
   // Now and then it practises on its own.
   let lastOwn = -200; function act() { const w = P()?.call && hung(); if (!w || G.t - lastOwn < 260 || R() > .05 || P().energy < 20) return false; lastOwn = G.t; work(w, false, () => { react('nod', { d: 1.2 }); changed(); }); return true; }
-  globalThis.CALL = { step, draw, back, tap, act, next, page, cine, clap, art, work, show, make, stop, hung, at, get job() { return job; } };
+  globalThis.CALL = { due: () => calls(), step, draw, back, tap, act, next, page, cine, clap, art, work, show, make, stop, hung, at, get job() { return job; } };
 })();

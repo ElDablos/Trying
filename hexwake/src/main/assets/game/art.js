@@ -57,14 +57,15 @@ export const ARC_HUE = { heal: '#1d9e5c', guard: '#2b6fd0', antiheal: '#c81e50',
 
 // Paintings live in art/*.webp. tools/art/render.mjs makes them.
 export const cardImage = id => { const c = CARDS[id]; return `art/${isSpell(id) ? ELEMENTS[c.el].id + '-' + FORMS[c.form].id : 'arc-' + c.arcana}.webp`; };
-export const portrait = race => `<img class="face" src="art/race-${race}.webp" alt="" draggable="false">`;
+// A race of -1 is one still to be drawn at random.
+export const portrait = race => `<img class="face" src="art/race-${race < 0 ? 'x' : race}.webp" alt="" draggable="false">`;
 export const logo = () => '<img class="logo" src="art/logo.webp" alt="" draggable="false">';
 
 // Load everything once so cards never pop in half painted.
 const kept = [];
 export function preload() {
   const names = new Set(CARDS.map(c => cardImage(c.id)));
-  for (const n of ['hex', 'frame', 'frame-arc', 'frame-s', 'frame-s-arc', 'panel', 'panel-red']) names.add(`art/${n}.webp`);
+  for (const n of ['hex', 'race-x', 'frame', 'frame-arc', 'frame-s', 'frame-s-arc', 'panel', 'panel-red']) names.add(`art/${n}.webp`);
   for (let i = 0; i < 6; i++) names.add(`art/race-${i}.webp`);
   for (const n of names) { const i = new Image(); i.src = n; kept.push(i); }
 }

@@ -163,7 +163,7 @@ export function newGame(seats, seed, { ghosts = false } = {}) {
       omen: null, burn: 0, chill: 0, rooted: false, dazzled: false,
       chillNext: 0, rootNext: false, dazzleNext: false,
       used: false, seal: -1, bloom: 0, blight: 0, bond: -1,
-      guard: 0, guarded: false, spent: false, nightfall: false,
+      guard: 0, guarded: false, passed: 0, spent: false, nightfall: false,
     })),
   };
   s.deck = shuffle(s, CARDS.map(c => c.id));
@@ -207,7 +207,7 @@ function startRound(s, ev) {
     const p = s.players[i];
     p.haunted = false;
     p.omen = { kind: k % 2 ? 'exposed' : 'warded', el: els[k] };
-    p.used = p.guarded = p.nightfall = false; p.bond = -1; p.guard = 0;
+    p.used = p.guarded = p.nightfall = false; p.bond = -1; p.guard = 0; p.passed = 0;
     p.rooted = p.rootNext; p.dazzled = p.dazzleNext; p.chill = Math.min(2, p.chillNext);
     p.rootNext = p.dazzleNext = false; p.chillNext = 0;
     if (p.burn) {
@@ -370,6 +370,7 @@ export function apply(s, a) {
     s.discard.push(a.card);
     s.chain.push({ card: a.card, by: i });
     s.phase = 'weave'; s.passes = 0;
+    for (const q of s.players) if (q.passed) q.passed = 2;   // those passes no longer count
     ev.push({ t: 'cast', p: i, card: a.card, rel, from: before ? before.amt : 0, to: s.spell.amt, dir: a.dir });
     if (rel === 'fuel') spark(s, i, c.el, before.last, ev);
     refill(s, p);
@@ -387,7 +388,7 @@ export function apply(s, a) {
     else s.spell = empower(s, i, a);
     return ev;   // your turn continues
   } else {
-    s.passes++;
+    s.passes++; p.passed = 1;   // 1: on the hex as it is now, 2: earlier this round
     if (a.swap !== undefined) { p.hand.splice(p.hand.indexOf(a.swap), 1); s.discard.push(a.swap); p.life -= RULES.swapCost; }
     if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); s.discard.push(a.guard); p.guard += guardValue(p, a.guard); p.guarded = true; }
     p.nightfall = false;
@@ -442,7 +443,7 @@ function advance(s, ev) {
     s.turn = nextSeat(s, s.turn);
     const p = s.players[s.turn];
     if (!p.rooted) return;
-    p.rooted = false; s.passes++;
+    p.rooted = false; s.passes++; p.passed = 1;
     ev.push({ t: 'rooted', p: s.turn });
   }
 }

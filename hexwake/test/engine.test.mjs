@@ -193,6 +193,16 @@ test('ghosts with nobody left to haunt are skipped', () => {
   E.apply(s, { type: 'haunt', target: 1 }); assert.equal(s.phase, 'open'); assert.equal(s.turn, 0);
 });
 
+test('a pass is remembered, and goes stale when the hex changes', () => {
+  const s = table(4, [1, 1, 1, 1]), seen = () => s.players.map(p => p.passed).join('');
+  hex(s, { el: 0, form: E.NOVA }); s.turn = 1;
+  E.apply(s, { type: 'pass' }); assert.equal(seen(), '0100');
+  s.players[3].rooted = true; give(s, 2, card(2, E.NOVA)); E.apply(s, { type: 'cast', card: card(2, E.NOVA) });
+  assert.equal(seen(), '0201', 'the old pass is stale, the rooted player counts as passing now');
+  assert.equal(s.turn, 0); E.apply(s, { type: 'pass' }); assert.equal(seen(), '1201');
+  E.apply(s, { type: 'pass' }); assert.equal(seen(), '0000', 'a new round starts clean');
+});
+
 test('Unravel and Doom Bell move the countdown', () => {
   const s = table(); hex(s, { strands: 5, brands: [0] }); s.chain = Array.from({ length: 5 }, () => ({ card: 0, by: 0 })); s.turn = 1; give(s, 1, arc(E.UNRAVEL));
   E.apply(s, { type: 'arcana', card: arc(E.UNRAVEL) });

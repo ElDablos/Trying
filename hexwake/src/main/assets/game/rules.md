@@ -85,6 +85,14 @@ When you pass you may also do **one** of these:
 - **Guard.** Set aside any card, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round. An arcana guards for 2. You can guard once a round, and the card is not replaced until the round is over.
 - **Swap.** Throw away a card and draw a new one. It costs **2 life**, everyone sees the card, and you cannot do it with 2 life or less.
 
+### Who has done what
+
+The players on screen stand in turn order, and the label under each one says when they play. The band on a portrait tells you how close the hex is to landing:
+
+- **Cast**, in gold: they made the last change to the hex. It lands when everyone else passes.
+- **Passed**, bright: they passed on the hex as it is now.
+- **Passed**, faded: they passed earlier this round, but the hex has changed since. That pass no longer counts.
+
 ## The seven strands
 
 Every spell woven is one strand, including the opener. Nobody can answer the 7th strand: it lands immediately. Count ahead. The player who weaves the 5th strand is often handing someone else the last word.

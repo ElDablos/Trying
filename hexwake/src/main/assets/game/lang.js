@@ -46,7 +46,7 @@ export const LT = {
   // buttons
   'See the result': 'Žiūrėti rezultatą', 'Rest this round': 'Šį raundą ilsėtis', 'Skip to the end': 'Peršokti į pabaigą', '{0} is thinking': '{0} galvoja',
   'Never mind': 'Persigalvojau', 'spare {0}': 'visi be: {0}', 'all': 'visi', 'Tap a player': 'Paliesk žaidėją', 'Cast it': 'Mesti', 'Set': 'Padėti', 'Play': 'Žaisti',
-  'Swap, {0} life': 'Keisti, {0} gyv.', 'Pass': 'Pasuoti', 'Choose a card': 'Pasirink kortą', 'Close': 'Uždaryti', 'Back': 'Atgal', 'Put it back': 'Padėti atgal',
+  'Swap, {0} life': 'Keisti, {0} gyv.', 'Pass': 'Pasuoti', 'Choose a card': 'Pasirink kortą', 'Close': 'Uždaryti', 'Back': 'Atgal',
   // player details
   '<b>Warded against {0}:</b> a hex of that element does nothing to them, harm or healing.': '<b>Apsauga ({0}):</b> šios stichijos kerai neveikia, nei žala, nei gydymas.',
   '<b>Exposed to {0}:</b> a hex of that element does {1} more, harm or healing.': '<b>Silpnybė ({0}):</b> šios stichijos kerai veikia {1} stipriau, ir žala, ir gydymas.',

@@ -174,8 +174,9 @@ function actions() {
   }
   if (s.phase === 'weave') {
     if (sel !== null && !s.players[me].guarded) out.push(`<button class="btn" data-do="guard">${T('Guard {0}', E.guardValue(s.players[me], sel))}</button>`);
-    if (canSwap()) out.push(`<button class="btn" data-do="pass">${T('Swap, {0} life', E.RULES.swapCost)}</button>`);
-    else if (sel === null || !usable(sel)) out.push(`<button class="btn paper" data-do="pass">${T('Pass')}</button>`);
+    if (canSwap()) out.push(`<button class="btn" data-do="swap">${T('Swap, {0} life', E.RULES.swapCost)}</button>`);
+    out.push(   // always there, whatever is selected
+      `<button class="btn paper" data-do="pass">${T('Pass')}</button>`);
   } else if (!out.length) out.push(`<button class="btn" disabled>${T('Choose a card')}</button>`);
   return out.join('');
 }
@@ -232,7 +233,7 @@ function render() {
     <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${next ? T(', was {0}', sp.amt) : ''}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
       : `<div class="hex idle"><img class="rim" src="art/hex.webp" alt=""><div class="none" style="position:relative;color:var(--soft);max-width:60%">${T('No hex yet.')}<br>${esc(Nm(v.leader))} ${lang === 'lt' ? verb(v.leader, 'pradeda', 'pradedi') : verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
     <div class="chain">${Array.from({ length: E.RULES.strands }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === 6 ? T('Final') : ''}</div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}${by(c)}</div>`; const d = E.CARDS[c.card]; return `<div class="on" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" title="${esc(named(v.players[c.by].name))}">${A.elemIcon(d.el, '#fff')}${d.el2 === undefined ? A.formIcon(d.form, '#fff') : A.elemIcon(d.el2, '#fff')}${by(c)}</div>`; }).join('')}</div>
-    <div class="say" aria-live="polite">${sel !== null && canAct() ? preview() : hint()}</div>
+    <div class="say" aria-live="polite" ${sel !== null ? 'data-do="zoom"' : ''}>${sel !== null && canAct() ? preview() : hint()}</div>
     <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life${digits(p.life)}">${p.life}</span><span class="r"><b>${esc(named(p.name))}</b>${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
     <div class="hand">${p.hand.map(id => cardHTML(id, usable(id))).join('')}</div></div>
     <div class="acts">${actions()}</div><svg id="beams"></svg></div>`;
@@ -571,7 +572,9 @@ const DO = {
   log() { openSheet(`<h2>${T('What happened')}</h2><ul class="notes">${log.slice(-40).reverse().map(x => `<li>${x}</li>`).join('')}</ul>`); },
   play() { if (sel !== null) perform(act(sel)); },
   dir(d) { if (sel !== null) perform(act(sel, { dir: +d.dir })); },
-  pass() { perform(canSwap() ? { type: 'pass', swap: sel } : { type: 'pass' }); },
+  pass() { perform({ type: 'pass' }); },
+  swap() { if (canSwap()) perform({ type: 'pass', swap: sel }); },
+  zoom() { if (sel !== null) openSheet(bigCard(sel, E.isSpell(sel) ? E.powerOf(v.players[me], E.CARDS[sel]) : 0)); },
   guard() { if (sel !== null) perform({ type: 'pass', guard: sel }); },
   unaim() { aiming = false; render(); },
   power() {
@@ -595,13 +598,15 @@ function keep() { store.set('setup', setup); const y = $('.page')?.scrollTop; sh
 
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-do],[data-card],[data-seat]');
+  // A tap on nothing in particular puts the selected card back.
+  if (!t && sheet.hidden && screen === 'table' && !e.target.closest('button') && (sel !== null || aiming)) { sel = null; aiming = false; render(); return; }
   if (!t || t.disabled || !sheet.hidden) return;
   // A second tap can reach a button that is about to disappear.
-  if (['play', 'dir', 'pass', 'rest', 'guard', 'power', 'unaim'].includes(t.dataset.do) && !canAct() && !haunting()) return;
+  if (['play', 'dir', 'pass', 'swap', 'rest', 'guard', 'power', 'unaim'].includes(t.dataset.do) && !canAct() && !haunting()) return;
   if (t.dataset.do) { DO[t.dataset.do](t.dataset); return; }
   if (t.dataset.card !== undefined) { const id = +t.dataset.card; tone(240, .05);
-    if (sel === id) { openSheet(bigCard(id, E.isSpell(id) ? E.powerOf(v.players[me], E.CARDS[id]) : 0), [[T('Back'), 'go'], [T('Put it back')]]).then(i => { if (i === 1) { sel = null; render(); } }); return; }
-    sel = id; aiming = false; render(); return; }
+    sel = sel === id ? null : id;   // a second tap puts it back
+    aiming = false; render(); return; }
   const i = +t.dataset.seat;
   if (aiming) { if (E.isLegal(s, { type: 'power', target: i })) perform({ type: 'power', target: i }); return; }
   if (haunting() && E.isLegal(s, { type: 'haunt', target: i })) { perform({ type: 'haunt', target: i }); return; }

@@ -1,6 +1,6 @@
 // Inside the village shops. Each has things to press and one small job you can help with.
 (() => {
-  const { V, pb, puff, mix } = WORLD, C = ART.C, INK = '#2a1a38', R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const { V, pb, puff, mix } = WORLD, C = ART.C, INK = '#4a3158', R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const box = (...a) => TOWN.box(...a), frame = (...a) => TOWN.frame(...a);
   const slot = k => k ? DATA.HATS[k.split(':')[0]][2] || 'head' : ''; const beep = (f, d) => SND.note(69 + 12 * Math.log2(f / 440), d, { v: .1, type: 'triangle' });
 

@@ -44,6 +44,19 @@ jobs:
       # Fixed download links you can open straight from your phone.
       # Each app has its own release, so a push to one branch never touches another app's download.
       - name: Publish Blipkin
+        id: blipkin
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: blipkin-latest
+          name: Blipkin (latest build)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: Blipkin.apk
+
+      # The step above takes the old file away before it sends the new one, so a dropped upload would leave nothing to download.
+      - name: Publish Blipkin, second try
+        if: steps.blipkin.outcome == 'failure'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: blipkin-latest

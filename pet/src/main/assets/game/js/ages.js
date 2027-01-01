@@ -117,7 +117,7 @@
     if (night()) for (const s of heaven()) { const b = Math.sin(G.t * 2 + s.x) > .7 ? 1 : 0; px('#fff6c8', s.x - 1, s.y - 3 - b, 3, 7 + b * 2); px('#fff6c8', s.x - 3 - b, s.y - 1, 7 + b * 2, 3); px('#ffffff', s.x, s.y, 1, 1); }
   }
   function front() {
-    if (Q) { if (!here() || (Q.t += .016) > 45) Q = null; else if (A.tx === null) { const X = Math.max(3, Math.min(V.W - 27, A.x + 12)) | 0, Y = (G.petTop || V.ground - 50) - 22 + (Math.sin(G.t * 5) > 0 ? 1 : 0) | 0; px(INK, X, Y, 24, 24); px('#ffc145', X + 2, Y + 2, 20, 20); px(INK, X - 2, Y + 24, 5, 4); cx.fillStyle = INK; for (const [a, b, w, h] of [[8, 5, 8, 3], [14, 7, 3, 5], [10, 11, 5, 3], [10, 13, 3, 3], [10, 17, 3, 3]]) cx.fillRect(X + a, Y + b, w, h); } }
+    if (Q) { if (!here() || (Q.t += .016) > 45) Q = null; else if (A.tx === null) { const X = Math.max(3, Math.min(V.W - 27, A.x + 12)) | 0, Y = (G.petTop || V.ground - 50) - 22 + (Math.sin(G.t * 5) > 0 ? 1 : 0) | 0; WORLD.tag(cx, X, Y, '#ffc145', true); cx.fillStyle = INK; for (const [a, b, w, h] of [[8, 5, 8, 3], [14, 7, 3, 5], [10, 11, 5, 3], [10, 13, 3, 3], [10, 17, 3, 3]]) cx.fillRect(X + a, Y + b, w, h); } }
     if (sign) { if (sign.room !== G.room || !here()) { sign = null; if (A.act === 'sulk') A.d = 0; return; } const x = Math.min(V.W - 34, A.x + 30) | 0, y = V.ground, j = Math.sin(G.t * 40) * Math.max(0, .3 - (G.t - (sign.hit || -9))) * 8 | 0; px(INK, x - 1 + j, y - 20, 4, 24); px(INK, x - 21 + j, y - 42, 44, 24); px('#fff3dc', x - 19 + j, y - 40, 40, 20); ART.put(cx, 'KEEP', x + 1 + j, y - 31, '#c03a4a', 11, 1); ART.put(cx, 'OUT', x + 1 + j, y - 22, '#c03a4a', 11, 1); }
   }
   function tap(x, y) {

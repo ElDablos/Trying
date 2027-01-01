@@ -20,6 +20,8 @@
   };
   const INK = hex('#2a1a38'), WHITE = hex('#ffffff');
 
+  const rims = new Map(), rim = q => { let v = rims.get(q); if (v === undefined) { if (rims.size > 4000) rims.clear(); const l = [q & 255, q >> 8 & 255, q >> 16 & 255].map((n, i) => n * .34 + [42, 26, 56][i] * .62), k = Math.min(1, 104 / Math.max(...l)); v = (255 << 24 | l[2] * k << 16 | l[1] * k << 8 | l[0] * k) >>> 0; rims.set(q, v); } return v; };
+
   class PB {
     constructor(w, h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h); this.m = new Uint8Array(w * h); this.part = 0; this.cv = null; }
     clear() { this.d.fill(0); this.m.fill(0); this.part = 0; return this; }
@@ -53,9 +55,10 @@
     }
     // Stroke from a to b, r thick, tapering to r2.
     l(x0, y0, x1, y1, r, R, r2 = r, o = {}) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) || 1, id = ++this.part; for (let i = 0; i <= n; i++) { const k = i / n; this.part = id - 1; this.e(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, r + (r2 - r) * k, r + (r2 - r) * k, R, { sep: false, ...o }); } this.part = id; return id; }
-    outline(c = INK) {
+    // Every outline takes on a deep shade of the colour it goes round, which is softer than one hard black for everything.
+    outline(c) {
       const { w, h, d } = this, s = d.slice();
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!s[i] && ((x && s[i - 1]) || (x < w - 1 && s[i + 1]) || (y && s[i - w]) || (y < h - 1 && s[i + w]))) d[i] = c; }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (s[i]) continue; const q = (y && s[i - w]) || (x && s[i - 1]) || (x < w - 1 && s[i + 1]) || (y < h - 1 && s[i + w]); if (q) d[i] = c || rim(q); }
       return this;
     }
     canvas() {
@@ -86,6 +89,9 @@
     noctip:   { plan: 'blob', rx: 16, ry: 17, eye: [6, 6], gap: 7, feet: 0, wisp: 1, wings: 'bat', ears: 'cat', fang: 1, float: 5, ey: -4 },
     celesti:  { plan: 'chibi', h: [16, 13.5], b: [10, 11], leg: 5, eye: [6, 7], gap: 7.5, ears: 'long', tail: 'star', wings: 'angel', gem: 1, halo: 1, float: 3 },
   };
+  for (const k in RIG) { const e = RIG[k].eye; if (e[1] < 7) e[1]++; }   // big eyes, all of them
+  // Dark at the top where the lashes fall, a round pupil, and colour that brightens towards the bottom.
+  const iris = (ec, i, j, w, h) => { const k = j / (h - 1), m = Math.abs(i - (w - 1) / 2); return k < .34 ? INK : m < (w > 4 ? 1 : .6) && k < .68 ? INK : k < .5 ? ec[1] : k < .72 ? ec[2] : k < .9 ? ec[3] : ec[4]; };
   const EYES = [[265, 45], [210, 75], [150, 60], [25, 75], [330, 65], [0, 65]].map(([h, s]) => ramp(h, s, 46));
   const palettes = new Map();
   function palette(g, old) {
@@ -93,7 +99,7 @@
     let [, h, s, l] = DATA.COATS[g.coat], [, ah, as, al] = DATA.COATS[g.accent];
     if (Math.abs(((ah - h + 540) % 360) - 180) < 28 && Math.abs(al - l) < 22) { ah += 150; al = l > 70 ? 58 : 80; }
     if (old) { s *= .55; l += (90 - l) * .3; as *= .6; }
-    const c = { main: ramp(h, s, l), accent: ramp(ah, as, al), belly: ramp(toward(h, 45, .3), s * .6, Math.min(94, l + (100 - l) * .62)), cheek: ramp(toward(h, 350, .7), 85, clamp(l + 2, 62, 78)) }; palettes.set(k, c); return c;
+    const c = { main: ramp(h, s, l), accent: ramp(ah, as, al), belly: ramp(toward(h, 45, .3), s * .6, Math.min(94, l + (100 - l) * .62)), cheek: ramp(toward(h, 350, .92), 80, clamp(l + 2, 62, 78)) }; palettes.set(k, c); return c;
   }
   const W = 80, H = 84, GROUND = 78, buf = new PB(W, H);
 
@@ -187,14 +193,14 @@
         else if (mode === 'love') { for (const [i, j, w] of [[-3, 0, 3], [1, 0, 3], [-3, 1, 7], [-3, 2, 7], [-2, 3, 5], [-1, 4, 3], [0, 5, 1]]) B.box(mx + i, y + j, w, 1, C.red[3]); B.dot(mx - 2, y + 1, WHITE); }
         else {
           const wide = mode === 'wide' ? 1 : 0, X = x - wide, Y = y - wide, w = ew + wide * 2, h = eh + wide * 2, gx = Math.round(clamp(o.lx, -1, 1)), gyy = Math.round(clamp(o.ly, -1, 1));
-          for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1) && w > 3) continue; B.dot(X + i, Y + j, r.screen ? C.teal[j > h - 3 ? 3 : 5] : j >= h - 2 ? ec[3] : j === h - 3 && h > 5 ? ec[2] : INK); }
-          if (!r.screen) { const px = clamp(1 + gx, 0, w - 2), py = clamp(1 + gyy, 0, 2); B.box(X + px, Y + py, w > 4 ? 2 : 1, 2, WHITE); if (w > 4) B.dot(X + w - 2, Y + h - 2, ec[5]); }
+          for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1) && w > 3) continue; B.dot(X + i, Y + j, r.screen ? C.teal[j > h - 3 ? 3 : 5] : iris(ec, i, j, w, h)); }
+          if (!r.screen) { const px = clamp(1 + gx, 0, w - 2), py = clamp(1 + gyy, 0, 2); B.box(X + px, Y + py, w > 4 ? 2 : 1, 2, WHITE); if (w > 3) B.dot(X + (px > w / 2 - 1 ? 1 : w - 2), Y + h - 2, WHITE); }
           if (mode === 'sad') { B.box(X, Y, w, 1, head && M[2]); B.dot(X + (s > 0 ? w - 1 : 0), Y + 1, M[2]); } if (mode === 'angry') { for (let i = 0; i < w + 2; i++) { const yy = Y - 1 + (s > 0 ? Math.floor((w + 1 - i) / 2) : Math.floor(i / 2)); B.dot(X - 1 + i, yy, INK); B.dot(X - 1 + i, yy - 1, M[2]); } }
           else if (lid && mode === 'open') { B.box(X, Y, w, Math.floor(h * .35), M[3]); B.box(X, Y + Math.floor(h * .35), w, 1, INK); }
           if (r.lash) { B.dot(X + (s > 0 ? w : -1), Y, INK); B.dot(X + (s > 0 ? w + 1 : -2), Y - 1, INK); }
         }
         if (r.brow && mode === 'open') B.box(mx - 2, y - 3, 4, 1, A[1]);
-        if (!r.screen) B.e(fx + s * (r.gap + ew * .5 + 1.6), fy + eh * .5 + 1.4, o.blush ? 2.6 : 2, o.blush ? 1.7 : 1.1, c.cheek, { on: head, tone: o.blush ? 2 : 3 });
+        if (!r.screen) B.e(fx + s * (r.gap + ew * .5 + 1.6), fy + eh * .5 + 1.4, o.blush ? 3 : 2.5, o.blush ? 2 : 1.4, c.cheek, { on: head, tone: o.blush ? 2 : 3 });
         if (r.whisk) { for (const q of [0, 2]) for (let i = 0; i < 4; i++) B.dot(fx + s * (hrx * .72 + i + 1), fy + 4 + q + (q ? i * .3 : -i * .3), M[1]); }
       }
       const x = Math.round(fx), y = Math.round(fy + eh * .5 + (r.snout || r.snoutW ? 3 : 1.5)), mt = o.mouth, tongue = C.rose[3];
@@ -393,7 +399,7 @@
     const key = d.seed + d.text; if (doodles[key]) return doodles[key]; const c = document.createElement('canvas'); c.width = 56; c.height = 42; const x = c.getContext('2d'); let s = d.seed; const r = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
     x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 56, 42); const dot = (X, Y, col) => { if (r() < .8) { x.fillStyle = col; x.fillRect(X | 0, Y | 0, 1, 1); if (r() < .4) x.fillRect((X | 0) + 1, Y | 0, 1, 1); } };
     const line = (a, b2, e, f, col, w = 1) => { const n = Math.hypot(e - a, f - b2) * 1.3, wb = r() * 6; for (let i = 0; i <= n; i++) { const k = i / n; for (let j = 0; j < w; j++) dot(a + (e - a) * k + Math.sin(k * 5 + wb) * .8, b2 + (f - b2) * k + j, col); } }, ring = (X, Y, R2, col) => { for (let a = 0; a < 6.5; a += .8 / R2) dot(X + Math.cos(a) * R2, Y + Math.sin(a) * R2, col); };
-    const stamp = (src, sx, sy, sw, sh, X, Y, w, h) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const q = t.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(src, sx, sy, sw, sh, 0, 0, w, h); const m = q.getImageData(0, 0, w, h).data; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (m[k + 3] > 99 && r() < .84) { x.fillStyle = `rgb(${m[k]},${m[k + 1]},${m[k + 2]})`; x.fillRect(X + i + (j % 7 === 0 ? 1 : 0), Y + j, 1, 1); } } };
+    const stamp = (src, sx, sy, sw, sh, X, Y, w, h) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, sx, sy, sw, sh, 0, 0, w, h); const m = q.getImageData(0, 0, w, h).data; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (m[k + 3] > 120 && r() < .97) { x.fillStyle = `rgb(${[0, 1, 2].map(n => Math.min(255, Math.round(m[k + n] * 1.12 / 24) * 24)).join()})`; x.fillRect(X + i + (j % 7 === 0 ? 1 : 0), Y + j, 1, 1); } } };
     const pet2 = (sp, g, X, o = {}) => stamp(portrait(sp, g, { eye: 'happy', mouth: 'open', ...o }), 8, 2, 64, 78, X, 8, 26, 32), G2 = '#5aa845', heart2 = (X, Y) => { for (const [i, j] of [[0, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [1, 3]]) { x.fillStyle = '#e8434f'; x.fillRect(X + i, Y + j, 1, 1); } };
     if (!['rain', 'snow'].includes(d.k)) { ring(4, 3, 6, '#f2a71b'); for (let a = .2; a < 1.6; a += .35) line(4 + Math.cos(a) * 8, 3 + Math.sin(a) * 8, 4 + Math.cos(a) * 12, 3 + Math.sin(a) * 12, '#f2a71b'); } for (let i = 0; i < 3; i++) line(0, 38 + i, 56, 38 + i + r(), G2);
     const me = (X, o) => pet2(d.sp0, d.me, X, { stage: d.st, ...o });
@@ -418,8 +424,8 @@
     s = String(s).replace(/[’‘]/g, "'").replace(/…/g, '...'); const k = s + c + z + max + (flat ? 1 : 0); let m = words.get(k); if (m) return m; const own = /^[ -z]*$/.test(s), cols = [];
     if (own) for (const ch of s) { const i = (ch.charCodeAt(0) - 32) * 10, a = [0, 1, 2, 3, 4].map(n => parseInt(GLYPH.substr(i + n * 2, 2), 16)); if (ch === ' ') { cols.push(0, 0, 0); continue; } while (a.length && !a[0]) a.shift(); while (a.length && !a[a.length - 1]) a.pop(); cols.push(...a, 0); }
     m = document.createElement('canvas'); const x = m.getContext('2d'), n = z >= 14 && cols.length * 2 + 4 <= max ? 2 : 1;
-    if (own) { m.width = Math.max(1, cols.length * n + 3); m.height = 8 * n + 4; m.base = 7 * n + 1; const lay = (col, g) => { x.fillStyle = col; cols.forEach((b, i) => { for (let j = 0; j < 8; j++) if (b >> j & 1) x.fillRect(1 + i * n - g, 1 + j * n - g, n + g * 2, n + g * 2 + (g ? 1 : 0)); }); }; if (!flat) lay('#2a1a38', 1); lay(c, 0); }
-    else { const f = `600 ${Math.max(11, z)}px GamePixel, monospace`; x.font = f; m.width = Math.ceil(x.measureText(s).width) + 6; m.height = z + 10; m.base = z + 3; x.font = f; x.lineWidth = 3; x.strokeStyle = '#2a1a38'; if (!flat) x.strokeText(s, 3, m.base); x.fillStyle = c; x.fillText(s, 3, m.base); }
+    if (own) { m.width = Math.max(1, cols.length * n + 3); m.height = 8 * n + 4; m.base = 7 * n + 1; const lay = (col, g) => { x.fillStyle = col; cols.forEach((b, i) => { for (let j = 0; j < 8; j++) if (b >> j & 1) x.fillRect(1 + i * n - g, 1 + j * n - g, n + g * 2, n + g * 2 + (g ? 1 : 0)); }); }; if (!flat) lay('#4a2f5e', 1); lay(c, 0); }
+    else { const f = `600 ${Math.max(11, z)}px GamePixel, monospace`; x.font = f; m.width = Math.ceil(x.measureText(s).width) + 6; m.height = z + 10; m.base = z + 3; x.font = f; x.lineWidth = 3; x.strokeStyle = '#4a2f5e'; if (!flat) x.strokeText(s, 3, m.base); x.fillStyle = c; x.fillText(s, 3, m.base); }
     if (words.size > 120) words.clear(); words.set(k, m); return m;
   }
   const put = (x, s, X, Y, c, z, flat, max) => { const m = word(s, c, z, max, flat); x.drawImage(m, Math.round(X - m.width / 2), Math.round(Y - m.base)); }, wide = s => word(s, '#fff', 11, 999, 1).width - 3;

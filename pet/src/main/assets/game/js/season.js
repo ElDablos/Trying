@@ -1,6 +1,6 @@
 // How the village dresses up through the year: Christmas, New Year, Pumpkin Night and the smaller days.
 (() => {
-  const { V, pb, puff } = WORLD, C = ART.C, INK = '#2a1a38', R = Math.random, BULB = ['#ff5f4e', '#ffc145', '#5fd07a', '#6cc4f0', '#ff9ec0'];
+  const { V, pb, puff } = WORLD, C = ART.C, INK = '#4a3158', R = Math.random, BULB = ['#ff5f4e', '#ffc145', '#5fd07a', '#6cc4f0', '#ff9ec0'];
   const box = (...a) => TOWN.box(...a), frame = (...a) => TOWN.frame(...a);
   function at(t) {
     const d = new Date(t), m = d.getMonth() + 1, k = d.getDate(), f = SIM.festival(t), o = { id: f?.id || '', c: f?.c, winter: m === 12 || (m === 1 && k < 7), pumpkins: m === 10 && k > 20 };

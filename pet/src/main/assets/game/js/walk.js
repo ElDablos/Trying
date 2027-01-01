@@ -1,6 +1,6 @@
 // Walks: a trip you take together. Lead the way, rummage, sneak up on wild creatures, take a photo at the end.
 (() => {
-  const { V, pb, puff, mix } = WORLD, C = ART.C, INK = '#2a1a38', R = Math.random, LEN = 1080;
+  const { V, pb, puff, mix } = WORLD, C = ART.C, INK = '#4a3158', R = Math.random, LEN = 1080;
   const wrap = (x, s, w) => { const L = ['']; for (const q of s.split(' ')) { const i = L.length - 1, n = L[i] ? L[i] + ' ' + q : q; if (L[i] && ART.wide(n) > w) L.push(q); else L[i] = n; } return L; };
   const text = (x, s, X, Y, c = '#fff', z = 11) => { const L = wrap(x, s, V.W - 14); L.forEach((l, i) => ART.put(x, l, X, Y - (L.length - 1 - i) * 12, c, L.length > 1 ? 11 : z, 0, V.W - 6)); };
   const eye = (B, x, y) => { B.box(x, y, 2, 2, INK); };
@@ -48,6 +48,7 @@
   function scenery(x, k, cam, W, floor, H, at, t, len) {
     const P = PLACE[k], s = WORLD.sky(x, 0, 0, W, floor + 6, at, t);
     x.fillStyle = P.far; if (P.sea) { x.fillRect(0, floor - 16, W, 22); x.fillStyle = '#bfe8ff'; for (let i = 0; i < 16; i++) x.fillRect((SIM.hash01('sea' + i) * W + Math.sin(t + i) * 4) | 0, floor - 13 + i % 5 * 3, 7, 1); } else for (let i = 0; i < W; i += 2) { const h = 20 + Math.sin((i + cam * .2) * .03) * 9 + Math.sin((i + cam * .2) * .071) * 5; x.fillRect(i, floor - h | 0, 2, h + 8); }
+    if (!P.sea) WORLD.woods(x, floor - 2, cam * .35, mix(P.far, P.mid, .45), 1);
     x.fillStyle = P.mid; for (let i = 0; i < W; i += 2) { const h = 7 + Math.sin((i + cam * .5) * .045) * 4; x.fillRect(i, floor - h | 0, 2, h + 8); }
     x.fillStyle = P.ground; x.fillRect(0, floor, W, H - floor); x.fillStyle = P.path; const g = floor + (H - floor) * .42 | 0; x.fillRect(0, g, W, (H - floor) * .4 | 0);
     x.fillStyle = 'rgba(42,26,56,.13)'; for (let i = 0; i < len / 14; i++) { const X = SIM.hash01('p' + i) * len - cam; if (X > -4 && X < W) x.fillRect(X | 0, floor + 5 + SIM.hash01('q' + i) * (H - floor - 8) | 0, 3, 1); }
@@ -102,9 +103,9 @@
       for (const o of spots) { const q = X(o.x); if (o.k === 'wild' && !o.met && !o.gone && o.x - px < 100 && o.x > px - 10) { if (o.look) text(x, '!', q - 2, Y - 38, '#ff6b5e', 20); x.fillStyle = INK; x.fillRect(q - 15, Y + 7, 30, 6); x.fillStyle = '#6d5a80'; x.fillRect(q - 14, Y + 8, 28, 4); x.fillStyle = o.alarm > .6 ? '#ff5f4e' : '#ffc145'; x.fillRect(q - 14, Y + 8, 28 * Math.min(1, o.alarm) | 0, 4); if (S.count.walks < 4) text(x, o.look ? 'Let go! Stand still' : 'Hold to sneak closer', V.W / 2, V.floor - 70, o.look ? '#ff9a8a' : '#ffe27a', 13); }
         if (o.on) { const r = 8 + o.ring * 26, ok = Math.abs(o.ring - .5) < .16; x.lineWidth = 2; for (const [rr, col] of [[21, '#fff3dc'], [r, ok ? '#77e08a' : '#ffc145']]) { x.strokeStyle = col; x.beginPath(); x.arc(X(px), Y - 24, rr, 0, 7); x.stroke(); } text(x, 'Tap when it turns green', V.W / 2, V.floor - 70, '#ffe27a', 13); } }
       if (hint > 0 && !zone() && !g.done && !spots.some(o => o.on)) text(x, 'Hold the screen to lead the way', V.W / 2, V.floor - 70, '#ffe27a', 13);
-      if (sayT > 0 && say1) { const L = wrap(x, say1, V.W - 24), w1 = Math.ceil(Math.max(...L.map(ART.wide))) + 12, h1 = L.length * 13 + 6, bx = Math.max(3, Math.min(V.W - w1 - 3, X(px) - w1 / 2)) | 0, by = Y - 63 - h1; x.fillStyle = INK; x.fillRect(bx, by, w1, h1); x.fillStyle = '#fff'; x.fillRect(bx + 2, by + 2, w1 - 4, h1 - 4); L.forEach((l, i) => ART.put(x, l, bx + w1 / 2, by + 12 + i * 13, INK, 11, 1)); }
+      if (sayT > 0 && say1) { const L = wrap(x, say1, V.W - 24), w1 = Math.ceil(Math.max(...L.map(ART.wide))) + 12, h1 = L.length * 13 + 6, bx = Math.max(3, Math.min(V.W - w1 - 3, X(px) - w1 / 2)) | 0, by = Y - 63 - h1; WORLD.bub(x, bx, by, w1, h1); L.forEach((l, i) => ART.put(x, l, bx + w1 / 2, by + 12 + i * 13, INK, 11, 1)); }
       if (g.done && !g.shot && g.doneT > .7) { text(x, 'Tap to take a photo', V.W / 2, V.top + 26, '#ffe27a', 15); x.strokeStyle = '#fff'; x.lineWidth = 2; const q = 14; for (const [a1, b1, c1, d1] of [[8, V.top + 36, 1, 1], [V.W - 8, V.top + 36, -1, 1], [8, V.H - 10, 1, -1], [V.W - 8, V.H - 10, -1, -1]]) { x.beginPath(); x.moveTo(a1 + c1 * q, b1); x.lineTo(a1, b1); x.lineTo(a1, b1 + d1 * q); x.stroke(); } }
-      else if (!g.done) { x.fillStyle = INK; x.fillRect(8, V.H - 8, V.W - 16, 4); x.fillStyle = '#ffe27a'; x.fillRect(8, V.H - 7, (V.W - 16) * Math.min(1, px / (END - 46)) | 0, 2); }
+      else if (!g.done) { x.fillStyle = '#fff3dc'; x.fillRect(7, V.H - 9, V.W - 14, 6); x.fillRect(6, V.H - 8, V.W - 12, 4); x.fillStyle = '#b79bc4'; x.fillRect(8, V.H - 8, V.W - 16, 4); x.fillStyle = '#ffe27a'; x.fillRect(8, V.H - 7, (V.W - 16) * Math.min(1, px / (END - 46)) | 0, 2); }
       if (flash > 0) { x.fillStyle = `rgba(255,255,255,${flash})`; x.fillRect(0, 0, V.W, V.H); }
     };
     g.dbg = () => ({ px, cam, zone: zone(), spots, END }); return g;

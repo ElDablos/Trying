@@ -141,7 +141,7 @@
     if (G.room !== s.room) { room(s.room); setTimeout(go, 700); } else later('saga', s.icon, go) || go();
   }
   function ask(d, s, q) {
-    const c = pic(d.k, d.i); UI.open(s.name, `<div style="background:#2bb3a3;clip-path:var(--cut);text-align:center;padding:8px;margin-bottom:10px"><img src="${c}" alt="" style="width:150px;height:124px;image-rendering:pixelated"></div><p>${UI.esc(T(q.q))}</p>${q.c.map((o, i) => `<button class="btn alt" style="margin-top:8px" data-do="s:${i}">${UI.esc(o[0])}</button>`).join('')}<p class="soft" style="margin-top:10px;text-align:center">${s.gap ? 'Part' : 'Day'} ${d.i + 1} of ${s.days.length}</p>`,
+    const c = pic(d.k, d.i); UI.open(s.name, `<div style="background:var(--hero);clip-path:var(--cut);text-align:center;padding:8px;margin-bottom:10px"><img src="${c}" alt="" style="width:150px;height:124px;image-rendering:pixelated"></div><p>${UI.esc(T(q.q))}</p>${q.c.map((o, i) => `<button class="btn alt" style="margin-top:8px" data-do="s:${i}">${UI.esc(o[0])}</button>`).join('')}<p class="soft" style="margin-top:10px;text-align:center">${s.gap ? 'Part' : 'Day'} ${d.i + 1} of ${s.days.length}</p>`,
       { s: i => { UI.close(); q.tap ? work(d, s, q, +i) : done(d, s, q, +i); } });
   }
   // The thing itself, drawn large for the page.
@@ -149,7 +149,7 @@
   function work(d, s, q, i) { job = { d, s, q, i, n: 0, need: q.tap[0], room: G.room, t: 0 }; ACTOR.setAct('idle', { d: 99, busy: true }); talk(q.c[i][1], 3); }
   function done(d, s, q, i) {
     const o = q.c[i], e = SIM.sagaPick(G.S, d.k, d.i, o[2], now()); react(o[3], { d: o[3] === 'jump' ? .59 : 2 }); if (!q.tap) talk(o[1], 4.5); buzz(20); fx(e ? 'win' : 'good'); const [X, Y] = at(d.k); puff(e ? 'spark' : 'heart', X, Y - 30, e ? 16 : 3, { w: 34, h: 24 });
-    if (e) setTimeout(() => { const g = s.gift; UI.open(e[1], `<div style="background:#2bb3a3;clip-path:var(--cut);text-align:center;padding:8px;margin-bottom:10px">${UI.pic(P().species, P().g, { stage: P().stage, hat: SIM.outfit(G.S), eye: 'happy', arms: 'up', mouth: 'open' })}</div><p>${UI.esc(T(e[2]))}</p><div class="line">${UI.ic('coin')}<div>${e[3]} coins${g ? ` and ${g[1]} x ${(DATA.FOODS[g[0]] || {}).name || g[0]}` : ''}</div></div><p class="soft">${UI.esc(P().name)} will tell this one for years.</p><button class="btn" data-do="close">${s.gap ? 'The end' : 'What a few days'}</button>`); fx('win'); }, 2600);
+    if (e) setTimeout(() => { const g = s.gift; UI.open(e[1], `<div style="background:var(--hero);clip-path:var(--cut);text-align:center;padding:8px;margin-bottom:10px">${UI.pic(P().species, P().g, { stage: P().stage, hat: SIM.outfit(G.S), eye: 'happy', arms: 'up', mouth: 'open' })}</div><p>${UI.esc(T(e[2]))}</p><div class="line">${UI.ic('coin')}<div>${e[3]} coins${g ? ` and ${g[1]} x ${(DATA.FOODS[g[0]] || {}).name || g[0]}` : ''}</div></div><p class="soft">${UI.esc(P().name)} will tell this one for years.</p><button class="btn" data-do="close">${s.gap ? 'The end' : 'What a few days'}</button>`); fx('win'); }, 2600);
     changed(); save(true);
   }
   function step(dt) {
@@ -159,7 +159,7 @@
   function draw() {
     const s = job ? { k: job.d.k, n: job.d.i } : cur(); if (!P() || P().dead) return; if (s && DATA.SAGAS[s.k].room === G.room) { const [x, y] = at(s.k), j = job?.hit > 0 ? Math.round(Math.sin(G.t * 50) * 1.5) : hop > 0 ? Math.round(Math.sin(G.t * 30)) : 0, lift = job ? Math.round(job.n / job.need * 5) : 0; LOOK[s.k](s.k === 'snail' && s.n === 1 && P().sagaDay === SIM.dayKey(now()) ? 0 : Math.min(DATA.SAGAS[s.k].days.length - 1, s.n), x + j, y - lift); }
     if (job) { const W = V.W - 40, y = V.top + 44; ART.put(cx, job.q.tap[1] + '!', V.W / 2, y - 16, '#ffe27a', 11, 0, V.W - 12); px(INK, 18, y - 2, W + 4, 14); px('#4a2f5e', 20, y, W, 10); px('#2bb3a3', 20, y, W * job.n / job.need, 10); }
-    const d = due(); if (d) { const [X, Y] = spot(); px(INK, X, Y, 24, 24); px('#8fd3ff', X + 2, Y + 2, 20, 20); px(INK, X + 21, Y + 24, 5, 4); cx.drawImage(ART.icon(DATA.SAGAS[d.k].icon), X + 3, Y + 3); }
+    const d = due(); if (d) { const [X, Y] = spot(); WORLD.tag(cx, X, Y, '#8fd3ff'); cx.drawImage(ART.icon(DATA.SAGAS[d.k].icon), X + 3, Y + 3); }
   }
   // The mended bench stays. In the afternoon that is where you find it.
   const bench = () => G.room === 'garden' && P()?.sagas?.includes('bench') && DATA.SAGAS[(job ? job.d : cur())?.k]?.room !== 'garden', under = () => { if (bench()) { const [x, y] = at('bench'); LOOK.bench(3, x, y + 3); } };

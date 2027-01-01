@@ -234,3 +234,18 @@ test('version.json matches the game files and the app version', () => {
   const why = 'run node pet/tools/stamp.mjs'; assert.deepEqual(DATA.VERSION, [v.name, v.code], why); assert.ok(g.includes(`versionCode = ${v.code}\n`) && g.includes(`"${v.name}"`), why); assert.ok(K.includes(`SHELL = ${v.shell}\n`));
   for (const [f, h] of Object.entries(v.files)) assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex'), h, f + ': ' + why); for (const f of fs.readdirSync(path.join(dir, 'js'))) assert.ok(v.files['js/' + f], f);
 });
+
+test('a calling takes one step a day, ends on a stage, and then the neighbours ask', () => {
+  for (const k of Object.keys(DATA.CALLS)) {
+    const S = start(5); let day = T0; const p = S.pet, K = DATA.CALLS[k], next = () => { day += SIM.DAY; S.last = day; }, parts = () => { const o = K.parts.map(q => Object.keys(q[1])); return k === 'cook' || k === 'dance' ? o[0].slice(0, 3) : o.map(x => x[0]); }, w = l => ({ k, l, p: parts(), ...(k === 'music' ? { t: [0, 1, 2, 3, 4, 3, 2, 1] } : {}) });
+    assert.equal(SIM.callNext(S, day), null); p.stage = 'adult'; p.stageAge = 1; assert.equal(SIM.callNext(S, day), null); p.stageAge = 3; assert.equal(SIM.callNext(S, day), 'pick'); assert.equal(new Set(SIM.callIdeas(S)).size, 5);
+    SIM.callPick(S, k); for (const want of ['make', 'doubt', 'make', 'make', 'show']) {
+      assert.equal(SIM.callNext(S, day), want); if (want === 'make') { const x = SIM.callWork(S, w(SIM.callLevel(p.call)), day); assert.ok(x.n && !/undefined/.test(x.n), x.n); } else if (want === 'doubt') SIM.callDoubt(S, K.doubt[1][0], day); else { const c = S.coins; SIM.callShow(S, 9, day); assert.ok(S.coins > c); assert.equal(SIM.callShow(S, 9, day), 0); }
+      assert.equal(SIM.callNext(S, day), null, 'one a day'); next(); if (want === 'doubt') { day += 9 * SIM.DAY; S.last = day; }
+    }
+    assert.deepEqual(p.call.works.map(x => x.l), [0, 1, 2]); let who = '';
+    for (let i = 0; i < 20; i++) { assert.equal(SIM.callNext(S, day), 'ask'); const o = SIM.callOrder(S, day); assert.equal(SIM.callOrder(S, day), o); assert.notEqual(o.who, who); who = o.who; assert.ok(!/undefined/.test(SIM.orderText(o, k))); const x = w(2); if (k === 'cook' || k === 'dance') x.p = [o.v, ...x.p.filter(q => q !== o.v)].slice(0, 3); else x.p[o.i] = o.v; assert.ok(SIM.orderDone(S, x, day).hit); assert.equal(SIM.callNext(S, day), null); next(); }
+    assert.ok(p.call.works.length <= 15 && p.call.works.filter(x => !x.who).length === 3); assert.ok(S.ach.calling && S.ach.orders); SIM.upgrade(JSON.parse(JSON.stringify(S)));
+    SIM.sayGoodbye(S, 'brave'); SIM.nextGeneration(S); assert.equal(S.album[0].call, k);
+  }
+});

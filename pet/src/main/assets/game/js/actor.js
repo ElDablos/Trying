@@ -58,7 +58,7 @@
   function pose(p, ptr) {
     const o = { ...ACT[A.act](A.t) }, m = SIM.mood(p); o.dir ??= A.tx !== null || A.act === 'run' || A.force ? A.dir : A.act === 'idle' ? A.dir * .5 : 0;
     o.lx ??= A.look[0]; o.ly ??= A.look[1]; if (ptr) { o.lx = Math.sign(Math.round((ptr[0] - A.x) / 14)); o.ly = Math.sign(Math.round((ptr[1] - (V.ground - 44)) / 14)); if (A.act === 'idle') o.dir = Math.max(-1, Math.min(1, (ptr[0] - A.x) / 40)); }
-    o.eye ??= p.sick ? 'sleepy' : p.energy < 12 ? 'sleepy' : m < 32 ? 'sad' : 'open'; o.mouth ??= p.sick || m < 32 ? 'frown' : m < 45 ? 'flat' : 'smile'; if (o.eye === 'open' && A.blink < 0) o.eye = 'blink';
+    o.eye ??= p.sick && !SIM.mild(p) ? 'sleepy' : p.energy < 12 ? 'sleepy' : m < 32 ? 'sad' : 'open'; o.mouth ??= p.sick && !SIM.mild(p) || m < 32 ? 'frown' : m < 45 ? 'flat' : 'smile'; if (o.eye === 'open' && A.blink < 0) o.eye = 'blink';
     o.wag = performance.now() / 1000 * (m > 60 ? 6 : 2.5); o.stage = p.stage; o.suds = p.suds; const q = (performance.now() - (A.poke || -1e4)) / 380; if (q < 1) o.sq = (o.sq || 0) + Math.sin(q * 9) * .13 * (1 - q); return flow(mine, o, A.x, A.z + (o.z || 0), A.act);
   }
   globalThis.ACTOR = { A, ACT, setAct, go, update, pose, flow };

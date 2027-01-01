@@ -117,7 +117,7 @@
     const T = town(S), h = hash01('offer' + T.d + id); if (id === 'crumb') { if (T.got[id] >= 3) return null; const l = ['cake', 'cookie', 'icecream', 'pizza'], k = l[Math.floor(h * l.length)]; return { kind: 'food', k, left: 3 - (T.got.crumb || 0), name: DATA.FOODS[k].name, was: DATA.FOODS[k].price, c: Math.ceil(DATA.FOODS[k].price * .66) }; }
     const L = id === 'stitch' ? Object.entries(DATA.HATS).filter(([k, v]) => v[1] > 0 && fits(S, k) && !S.own.hat.includes(k)).map(([k, v]) => ['hat', k, v]) : Object.entries(DATA.DECOR).filter(([d]) => d !== 'nest' || S.mate).flatMap(([d, l]) => Object.entries(l).filter(([k, v]) => v[1] > 0 && !S.own[d].includes(k)).map(([k, v]) => [d, k, v])); if (!L.length || T.got[id] >= 3) return null; const [kind, k, v] = L[Math.floor(h * L.length)]; return { kind, k, name: v[0], was: v[1], c: Math.ceil(v[1] * .66) };
   }
-  function upgrade(S) { for (const k of ['face', 'neck', 'body', 'hands', 'hold']) if (S.use[k] === undefined) S.use[k] = null; if (S.use.hat && slotOf(S.use.hat) !== 'hat') { S.use[slotOf(S.use.hat)] = S.use.hat; S.use.hat = null; } if (S.pet) { agewear(S); const p = S.pet; p.weight = clamp(p.weight, idealWeight(p) * .7, idealWeight(p) * 1.9); if (!p.drill) { p.drill = {}; if (['teen', 'adult', 'elder'].includes(p.stage) && p.disc >= 50) p.skills = { toilet: S.last, light: S.last, snack: S.last }; } if (p.sick && !p.ill) p.ill = 'cold'; }
+  function upgrade(S) { for (const k of ['face', 'neck', 'body', 'hands', 'hold']) if (S.use[k] === undefined) S.use[k] = null; if (S.use.hat && slotOf(S.use.hat) !== 'hat') { S.use[slotOf(S.use.hat)] = S.use.hat; S.use.hat = null; } if (S.pet) { agewear(S); const p = S.pet; p.weight = clamp(p.weight, idealWeight(p) * .7, idealWeight(p) * 1.9); if (!p.drill) { p.drill = {}; if (['teen', 'adult', 'elder'].includes(p.stage) && p.disc >= 50) p.skills = { toilet: S.last, light: S.last, snack: S.last }; } if (p.sick && !DATA.ILLS[p.ill]) p.ill = 'cold'; }
     for (const k in DATA.DECOR) { const free = Object.keys(DATA.DECOR[k]).find(i => DATA.DECOR[k][i][1] === 0 && DATA.DECOR[k][i][2] !== 'story'); S.own[k] ||= free ? [free] : []; if (S.use[k] === undefined) S.use[k] = free || null; } S.story ||= { n: 0, t: 0 }; if (S.found && !S.secrets) { S.secrets = {}; for (const k in S.found) if (k !== 'd' && k !== 'n') { S.secrets[k] = S.found[k]; delete S.found[k]; } }   // 1.6 kept both in one drawer
    
     const p = S.pet; if (p && !p.past) { p.past = [{ id: 'hatch', k: 'family', t: p.born, x: 'you gave me my name' }]; for (const d of (p.diary || []).slice().reverse()) if (d.kind === 'trip') remember(S, 'trip' + d.t, 'trip', d.text.replace(/^Went/, 'I went').replace(/\.$/, ''), d.t); } return S; }
@@ -201,7 +201,7 @@
   // ---- mood ----
   function mood(p) {
     const lo = Math.min(p.food, p.energy, p.clean, p.fun, p.love), avg = (p.food + p.energy + p.clean + p.fun * 1.3 + p.love * 1.3) / 5.6;
-    let m = avg * .6 + lo * .4; if (p.sick) m -= 25; if (p.poops.length) m -= 4 * p.poops.length; if (p.brat) m -= 15;
+    let m = avg * .6 + lo * .4; if (p.sick) m -= DATA.ILLS[p.ill]?.mild ? 8 : 25; if (p.poops.length) m -= 4 * p.poops.length; if (p.brat) m -= 15;
     return clamp(m);
   }
   function moodName(p) {
@@ -221,23 +221,77 @@
   const fat = p => p.stage === 'baby' ? 0 : clamp((heft(p) - 1.12) / .6, 0, 1) - clamp((.86 - heft(p)) / .16, 0, 1) * .55;
   function body(S, z) { const p = S.pet, i = idealWeight(p); if (p.stage === 'baby') return; if (p.weight > i) p.weight -= (p.weight - i) * .006 / 60; else if (p.food > 35) p.weight += (i - p.weight) * .012 / 60; if (p.food <= 0 && !z) p.weight -= i * .012 / 60; p.weight = clamp(p.weight, i * .7, i * 1.9); }
 
-  // ---- what it learns to do alone. Practice first, and manners; then it is learned for life. ----
-  const SKILLS = {
-    toilet: { need: 8, icon: 'toilet', ok: p => p.stage !== 'baby', text: n => `${n} goes to the toilet alone from now on. You taught it that.` },
-    light: { need: 4, icon: 'lamp', ok: p => p.stage !== 'baby', text: n => `${n} turns the light off at bedtime from now on.` },
-    snack: { need: 1, icon: 'food', ok: p => ['teen', 'adult', 'elder'].includes(p.stage) && p.disc >= 50, text: n => `${n} can get something from the fridge when it is starving. Keep it stocked.` },
-  };
-  const can = (p, k) => !!p.skills?.[k];
-  function drill(S, k, n = 1) { const p = S.pet, D = p.drill ||= {}; if (can(p, k)) return; D[k] = (D[k] || 0) + n; if (D[k] >= SKILLS[k].need && SKILLS[k].ok(p)) { (p.skills ||= {})[k] = S.last; (p.news ||= []).push(k); note(S, 'lesson', { toilet: 'I went all by myself. Nobody had to ask.', light: 'I turned my own light off. It was only dark.', snack: 'I can reach the fridge now. This changes everything.' }[k]); } }
-  const nightOut = (S, now) => { const p = S.pet, k = dayKey(now - 6 * HOUR); if (p.litDay !== k) { p.litDay = k; drill(S, 'light'); } };
-  function larder(S) { const l = Object.keys(S.inv).filter(k => DATA.FOODS[k] && !DATA.FOODS[k].junk && !DATA.FOODS[k].dish && S.inv[k] > 0 && foodLove(S.pet, k) > -.7); return l.sort((a, b) => DATA.FOODS[a].price - DATA.FOODS[b].price)[0]; }
+  // A few minutes of star jumps. Three a day count.
+  function workout(S, q) { const p = S.pet, d = dayKey(S.last), W = p.gym?.d === d ? p.gym : p.gym = { d, n: 0 }; W.n++; if (W.n > 3) return 0; const i = idealWeight(p); p.weight = Math.max(i * .8, p.weight - i * .025 * q - Math.max(0, p.weight - i) * .07 * q); p.energy = clamp(p.energy - 9); play(S, 9, 'fit', 1.5 * q); return W.n; }
 
-  // ---- why it is poorly. There is always a reason, and mostly something to do about it. ----
-  const sweets = p => p.brain.ate.filter(k => DATA.FOODS[k]?.junk).length;
-  function illness(S) {
-    const p = S.pet, l = [['germs', (p.clean < 20 ? .035 : 0) + p.poops.length * .012], ['tummy', sweets(p) >= 4 ? .02 : 0], ['puffed', heft(p) > HEAVY ? .01 : 0], ['blue', mood(p) < 20 ? .02 : 0], ['creaks', p.stage === 'elder' ? .004 : 0], ['cold', .0015 + (weather(S.last).sky === 'rain' || weather(S.last).sky === 'snow' ? .0005 : 0)]];
-    return { l, risk: l.reduce((n, q) => n + q[1], 0) };
+  // ---- what it learns to do alone. You do it together a few times; when it is old enough, it is learned for life. ----
+  const BIG = ['teen', 'adult', 'elder'], OLD = ['adult', 'elder'];
+  const SKILLS = {
+    toilet: { need: 8, icon: 'toilet', from: 'child', name: 'Go to the toilet', how: 'Take it to the toilet', text: n => `${n} goes to the toilet alone from now on.`, note: 'I went all by myself. Nobody had to ask.' },
+    light: { need: 4, icon: 'lamp', from: 'child', name: 'Turn off the light at bedtime', how: 'Nights in the dark', text: n => `${n} turns the light off at bedtime from now on.`, note: 'I turned my own light off. It was only dark.' },
+    wash: { need: 6, icon: 'sponge', from: 'child', name: 'Have a wash', how: 'Baths together', text: n => `${n} has a wash when it gets too grubby. Behind the ears is still your job.`, note: 'I washed myself. Most of myself.' },
+    tidy: { need: 3, icon: 'brush', from: 'teen', name: 'Clean up a mess', how: 'Messes cleaned up', text: n => `${n} cleans up after itself now. Mention it to nobody.`, note: 'I cleaned it up. What? There was nothing there.' },
+    play: { need: 12, icon: 'games', from: 'teen', name: 'Find something to do', how: 'Games together', text: n => `${n} can keep itself busy for a while when it is bored.`, note: 'I was bored, so I invented a game. I won.' },
+    snack: { need: 1, icon: 'food', from: 'teen', name: 'Get something from the fridge', how: 'Good manners, and an empty tummy', text: n => `${n} can get something from the fridge when it is starving. Keep it stocked.`, note: 'I can reach the fridge now. This changes everything.', ok: p => p.disc >= 50 },
+    medic: { need: 4, icon: 'medicine', from: 'teen', name: 'Look after small aches', how: 'Times you made it better', text: n => `${n} can deal with small aches alone. The big ones still need you.`, note: 'I put my own plaster on. It is a bit crooked.' },
+    garden: { need: 5, icon: 'water', from: 'adult', name: 'Water the garden', how: 'Harvests together', text: n => `${n} waters anything dry once a day.`, note: 'I watered the plants. I told them it was from you.' },
+    cook: { need: 5, icon: 'kitchen', from: 'adult', name: 'Cook for you', how: 'Dishes cooked together', text: n => `${n} leaves a home-made dish in the fridge now and then.`, note: 'I cooked. On purpose. It is in the fridge.' },
+  };
+  const AGE = ['baby', 'child', 'teen', 'adult', 'elder'], oldEnough = (p, k) => AGE.indexOf(p.stage) >= AGE.indexOf(SKILLS[k].from) && (!SKILLS[k].ok || SKILLS[k].ok(p));
+  const can = (p, k) => !!p.skills?.[k];
+  function learn(S) { const p = S.pet, D = p.drill || {}; for (const k in SKILLS) if (!can(p, k) && (D[k] || 0) >= SKILLS[k].need && oldEnough(p, k)) { (p.skills ||= {})[k] = S.last; (p.news ||= []).push(k); note(S, 'lesson', SKILLS[k].note); if (Object.keys(p.skills).length >= 6) { award(S, 'grownup'); remember(S, 'grownup', 'trophy', 'you taught me to stand on my own feet'); } } }
+  function drill(S, k, n = 1) { const p = S.pet; if (!p || can(p, k)) return; const D = p.drill ||= {}; D[k] = (D[k] || 0) + n; learn(S); }
+  const nightOut = (S, now) => { const p = S.pet, k = dayKey(now - 6 * HOUR); if (p.litDay !== k) { p.litDay = k; drill(S, 'light'); } };
+  function larder(S) { const l = Object.keys(S.inv).filter(k => DATA.FOODS[k] && !DATA.FOODS[k].junk && !DATA.FOODS[k].dish && S.inv[k] > 0 && foodLove(S.pet, k) > -.7 && k !== allergy(S.pet)); return l.sort((a, b) => DATA.FOODS[a].price - DATA.FOODS[b].price)[0]; }
+  // What it does without you, each at most once a day, and only when it really has to. It keeps itself going; it does not replace you.
+  function alone(S, on) {
+    const p = S.pet, d = dayKey(S.last), did = p.solo?.d === d ? p.solo : p.solo = { d }, once = k => can(p, k) && !did[k] && (did[k] = 1), tell = (k, a) => on && on('self', a ? k + ':' + a : k), h = new Date(S.last).getHours();
+    if (p.bladder >= 62 && can(p, 'toilet')) { p.bladder = 0; tell('toilet'); }
+    if (p.clean < 30 && once('wash')) { p.clean = 74; tell('wash'); }
+    if (p.poops.length && can(p, 'tidy')) { p.poops.length = 0; tell('tidy'); }
+    if (p.fun < 18 && once('play')) { p.fun += 32; p.energy = clamp(p.energy - 4); tell('play'); }
+    if (p.food < 14) { if (!can(p, 'snack')) drill(S, 'snack'); const k = !did.snack && can(p, 'snack') && larder(S); if (k) { did.snack = 1; if (!--S.inv[k]) delete S.inv[k]; p.food = clamp(p.food + DATA.FOODS[k].f + 8); note(S, 'food', `Nobody was about, so I made lunch. It was ${DATA.FOODS[k].name.toLowerCase()}.`); tell('snack', k); } }
+    if (mild(p) && p.sickFor > 180 && once('medic')) { const i = p.ill; p.sick = 1; treat(S, DATA.ILLS[i].cure, true); tell('medic', i); }
+    if (h >= 9 && can(p, 'garden') && !did.garden && S.garden.some(b => b && b.grow < 1 && b.wet < S.last)) { did.garden = 1; S.garden.forEach((b, i) => { if (b && b.grow < 1 && b.wet < S.last) water(S, i); }); tell('garden'); }
+    if (h === 12 && can(p, 'cook') && !did.cook) { did.cook = 1; if (hash01(p.g.id + d + 'chef') < .4) { const l = Object.keys(DATA.FOODS).filter(k => DATA.FOODS[k].dish && k !== 'mush' && k !== 'stardust'), k = l[Math.floor(hash01(d + p.g.id) * l.length)]; S.inv[k] = (S.inv[k] || 0) + 1; tell('cook', k); } }
   }
+
+  // ---- being poorly. There is always a reason, mostly something to do about it, and the right thing is not always medicine. ----
+  const sweets = p => p.brain.ate.filter(k => DATA.FOODS[k]?.junk).length, mild = p => !!p.sick && !!DATA.ILLS[p.ill]?.mild;
+  // Six in ten have one food that does not agree with them, for life. You find out by feeding.
+  function allergy(p) { if (hash01(p.g.id + 'al') > .6) return null; const l = ['fish', 'tomato', 'corn', 'milk', 'pumpkin', 'carrot', 'lemon', 'melon', 'sushi'].filter(k => DATA.FOODS[k] && foodLove(p, k) < .5); return l[Math.floor(hash01('al' + p.g.id) * l.length)] || null; }
+  const hayish = p => hash01(p.g.id + 'hay') < .35;
+  const RISK = {
+    wind: p => .14, teething: p => .1, cold: (p, x) => .0024 * (x.wet ? 2 : 1) * (x.season === 'winter' ? 1.5 : 1), flu: (p, x) => x.season === 'winter' ? .0016 : .0003, germs: p => (p.clean < 20 ? .035 : 0) + p.poops.length * .012,
+    tummy: (p, x) => x.sweet >= 4 ? .02 : 0, tooth: (p, x) => x.sweet >= 3 ? .005 : 0, puffed: p => heft(p) > HEAVY ? .008 : 0, blue: (p, x) => x.mood < 20 ? .02 : 0, rash: () => 0, nits: p => p.clean < 40 ? .006 : .0006,
+    pox: () => .004, knee: p => p.stage === 'child' ? .004 : .0012, ears: (p, x) => x.wet ? .004 : .0012, growing: p => .0018, zits: (p, x) => .003 + x.sweet * .0015, heart: p => p.stage === 'teen' ? .002 : .0005, allnight: p => p.energy < 14 ? .012 : 0,
+    head: () => .0022, hay: (p, x) => hayish(p) && (x.season === 'spring' || x.season === 'summer') ? .004 : 0, back: p => p.stage === 'elder' ? .0016 : .0018, creaks: () => .004, chest: (p, x) => x.wet ? .003 : .0014, foggy: () => .002,
+  };
+  // Every illness it could catch right now, with its chance per hour. Having just been ill keeps the next one away for a while.
+  function risks(S) {
+    const p = S.pet, w = weather(S.last), x = { season: w.season, wet: w.sky === 'rain' || w.sky === 'snow', sweet: sweets(p), mood: mood(p) }, H = p.hist || {}, fresh = S.last - (p.wellAt || 0) < 22 * HOUR, l = []; let risk = 0;
+    for (const k in RISK) { const I = DATA.ILLS[k]; if (!I.ages.includes(p.stage) || (I.once && H[k])) continue; const r = RISK[k](p, x) * (I.back && H[k] ? I.back : 1) * (fresh ? .15 : 1); if (r > 0) { l.push([k, r]); risk += r; } }
+    return { l, risk };
+  }
+  function fallIll(S, k, on) { const p = S.pet, I = DATA.ILLS[k]; p.ill = k; p.sick = I.n || 1 + (!I.mild && rnd(S) < .4 ? 1 : 0); p.sickFor = 0; p.half = p.hug = p.comb = p.restFor = 0; p.tried = []; note(S, 'sick', `${I.name}. ${I.look}`); on && on('sick'); }
+  function cured(S, self) {
+    const p = S.pet, k = p.ill, H = p.hist ||= {}, B = S.med ||= {}; p.sick = 0; p.wellAt = S.last; H[k] = (H[k] || 0) + 1; p.health = clamp(p.health + 15);
+    if (!self) { B[k] = (B[k] || 0) + 1; p.bond = clamp(p.bond + 2); drill(S, 'medic'); note(S, 'happy', `All better. ${DATA.CURES[DATA.ILLS[k].cure][0]} did it. Well, you did it.`); remember(S, 'ill', 'medicine', 'I was poorly and you looked after me'); if (k === 'pox') remember(S, 'pox', 'medicine', 'I had forty spots and you counted every one'); if (Object.keys(B).length >= 10) award(S, 'doctor'); } return 'cured';
+  }
+  // how: one of DATA.CURES. The right one works. Medicine does a little for everything. Anything else does no harm.
+  function treat(S, how, self) {
+    const p = S.pet; if (!p.sick) return 'nope'; const right = DATA.ILLS[p.ill].cure === how; if (!right) { if (!(p.tried ||= []).includes(how)) p.tried.push(how); if (how !== 'medicine') return 'wrong'; p.half = (p.half || 0) + 1; if (p.half % 2) return 'weak'; }
+    p.sickFor = Math.min(p.sickFor, 30); if (how === 'medicine') p.love = clamp(p.love - 2); p.sick--; return p.sick > 0 ? 'more' : cured(S, self);
+  }
+  // Doing the right thing anywhere in the house counts, not only in the medicine cabinet.
+  function soothe(S, how, n, need) { const p = S.pet; if (!p?.sick || DATA.ILLS[p.ill]?.cure !== how) return; const k = { cuddle: 'hug', comb: 'comb', rest: 'restFor' }[how] || 'hug'; if ((p[k] = (p[k] || 0) + n) < need) return; p[k] = 0; p.eased = treat(S, how); }
+
+  // ---- how well it slept: tucked in, a story, darkness, a full and happy tummy ----
+  function sleepScore(p) { const b = p.bedAt || {}; return clamp(Math.round(52 + (p.cosy & 1 ? 16 : 0) + (p.cosy & 2 ? 16 : 0) + ((p.lit || 0) < 30 ? 16 : -Math.min(30, p.lit / 8)) - (b.food < 25 ? 20 : 0) - (b.mood < 35 ? 14 : 0) - (p.sick ? 14 : 0) + (p.calmed ? 8 : 0))); }
+  function morning(S) { const p = S.pet, q = sleepScore(p); p.slept = { q, d: dayKey(S.last) }; if (q >= 80) { p.energy = 100; p.fun = clamp(p.fun + 10); p.health = clamp(p.health + 4); } else if (q < 45) { p.energy = clamp(p.energy - 14); p.fun = clamp(p.fun - 8); } p.cosy = 0; p.lit = 0; p.calmed = 0; p.bedAt = null; return q; }
+
+  // ---- being left alone too long. It does not forget at once, and it does forgive. ----
+  function wary(S, n) { const p = S.pet; if (!p.wary) { p.wary = n; p.missMark = p.miss; } }
 
   // ---- one minute of life ----
   // ---- the housemate ----
@@ -294,7 +348,7 @@
     S.last += MIN; const now = S.last;
     growGarden(S, now);
     const p = S.pet; mateMinute(S); if (!p || p.dead) return;
-    if (S.sitter) { for (const n of NEEDS) p[n] += (70 - p[n]) * .004; p.asleep = false; return; }
+    if (S.sitter) { for (const n of NEEDS) p[n] += (70 - p[n]) * .004; p.asleep = false; p.health = clamp(p.health + .06); if (p.sick && S.sitter === 'crumb' && p.health > 50) p.sick = 0; return; }
     const R = RATE[p.stage], h = 1 / 60, away = !!S.trip, z = p.asleep, g = p.g;
     p.age += MIN; p.stageAge += MIN;
 
@@ -316,27 +370,26 @@
       if (night) { if (p.nap && can(p, 'light')) S.light = false; p.nap = false; }
       p.energy = clamp(p.energy + (p.stage === 'baby' ? 160 : 13.5) * (S.light && !p.nap ? .5 : 1) * h);
       p.litFor = S.light && !p.nap ? (p.litFor || 0) + 1 : 0;          // daytime naps are fine with the light on
+      if (p.litFor) p.lit = (p.lit || 0) + 1; if (night && !p.bedAt) p.bedAt = { food: p.food, mood: mood(p) };
       if (p.litFor === 1) on && on('lights');
       if (p.litFor > 120 && !p.lightMiss && p.stage !== 'baby') { p.lightMiss = true; miss(S, on, 'nobody turned the light off', .5); }
-      if (!night && (p.energy >= 92 || (p.stage !== 'baby' && p.energy > 55 && !p.nap))) { p.asleep = false; p.lightMiss = false; p.litFor = 0; S.light = true; on && on('wake'); }
+      if (night) p.early = 0; if (!night && !p.early && (p.energy >= 92 || (p.stage !== 'baby' && p.energy > 55 && !p.nap))) { const q = p.bedAt ? morning(S) : null; p.asleep = false; p.lightMiss = false; p.litFor = 0; S.light = true; on && on('wake', q); }
     } else if (!away) {
       p.energy = clamp(p.energy - R.energy * h * lazy * (heft(p) > HEAVY ? 1.15 : 1));
       if ((night && now > p.awakeUntil) || p.energy < 4) fallAsleep(S, on, now);
     } else p.energy = clamp(p.energy - R.energy * h * .5);
 
     settle(S); body(S, z);
-    if (!z && !away) {
-      if (p.bladder >= 62 && can(p, 'toilet')) { p.bladder = 0; on && on('selfpotty'); }
-      if (p.food < 14) { const d = dayKey(now); if (!can(p, 'snack')) drill(S, 'snack'); if (can(p, 'snack') && p.ownSnack !== d) { const k = larder(S); if (k) { p.ownSnack = d; if (!--S.inv[k]) delete S.inv[k]; p.food = clamp(p.food + DATA.FOODS[k].f + 8); note(S, 'food', `Nobody was about, so I made lunch. It was ${DATA.FOODS[k].name.toLowerCase()}.`); on && on('selfsnack', k); } } }
-    }
+    if (!z && !away) alone(S, on);
 
     // health
     const eff = z ? .5 : 1;
-    const ill = illness(S), risk = ill.risk * h * eff;
-    if (!p.sick && p.stage !== 'baby' && rnd(S) < risk) { p.sick = 1 + (rnd(S) < .4 ? 1 : 0); p.sickFor = 0; let r = hash01(p.g.id + 'ill' + S.last) * ill.risk; p.ill = (ill.l.find(q => (r -= q[1]) < 0) || ill.l[5])[0]; note(S, 'sick', DATA.ILLS[p.ill][2]); on && on('sick'); }
-    if (p.sick) { p.sickFor++; if (p.sickFor === 150) miss(S, on, 'I was poorly and nobody came'); }
-    let dh = p.sick ? -3.2 : 0; if (p.food <= 0) dh -= 3.6; if (p.clean < 8) dh -= 1.5; dh = dh ? Math.max(dh, -3.9) : 4;   // never fatal in under a day
+    if (!p.sick && (p.stage !== 'baby' || (p.gen > 1 && p.stageAge > 10 * MIN))) { const ill = risks(S); if (rnd(S) < ill.risk * h * eff) { let r = hash01(p.g.id + 'ill' + S.last) * ill.risk; fallIll(S, (ill.l.find(q => (r -= q[1]) < 0) || ill.l[0])[0], on); } }
+    const soft = mild(p); if (p.sick) { if (!z) p.sickFor++; if (p.sickFor === 240 && !soft) miss(S, on, 'I was poorly and nobody came'); if (soft && p.sickFor > 1500) { cured(S, true); on && on('well'); } if (z) soothe(S, 'rest', 1, 90); }
+    let dh = p.sick ? soft ? -.6 : -3.2 : 0; if (p.food <= 0) dh -= 3.6; if (p.clean < 8) dh -= 1.5; dh = dh ? Math.max(dh, -3.9) : 4;   // never fatal in under a day
     p.health = clamp(p.health + dh * h * eff, S.mode === 'gentle' ? 8 : 0);
+    if (p.health < 30 && !p.weak) { p.weak = 1; wary(S, 3); on && on('weak'); } if (p.health > 60) p.weak = 0;
+    if (S.mode === 'gentle' && p.health <= 10 && p.stage !== 'baby') { S.sitter = 'crumb'; S.trip = null; p.asleep = false; p.poops = []; p.refuge = now; p.suds = 0; for (const n of NEEDS) p[n] = Math.max(p[n], 60); note(S, 'sad', 'Mrs Crumb found me and took me in. She has soup. She did not ask questions.'); remember(S, 'refuge', 'love', 'Mrs Crumb took me in, and then you came to fetch me'); on && on('refuge'); return; }
 
     // calls that went unanswered become care mistakes
     if (!z && !away) for (const n of NEEDS) {
@@ -383,8 +436,8 @@
   }
   function evolve(S, on) {
     const p = S.pet, form = nextForm(S), stage = DATA.STAGES[DATA.STAGES.indexOf(p.stage) + 1];
-    p.stage = stage; agewear(S, true); p.stageAge = 0; p.stageMiss = 0; p.species = form; p.weight = Math.max(p.weight, idealWeight(p) - 4); p.crit = {};
-    S.dex[form] = S.dex[form] || S.last;
+    p.stage = stage; agewear(S, true); if (p.sick && !DATA.ILLS[p.ill].ages.includes(stage)) p.sick = 0; p.stageAge = 0; p.stageMiss = 0; p.species = form; p.weight = Math.max(p.weight, idealWeight(p) - 4); p.crit = {};
+    S.dex[form] = S.dex[form] || S.last; learn(S);
     note(S, 'grow', stage === 'elder' ? 'My knees creak now. Worth it.' : `I changed! I am a ${DATA.SPECIES[form].name} now.`); remember(S, 'grow' + stage, 'star', stage === 'elder' ? 'my knees started creaking' : `I turned into a ${DATA.SPECIES[form].name}`);
     if (stage === 'adult') award(S, 'adult'); if (stage === 'elder') award(S, 'elder');
     const n = Object.keys(S.dex).length; if (n >= 6) award(S, 'dex6'); if (n >= 12) award(S, 'dex12'); if (n >= 18) award(S, 'dex18');
@@ -396,7 +449,7 @@
   const DAILY = { bond: 10, disc: 22, smart: 12, fit: 12, charm: 12, wild: 14 };
   function settle(S) {
     const p = S.pet; if (!p) return; const day = new Date(S.last).getDate();
-    if (!p.today || p.today.day !== day) { p.today = { day }; for (const k in DAILY) p.today[k] = p[k]; }
+    if (!p.today || p.today.day !== day) { if (p.wary && p.today) { if (p.miss - (p.missMark || 0) < 1 && --p.wary <= 0) { p.wary = 0; p.madeUp = 1; p.bond = clamp(p.bond + 4); note(S, 'love', 'I was cross with you for a bit. I am not any more.'); remember(S, 'madeup', 'love', 'you let me down once, and then you made it right'); } p.missMark = p.miss; } p.today = { day }; for (const k in DAILY) p.today[k] = p[k]; }
     for (const k in DAILY) { p[k] = Math.min(p[k], p.today[k] + DAILY[k]); if (p[k] < p.today[k]) p.today[k] = p[k]; }
   }
   const grown = (S, k) => S.pet.today && S.pet[k] >= S.pet.today[k] + DAILY[k] - .01;   // had enough of this for one day
@@ -435,7 +488,7 @@
     const trip = C.trip, end = C.last + hours * HOUR; let tripDone = false; const ripe = C.garden.map(b => !b || b.grow >= 1);
     while (C.last < end && !p.dead && out.length < 14) {
       minute(C, (e, a) => {
-        if (e === 'need') say('need-' + a, T[a]); else if (e === 'sick') say('sick', `${nm} feels poorly and needs medicine.`);
+        if (e === 'need') say('need-' + a, T[a]); else if (e === 'sick') say('sick', `${nm} is poorly. ${DATA.ILLS[p.ill].look}`); else if (e === 'weak') say('weak', `${nm} is very weak. Please come soon.`, true); else if (e === 'refuge') say('refuge', `Mrs Crumb has taken ${nm} in. Come and fetch it when you can.`, true);
         else if (e === 'poop') say('poop', `${nm} had a little accident. Best not to step there.`);
         else if (e === 'evolve') say('evolve', `Something is happening to ${nm}! Come and look.`, true);
         else if (e === 'ready') say('ready', `${nm} would love to spend a day with you. No hurry.`, true);
@@ -465,6 +518,8 @@
     p.food = clamp(p.food + f.f); p.fun = clamp(p.fun + f.j * (1 + like) - rep * 3); p.love = clamp(p.love + 2 + like * 3);
     p.weight = Math.min(idealWeight(p) * 1.9, p.weight + f.w * .5 * idealWeight(p) / 42); p.health = clamp(p.health + (f.h || 0)); p.bladder = clamp(p.bladder + 6);
     if (f.junk) p.wild += f.junk * .8; p.bond = clamp(p.bond + .4 + Math.max(0, like) * .5);
+    if (id === allergy(p) && !p.sick && p.stage !== 'baby' && rnd(S) < .75) { p.allergyKnown = 1; fallIll(S, 'rash'); p.rashed = id; note(S, 'lesson', `${f.name} makes me itch. Good to know.`); }
+    if (f.f > 0 && ['soup', 'stew', 'chowder', 'ramen', 'sramen'].includes(id)) soothe(S, 'broth', 9, 1);
     const first = p.brain.known[id] === undefined; p.brain.known[id] = like;
     p.brain.ate.unshift(id); p.brain.ate.length = Math.min(6, p.brain.ate.length);
     S.count.meals++; if (S.count.meals >= 25) award(S, 'fed25');
@@ -474,29 +529,26 @@
     return { ok: true, like, bored: rep >= 3, first };
   }
   function stroke(S, amt = 1) {
-    const p = S.pet, k = .6 + p.g.cuddly / 125; p.love = clamp(p.love + 1.1 * amt * k); p.fun = clamp(p.fun + .3 * amt); p.charm += .06 * amt; p.bond = clamp(p.bond + .05 * amt * k); wish(S, 'pet');
+    const p = S.pet, k = .6 + p.g.cuddly / 125; p.love = clamp(p.love + 1.1 * amt * k * (p.wary ? .65 : 1)); soothe(S, 'cuddle', amt, 14); p.fun = clamp(p.fun + .3 * amt); p.charm += .06 * amt; p.bond = clamp(p.bond + .05 * amt * k); wish(S, 'pet');
   }
   function play(S, fun, attr, amt = 1) {
-    const p = S.pet; p.fun = clamp(p.fun + fun); p.energy = clamp(p.energy - fun * .12); if (attr) p[attr] += amt; p.weight = Math.max(idealWeight(p) * .7, p.weight - fun * .015 * (heft(p) > 1.05 ? 2 : .35)); p.bond = clamp(p.bond + fun * .02);
+    const p = S.pet; p.fun = clamp(p.fun + fun); p.energy = clamp(p.energy - fun * .12); if (attr) p[attr] += amt; if (fun >= 10) drill(S, 'play'); p.weight = Math.max(idealWeight(p) * .7, p.weight - fun * .015 * (heft(p) > 1.05 ? 2 : .35)); p.bond = clamp(p.bond + fun * .02);
   }
   function scrub(S, a) { const p = S.pet; p.suds = clamp(p.suds + a); }
   function rinse(S, a) {
     const p = S.pet; if (p.suds <= 0) return false; const u = Math.min(a, p.suds); p.suds -= u; p.clean = clamp(p.clean + u * .8); p.charm += u * .012;
-    if (p.suds <= 0) { p.suds = 0; p.bond = clamp(p.bond + .5); wish(S, 'bath'); return true; } return false;
+    if (p.suds <= 0) { p.suds = 0; p.bond = clamp(p.bond + .5); drill(S, 'wash'); soothe(S, 'bath', 9, 1); wish(S, 'bath'); return true; } return false;
   }
-  function brush(S, a) { const p = S.pet; p.clean = clamp(p.clean + a * .25); p.love = clamp(p.love + a * .2); p.charm += a * .03; }
+  function brush(S, a) { const p = S.pet; p.clean = clamp(p.clean + a * .25); p.love = clamp(p.love + a * .2); p.charm += a * .03; soothe(S, 'comb', a, 16); }
   function toilet(S) {
     const p = S.pet; if (p.bladder < 30) return 'nope';
     p.bladder = 0; p.disc = clamp(p.disc + 3); drill(S, 'toilet'); S.count.potty++; if (S.count.potty >= 10) award(S, 'potty'); wish(S, 'potty'); return 'ok';
   }
-  function medicine(S) {
-    const p = S.pet; if (!p.sick) { p.love = clamp(p.love - 4); return 'nope'; }
-    p.sick--; p.love = clamp(p.love - 2); if (!p.sick) { p.health = clamp(p.health + 15); p.bond = clamp(p.bond + 2); note(S, 'happy', 'You gave me yucky medicine. It worked. Thank you.'); remember(S, 'ill', 'medicine', 'I was poorly and you looked after me'); return 'cured'; } return 'more';
-  }
-  function cleanMess(S, i) { const p = S.pet; p.poops.splice(i, 1); p.bond = clamp(p.bond + .3); if (!p.poops.length) p.clean = clamp(p.clean + 5); }
+  function medicine(S) { const p = S.pet; if (!p.sick) { p.love = clamp(p.love - 4); return 'nope'; } return treat(S, 'medicine'); }
+  function cleanMess(S, i) { const p = S.pet; p.poops.splice(i, 1); drill(S, 'tidy'); p.bond = clamp(p.bond + .3); if (!p.poops.length) p.clean = clamp(p.clean + 5); }
   function setLight(S, onOff) { S.light = onOff; if (!onOff && S.pet?.asleep && isNight(S.pet, S.last)) nightOut(S, S.last); }
   function wakeUp(S) { const p = S.pet; if (!p.asleep) return; const tired = p.energy < 60; p.asleep = false; p.awakeUntil = S.last + 25 * MIN; p.litFor = 0; if (tired) { p.love = clamp(p.love - 8); p.fun = clamp(p.fun - 8); } S.light = true; return tired; }
-  function tuckIn(S) { const p = S.pet; if (p.asleep) return 'already'; const dusk = isNight(p, S.last + 3 * HOUR) && !isNight(p, S.last - 3 * HOUR); if (p.energy > 70 && !dusk && !isNight(p, S.last)) return 'nope'; p.awakeUntil = 0; fallAsleep(S, null, S.last); S.light = false; if (!p.nap || dusk) nightOut(S, S.last); wish(S, 'sleep'); return 'ok'; }
+  function tuckIn(S) { const p = S.pet; if (p.asleep) return 'already'; const dusk = isNight(p, S.last + 3 * HOUR) && !isNight(p, S.last - 3 * HOUR); if (p.energy > 70 && !(p.sick && DATA.ILLS[p.ill].cure === 'rest') && !dusk && !isNight(p, S.last)) return 'nope'; p.awakeUntil = 0; fallAsleep(S, null, S.last); p.early = dusk ? 1 : 0; S.light = false; if (!p.nap || dusk) { nightOut(S, S.last); p.cosy = (p.cosy || 0) | 1; } wish(S, 'sleep'); return 'ok'; }
   // Your verdict on something it knew was wrong.
   function caught(S, good) { const p = S.pet; if (good) { p.disc = clamp(p.disc - 3); p.wild += 1; p.fun = clamp(p.fun + 4); return; } p.disc = clamp(p.disc + 6); p.love = clamp(p.love - 1); if ((S.count.manners = (S.count.manners || 0) + 1) % 5 === 1) note(S, 'lesson', 'Got told off. I did know better, really.'); }
   function scold(S) {
@@ -508,7 +560,7 @@
   const canCook = (S, a, b) => !!S.inv[a] && !!S.inv[b] && (a !== b || S.inv[a] > 1) && !DATA.FOODS[a].dish && !DATA.FOODS[b].dish;
   function cook(S, a, b, q) {
     if (!canCook(S, a, b)) return null; for (const k of [a, b]) if (!--S.inv[k]) delete S.inv[k];
-    const id = DATA.RECIPES[[a, b].sort().join('+')] || 'mush', n = q >= 3 && id !== 'mush' ? 2 : 1, B = S.book ||= {}, first = id !== 'mush' && !B[id]; B[id] = (B[id] || 0) + 1; S.inv[id] = (S.inv[id] || 0) + n;
+    const id = DATA.RECIPES[[a, b].sort().join('+')] || 'mush', n = q >= 3 && id !== 'mush' ? 2 : 1, B = S.book ||= {}, first = id !== 'mush' && !B[id]; if (id !== 'mush') drill(S, 'cook'); B[id] = (B[id] || 0) + 1; S.inv[id] = (S.inv[id] || 0) + n;
     if (S.pet) { S.pet.smart += .5; S.pet.bond = clamp(S.pet.bond + .6); S.pet.fun = clamp(S.pet.fun + 5); } if (first) { S.coins += 10; note(S, 'food', `We invented ${DATA.FOODS[id].name.toLowerCase()}. Well, I stirred.`); remember(S, 'dish' + id, id, `we invented ${DATA.FOODS[id].name.toLowerCase()}`); }
     { const n = Object.keys(B).filter(k => k !== 'mush').length; if (n >= 7) award(S, 'cook'); if (n >= 18) award(S, 'feastb'); } wish(S, 'cook'); return { id, n, first };
   }
@@ -531,7 +583,7 @@
   // Milliseconds until a plant is ripe if nobody waters it again: full speed while damp, 30% once dry.
   function ripeIn(S, i) { const b = S.garden[i]; if (!b) return 0; const need = (1 - b.grow) * DATA.CROPS[b.crop].hours * HOUR, damp = Math.max(0, b.wet - S.last); return need <= damp ? need : damp + (need - damp) / .3; }
   function harvest(S, i) {
-    const b = S.garden[i]; if (!b || b.grow < 1) return null; const c = DATA.CROPS[b.crop]; S.garden[i] = null;
+    const b = S.garden[i]; if (!b || b.grow < 1) return null; drill(S, 'garden'); const c = DATA.CROPS[b.crop]; S.garden[i] = null;
     S.inv[b.crop] = (S.inv[b.crop] || 0) + c.yield; S.count.harvest++; if (S.pet) { S.pet.harvests = (S.pet.harvests || 0) + 1; S.pet.fun = clamp(S.pet.fun + 5); }
     remember(S, 'crop' + b.crop, b.crop, `we grew our first ${c.name.toLowerCase()}`); if (S.count.harvest >= 10) award(S, 'harvest'); wish(S, 'garden'); return { crop: b.crop, n: c.yield };
   }
@@ -658,5 +710,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); if (kind in DATA.DECOR || kind === 'wall' || kind === 'floor') { S.count.home = (S.count.home || 0) + 1; if (S.count.home >= 12) award(S, 'homely'); } return true; }
 
-  globalThis.SIM = { heft, fat, HEAVY, LIGHT, SKILLS, can, drill, sweets, firstNext, firstDone, crush, toothTo, callMade, callLevel, callIdeas, callNext, callPick, callTitle, callWork, callDoubt, callShow, callOrder, orderText, orderDone, mateDay, mateJoy, youWord, mateTeach, mateKnows, mateHelp, mateNext, mateWear, mateFits, mateNaps, starsFor, allStars, star, town, folk, townWord, about, marketDay, befriend, greet, caller, mayCall, invite, shift, treeTime, giveTo, takeOffer, wishWell, jobReady, jobDone, sell, offer, outfit, wear, slotOf, fits, newWear, sayGoodbye, relWord, favOf, playdate, guestSnack, guestGift, caught, canStroll, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { treat, risks, fallIll, mild, allergy, learn, oldEnough, sleepScore, workout, heft, fat, HEAVY, LIGHT, SKILLS, can, drill, sweets, firstNext, firstDone, crush, toothTo, callMade, callLevel, callIdeas, callNext, callPick, callTitle, callWork, callDoubt, callShow, callOrder, orderText, orderDone, mateDay, mateJoy, youWord, mateTeach, mateKnows, mateHelp, mateNext, mateWear, mateFits, mateNaps, starsFor, allStars, star, town, folk, townWord, about, marketDay, befriend, greet, caller, mayCall, invite, shift, treeTime, giveTo, takeOffer, wishWell, jobReady, jobDone, sell, offer, outfit, wear, slotOf, fits, newWear, sayGoodbye, relWord, favOf, playdate, guestSnack, guestGift, caught, canStroll, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

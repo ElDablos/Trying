@@ -1,6 +1,6 @@
 // All game content lives here. Balance numbers for the life simulation are in sim.js.
 globalThis.DATA = {
-  VERSION: ['1.23', 24],   // filled in by pet/tools/stamp.mjs
+  VERSION: ['1.24', 25],   // filled in by pet/tools/stamp.mjs
   STAGES: ['egg', 'baby', 'child', 'teen', 'adult', 'elder'],
 
   // Coat colours are [hue, saturation, lightness]. The last three are rare mutations.
@@ -298,13 +298,40 @@ white: ['White boards', 80, '#e8e0d6', '#d3c8bb', 'boards'], dark: ['Dark walnut
     spoon: ['The first spoon', 'Every cake in the village began with it.', 'crumb'], thimble: ['A silver thimble', 'It crossed an ocean on a small finger.', 'stitch'], worm: ['Barbara (a drawing)', 'She is smiling. It is hard to tell which end.', 'fern'], cup: ['The good cup', 'Only for people who sit properly.', 'bruno'], cog: ['The missing cog', 'He kept saying he had lost it.', 'tock'], stamp: ['A rare stamp', 'The sheep on it is upside down.', 'posy'], lens: ['A star lens', 'Look through it and everything is closer.', 'luna'],
   },
 
-  // Why it is poorly: [name, what helps, diary]
-  ILLS: {
-    germs: ['Grubby germs', 'A clean floor and a bath keep these away.', 'I feel all wobbly. It might be the floor.'], tummy: ['Tummy ache', 'Too many sweets in a row. Something plain next time.', 'My tummy hurts. I blame the last four cakes.'],
-    puffed: ['Out of puff', 'It has got rather round. Games and proper meals help.', 'I ran to the door and had to sit down.'], blue: ['Run down', 'It has been sad for a while. Play and a cuddle help most.', 'Everything aches, mostly the middle.'],
-    creaks: ['Creaky bones', 'It comes with age. Nobody did anything wrong.', 'My knees are making remarks.'], cold: ['A cold', 'Just bad luck. It happens to everybody.', 'A-choo. That is all I have to say today.'],
+  // Everything it can come down with. cure: what really helps. mild: no danger, it can still play, and it passes by itself in a day or so. once: never again.
+  ILLS: (() => { const A = ['child', 'teen', 'adult', 'elder'], I = (name, cure, act, sign, ages, look, help, say, o) => ({ name, cure, act, sign, ages, look, help, say, ...o }); return {
+    wind: I('Windy tummy', 'cuddle', 'squirm', '', ['baby'], 'It pulls its knees up and grumbles.', 'Babies get this. Hold it and stroke it until it passes.', 'Buuuh!', { mild: 1 }),
+    teething: I('Teething', 'cloth', 'scratch', 'swell', ['baby'], 'One cheek is warm and everything goes in its mouth.', 'Something cool on the sore bit.', 'Gnnn!', { mild: 1 }),
+    cold: I('A cold', 'broth', 'sneeze', 'nose', A, 'Its nose is red and it keeps sneezing.', 'Something warm to drink. It comes back when it is wet and cold out.', 'A-choo!'),
+    flu: I('The flu', 'medicine', 'shiver', 'therm', A, 'It is hot, then cold, and shakes like a jelly.', 'Proper medicine, two or three spoons. Mostly a winter thing.', 'Brrr. So hot. So cold.', { n: 3 }),
+    germs: I('Grubby germs', 'medicine', 'shiver', 'green', A, 'It has gone a bit green round the edges.', 'Medicine now. A clean floor and a bath keep these away.', 'The floor did this.'),
+    tummy: I('Tummy ache', 'broth', 'squirm', 'green', A, 'It holds its tummy and will not look at cake.', 'Something warm and plain. Too many sweets in a row did this.', 'Too much cake. Ow.'),
+    tooth: I('Toothache', 'teeth', 'sad', 'wrap', A, 'It holds its cheek and winces at anything sweet.', 'Brush those teeth. It comes back if the sweets do.', 'My toof!', { back: 2 }),
+    puffed: I('Out of puff', 'rest', 'flop', 'sweat', A, 'Three steps and it has to sit down.', 'A rest. Then fewer sweets and a workout now and then.', 'Phew. Stairs.', { mild: 1 }),
+    blue: I('The blues', 'cuddle', 'sad', '', A, 'It sighs a lot and stares at the wall.', 'It has been unhappy for a while. Stay and stroke it.', 'Everything is a bit grey.'),
+    rash: I('Itchy bumps', 'cloth', 'scratch', 'bumps', A, 'It came out in bumps right after eating.', 'Something cool on the bumps. Leave that food out from now on.', 'Itchy! It was the food!', { mild: 1 }),
+    nits: I('Tiny visitors', 'comb', 'scratch', 'nits', ['child', 'teen', 'adult', 'elder'], 'It scratches, and something very small waves back.', 'A really good brushing gets every one.', 'Something lives on me.', { mild: 1 }),
+    pox: I('Spotty pox', 'bath', 'scratch', 'spots', ['child'], 'Red spots. Everywhere. It has counted forty.', 'A cool bath takes the itch out. You only ever get this once.', 'I have DOTS!', { once: 1, n: 2 }),
+    knee: I('A scraped knee', 'plaster', 'sad', 'graze', ['child', 'teen'], 'There was running. Then there was less running.', 'A plaster. Mostly it is the plaster that helps.', 'I did a fall!', { mild: 1 }),
+    ears: I('Earache', 'medicine', 'sad', 'wrap', ['child'], 'It tips its head and says everything sounds like soup.', 'Medicine. Rainy days bring it back.', 'My ear is loud.', { back: 1.6 }),
+    growing: I('Growing pains', 'rest', 'stretch', '', ['child', 'teen'], 'Its legs ache, and nothing at all happened to them.', 'Early to bed. It means it is getting bigger.', 'My legs are too long today.', { mild: 1 }),
+    zits: I('Spots', 'bath', 'shy', 'zits', ['teen'], 'It is hiding its face. There are three. It says there are nine hundred.', 'A wash, and fewer sweets. They do come back.', 'Nobody look at me. Ever.', { mild: 1, back: 1.3 }),
+    heart: I('A sore heart', 'cuddle', 'sad', '', ['teen', 'adult'], 'It plays the same sad song and looks at the door.', 'There is no medicine for it. Just be there.', 'I do not want to talk about it. Stay, though.', { mild: 1 }),
+    allnight: I('Worn out', 'rest', 'yawn', 'bags', ['teen', 'adult'], 'It has bags under its eyes. They have bags too.', 'Bed. Right now. It has been running on empty.', 'I am fine. What day is it?'),
+    head: I('A headache', 'cloth', 'sad', 'pack', ['adult', 'elder'], 'It squints and asks who is shouting. Nobody is shouting.', 'A cool cloth on the forehead.', 'Could the light be quieter?', { mild: 1 }),
+    hay: I('Hay fever', 'medicine', 'sneeze', 'nose', ['teen', 'adult', 'elder'], 'Every flower makes it sneeze. It likes flowers.', 'A spoon of medicine. Some have it every spring and summer, all their life.', 'A-choo! Lovely tulips. A-CHOO!', { mild: 1, back: 1.4 }),
+    back: I('A bad back', 'rest', 'squirm', '', ['adult', 'elder'], 'It bent down for a sock and stayed there.', 'Lie down for a while. Once you have had it, it visits.', 'I only picked up a sock.', { mild: 1, back: 1.7 }),
+    creaks: I('Creaky knees', 'broth', 'sit', '', ['elder'], 'You can hear it coming. It says it is the floorboards.', 'Something warm. It comes with age, and nobody did anything wrong.', 'My knees are making remarks.', { mild: 1, back: 1.3 }),
+    chest: I('A chesty cough', 'medicine', 'shiver', 'therm', ['elder'], 'A cough that shakes the teacups.', 'Medicine, and do not leave it too long at this age.', 'Hrm. Hrrrm. Excuse me, dear.', { n: 2 }),
+    foggy: I('A foggy head', 'cuddle', 'look', '', ['elder'], 'It is looking for its glasses. They are on its face.', 'Sit with it a while. It clears.', 'I came in here for something. Was it you?', { mild: 1 }),
+  }; })(),
+  // What you can try: [name, icon, what it says when that is not the answer]
+  CURES: {
+    medicine: ['Medicine', 'medicine', 'Blergh. That did a bit. Only a bit.'], broth: ['Warm broth', 'soup', 'Nice. Warm. Still feel the same.'], plaster: ['Plaster', 'k-plaster', 'Where do I stick it? It does not hurt on the outside.'], cloth: ['Cool cloth', 'k-cloth', 'That is just a wet cloth on me now.'], teeth: ['Brush teeth', 'k-teeth', 'Minty. My teeth were fine, though.'],
+    bath: ['A wash', 'sponge', 'I am clean now. Clean and still poorly.'], comb: ['Good brushing', 'brush', 'I look lovely. I feel terrible.'], rest: ['A lie-down', 'sleep', 'I am not tired. I am poorly. It is different.'], cuddle: ['A cuddle', 'love', 'That was nice. It did not fix it. Do it again anyway.'],
   },
   ACHIEVEMENTS: {
+    doctor: ['Good doctor', 'Cure 10 different things', 120], grownup: ['Stands on its own feet', 'One Blipkin that can do six things alone', 120],
     firsts: ['Firsts', 'Tooth, bike, letter and breakfast with one Blipkin', 120], calling: ['Found a calling', 'Stand on a stage with a grown-up of yours', 150], orders: ['In demand', 'Make 10 things for the neighbours', 120], scholar: ['Good listener', 'Tell your pet 12 things it did not know', 80], feastb: ['Head chef', 'Discover 18 different dishes', 200], host: ['Open house', 'Have five different neighbours round', 120], bauble: ['Star on the tree', 'Hang 7 baubles on the village tree', 60], helper: ['Extra pair of paws', 'Help out in the shops 15 times', 80], errands: ['Good neighbour', 'Run 10 errands in the village', 80], beloved: ['One of us', 'Become good friends with all seven villagers', 250], dressed: ['Best dressed', 'Wear five things at once', 80], homely: ['Interior designer', 'Buy 12 things for the house', 150], wise: ['Good question', 'Answer 6 big questions', 60], tales: ['Once upon a time', 'Hear 5 stories from an elder', 80], farewell: ['Star light', 'Say a proper goodbye', 100], catcher: ['Safe pair of paws', 'Catch 10 dropped snacks', 60], poke: ['Curious fingers', 'Find 25 house secrets', 100], photo: ['Say cheese', 'Take 5 booth photos', 60], wild: ['Field friend', 'Befriend 8 wild creatures', 120], bestmate: ['Two hearts', 'Be best friends with your housemate yourself', 150], mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], allstars: ['Full marks', 'Earn all 15 minigame stars', 200], streets: ['Street wise', 'Find your pet hiding in the village', 60], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],
     trick1: ['Good listener', 'Teach a trick until it sticks', 40], trick5: ['Star pupil', 'Teach 5 tricks', 120],

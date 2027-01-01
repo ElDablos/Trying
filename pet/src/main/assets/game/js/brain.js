@@ -54,7 +54,7 @@
     U.look = g.curious / 90; U.stretch = .25; U.dance = m > 65 ? .3 + g.energy / 180 : 0; U.sing = m > 60 ? .2 + g.brave / 260 : 0;
     U.spin = m > 72 ? .15 + g.energy / 300 : 0; U.jump = m > 60 ? .2 + g.energy / 250 : 0;
     U.near = g.cuddly / 110 + low('love') * 2; U.beg = low('food') * 3; U.bored = low('fun') * 2.4; U.yawn = low('energy') * 2.6 + (ctx.night ? 1 : 0);
-    U.squirm = p.bladder > 68 ? (p.bladder - 60) / 10 : 0; U.scratch = low('clean') * 2.2; U.sulk = m < 30 ? 1.6 : 0; U.tantrum = p.brat ? 7 : 0; U.shiver = p.sick ? 5 : 0;
+    U.squirm = p.bladder > 68 ? (p.bladder - 60) / 10 : 0; U.scratch = low('clean') * 2.2; U.sulk = m < 30 ? 1.6 : 0; U.tantrum = p.brat ? 7 : 0; if (p.sick) { const a = DATA.ILLS[p.ill]?.act || 'shiver'; U[a] = (U[a] || 0) + (SIM.mild(p) ? 2.4 : 5); }
     U.toy = ctx.room === 'living' ? low('fun') + g.energy / 160 : 0; U.window = ctx.room !== 'garden' && ctx.rain ? g.curious / 100 : 0;
     U.draw = ctx.room === 'living' && p.stage !== 'baby' && m > 45 && S.last - (S.art?.[0]?.t || 0) > 6 * SIM.HOUR ? 1.6 + g.curious / 60 : 0;
     U.help = ctx.room === 'garden' && p.stage !== 'baby' && ctx.thirsty && p.disc + p.bond / 2 > 45 ? 2.5 : 0;
@@ -67,7 +67,7 @@
       if (lo('cuddly') && ctx.room === 'living') U.read = .8; if (lo('energy')) U.nod += .7; if (hi('greedy') && ctx.room === 'kitchen' && ctx.snack) U.sneak = 2;
     }
     if (p.stage !== 'baby' && !p.sick && !p.brat) U.naughty = mischief(S, ctx.room)[1];
-    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll', 'sweep', 'mud', 'flex', 'sneak']) U[k] = (U[k] || 0) * .2;
+    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick && !SIM.mild(p)) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll', 'sweep', 'mud', 'flex', 'sneak']) U[k] = (U[k] || 0) * .2;
     for (const k in U) if (U[k] > 0) U[k] *= Math.exp(clamp(B.habit[k] || 0, -1.6, .7)) * (ctx.fresh ? ctx.fresh(k) : 1);       // habits you praised or scolded
     if (ctx.last) U[ctx.last] = (U[ctx.last] || 0) * .3;
     let s = 0; for (const k in U) s += Math.max(0, U[k]) ** 1.4; let r = R() * s; for (const k in U) if ((r -= Math.max(0, U[k]) ** 1.4) <= 0) return k; return 'idle';

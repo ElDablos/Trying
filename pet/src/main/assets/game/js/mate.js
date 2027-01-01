@@ -5,7 +5,7 @@
   const me = () => G.S?.mate, on = () => !!me() && !!G.S.pet && !G.S.pet.dead && !G.game && !G.cine && G.room !== 'bath' && !G.S.egg, lim = x => Math.max(24, Math.min(V.W - 24, x));
   const set = (act, d = 3, then = null) => Object.assign(M, { act, d, t: 0, tx: null, then }), go = (x, act = 'idle', o = {}) => { M.lie = 0; M.tx = lim(x); M.run = o.run; M.t = 0; M.act = o.run ? 'run' : 'walk'; M.then = () => set(act, o.d || 3, o.then); };
   const show = (icon, s = 2.4) => { M.emo = { icon, t: G.t, s }; }, voice = (mood, n = 2) => SND.voice({ stage: me().stage, g: me().g }, mood, n);
-  const free = () => here() && !A.busy && !A.held && A.tx === null && !MOMENTS.busy() && !G.sheet && !G.sub && !G.tool && !G.judge && !G.bub && !G.guest && !G.ball?.live && !D && !G.S.pet.sick && !G.S.pet.brat && G.S.light;
+  const free = () => here() && !A.busy && !A.held && A.tx === null && !MOMENTS.busy() && !G.sheet && !G.sub && !G.tool && !G.judge && !G.bub && !G.guest && !G.ball?.live && !D && !(G.S.pet.sick && !SIM.mild(G.S.pet)) && !G.S.pet.brat && G.S.light;
   const beside = () => A.x > V.W / 2 ? A.x - 34 : A.x + 34, both = (n, y = 46) => { const X = (A.x + M.x) / 2; WORLD.puff(n, X, V.ground - y, 4, { w: 34 }); };
 
   // ---- what the two of them get up to ----

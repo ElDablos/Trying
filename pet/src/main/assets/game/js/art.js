@@ -217,6 +217,23 @@
     if (o.back) { tail(); wings(); }
     if (r.wreath && !topped) for (const [a, b, R] of [[-7, 3, C.pink], [0, 1, C.yellow], [7, 3, C.pink]]) { B.e(hx + a, top + b, 2.8, 2.6, R); B.box(hx + a - .5, top + b - .5, 2, 2, WHITE); }
     if (r.halo && !topped) { B.e(hx, top - 6, 8, 2.6, C.gold); B.e(hx, top - 6, 5, 1, C.gold, { on: B.part, tone: 1 }); }
+    const sign = o.sign ?? (me && me.g === g && pose.stage === me.stage ? me.sick ? DATA.ILLS[me.ill]?.sign : me.plaster > globalThis.G.S.last ? 'plaster' : '' : '');
+    if (sign && !o.back) {
+      const my = fy + r.eye[1] * .5 + 1.5, dot = (a, b, q = 2, t = C.red[3]) => { if (B.d[(Math.round(b) * W) + Math.round(a)]) B.box(Math.round(a), Math.round(b), q, q, t); };
+      if (sign === 'spots') for (const [a, b] of [[-.62, -.5], [.1, -.72], [.6, -.35], [-.78, .25], [.74, .38], [-.3, .74], [.36, .7]]) dot(hx + a * hrx, hy + b * hry); if (sign === 'spots' && !blob) for (const [a, b] of [[-.45, -.1], [.3, .25], [-.1, .6], [.6, -.2]]) dot(bx + a * brx, by + b * bry);
+      if (sign === 'zits') for (const [a, b] of [[-.2, -.56], [.34, -.44], [.62, .42]]) { dot(hx + a * hrx, hy + b * hry); B.dot(Math.round(hx + a * hrx), Math.round(hy + b * hry), WHITE); }
+      if (sign === 'bumps') for (const s of [-1, 1]) for (const [a, b] of [[.72, .2], [.52, .5], [.84, .46]]) dot(hx + s * a * hrx, hy + b * hry, 2, C.pink[2]);
+      if (sign === 'nose') { B.e(fx, my - 1.4, 2.6, 2, C.red, { sep: false, tone: 4 }); B.box(fx + 1, my + 1 + (Math.sin(o.wag) > 0 ? 1 : 0), 1, 2, C.blue[4]); }
+      if (sign === 'therm') { B.l(fx + 2, my + 2, fx + 11, my - 2, .9, C.white); B.box(fx + 10, my - 4, 3, 3, C.red[3]); for (const s of [-1, 1]) B.e(fx + s * (r.gap + 4), my - 1, 2.6, 1.6, C.red, { on: B.part, tone: 4, sep: false }); }
+      if (sign === 'wrap' && !blob) { for (let b = -hry * .98; b < hry * .96; b++) for (const s of [-1, 1]) { const q = hrx * .8 * Math.sqrt(Math.max(0, 1 - (b / hry) ** 2)); if (Math.abs(b) < hry * .8) B.box(Math.round(hx + s * q - 1), Math.round(hy + b), 3, 1, s < 0 ? '#ffffff' : '#dfe6ee'); } B.box(hx - hrx * .5, hy - hry * .86, hrx, 3, '#ffffff'); B.e(hx - 3, top - 1, 3, 2.2, C.white); B.e(hx + 3, top - 1, 3, 2.2, C.white); }
+      if (sign === 'swell' || (sign === 'wrap' && blob)) { B.e(fx + r.gap + 5, my - .5, 3.6, 3, C.red, { tone: 4, sep: false }); B.dot(Math.round(fx + r.gap + 4), Math.round(my - 2), WHITE); }
+      if (sign === 'pack') { B.box(hx - 7, top, 14, 5, C.blue[3]); B.box(hx - 7, top, 14, 1, C.blue[5]); B.box(hx - 2, top - 2, 4, 2, WHITE); }
+      if (sign === 'bags') for (const s of [-1, 1]) { const X = Math.round(fx + s * r.gap - 2), Y = Math.round(fy + r.eye[1] * .5 + 1); B.box(X, Y, 5, 1, '#5b3f78'); B.box(X + 1, Y + 1, 3, 1, '#8a6aa8'); }
+      if (sign === 'green') for (const s of [-1, 1]) B.e(fx + s * (r.gap + 4), my - .5, 2.6, 1.7, C.leaf, { on: B.part, tone: 3, sep: false });
+      if (sign === 'sweat') { B.box(hx + hrx * .8, hy - hry * .5, 2, 3, C.blue[4]); B.box(hx - hrx * .9, hy - hry * .1, 2, 3, C.blue[4]); }
+      if (sign === 'nits') for (let i = 0; i < 4; i++) B.dot(Math.round(hx + Math.cos(o.wag * (1 + i * .3) + i * 2) * hrx * .9), Math.round(top + 2 + Math.sin(o.wag * 1.3 + i) * 5), INK);
+      if (sign === 'graze' || sign === 'plaster') { const a = Math.round((blob ? hx : bx) + brx * .42), b = Math.round((blob ? hy : by) + bry * .5); if (sign === 'graze') { B.box(a, b, 4, 1, C.red[3]); B.box(a + 1, b + 2, 3, 1, C.red[3]); } else { B.box(a - 2, b, 8, 4, C.tan[4]); B.box(a + 1, b, 2, 4, C.cream[5]); } }
+    }
     for (const id of worn) if (!['body', 'hands'].includes(slot(id))) hat(B, id, hx, top + 2, hrx, { hand: ['down', 'wave', 'up'].includes(o.arms) || !o.arms ? hands[1] : null, gy, wag: o.wag, my: fy + r.eye[1] * .5 + 1.5, by, bry, brx, bx: blob ? hx : bx, neck: blob ? hy + hry * .62 : hy + hry - 1, fx, fy, gap: r.gap, back: o.back, blob });
     if (o.suds) { const n = Math.ceil(o.suds / 9); for (let i = 0; i < n; i++) { const a = i * 2.4, q = .35 + (i * .618 % 1) * .62; B.e(cx + Math.cos(a) * hrx * q * 1.05, (hy + by) / 2 + Math.sin(a) * (by + bry - top) * .46 * q, 2.6 + (i % 3) * .7, 2.4 + (i % 3) * .7, C.white); } }
     B.outline(); return { cv: B, top, hx, hy, headR: hrx, mouthY: hy + 6 };
@@ -299,6 +316,7 @@
   // ---------------------------------------------------------------- icons, 16 by 16
   const heart = (B, R) => { B.e(5, 6, 3.4, 3.4, R); const i = B.part; B.part--; B.e(10, 6, 3.4, 3.4, R, { sep: false }); B.p([[1.6, 7], [13.6, 7], [7.6, 14]], R, { sep: false }); B.box(4, 4, 2, 2, R[5]); };
   const ICONS = {
+    'k-plaster': B => { B.l(3, 12, 12, 3, 3, C.tan); B.l(6, 9, 9, 6, 2.6, C.cream, { sep: false }); }, 'k-cloth': B => { B.p([[1, 5], [13, 3], [14, 10], [2, 13]], C.blue); B.l(2, 8, 13, 6, .8, C.white); }, 'k-teeth': B => { B.l(4, 11, 13, 2, 1.3, C.teal); B.box(1, 8, 5, 3, C.white[4]); B.box(1, 11, 5, 3, C.teal[3]); },
     // firsts
     'k-bike': B => { B.e(3.6, 11, 3.2, 3.2, C.grey); B.e(12, 11, 3.2, 3.2, C.grey); B.e(3.6, 11, 1.4, 1.4, C.white, { sep: false }); B.e(12, 11, 1.4, 1.4, C.white, { sep: false }); B.l(3.6, 11, 6, 6, .8, C.red); B.l(6, 6, 11, 6, .8, C.red); B.l(6, 6, 8, 11, .8, C.red); B.l(8, 11, 11, 6, .8, C.red); B.l(12, 11, 10.6, 3, .8, C.red); B.box(4, 4, 4, 2, C.brown[1]); B.box(8, 2, 4, 1, C.brown[1]); },
     'k-letter': B => { B.box(1, 3, 14, 10, C.cream[3]); B.l(1, 3, 7.5, 9, .7, C.tan); B.l(14, 3, 7.5, 9, .7, C.tan); B.e(7.5, 9, 2, 2, C.red); },

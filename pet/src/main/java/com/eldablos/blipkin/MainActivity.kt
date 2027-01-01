@@ -98,12 +98,15 @@ class MainActivity : Activity(), SensorEventListener {
                 override fun onPageFinished(view: WebView, url: String) {
                     ready = true
                     view.requestApplyInsets()
+                    // Slow phones may take a while to load, so an update is only timed from here.
+                    if (url.startsWith("https://$HOME/") && !started) { main.removeCallbacks(rescue); main.postDelayed(rescue, 15_000) }
                 }
 
                 // Android may end the page's process when memory is short. The save is on disk, so start the page again.
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                     Log.w("Blipkin", "Page process ended, crashed=${detail.didCrash()}")
                     ready = false
+                    if (detail.didCrash() && !started && updater.code() > appCode()) dropUpdate()
                     val now = SystemClock.elapsedRealtime()
                     val again = now - lastGone > 30_000
                     lastGone = now
@@ -129,7 +132,7 @@ class MainActivity : Activity(), SensorEventListener {
         main.removeCallbacks(rescue)
         if (code > appCode()) {
             web.loadUrl("https://$HOME/game/index.html")
-            main.postDelayed(rescue, 20_000)
+            main.postDelayed(rescue, 120_000)
         } else {
             if (code > 0) updater.clear()   // a newer app was installed since
             web.loadUrl("file:///android_asset/game/index.html")
@@ -140,12 +143,16 @@ class MainActivity : Activity(), SensorEventListener {
     private val rescue: Runnable = object : Runnable {
         override fun run() {
             if (started || isDestroyed) return
-            if (!visible) { main.postDelayed(this, 20_000); return }
-            Log.w("Blipkin", "Update did not start, going back")
-            updater.clear()
-            prefs.edit().putBoolean("updateFailed", true).apply()
+            if (!visible) { main.postDelayed(this, 15_000); return }
+            dropUpdate()
             loadGame()
         }
+    }
+
+    private fun dropUpdate() {
+        Log.w("Blipkin", "Update did not start, going back")
+        updater.clear()
+        prefs.edit().putBoolean("updateFailed", true).apply()
     }
 
     private fun appCode() = packageManager.getPackageInfo(packageName, 0).let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode.toInt() else @Suppress("DEPRECATION") it.versionCode }

@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
@@ -35,6 +36,7 @@ class MainActivity : Activity() {
             setBackgroundColor(TABLE)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false   // the menu music starts with the game
             settings.textZoom = 100
             settings.blockNetworkLoads = true   // the page itself stays offline
             isVerticalScrollBarEnabled = false
@@ -77,6 +79,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         val version = packageManager.getPackageInfo(packageName, 0).versionName
         web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html?v=$version")
     }
@@ -90,12 +93,14 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        web.evaluateJavascript("window.hexwakeHide?.(true)", null)
         web.onPause()
     }
 
     override fun onResume() {
         super.onResume()
         web.onResume()
+        web.evaluateJavascript("window.hexwakeHide?.(false)", null)
         updater.resume()
     }
 

@@ -1,6 +1,7 @@
 import * as E from './engine.js';
 import { LEVELS } from './ai.js';
 import * as A from './art.js';
+import * as Sound from './audio.js';
 import { T, lang, setLang, spellName, describeLT } from './lang.js';
 
 const $ = q => document.querySelector(q), app = $('#app'), sheet = $('#sheet');
@@ -33,18 +34,9 @@ const face = p => A.portrait(p.art || p.race);
 const level = () => s.boss ? E.BOSSES[s.boss.k].level : setup.level;
 const humans = () => s.players.filter(p => p.human);
 
-// ---------- sound: tiny synth, no audio files
-let ac;
-function tone(f, d = .15, type = 'triangle', to = f, vol = .12) {
-  if (!setup.sound || fast) return;
-  try {
-    ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume();
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g).connect(ac.destination); o.start(); o.stop(t + d);
-  } catch { /* silent is fine */ }
-}
+// ---------- sound
+const sfx = (name, o) => { if (!fast) Sound.play(name, o); };
+const musicLevel = () => setup.music ?? (setup.sound ? 2 : 0);
 const buzz = n => { if (setup.sound && !fast) try { navigator.vibrate?.(n); } catch { /* no motor */ } };
 
 // ---------- words
@@ -132,6 +124,8 @@ function foresee() {
   if (c.arcana === E.VEIL) return E.unveil(s, me);
   return c.arcana === E.PRICE ? { ...s.spell, amt: s.spell.amt + E.RULES.priceGrow } : null;
 }
+// Somebody else is playing: your hand sinks into the table until it is your turn again.
+const resting = () => screen === 'table' && v.phase !== 'over' && !canAct() && !haunting();
 const act = (id, extra = {}) => ({ type: E.isSpell(id) ? 'cast' : 'arcana', card: id, ...extra });
 
 const canSwap = () => sel !== null && E.isLegal(s, { type: 'pass', swap: sel });
@@ -169,7 +163,10 @@ function actions() {
   if (v.phase === 'over') return `<button class="btn go" data-do="results">${T('See the result')}</button>`;
   if (haunting()) return `<button class="btn paper" data-do="rest">${T('Rest this round')}</button>${humans().every(p => !p.alive) ? `<button class="btn" data-do="skip">${T('Skip to the end')}</button>` : ''}`;
   if (humans().every(p => !p.alive)) return `<button class="btn" data-do="skip">${T('Skip to the end')}</button>`;
-  if (!canAct()) return `<button class="btn" disabled>${v.players[v.turn].alive ? T('{0} is thinking', esc(named(v.players[v.turn].name))) : '...'}</button>`;
+  if (!canAct()) {
+    const q = v.players[v.turn], text = v.landing ? T('The hex is landing') : q.alive && v.turn !== me ? T('{0} is thinking', esc(named(q.name))) : '', out = v.players[me].passed === 1 && !v.landing;
+    return `<div class="waits">${text && !v.landing ? face(q) : ''}<span><b>${text}${text ? '<i class="dots"><i></i><i></i><i></i></i>' : ''}</b>${out ? `<small>${T('You are out until the next round')}</small>` : ''}</span></div>`;
+  }
   if (aiming) return `<button class="btn" data-do="unaim">${T('Never mind')}</button>`;
   const out = [], short = ts => ts.length === 1 ? nm(ts[0]) : E.living(v).length - ts.length === 1 ? T('spare {0}', nm(E.living(v).find(i => !ts.includes(i)))) : T('all');
   if (sel !== null && usable(sel)) {
@@ -188,7 +185,18 @@ function actions() {
 }
 
 // ---------- table
-let lastKey = '';
+let lastKey = '', wasDown = true, turnedAt = -1e4;
+function yourTurn() {
+  sfx('turn'); buzz(18);
+  $('.yours')?.remove();
+  const d = document.createElement('div'); d.className = 'yours'; d.innerHTML = `<b>${humans().length > 1 ? esc(named(s.players[me].name)) : T('Your turn')}</b>`;
+  document.body.append(d); setTimeout(() => d.remove(), 1300);
+}
+// How close the end is for you, from 0 to 1. The music follows it.
+function peril() {
+  const p = v.players[me], sp = v.spell, n = sp && p.alive ? -E.impact(v, sp, me) : 0;
+  return Math.min(1, (E.stormBonus(v) ? .3 : 0) + (p.alive && E.awake(p) ? .35 : 0) + (n > 0 ? Math.min(.6, n / Math.max(1, p.life) * .8) : 0) + (E.living(v).length === 2 && v.players.length > 2 ? .2 : 0));
+}
 const embers = `<div class="embers">${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 9) % 97}%;animation-duration:${9 + i * 5 % 8}s;animation-delay:-${i * 2.3}s"></i>`).join('')}</div>`;
 // Who plays when, starting from whoever is playing now: first everyone who still has to answer the hex,
 // then the rest. Rooted players lose their turn, so they have no place in it.
@@ -231,9 +239,12 @@ function render() {
   if (!canAct()) aiming = false;
   const next = foresee(), picking = aiming || canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && !aiming && E.isLegal(s, act(sel, { target: me }));
   const sp = v.spell, shown = next || sp, p = v.players[me], storm = E.stormBonus(v);
+  const down = resting() && p.alive, turned = down !== wasDown; wasDown = down;
+  if (turned) turnedAt = performance.now();
+  const moved = performance.now() - turnedAt < 420;   // the table may be drawn again before the cards have settled
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null, aimed = i => shown && shown.targets.includes(i) && v.players[i].alive ? shown.heal ? 'aided' : 'aimed' : '';
-  app.innerHTML = `<div class="table">${embers}
+  app.innerHTML = `<div class="table ${down ? 'waiting' : ''}">${embers}
     <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.toAnswer(v).length > 1 ? T(', lands in {0} passes', E.toAnswer(v).length) : T(', lands in 1 pass') : ''}${v.event >= 0 || v.coming >= 0 ? `<button class="ev ${v.event >= 0 ? 'on' : ''}" data-do="event">${v.event >= 0 ? E.EVENTS[v.event].name : T('Next round: {0}', E.EVENTS[v.coming].name)}</button>` : ''}</span><button data-do="log">${T('Log')}</button></div>
     <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${aimed(i)} ${((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life${digits(q.life)}">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
     <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${next ? T(', was {0}', sp.amt) : ''}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
@@ -241,9 +252,11 @@ function render() {
     <div class="chain">${Array.from({ length: E.finalStrand(v) }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === E.finalStrand(v) - 1 ? T('Final') : ''}</div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}${by(c)}</div>`; const d = E.CARDS[c.card]; return `<button class="on" data-do="strand" data-k="${k}" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" aria-label="${esc(named(v.players[c.by].name))}: ${d.name}">${A.elemIcon(d.el, '#fff')}${d.el2 === undefined ? A.formIcon(d.form, '#fff') : A.elemIcon(d.el2, '#fff')}${by(c)}</button>`; }).join('')}</div>
     <div class="say" aria-live="polite" ${sel !== null ? 'data-do="zoom"' : plays.length ? 'data-do="plays"' : ''}>${sel !== null && canAct() ? preview() : hint()}</div>
     <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${aimed(me)} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life${digits(p.life)}">${p.life}</span><span class="r"><b>${esc(named(p.name))}</b>${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
-    <div class="hand${p.hand.length > 5 ? ' many' : ''}">${p.hand.map(id => cardHTML(id, usable(id))).join('')}</div></div>
+    <div class="hand${p.hand.length > 5 ? ' many' : ''}${down ? ' down' : ''}${moved ? ' moved' : ''}">${p.hand.map(id => cardHTML(id, down || usable(id))).join('')}</div></div>
     <div class="acts">${actions()}</div><svg id="beams"></svg></div>`;
   lastKey = key;
+  if (turned && canAct()) yourTurn();
+  Sound.scene(v.phase === 'over' ? 'quiet' : s.boss ? 'boss' : 'game'); Sound.danger(peril());
   beams();   // drawn to where the seats will end up
   glide(was);
 }
@@ -286,7 +299,7 @@ sheet.addEventListener('click', e => {
   const set = e.target.closest('[data-set]'); if (set) { change1(set.dataset.set, set.dataset.v); return; }
   const go = e.target.closest('[data-turn]'); if (go) { turnPage(+go.dataset.turn); return; }
   const q = e.target.closest('[data-play]'); if (q) { const x = plays[q.dataset.play]; sheetDone?.(-1); if (x) cardSheet(x.card, x.line).then(showPlays); return; }
-  const b = e.target.closest('[data-sheet]'); if (b) sheetDone?.(+b.dataset.sheet); });
+  const b = e.target.closest('[data-sheet]'); if (b) { sfx('tap'); sheetDone?.(+b.dataset.sheet); } });
 
 function seatInfo(i) {
   const p = v.players[i], r = E.RACES[p.race], o = p.omen, notes = [];
@@ -375,7 +388,7 @@ async function fly(from, id) {
   if (fast || !a || !b || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const box = document.createElement('div');
   box.className = 'fly'; box.innerHTML = `<b class="whose">${esc(Nm(from))}</b>` + bigCard(id, E.isSpell(id) ? E.powerOf(s.players[from], E.CARDS[id]) : 0);
-  document.body.append(box);
+  document.body.append(box); sfx('fly');
   const at = (q, k, o) => ({ transform: `translate(${q.x + q.width / 2 - 85}px,${q.y + q.height / 2 - 118}px) scale(${k})`, opacity: o });
   try { await box.animate([at(a, .3, .3), { ...at(b, 1.22, 1), offset: .2 }, { ...at(b, 1.28, 1), offset: .88 }, at(b, .8, 0)], { duration: pace() ? s.players[from].human ? 950 : 1900 : s.players[from].human ? 420 : 900, easing: 'ease-out' }).finished; } catch { /* skipped */ }
   box.remove();
@@ -429,11 +442,14 @@ async function perform(a) {
       const sp = e.t === 'cast' ? ev.find(x => x.t === 'spark') : e.t === 'pass' && ev.find(x => x.t === 'toll');
       if (sp) say += ' ' + describe(sp);
       if (e.p !== undefined && e.t !== 'broken') plays.push({ by: e.p, line: say, card: e.t === 'cast' ? e.card : e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite' ? a.card : undefined });
-      if (e.t === 'power') { tone(220, .9, 'sawtooth', 880, .1); buzz(120); wakeUp(e); }
+      if (e.t === 'power') { sfx('power'); buzz(120); wakeUp(e); }
+      if (e.t === 'pass') sfx(e.guard !== undefined ? 'guard' : 'pass');
+      if (e.t === 'pass' && sp) sfx('toll', { at: .25, vol: .7 });
+      if (e.t === 'broken') sfx('break'); if (e.t === 'haunt') sfx('haunt');
       if (e.t === 'cast' || e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite') await fly(before.turn, a.card);
       if (my !== epoch) return;
-      if (e.t === 'cast') tone(300 + 60 * v.spell.strands, .18, 'triangle', 420 + 80 * v.spell.strands);
-      if (e.t === 'arcana') tone(620, .35, 'sine', 930);
+      if (e.t === 'cast') sfx('cast-' + v.spell.el, { rate: 1 + .03 * (v.spell.strands - 1) });   // a little higher with every strand
+      if (e.t === 'arcana') sfx(E.ARCANA[e.id].kind === 'seal' ? 'seal' : e.id === E.BELL || e.id === E.TOLL ? 'toll' : 'arcana');
       render();
       if (pace() === 2 && !fast && !settled && !before.players[before.turn].human && e.t !== 'broken') { await new Promise(r => { stepping = r; render(); }); stepping = null; }
       else if (!before.players[before.turn].human || settled || e.t === 'rooted') await wait(e.t === 'pass' ? 420 : e.t === 'power' ? 1900 : sp ? 1600 : 1250);
@@ -441,7 +457,12 @@ async function perform(a) {
     } else if (settled && e.t !== 'round') recap.push(e);
   }
   if (settled) {
-    if (settled.t === 'land') { tone(settled.spell.heal ? 520 : 160, .6, settled.spell.heal ? 'sine' : 'sawtooth', settled.spell.heal ? 1040 : 45, .16); if (!settled.spell.heal && settled.hits.some(h => h.p === me && h.n < 0)) buzz([40, 40, 90]); }
+    if (settled.t === 'land') {
+      const hurt = !settled.spell.heal && settled.hits.some(h => h.p === me && h.n < 0);
+      sfx(settled.spell.heal ? 'heal' : 'hit', { vol: settled.spell.heal ? 1 : Math.min(1, .6 + settled.spell.amt / 50) });
+      if (hurt) { sfx('hurt', { at: .55 }); buzz([40, 40, 90]); }
+      if (ev.some(x => x.t === 'fall')) sfx('fall', { at: 1 });
+    } else sfx('fizzle');
     if (!fast && settled.t === 'land') await strike(settled.spell);
     if (my !== epoch) return;
     if (!fast) await resultSheet(settled, recap, before);
@@ -462,6 +483,8 @@ function resultSheet(land, recap, before) {
   const rows = before.players.map((p, i) => ({ i, p, was: p.life, now: s.players[i].life })).filter(x => x.p.alive)
     .map(x => `<li>${face(x.p)}<span>${esc(Nm(x.i))}<br><small>${T('{0} to {1} life', x.was, x.now)}${marks(x.i) ? '. ' + marks(x.i) : ''}</small></span><span class="num ${x.now < x.was ? 'bad' : x.now > x.was ? 'good' : ''}">${x.now > x.was ? '+' : ''}${x.now - x.was || '0'}</span></li>`).join('');
   const over = s.phase === 'over';
+  if (!over) sfx(ev ? 'event' : 'round', { at: .9, vol: .7 });
+  if (!over && E.stormBonus(s) && !E.stormBonus(before)) sfx('storm', { at: .3 });
   return openSheet(`<h2>${sp ? T(sp.heal ? '{0} {1} healing lands' : '{0} {1} harm lands', sp.amt, E.ELEMENTS[sp.el].name) : T('The hex fizzles out')}</h2>${sp ? `<p>${T('Aimed at {0}.', esc(who(sp.targets)))}</p>` : ''}<ul>${rows}</ul>${notes.length ? `<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${over ? '' : eventHTML(ev ? describe(ev) : '')}`, [[lesson >= 0 ? T('Continue') : over ? T('See who won') : T('Next round'), 'go']]);
 }
 
@@ -471,7 +494,7 @@ async function next() {
     // Only a game with one person at the table says anything about that person.
     if (s.boss) { if (s.winner === s.boss.hero) { const q = quest(); store.set('quest', { ...q, beat: Math.max(q.beat, s.boss.k + 1), fresh: q.beat <= s.boss.k }); } }
     else if (humans().length === 1) { const r = record(); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
-    store.set('game', null); fast = false; render(); results(); return;
+    store.set('game', null); fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render(); results(); return;
   }
   const p = s.players[s.turn];
   if (lesson >= 0 && !p.human) { busy = true; render(); await wait(500); if (my === epoch) perform({ type: 'pass' }); return; }
@@ -504,7 +527,7 @@ function start() {
   const drawn = setup.seats.map(x => x.race < 0 ? left.pop() : x.race);
   s = E.newGame(setup.seats.map((x, i) => ({ ...x, race: drawn[i], name: x.name.trim() || T('Mage') })), (Math.random() * 2 ** 31) | 0, { ghosts: setup.ghosts !== false, short: !!setup.short, events: setup.events !== false });
   me = Math.max(0, s.players.findIndex(p => p.human));
-  v = s; screen = 'table'; save();
+  v = s; screen = 'table'; save(); sfx('deal');
   const fate = setup.seats.flatMap((x, i) => x.race < 0 ? [i] : []);
   if (!fate.length) { next(); return; }
   // Show what the draw gave before anyone has to act.
@@ -583,12 +606,10 @@ window.hexwakeUpdate = (state, percent) => {
   if (state === 'failed' || was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>New menus.</b> The home screen, the game setup, the campaign, the rulebook and the pause menu are all redrawn.',
-  '<b>Find any card:</b> filter by type, element, form or purpose, or search by name. Tap a card to see what it does and when you can play it.',
-  '<b>Choosing a race:</b> tap a portrait to compare all six side by side.',
-  '<b>Settings</b> for sound, bot speed and language are behind the gear on the home screen.',
-  'You can replay any lesson, and jump to any chapter of the rulebook.',
-  'Tap outside a window to close it.',
+  '<b>Music:</b> an original gothic score, with a theme for the menus, one for the table and one for the bosses. The drums join in as it gets dangerous.',
+  '<b>Sound effects</b> for every element, arcana, seal and bell. Music and sounds have their own settings.',
+  '<b>Whose turn it is:</b> your cards sink and turn grey while others play, and rise again when it is your turn. Tap a sunken card to look at it.',
+  '<b>New menus,</b> and filters and a search to find any card.',
   '<b>Campaign:</b> seven bosses, each with a rule of its own. Every boss you beat gives you a charm.',
   '<b>Passing now lasts for the whole round.</b> You are not asked again until the next one.',
 ];
@@ -600,20 +621,22 @@ const ICON = {
 };
 // Every menu page: it slides in when you arrive, but stays put when something on it changes.
 function page(name, html, cls = '') {
-  const fresh = app.dataset.page !== name || screen !== name; app.dataset.page = name; screen = name;
+  const fresh = app.dataset.page !== name || screen !== name; app.dataset.page = name; screen = name; wasDown = true;
+  if (fresh && name !== 'home') sfx('page', { vol: .6 });
+  if (!s) Sound.scene('menu');
   app.innerHTML = `<div class="page ${cls} ${fresh ? 'in' : ''}">${html}</div>`;
 }
 const head = (title, note = '', to = 'home') => `<div class="bar"><button class="round" data-do="${to}" aria-label="${T('Back')}">${ICON.back}</button><h2>${title}</h2>${note}</div>`;
 const toggle = (on, name, text, attr) => `<button class="row" role="switch" aria-checked="${on}" ${attr}><span><b>${name}</b><small>${text}</small></span><i class="switch"></i></button>`;
 const choice = (now, all, attr) => `<div class="choose">${all.map(([v, name, text]) => `<button ${attr(v)} aria-pressed="${v === now}"><b>${name}</b>${text ? `<small>${text}</small>` : ''}</button>`).join('')}</div>`;
 
-const settingsHTML = () => `<div class="settings">${toggle(!!setup.sound, T('Sound and vibration'), setup.sound ? T('On') : T('Off'), 'data-set="sound"')}
+const settingsHTML = () => `<div class="settings"><h4>${T('Music')}</h4>${choice(musicLevel(), [[0, T('Off')], [1, T('Quiet')], [2, T('Full')]], v => `data-set="music" data-v="${v}"`)}${toggle(!!setup.sound, T('Sound and vibration'), setup.sound ? T('On') : T('Off'), 'data-set="sound"')}
   <h4>${T('Bot speed')}</h4>${choice(pace(), [[0, T('Fast')], [1, T('Relaxed')], [2, T('Wait for my tap')]], v => `data-set="pace" data-v="${v}"`)}
   <h4>${T('Language')}</h4>${choice(lang, [['en', 'English'], ['lt', 'Lietuvių']], v => `data-set="lang" data-v="${v}"`)}</div>`;
 function change1(what, to) {
   if (what === 'lang') { if (to === lang) return; switchLang(); sheetDone?.(-1); if (screen === 'table') { say = ''; render(); menu(); } else { home(); settings(); } return; }
-  if (what === 'sound') setup.sound = !setup.sound; else setup.pace = +to;
-  store.set('setup', setup); tone(520, .06);
+  if (what === 'sound') { setup.music ??= musicLevel(); setup.sound = !setup.sound; } else if (what === 'music') setup.music = +to; else setup.pace = +to;
+  store.set('setup', setup); Sound.setup(musicLevel(), setup.sound); sfx('tap');
   $('#sheet .settings').outerHTML = settingsHTML();
 }
 const settings = () => openSheet(`<h2>${T('Settings')}</h2>${settingsHTML()}`);
@@ -668,7 +691,7 @@ function fight(k) {
   epoch++; lesson = -1; fast = false; tally = null; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
   const q = quest();
   s = E.newFight(k, { name: setup.seats.find(x => x.human)?.name.trim() || 'You', race: q.race, charm: q.charm, servant: T('Servant') }, (Math.random() * 2 ** 31) | 0);
-  me = 0; v = s; screen = 'table'; save();
+  me = 0; v = s; screen = 'table'; save(); sfx('deal');
   if (s.event < 0) { next(); return; }
   busy = true; render();
   openSheet(eventHTML(`<b>${E.EVENTS[s.event].name}.</b> ${E.EVENTS[s.event].text}`), [[T('Begin'), 'go']]).then(i => { if (i < 0) return; busy = false; next(); });
@@ -756,7 +779,7 @@ function lookHTML() {
 }
 function turnPage(d) {
   const to = look + d, el = $('#sheet .viewer'); if (!el || !shown[to] && shown[to] !== 0) return;
-  look = to; el.outerHTML = lookHTML(); tone(300, .04);
+  look = to; el.outerHTML = lookHTML(); sfx('page');
   $('#sheet .viewer .big').animate([{ transform: `translateX(${d * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 let swipe = null;
@@ -829,7 +852,7 @@ const DO = {
     if (d.k === 'type') filter = { ...none(), q: f.q, type: d.v, ...(['all', 'spell', 'twin'].includes(d.v) ? { els: f.els, forms: f.forms } : {}) };
     else if (d.k === 'use') f.use = f.use === d.v ? '' : d.v;
     else f[d.k] = f[d.k].includes(n) ? f[d.k].filter(x => x !== n) : [...f[d.k], n];
-    tone(420, .04); refilter();
+    refilter();
   },
   unfilter() { filter = none(); $('#find').value = ''; refilter(); },
   large() { setup.large = !setup.large; store.set('setup', setup); cards(); },
@@ -850,8 +873,9 @@ app.addEventListener('click', e => {
   if (!t || t.disabled || !sheet.hidden) return;
   // A second tap can reach a button that is about to disappear.
   if (['play', 'dir', 'pass', 'swap', 'rest', 'guard', 'power', 'unaim'].includes(t.dataset.do) && !canAct() && !haunting()) return;
-  if (t.dataset.do) { DO[t.dataset.do](t.dataset); return; }
-  if (t.dataset.card !== undefined) { const id = +t.dataset.card; tone(240, .05);
+  if (t.dataset.do) { if (!['play', 'dir', 'pass', 'guard', 'power', 'start'].includes(t.dataset.do)) sfx('tap', { vol: .8 }); DO[t.dataset.do](t.dataset); return; }
+  if (t.dataset.card !== undefined) { const id = +t.dataset.card; sfx('pick');
+    if (resting()) { openSheet(bigCard(id, E.isSpell(id) ? E.powerOf(v.players[me], E.CARDS[id]) : 0)); return; }   // not your turn: just have a look
     sel = sel === id ? null : id;   // a second tap puts it back
     aiming = false; render(); return; }
   const i = +t.dataset.seat;
@@ -875,5 +899,6 @@ window.hexwakeBack = () => {
   return true;
 };
 document.documentElement.lang = lang;
+Sound.setup(musicLevel(), setup.sound); window.hexwakeHide = Sound.hide;
 home();
 A.preload();

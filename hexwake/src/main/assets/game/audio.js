@@ -1,0 +1,73 @@
+// Music and sound. Everything in sound/ is made by tools/audio.
+const LEAD = .5;   // a loop file carries half a second of its other end on each side, so it joins without a click
+const LOOP = { menu: 40 * 3 * 60 / 88, game: 120, danger: 120, boss: 40 * 4 * 60 / 132 };
+const EFFECTS = ['tap', 'pick', 'page', 'fly', 'deal', 'cast-0', 'cast-1', 'cast-2', 'cast-3', 'cast-4', 'cast-5', 'arcana', 'seal', 'guard', 'pass', 'hit', 'hurt', 'heal', 'fizzle', 'break', 'power', 'haunt', 'turn', 'round', 'toll', 'event', 'fall', 'storm'];
+const LEVEL = [0, .34, .8];
+
+let ac = null, music, duck, effects, level = 0, sound = false, want = 'quiet', playing = null, threat = 0, away = false;
+const ready = new Map();
+function wake() {
+  if (!ac) {
+    try { ac = new AudioContext({ latencyHint: 'interactive' }); } catch { return false; }   // silent is fine
+    const out = ac.createDynamicsCompressor(); out.threshold.value = -8; out.ratio.value = 6; out.connect(ac.destination);
+    duck = ac.createGain(); duck.connect(out); music = ac.createGain(); music.connect(duck); music.gain.value = LEVEL[level];
+    effects = ac.createGain(); effects.gain.value = .85; effects.connect(out);
+  }
+  if (ac.state === 'suspended' && !away) ac.resume().catch(() => {});
+  return true;
+}
+const read = async (name, rate) => new OfflineAudioContext(1, 1, rate).decodeAudioData(await (await fetch(`sound/${name}.ogg`)).arrayBuffer());
+const ramp = (g, to, s) => { const t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + s); };
+
+export function setup(musicLevel, soundOn) {
+  const first = soundOn && !sound; level = musicLevel; sound = soundOn;
+  if (!level && !sound) { stop(.3); return; }
+  if (!wake()) return;
+  ramp(music.gain, LEVEL[level], .3);
+  if (first) for (const n of EFFECTS) if (!ready.has(n)) ready.set(n, read(n, 48000).then(b => ready.set(n, b), () => ready.delete(n)));
+  if (!level) stop(.3); else scene(want);
+}
+function stop(s) { const p = playing; playing = null; if (!p) return; ramp(p.gain.gain, 0, s); p.nodes.forEach(n => n.stop(ac.currentTime + s + .05)); }
+
+// Which music belongs here: menu, game, boss or quiet.
+export function scene(name) {
+  want = name;
+  if (!level || playing?.name === name) return;
+  stop(1.4);
+  if (name === 'quiet' || !wake()) return;
+  const me = playing = { name, nodes: [], gain: ac.createGain() }; me.gain.gain.value = 0; me.gain.connect(music);
+  Promise.all((name === 'game' ? ['game', 'danger'] : [name]).map(n => read(n, 32000).then(b => [n, b]))).then(all => {
+    if (playing !== me) return;
+    const t = ac.currentTime + .06;
+    for (const [n, buffer] of all) {
+      const src = ac.createBufferSource(), g = ac.createGain();
+      Object.assign(src, { buffer, loop: true, loopStart: LEAD, loopEnd: LEAD + LOOP[n] });
+      if (n === 'danger') { me.threat = g.gain; g.gain.value = threat; }
+      src.connect(g).connect(me.gain); src.start(t, LEAD); me.nodes.push(src);
+    }
+    ramp(me.gain.gain, 1, name === 'boss' ? .4 : 2);
+  }, () => { if (playing === me) playing = null; });
+}
+// 0 calm .. 1 deadly: brings in the drums and strings that lie over the table music.
+export function danger(x) { if (Math.abs(x - threat) < .01) return; threat = x; if (playing?.threat) ramp(playing.threat, x * 1.25, 2.5); }
+function dip(s) { const g = duck.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.4, t + .05); g.setValueAtTime(.4, t + s * .5); g.linearRampToValueAtTime(1, t + s); }
+
+const BIG = { hit: 1.8, power: 2, toll: 2.4, event: 2.4, fall: 2.6, heal: 1.6, storm: 2 };
+export function play(name, { at = 0, vol = 1, rate = 1 } = {}) {
+  const buffer = ready.get(name);
+  if (!sound || !(buffer instanceof AudioBuffer) || !wake() || ac.state !== 'running') return;
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buffer; src.playbackRate.value = rate * (name === 'tap' || name === 'pick' ? .96 + Math.random() * .08 : 1); g.gain.value = vol;
+  src.connect(g).connect(effects); src.start(ac.currentTime + at); if (BIG[name]) dip(BIG[name]);
+}
+// The short pieces at the end of a game.
+export function finale(name) {
+  scene('quiet'); if (!level && !sound || !wake()) return;
+  read(name, 48000).then(buffer => { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buffer; g.gain.value = LEVEL[level] || .6; src.connect(g).connect(duck); src.start(); }, () => {});
+}
+// Silent while the game is out of sight, and ready again on the first touch.
+export const hide = gone => { away = gone; if (ac) away ? ac.suspend() : level || sound ? ac.resume().catch(() => {}) : 0; };
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => hide(document.hidden));
+  for (const t of ['pointerdown', 'touchend', 'keydown']) addEventListener(t, () => { if (ac?.state === 'suspended' && (level || sound)) wake(); }, { passive: true, capture: true });
+}

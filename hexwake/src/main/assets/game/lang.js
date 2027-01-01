@@ -105,6 +105,12 @@ export const LT = {
   'Deal the cards': 'Dalyti kortas',
   'Twin spells': 'Dvynių burtai', 'Relics': 'Relikvijos', 'Arcana': 'Arkanos',
   'The rulebook could not be loaded.': 'Nepavyko atverti taisyklių.', 'Paused': 'Pauzė', 'Back to the game': 'Grįžti į žaidimą', 'Save and leave': 'Išsaugoti ir išeiti',
+  // sound, and waiting for the others
+  'Music': 'Muzika', 'Quiet': 'Tyli', 'Full': 'Garsi', 'The hex is landing': 'Kerai tuoj suveiks', 'You are out until the next round': 'Iki kito raundo nebežaidi', 'Your turn': 'Tavo ėjimas',
+  '<b>Music:</b> an original gothic score, with a theme for the menus, one for the table and one for the bosses. The drums join in as it gets dangerous.': '<b>Muzika:</b> šiam žaidimui sukurta gotikinė muzika. Savo melodijas turi meniu, žaidimo stalas ir valdovai, o kilus pavojui įsijungia būgnai.',
+  '<b>Sound effects</b> for every element, arcana, seal and bell. Music and sounds have their own settings.': '<b>Garso efektai:</b> savo garsą turi kiekviena stichija, arkanos, antspaudai ir varpai. Muziką ir garsus nustatysi atskirai.',
+  '<b>Whose turn it is:</b> your cards sink and turn grey while others play, and rise again when it is your turn. Tap a sunken card to look at it.': '<b>Kieno ėjimas:</b> kol žaidžia kiti, tavo kortos nusileidžia ir papilkėja, o atėjus tavo eilei vėl pakyla. Paliesk nuleistą kortą ir ją pamatysi.',
+  '<b>New menus,</b> and filters and a search to find any card.': '<b>Nauji meniu,</b> kortų filtrai ir paieška.',
   // menus
   'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',
   'Two to five players, people or bots': 'Nuo dviejų iki penkių žaidėjų: žmonės ar botai', '{0} of 7 bosses beaten': 'Įveikta valdovų: {0} iš 7', 'Cards': 'Kortos',
@@ -118,11 +124,11 @@ export const LT = {
   'Needs a hex on the table, so it cannot be played before the round is opened.': 'Reikia kerų ant stalo, todėl prieš pirmą raundo burtą žaisti negalima.', 'Does nothing when only two players are left.': 'Kai lieka tik du žaidėjai, nieko nedaro.',
   '<b>In the deck:</b> two copies, with power {0} and {1}.': '<b>Kaladėje:</b> dvi kortos, jų stiprumas {0} ir {1}.', '<b>In the deck:</b> two copies.': '<b>Kaladėje:</b> dvi kortos.', '<b>In the deck:</b> only this one.': '<b>Kaladėje:</b> tik viena.',
   'Previous card': 'Ankstesnė korta', 'Next card': 'Kita korta', 'Back to the top': 'Į viršų',
-  '<b>New menus.</b> The home screen, the game setup, the campaign, the rulebook and the pause menu are all redrawn.': '<b>Nauji meniu.</b> Perkurtas pradžios ekranas, žaidimo kūrimas, kampanija, taisyklės ir pauzės meniu.',
-  '<b>Find any card:</b> filter by type, element, form or purpose, or search by name. Tap a card to see what it does and when you can play it.': '<b>Rask bet kurią kortą:</b> filtruok pagal rūšį, stichiją, formą ar paskirtį arba ieškok pagal pavadinimą. Paliesk kortą ir pamatysi, ką ji daro ir kada tinka.',
-  '<b>Choosing a race:</b> tap a portrait to compare all six side by side.': '<b>Rasės pasirinkimas:</b> paliesk portretą ir palygink visas šešias.',
-  '<b>Settings</b> for sound, bot speed and language are behind the gear on the home screen.': '<b>Nustatymai:</b> garsą, botų greitį ir kalbą rasi palietęs krumpliaratį pradžios ekrane.',
-  'You can replay any lesson, and jump to any chapter of the rulebook.': 'Gali pakartoti bet kurią pamoką ir iškart atversti norimą taisyklių skyrių.', 'Tap outside a window to close it.': 'Langą uždarysi palietęs šalia jo.',
+  
+  
+  
+  
+  
   'What happened': 'Kas vyko', 'Once a game': 'Kartą per žaidimą', 'You also heal {0}. Your turn continues afterwards.': 'Dar pasigydysi {0}. Po to tavo ėjimas tęsis.', 'Use it now': 'Panaudoti dabar', 'Save it': 'Pasilikti',
 };
 

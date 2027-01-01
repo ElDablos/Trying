@@ -27,6 +27,7 @@ const FORM = [
   c => `<path d="M45 3L42 21L35 14L12 37L16 41L11 46L7 41L2 36L7 32L11 36L34 13L27 6Z" fill="${c}"/>`,
   c => `<path d="M5 6Q24 14 43 6L38 20L33 42L26 21H22L15 42L10 20Z" fill="${c}"/>`,
   c => `<path d="M2 24Q12 8 24 8T46 24Q36 40 24 40T2 24Z M24 14Q17 24 24 34Q31 24 24 14Z" fill-rule="evenodd" fill="${c}"/>`,
+  c => `<g fill="none" stroke="${c}" stroke-width="5"><path d="M8 27A16 16 0 0 1 35 13M40 21A16 16 0 0 1 13 35"/></g><path d="M40 4V19H26Z M8 44V29H22Z" fill="${c}"/>`,
 ];
 const ELEM = [
   c => `<path d="M24 2Q40 16 40 30A16 16 0 0 1 8 30Q8 22 15 16Q16 22 20 23Q26 14 24 2Z" fill="${c}"/>`,
@@ -61,6 +62,12 @@ const ARC = [
   c => `<path d="M8 21H12V15A12 12 0 0 1 36 15V21H40V46H8Z M18 21H30V15A6 6 0 0 0 18 15Z" fill-rule="evenodd" fill="${c}"/>`,
   c => `<path d="M10 4H38A6 6 0 0 1 44 10V38A6 6 0 0 1 38 44H10A6 6 0 0 1 4 38V10A6 6 0 0 1 10 4Z M14 10A4 4 0 1 0 14 18A4 4 0 1 0 14 10Z M34 10A4 4 0 1 0 34 18A4 4 0 1 0 34 10Z M24 20A4 4 0 1 0 24 28A4 4 0 1 0 24 20Z M14 30A4 4 0 1 0 14 38A4 4 0 1 0 14 30Z M34 30A4 4 0 1 0 34 38A4 4 0 1 0 34 30Z" fill-rule="evenodd" fill="${c}"/>`,
   c => `<path d="M13 46L29 8" stroke="${c}" stroke-width="5" stroke-linecap="round"/><path d="M6 12Q26 -4 45 24Q29 13 9 18Z" fill="${c}"/>`,
+  c => `<path d="M3 24A21 20 0 0 1 45 24L39 24L36 32L31 20L27 30H21L17 20L12 32L9 24Z M6 32H42A19 15 0 0 1 6 32Z" fill="${c}"/>`,
+  c => `<path d="M5 46V17A13 14 0 0 1 31 17V46H25V17A7 8 0 0 0 11 17V46Z" fill="${c}"/><path d="M17 27H33V20L46 31L33 42V35H17Z" fill="${c}"/>`,
+  c => `<path d="M24 1A7 7 0 0 1 31 8L38 14H10L17 8A7 7 0 0 1 24 1Z M12 17H36L40 40H8Z M24 20Q17 28 19 33Q21 37 24 37Q27 37 29 33Q31 28 24 20Z M8 42H40V47H8Z" fill-rule="evenodd" fill="${c}"/>`,
+  c => `<path d="M24 1L46 18H2Z M5 20H10V40H5Z M21.5 20H26.5V40H21.5Z M38 20H43V40H38Z M2 41H46V47H2Z" fill="${c}"/><circle cx="16" cy="30" r="4" fill="${c}"/><circle cx="32" cy="30" r="4" fill="${c}"/>`,
+  c => `<path d="M27 2L14 26H21L17 46L34 20H26Z" fill="${c}"/><path d="M11 12L1 9Q1 22 11 27Z M37 12L47 9Q47 22 37 27Z" fill="${c}"/>`,
+  c => `<path d="M6 36L2 12L14 22L24 5L34 22L46 12L42 36Z M6 39H42V45H6Z" fill="${c}"/>`,
 ];
 
 const svg = (vb, inner, cls = '') => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;

@@ -94,6 +94,9 @@ vec3 spell(vec2 uv){
   float iris=r-.20; float ray=pow(fbm(vec2(a*6.,seed)),2.2)*2.6; k=smoothstep(.01,-.02,lid)*.55;
   e=ringG(lid,.014)*1.1+(1.-smoothstep(-.02,.01,lid))*(.75*ringG(iris,.014)+smoothstep(.02,-.02,iris)*(.35+1.1*ridged(vec2(a*4.,r*5.))));
   float slit=length(vec2(q.x*4.2,q.y))-.155; float cut=smoothstep(.015,-.015,slit); e*=1.-cut; k=max(k,cut); e+=.35*ringG(slit,.008); e+=smoothstep(.0,.05,lid)*ray*.8*smoothstep(1.3,.3,r);}
+ else if(F(10.)){ float R=.44,t=fract(a/PI),tl=pow(t,1.15);   // two comets chasing each other round the ring
+  e=tl*(.055/(abs(r-R-.05*(fbm(vec2(a*3.,seed))-.5))+.016+.03*(1.-t)))*(.6+.8*fbm(vec2(a*6.,r*9.)))+.22*ringG(r-R,.006)+.25*tl*pow(ridged(vec2(aw*2.,rw*6.)),2.)*smoothstep(.34,.0,abs(rw-R));
+  for(int i=0;i<2;i++){vec2 c=vec2(i==0?R:-R,0.);float l=length(q-c);e+=.10/(l+.04)+.5*ringG(l-.14,.008);}}
  else { vec2 z=q; float d=ringG(length(z)-.5,.009)+ringG(length(z)-.43,.005)+.6*ringG(length(z)-.2,.006);
   float A=PI*2./3.; for(int s=0;s<2;s++){vec2 t=s==0?z:-z; float m=-9.;for(int i=0;i<3;i++){float an=float(i)*A+PI/2.;m=max(m,dot(t,vec2(cos(an),sin(an))));}d+=ringG(m-.215,.007);}
   float tk=step(.5,h1(vec2(floor(a*9.),floor((length(z)-.43)*46.))))*smoothstep(.435,.44,length(z))*smoothstep(.495,.49,length(z));

@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
+import { BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -8,7 +8,7 @@ function worth(s, sp, me) {
   for (const i of sp.targets) {
     const p = s.players[i];
     let n = impact(s, sp, i);
-    if (n > 0) n = p.blight ? 0 : Math.min(n, maxGain(p));
+    if (n > 0) n = p.blight ? 0 : n;
     let w = n;
     if (n < 0) {
       if (i !== me) bite -= n;
@@ -17,21 +17,20 @@ function worth(s, sp, me) {
     }
     v += i === me ? w * 1.15 : -w * (foes === 1 ? 1 : 0.5);
   }
-  if (!sp.heal && sp.last === me && sp.form === LEECH && !s.players[me].blight) v += Math.min(bite >> 1, RULES.leechCap, maxGain(s.players[me]));
+  if (!sp.heal && sp.last === me && sp.form === LEECH && !s.players[me].blight) v += bite >> 1;
   if (!sp.heal && sp.last === me) v += 1.5 * sp.brands.filter(b => b === SHADOW).length;
   return v;
 }
-const maxGain = p => p.max - p.life;
 
 // Rule-of-thumb value of playing an arcana now, after subtracting what it is worth kept.
 function arcanaWorth(s, a, me) {
-  const p = s.players[me], sp = s.spell, room = p.blight ? 0 : maxGain(p);
+  const p = s.players[me], sp = s.spell, room = p.blight ? 0 : 99;   // healing has no ceiling
   const danger = sp && !sp.heal ? -impact(s, sp, me) : 0;
   switch (CARDS[a.card].arcana) {
     case WIND: return Math.min(room, RULES.windBase + (sp ? sp.strands : 0)) - 4;
     case PRICE: return Math.min(room, RULES.priceHeal) - 4 - (danger ? RULES.priceGrow : 0);
     case BLOOM: return Math.min(room, 6) - 4;
-    case PHOENIX: return p.life < 14 ? 4 : -1;
+    case PHOENIX: return p.life < p.max / 2 ? 4 : 0.5;
     case MIRROR: return danger > 3 ? 2 : 0;
     case BLIGHT: { const q = s.players[a.target]; return (sp && sp.heal && impact(s, sp, a.target) > 4 ? 3 : -1) + (q.bloom > 1 ? 3 : 0) + (q.life < 12 ? 1 : 0); }
     case THIEF: case CUP: return sp && sp.heal && !sp.targets.includes(me) ? 3 : 0.4;
@@ -42,7 +41,7 @@ function arcanaWorth(s, a, me) {
     case RAIN: return Math.min(room, RULES.rain) + p.burn + p.chill + p.blight * 2 + (p.dazzled ? 0.5 : 0) - 3;
     case VEIL: return worth(s, unveil(s, me), me) - worth(s, sp, me) - 3 - RULES.veil;
     case THORNS: return danger > 3 ? 2 : 0.5;
-    case BREATH: return p.life < 14 ? 2 : -1;
+    case BREATH: return p.life < p.max / 2 ? 2 : 0;
     case WIDDER: return -0.2;
     case FATES: {
       if (!sp) return -1;
@@ -53,6 +52,11 @@ function arcanaWorth(s, a, me) {
     case GOAT: return worth(s, { ...sp, targets: [...sp.targets, a.target] }, me) - worth(s, sp, me) - 2;
     case SILENCE: return 0.3;
     case WILD: return p.hand.some(id => matches(s, me, id)) ? -1 : 2.5;
+    case SNARE: return 0.9;
+    case BANISH: case BECKON: return 0.3;   // the deeper bots work out when it helps
+    case CAROUSEL: return 0.5;
+    case QUICK: return p.hand.filter(id => matches(s, me, id)).length > 1 ? 1.5 : -1;
+    case CROWN: return 1;
     case TOLL: return sp.strands < 5 ? 1.5 : 0;
     case HUSH: return s.players.filter((q, i) => i !== me && q.seal >= 0).length * 2 - 2.5;
   }
@@ -113,7 +117,7 @@ export function quickMove(s, noise = 1) {
 }
 
 // Swapping costs life, so only do it with a hand that can't answer and life to spare.
-const stuck = s => { const p = s.players[s.turn]; return p.life > 12 && !p.hand.some(id => matches(s, s.turn, id)) && rand(s) < 0.35; };
+const stuck = s => { const p = s.players[s.turn]; return p.life > p.max / 2 && !p.hand.some(id => matches(s, s.turn, id)) && rand(s) < 0.35; };
 
 // Pass and throw back the least useful card.
 function swapMove(s) {
@@ -160,7 +164,8 @@ function score(s, start, me) {
 }
 
 // Plays each option out many times against imagined hands and keeps the best average.
-export function deepMove(s, samples = 40) {
+// With `closer`, the four most promising options then get that many more games each.
+export function deepMove(s, samples = 40, closer = 0) {
   if (s.phase === 'haunt') return ghostMove(copy(s));
   const me = s.turn;
   // Only the two best guards are worth thinking about.
@@ -170,21 +175,23 @@ export function deepMove(s, samples = 40) {
   if (acts.length === 1) return acts[0];
   if (acts.length > 14) samples = Math.ceil(samples * 14 / acts.length);
   const sums = acts.map(() => 0), seed = (rand({ rng: s.rng ^ 0x5bd1e995 }) * 2 ** 31) | 0;
-  for (let k = 0; k < samples; k++) {
+  let open = acts.map((_, j) => j);
+  for (let k = 0; k < samples + closer; k++) {
+    if (k === samples) open = open.sort((x, y) => sums[y] - sums[x]).slice(0, 4);
     const base = imagine(s, me, seed + k * 7919);
-    acts.forEach((a, j) => {
-      const g = copy(base), r = g.round;
+    for (const j of open) {
+      const a = acts[j], g = copy(base), r = g.round;
       apply(g, a);
       let guard = 60;
       while (g.phase !== 'over' && g.round === r && guard--) apply(g, quickMove(g, 0.8));
       sums[j] += score(g, s, me);
-    });
+    }
   }
-  return acts[sums.indexOf(Math.max(...sums))];
+  return acts[open.reduce((x, y) => sums[y] > sums[x] ? y : x)];
 }
 
 export const LEVELS = [
   { id: 'apprentice', name: 'Apprentice', text: 'Makes honest mistakes', move: s => quickMove(copy(s), 5) },
-  { id: 'adept', name: 'Adept', text: 'Thinks about your reply', move: s => deepMove(s, 12) },
-  { id: 'archmage', name: 'Archmage', text: 'Reads several strands ahead', move: s => deepMove(s, 40) },
+  { id: 'adept', name: 'Adept', text: 'Thinks about your reply', move: s => deepMove(s, 10) },
+  { id: 'archmage', name: 'Archmage', text: 'Reads several strands ahead', move: s => deepMove(s, 30, 120) },
 ];

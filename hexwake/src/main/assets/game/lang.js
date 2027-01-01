@@ -59,7 +59,7 @@ export const LT = {
   '<b>Blight:</b> cannot heal.': '<b>Maras:</b> negali gydytis.',
   '<b>Burn:</b> loses {0} life when the next round starts.': n => `<b>Nudegimas:</b> kito raundo pradžioje praras ${livesA(n)}.`,
   '<b>Chill:</b> {0}': '<b>Šaltis:</b> {0}', '<b>Root:</b> {0}': '<b>Šaknys:</b> {0}', '<b>Dazzled, hand face up:</b> {0}.': '<b>Akinimas, kortos atverstos:</b> {0}.',
-  '{0}, {1} of {2} life, {3} cards': (r, a, b, n) => `${r}, gyvybės ${a} iš ${b}, ${count(n, 'korta', 'kortos', 'kortų')}`,
+  '{0}, {1} life, started with {2}, {3} cards': (r, a, b, n) => `${r}, ${lives(a)}, pradžioje ${b}, ${count(n, 'korta', 'kortos', 'kortų')}`,
   'Boon.': 'Privalumas.', 'Flaw.': 'Trūkumas.', 'Power.': 'Galia.', 'Power, {0}.': 'Galia: {0}.', 'Already used.': 'Jau panaudota.', 'Awake now.': 'Jau pabudo.', 'Wakes at {0} life.': n => `Pabunda, kai lieka ${lives(n)}.`,
   // results
   '{0} {1} healing lands': (n, el) => `${gen(el)} gydymas: ${n}`, '{0} {1} harm lands': (n, el) => `${gen(el)} žala: ${n}`, 'The hex fizzles out': 'Kerai užgęsta', 'Aimed at {0}.': 'Taikinys: {0}.',
@@ -96,7 +96,7 @@ const DATA = {
   ELEMENTS: [['Ugnis'], ['Vanduo'], ['Žemė'], ['Oras'], ['Šviesa'], ['Šešėlis']],
   SPARKS: [['Pliūpsnis', `Kerai sustiprėja dar ${R.flare}.`], ['Rūkas', `Pasigydai ${R.mist}.`], ['Tvirtovė', `Šiam raundui gauni skydą ${R.bulwark}.`], ['Gūsis', 'Prieš tave kerus keitęs žaidėjas netenka atsitiktinės kortos.'], ['Malonė', 'Nuo kerų nuvalomos senesnės žymės.'], ['Nusiurbimas', `Pavagi ${livesA(R.siphon)} iš prieš tave kerus keitusio žaidėjo.`]],
   FORMS: [['Strėlė', 'Nutaikyk kerus į bet kurį vieną žaidėją.'], ['Nova', 'Kerai dabar taiko į visus, išskyrus tave.'], ['Poslinkis', 'Visi taikiniai pasislenka per vieną vietą į kairę arba į dešinę.'], ['Antplūdis', 'Ši korta skaičių keičia dvigubai.'], ['Virsmas', 'Žala virsta gydymu. Gydymas virsta žala.'], ['Žymė', 'Pririšk prie kerų papildomą blogybę.'],
-    ['Grandinė', 'Visi, esantys šalia taikinių, irgi tampa taikiniais, tik ne tu.'], ['Dūris', 'Kol niekas nepakeitė šių kerų, apsauga ir skydas jų žalos nesustabdo.'], ['Dėlė', `Jei šis burtas liks paskutinis, pasigydysi pusę varžovams padarytos žalos, iki ${R.leechCap}.`], ['Teismas', 'Nutaikyk kerus į varžovą, kuris turi daugiausia gyvybių.']],
+    ['Grandinė', 'Visi, esantys šalia taikinių, irgi tampa taikiniais, tik ne tu.'], ['Dūris', 'Kol niekas nepakeitė šių kerų, apsauga ir skydas jų žalos nesustabdo.'], ['Dėlė', `Jei šis burtas liks paskutinis, pasigydysi pusę varžovams padarytos žalos.`], ['Teismas', 'Nutaikyk kerus į varžovą, kuris turi daugiausia gyvybių.'], ['Mainai', 'Susikeisk su varžovu vietomis ir prie stalo, ir po kerais.']],
   BRANDS: [['Nudegimas', `Kito raundo pradžioje aukos praranda dar ${livesA(R.burn)}.`], ['Šaltis', 'Visą kitą raundą aukos turi 1 korta mažiau.'], ['Šaknys', 'Kitą raundą aukos praleidžia pirmą atsakymą.'], ['Sklaida', `Aukos išmeta ${count(R.scatter, 'atsitiktinę kortą', 'atsitiktines kortas', 'atsitiktinių kortų')} ir pasipildo tik po kito savo ėjimo.`], ['Akinimas', 'Kitą raundą aukos žaidžia atverstomis kortomis.'], ['Siurbimas', `Paskutinis kerus pakeitęs žaidėjas pasigydo po ${R.drain} už kiekvieną auką.`]],
   ARCANA: [
     ['Antras kvėpavimas', `Pasigydai ${R.windBase} ir dar po 1 už kiekvieną kerų giją.`], ['Kraujo kaina', `Pasigydai ${R.priceHeal}. Kerai sustiprėja ${R.priceGrow}.`],
@@ -111,24 +111,27 @@ const DATA = {
     ['Likimų mainai', 'Susikeisk ženklais su pasirinktu varžovu.'], ['Aidas', 'Pasiimk į ranką paskutinį į šiuos kerus mestą burtą.'],
     ['Atpirkimo ožys', 'Kerai ima taikyti dar ir į pasirinktą varžovą.'], ['Geležinė tyla', 'Iki raundo pabaigos varžovai negali žaisti arkanų.'],
     ['Laukinis likimas', 'Išmesk visą ranką ir paimk naują, 1 korta didesnę.'], ['Mirties rinkliava', `Iki raundo pabaigos kiekvienas pasuojantis varžovas praranda ${livesA(R.toll)}. Pribaigti ji negali.`],
+    ['Spąstai', 'Pasirinktas varžovas šį raundą praleidžia kitą savo ėjimą.'], ['Ištrėmimas', 'Pasirinktas varžovas persėda į vietą prieš tave, todėl žais paskutinis.'],
+    ['Pašaukimas', 'Pasirinktas varžovas persėda iškart po tavęs, todėl žais kitas.'], ['Karuselė', 'Visi varžovai atsitiktinai apsikeičia vietomis.'],
+    ['Pagreitis', 'Po kito savo burto šį ėjimą iškart žaisi dar kartą.'], ['Pavogta karūna', 'Kitą raundą pradedi tu.'],
   ],
   POWERS: [['Liepsnojimas', `Kerai virsta Ugnimi ir sustiprėja ${R.immolate}.`], ['Atoslūgis', 'Visi, į kuriuos taikė kerai, tampa saugūs, o visi kiti tampa taikiniais.'], ['Tvirtybė', `Šiam raundui gauni skydą ${R.standFirm}.`], ['Išsprūdimas', 'Pasitrauk iš kerų ir savo vietoje palik pasirinktą varžovą.'], ['Išrišimas', 'Apversk kerus: žala virsta gydymu arba atvirkščiai. Žymės nuvalomos.'], ['Sutemos', 'Kitas tavo burtas šį ėjimą yra paskutinis. Niekas negalės į jį atsakyti.']],
 };
 const RACES = [
-  ['Žarijonis', 'Pradedi su 4 gyvybėmis daugiau, o tavo Ugnies kortos stipresnės 2.', 'Vanduo tave žeidžia 1 stipriau.'],
-  ['Mariūnas', 'Rankoje laikai 6 kortas.', 'Pradedi su 4 gyvybėmis mažiau, o Oras tave žeidžia 2 stipriau.'],
-  ['Akmengimis', 'Burtai tave žeidžia 1 silpniau.', 'Niekada negali keisti kortos.'],
-  ['Vėjasparnis', 'Tavo poslinkio kortos tinka bet kokiems kerams.', 'Pradedi su 8 gyvybėmis mažiau.'],
-  ['Aušrininkas', `Pradedi su 1 gyvybe daugiau, o gydantys burtai tau duoda ${R.dawnHeal} daugiau.`, 'Šešėlis tave žeidžia 1 stipriau.'],
+  ['Žarijonis', 'Pradedi su 12 gyvybių daugiau, o tavo Ugnies kortos stipresnės 2.', 'Vanduo tave žeidžia 1 stipriau.'],
+  ['Mariūnas', 'Rankoje laikai 6 kortas.', 'Pradedi su 10 gyvybių mažiau, o Oras tave žeidžia 2 stipriau.'],
+  ['Akmengimis', `Burtai tave žeidžia ${R.stoneSkin} silpniau.`, 'Niekada negali keisti kortos.'],
+  ['Vėjasparnis', 'Tavo poslinkio kortos tinka bet kokiems kerams.', 'Pradedi su 18 gyvybių mažiau.'],
+  ['Aušrininkas', `Pradedi su 3 gyvybėmis daugiau, o gydantys burtai tau duoda ${R.dawnHeal} daugiau.`, 'Šešėlis tave žeidžia 1 stipriau.'],
   ['Šešėlininkas', `Pasigydai ${R.umbralHeal}, kai kerai padaro žalos, o paskutinė gija buvo tavo.`, 'Gydantys burtai tave gydo perpus silpniau.'],
 ];
 const SPELLS = [
-  ['Žarijų ietis', 'Gaisras', 'Šokanti žarija', 'Dumplės', 'Fenikso virsmas', 'Deginanti žymė', 'Bėganti liepsna', 'Lydyta adata', 'Alkana ugnis', 'Išbandymas ugnimi'],
-  ['Srovės ietis', 'Potvynis', 'Priešsrovė', 'Aukštas vanduo', 'Ramus vanduo', 'Nušalimas', 'Dūžtančios bangos', 'Ledo yla', 'Gelmės trauka', 'Gelmių nuosprendis'],
-  ['Akmens ietis', 'Nuošliauža', 'Lūžio linija', 'Kalno širdis', 'Apversta žemė', 'Gniaužianti šaknis', 'Drebėjimas', 'Geležinis dyglys', 'Geriančios šaknys', 'Akmens svoris'],
-  ['Dangaus ietis', 'Vėtra', 'Vėtrungė', 'Stiprėjantis vėjas', 'Kylantis vėjas', 'Išblaškantis vėjas', 'Šakotas žaibas', 'Skustuvo vėjas', 'Pavogtas kvapas', 'Dangaus akis'],
-  ['Saulės ietis', 'Aušra', 'Prizmė', 'Zenitas', 'Išrišimas', 'Akinanti žymė', 'Šokanti šviesa', 'Tyriausias spindulys', 'Auksinis troškulys', 'Vidurdienis'],
-  ['Nakties adata', 'Užtemimas', 'Ilgas šešėlis', 'Tirštėjanti tamsa', 'Tamsus sandoris', 'Dėlės ženklas', 'Šliaužianti tamsa', 'Tylusis durklas', 'Vampyro bučinys', 'Juodas nuosprendis'],
+  ['Žarijų ietis', 'Gaisras', 'Šokanti žarija', 'Dumplės', 'Fenikso virsmas', 'Deginanti žymė', 'Bėganti liepsna', 'Lydyta adata', 'Alkana ugnis', 'Išbandymas ugnimi', 'Žarijų valsas'],
+  ['Srovės ietis', 'Potvynis', 'Priešsrovė', 'Aukštas vanduo', 'Ramus vanduo', 'Nušalimas', 'Dūžtančios bangos', 'Ledo yla', 'Gelmės trauka', 'Gelmių nuosprendis', 'Potvynio posūkis'],
+  ['Akmens ietis', 'Nuošliauža', 'Lūžio linija', 'Kalno širdis', 'Apversta žemė', 'Gniaužianti šaknis', 'Drebėjimas', 'Geležinis dyglys', 'Geriančios šaknys', 'Akmens svoris', 'Slenkantys smėliai'],
+  ['Dangaus ietis', 'Vėtra', 'Vėtrungė', 'Stiprėjantis vėjas', 'Kylantis vėjas', 'Išblaškantis vėjas', 'Šakotas žaibas', 'Skustuvo vėjas', 'Pavogtas kvapas', 'Dangaus akis', 'Vėjo permaina'],
+  ['Saulės ietis', 'Aušra', 'Prizmė', 'Zenitas', 'Išrišimas', 'Akinanti žymė', 'Šokanti šviesa', 'Tyriausias spindulys', 'Auksinis troškulys', 'Vidurdienis', 'Veidrodžių šviesa'],
+  ['Nakties adata', 'Užtemimas', 'Ilgas šešėlis', 'Tirštėjanti tamsa', 'Tamsus sandoris', 'Dėlės ženklas', 'Šliaužianti tamsa', 'Tylusis durklas', 'Vampyro bučinys', 'Juodas nuosprendis', 'Šešėlio žingsnis'],
 ];
 const TWINS = ['Magmos ietis', 'Ugnies audra', 'Saulės atgimimas', 'Pragaro žymė', 'Klampynė', 'Vandens stulpas', 'Šventas vanduo', 'Bedugnės potvynis', 'Krištolo dyglys', 'Kapų drebėjimas', 'Dangaus griaustinis', 'Vaiduoklių vėjas'];
 const SKILL = [['Mokinys', 'Padaro nuoširdžių klaidų'], ['Žinovas', 'Pagalvoja, ką atsakysi'], ['Archimagas', 'Mato kelias gijas į priekį']];
@@ -150,7 +153,7 @@ export const spellName = c => c.el2 !== undefined ? lang === 'lt' ? `${GEN[c.el]
 export function describeLT(e, { nm, Nm, is, cardName }) {
   const P = e.p === undefined ? '' : Nm(e.p), on = e.victim === undefined ? '' : nm(e.victim);
   switch (e.t) {
-    case 'cast': return `${P} ${is(e.p, 'meta', 'meti')} kortą <b>${E.CARDS[e.card].name}</b>${e.rel === 'open' ? `. Kerų pradžia: ${e.to}` : ` ir ${{ fuel: is(e.p, 'sustiprina', 'sustiprini'), quench: is(e.p, 'gesina', 'gesini'), neutral: is(e.p, 'pakeičia', 'pakeiti') }[e.rel]} kerus, ${e.from} → ${e.to}`}.`;
+    case 'cast': return `${P} ${is(e.p, 'meta', 'meti')} kortą <b>${E.CARDS[e.card].name}</b>${e.rel === 'open' ? `. Kerų pradžia: ${e.to}` : ` ir ${{ fuel: is(e.p, 'sustiprina', 'sustiprini'), quench: is(e.p, 'gesina', 'gesini'), neutral: is(e.p, 'pakeičia', 'pakeiti') }[e.rel]} kerus, ${e.from} → ${e.to}`}.${e.target !== undefined ? ` ${P} ir ${nm(e.target)} apsikeičia vietomis.` : ''}`;
     case 'spark': return `<b>${E.SPARKS[e.el].name}:</b> ${[`kerai sustiprėja dar ${R.flare}`, `${nm(e.p)} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}`, `${nm(e.p)} ${is(e.p, 'gauna', 'gauni')} skydą ${R.bulwark}`, `${on} ${is(e.victim, 'netenka', 'netenki')} kortos`, 'senesnės žymės nuvalytos', `${nm(e.p)} ${is(e.p, 'pavagia', 'pavagi')} ${livesA(e.n)}. Auka: ${on}`][e.el]}.`;
     case 'power': return `<b>${P}: pabunda galia ${E.POWERS[e.race].name}!</b> ${E.POWERS[e.race].text}${e.n ? ` ${P} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}.` : ''}`;
     case 'pass': return e.guard !== undefined ? `${P} ${is(e.p, 'ginasi', 'giniesi')}. Skydu virsta ${cardName(e.guard)}.`

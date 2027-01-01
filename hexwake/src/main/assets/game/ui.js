@@ -93,6 +93,8 @@ function tagsHTML(p, i) {
   if (p.seal >= 0) t.push(`<span class="seal">${i === me ? E.CARDS[p.seal].name : T('Seal')}</span>`);
   if (v.silence === i) t.push(E.ARCANA[E.SILENCE].name);
   if (v.toll === i) t.push(E.ARCANA[E.TOLL].name);
+  if (p.haste) t.push(E.ARCANA[E.QUICK].name);
+  if (v.crown === i) t.push(E.ARCANA[E.CROWN].name);
   if (p.bloom) t.push(T('Bloom {0}', p.bloom));
   if (p.blight) t.push(T('Blight'));
   if (p.bond >= 0) t.push(T('Bond: {0}', esc(nm(p.bond))));
@@ -111,7 +113,7 @@ function hitHTML(sp, i, maybe) {
 
 const canAct = () => s && !busy && s.phase !== 'over' && s.players[s.turn].human && s.turn === me && s.players[me].alive;
 const haunting = () => s && !busy && s.phase === 'haunt' && s.turn === me && s.players[me].human;
-const needsTarget = id => E.isSpell(id) ? E.CARDS[id].form === E.BOLT : !!E.ARCANA[E.CARDS[id].arcana].target;
+const needsTarget = id => E.isSpell(id) ? [E.BOLT, E.TRADE].includes(E.CARDS[id].form) : !!E.ARCANA[E.CARDS[id].arcana].target;
 function usable(id) {
   if (!canAct()) return true;
   if (E.isSpell(id)) return E.matches(s, me, id);
@@ -121,7 +123,7 @@ function usable(id) {
 function foresee() {
   if (sel === null || !canAct() || !usable(sel)) return null;
   const c = E.CARDS[sel];
-  if (E.isSpell(sel)) return c.form === E.BOLT || c.form === E.SHIFT ? null : E.weave(s, me, act(sel));
+  if (E.isSpell(sel)) return needsTarget(sel) || c.form === E.SHIFT ? null : E.weave(s, me, act(sel));
   if (c.arcana === E.VEIL) return E.unveil(s, me);
   return c.arcana === E.PRICE ? { ...s.spell, amt: s.spell.amt + E.RULES.priceGrow } : null;
 }
@@ -181,53 +183,57 @@ function actions() {
 // ---------- table
 let lastKey = '';
 const embers = `<div class="embers">${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 9) % 97}%;animation-duration:${9 + i * 5 % 8}s;animation-delay:-${i * 2.3}s"></i>`).join('')}</div>`;
-// Who plays when, starting from whoever is playing now. Rooted players lose their turn, so they have no place in it.
+// Who plays when, starting from whoever is playing now: first everyone who still has to answer the hex,
+// then the rest. Rooted players lose their turn, so they have no place in it.
 function queue() {
-  const n = v.players.length, from = v.phase === 'haunt' ? v.leader : v.turn;
-  return Array.from({ length: n }, (_, k) => (from + k * v.dir + n * n) % n).filter(i => v.players[i].alive && (i === from || !v.players[i].rooted));
+  const n = v.ring.length, from = v.phase === 'haunt' ? v.leader : v.turn, at = v.ring.indexOf(from);
+  const all = Array.from({ length: n }, (_, k) => v.ring[(at + k * v.dir + n * n) % n]).filter(i => v.players[i].alive && (i === from || !v.players[i].rooted));
+  const done = i => i !== from && v.spell && (v.spell.last === i || v.players[i].passed === 1);
+  return [...all.filter(i => !done(i)), ...all.filter(done)];
 }
 function placeHTML(line, i) {
   const k = line.indexOf(i);
   if (k < 0 || v.phase === 'over') return '';
-  return `<span class="place ${k ? '' : 'now'}">${v.phase === 'haunt' ? k + 1 : k === 0 ? T('Now') : k === 1 ? T('Next') : k + 1}</span>`;
+  return `<span class="place ${k ? k === 1 ? 'next' : '' : 'now'}">${v.phase === 'haunt' ? k + 1 : k === 0 ? T('Now') : k === 1 ? T('Next') : k + 1}</span>`;
 }
 // A portrait with a band: who wove last, and who has passed. A faded pass came before the last change, so it no longer counts.
 function faceHTML(p, i) {
   const last = v.spell && v.spell.last === i, k = !p.alive || !v.spell ? '' : last ? 'cast' : p.passed === 1 ? 'out' : p.passed === 2 ? 'was' : '';
   return `<span class="pw ${k}">${A.portrait(p.race)}${k ? `<span class="band">${last ? T('Cast') : T('Passed')}</span>` : ''}</span>`;
 }
+const digits = n => n > 9999 ? ' d5' : n > 999 ? ' d4' : n > 99 ? ' d3' : '';   // healing has no limit, so the number may need to shrink
 // Who played a strand: their face sits on the corner of it.
 const by = c => `<img class="by ${c.by === me ? 'me' : ''}" src="art/race-${v.players[c.by].race}.webp" alt="">`;
-// After a redraw, let every seat glide from where it was to where it is now.
+// Seats stand still. When a card makes players change places, they glide there.
 function glide(was) {
   if (!was.size || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   for (const el of document.querySelectorAll('.rivals .seat')) {
     const dx = (was.get(el.dataset.seat) ?? 0) - el.getBoundingClientRect().x;
     if (!was.has(el.dataset.seat) || Math.abs(dx) < 2) continue;
-    el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: fast ? 0 : setup.quick ? 260 : 420, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: fast ? 0 : setup.quick ? 450 : 900, easing: 'cubic-bezier(.3,.7,.3,1)' });
   }
 }
 
 function render() {
   if (screen !== 'table') return;
   if (sel !== null && !s.players[me].hand.includes(sel)) sel = null;   // it has been played or lost
-  // Rivals stand in playing order, whoever is next to act on the left. The fallen go last.
-  const n = v.players.length, from = v.phase === 'haunt' ? v.leader : v.turn, line = queue();
-  const order = Array.from({ length: n }, (_, k) => (from + k * v.dir + n * n) % n).filter(i => i !== me).sort((a, b) => v.players[b].alive - v.players[a].alive);
+  // Rivals sit where they sit at the table, clockwise from you. Only the labels move, unless a card moves the players.
+  const at = v.ring.indexOf(me), line = queue();
+  const order = [...v.ring.slice(at + 1), ...v.ring.slice(0, at)];
   const was = new Map([...document.querySelectorAll('.rivals .seat')].map(el => [el.dataset.seat, el.getBoundingClientRect().x]));
   if (!canAct()) aiming = false;
-  const next = foresee(), picking = aiming || canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && !aiming && E.isSpell(sel);
+  const next = foresee(), picking = aiming || canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && !aiming && E.isLegal(s, act(sel, { target: me }));
   const sp = v.spell, shown = next || sp, p = v.players[me], storm = E.stormBonus(v.round);
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null;
   app.innerHTML = `<div class="table">${embers}
     <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.living(v).length - 1 - v.passes > 1 ? T(', lands in {0} passes', E.living(v).length - 1 - v.passes) : T(', lands in 1 pass') : ''}</span><button data-do="log">${T('Log')}</button></div>
-    <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
+    <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life${digits(q.life)}">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
     <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${next ? T(', was {0}', sp.amt) : ''}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
       : `<div class="hex idle"><img class="rim" src="art/hex.webp" alt=""><div class="none" style="position:relative;color:var(--soft);max-width:60%">${T('No hex yet.')}<br>${esc(Nm(v.leader))} ${lang === 'lt' ? verb(v.leader, 'pradeda', 'pradedi') : verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
     <div class="chain">${Array.from({ length: E.RULES.strands }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === 6 ? T('Final') : ''}</div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}${by(c)}</div>`; const d = E.CARDS[c.card]; return `<div class="on" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" title="${esc(named(v.players[c.by].name))}">${A.elemIcon(d.el, '#fff')}${d.el2 === undefined ? A.formIcon(d.form, '#fff') : A.elemIcon(d.el2, '#fff')}${by(c)}</div>`; }).join('')}</div>
     <div class="say" aria-live="polite">${sel !== null && canAct() ? preview() : hint()}</div>
-    <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life">${p.life}</span><span class="r"><b>${esc(named(p.name))}</b>${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
+    <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life${digits(p.life)}">${p.life}</span><span class="r"><b>${esc(named(p.name))}</b>${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
     <div class="hand">${p.hand.map(id => cardHTML(id, usable(id))).join('')}</div></div>
     <div class="acts">${actions()}</div><svg id="beams"></svg></div>`;
   lastKey = key;
@@ -277,14 +283,14 @@ function seatInfo(i) {
   if (p.chill || p.chillNext) notes.push(T('<b>Chill:</b> {0}', E.BRANDS[1].text));
   if (p.rooted || p.rootNext) notes.push(T('<b>Root:</b> {0}', E.BRANDS[2].text));
   if (p.dazzled && i !== me) notes.push(T('<b>Dazzled, hand face up:</b> {0}.', p.hand.map(cardName).join(', ')));
-  openSheet(`<div class="who">${A.portrait(p.race)}<div><h2>${esc(named(p.name))}</h2>${T('{0}, {1} of {2} life, {3} cards', r.name, p.life, p.max, p.hand.length)}</div></div><p><b>${T('Boon.')}</b> ${r.boon}</p><p><b>${T('Flaw.')}</b> ${r.flaw}</p><p><b>${T('Power, {0}.', E.POWERS[p.race].name)}</b> ${E.POWERS[p.race].text} ${p.spent ? T('Already used.') : E.awake(p) ? T('Awake now.') : T('Wakes at {0} life.', Math.floor(p.max / 2))}</p><ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>`);
+  openSheet(`<div class="who">${A.portrait(p.race)}<div><h2>${esc(named(p.name))}</h2>${T('{0}, {1} life, started with {2}, {3} cards', r.name, p.life, p.max, p.hand.length)}</div></div><p><b>${T('Boon.')}</b> ${r.boon}</p><p><b>${T('Flaw.')}</b> ${r.flaw}</p><p><b>${T('Power, {0}.', E.POWERS[p.race].name)}</b> ${E.POWERS[p.race].text} ${p.spent ? T('Already used.') : E.awake(p) ? T('Awake now.') : T('Wakes at {0} life.', Math.floor(p.max / 2))}</p><ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>`);
 }
 
 function describe(e) {   // one line for each event, used by the log and the result sheet
   if (lang === 'lt') return describeLT(e, { nm: i => esc(nm(i)), Nm: i => esc(Nm(i)), is: verb, cardName });
   const P = () => esc(Nm(e.p));
   switch (e.t) {
-    case 'cast': return `${P()} ${verb(e.p, 'casts', 'cast')} <b>${E.CARDS[e.card].name}</b> and ${change(e).replace(/^(\w+)s /, (m, w) => isYou(e.p) ? (w === 'quenche' ? 'quench' : w) + ' ' : m)}.`;
+    case 'cast': return `${P()} ${verb(e.p, 'casts', 'cast')} <b>${E.CARDS[e.card].name}</b> and ${change(e).replace(/^(\w+)s /, (m, w) => isYou(e.p) ? (w === 'quenche' ? 'quench' : w) + ' ' : m)}${e.target !== undefined ? `, trading places with ${esc(nm(e.target))}` : ''}.`;
     case 'spark': { const k = E.SPARKS[e.el], V = esc(nm(e.victim));
       return `<b>${k.name}:</b> ${[`the hex flares ${E.RULES.flare} higher`, `${nm(e.p)} ${verb(e.p, 'heals', 'heal')} ${e.n}`, `${nm(e.p)} ${verb(e.p, 'gains', 'gain')} ${E.RULES.bulwark} guard`, `${V} ${verb(e.victim, 'loses', 'lose')} a card`, 'older brands are gone', `${e.n} life taken from ${V}`][e.el]}.`; }
     case 'power': return `<b>${P()} ${verb(e.p, 'awakens', 'awaken')}: ${E.POWERS[e.race].name}!</b> ${E.POWERS[e.race].text}${e.n ? ` ${P()} ${verb(e.p, 'heals', 'heal')} ${e.n}.` : ''}`;
@@ -359,6 +365,7 @@ async function perform(a) {
     if (a.type === 'cast') {
       for (const q of v.players) if (q.passed) q.passed = 2;
       v.spell = settled.spell || { ...E.weave(before, before.turn, a) };
+      if (E.CARDS[a.card].form === E.TRADE) v.ring = s.ring;
       v.chain.push({ card: a.card, by: before.turn });
       v.players[before.turn].hand = v.players[before.turn].hand.filter(c => c !== a.card);
     }

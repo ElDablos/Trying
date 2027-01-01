@@ -2,7 +2,9 @@
 import * as E from '../src/main/assets/game/engine.js';
 import { LEVELS } from '../src/main/assets/game/ai.js';
 // optional 4th argument: rule overrides as JSON, 5th: player counts, e.g. '{"life":30}' 3,4
-Object.assign(E.RULES, JSON.parse(process.argv[4] || '{}'));
+// "races": [life change for each race] works too
+const { races: lives, ...over } = JSON.parse(process.argv[4] || '{}');
+Object.assign(E.RULES, over); lives?.forEach((x, i) => { E.RACES[i].life = x; });
 const counts = (process.argv[5] || '2,3,4,5').split(',').map(Number), offset = +process.argv[6] || 0;
 const N = +process.argv[2] || 400, lv = +(process.argv[3] ?? 1);
 const pick = E.shuffle;

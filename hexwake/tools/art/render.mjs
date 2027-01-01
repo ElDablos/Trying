@@ -9,7 +9,7 @@ const { chromium } = createRequire(process.env.PW_ROOT || '/opt/node-tools/')('p
 mkdirSync(out, { recursive: true });
 const jobs = [], els = ['fire', 'water', 'earth', 'air', 'light', 'shadow'], forms = ['bolt', 'nova', 'shift', 'swell', 'invert', 'brand'];
 els.forEach((e, i) => forms.forEach((f, j) => jobs.push({ name: `${e}-${f}`, w: 360, h: 500, u: { el: i, form: j, seed: 3 + i * 7 + j * 13, kind: 0 } })));
-els.forEach((e, i) => ['chain', 'pierce', 'leech', 'judge'].forEach((f, j) => jobs.push({ name: `${e}-${f}`, w: 360, h: 500, u: { el: i, form: 6 + j, seed: 5 + i * 11 + j * 17, kind: 0 } })));
+els.forEach((e, i) => ['chain', 'pierce', 'leech', 'judge', 'trade'].forEach((f, j) => jobs.push({ name: `${e}-${f}`, w: 360, h: 500, u: { el: i, form: 6 + j, seed: 5 + i * 11 + j * 17, kind: 0 } })));
 TWINS.forEach(([a, b2, f], i) => jobs.push({ name: `twin-${i}`, w: 360, h: 500, u: { el: a, two: b2 + 1, form: f, seed: 101 + i * 9, kind: 0 } }));
 jobs.push(...shapes.map(x => ({ seed: 1, ...x })), { name: 'hall', w: 640, h: 1280, q: .72, u: { kind: 2, seed: 5 } });
 const pick = process.argv[2], todo = jobs.filter(j => !pick || new RegExp(pick).test(j.name));

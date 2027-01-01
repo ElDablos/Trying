@@ -12,20 +12,20 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 
 ## Pasiruošimas
 
-Žaidžia nuo 2 iki 5 žaidėjų. Kiekvienas pasirenka rasę ir gauna 5 kortas iš vienos bendros 144 kortų kaladės. Kuo daugiau žaidėjų, tuo stipresni smūgiai, todėl visi pradeda su daugiau gyvybių.
+Žaidžia nuo 2 iki 5 žaidėjų. Kiekvienas pasirenka rasę ir gauna 5 kortas iš vienos bendros 156 kortų kaladės. Kuo daugiau žaidėjų, tuo stipresni smūgiai, todėl visi pradeda su daugiau gyvybių. Tai tik pradžia: **gydymas neturi ribos**, ir gyvybių gali sukaupti tiek, kiek pavyks.
 
 | Žaidėjai | Pradinės gyvybės |
 |---|---|
-| 2 | 25 |
-| 3 | 27 |
-| 4 | 29 |
-| 5 | 31 |
+| 2 | 40 |
+| 3 | 45 |
+| 4 | 50 |
+| 5 | 55 |
 
-Kaladėje yra 108 burtai ir 36 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos.
+Kaladėje yra 114 burtų ir 42 arkanos. Kai žaidžiate dviese, išimkite Spąstus, Ištrėmimą, Pašaukimą, Karuselę ir Prieš laikrodį. Kai ji baigiasi, sumaišomos išmestos kortos.
 
 ## Burtai
 
-Kiekvienas burtas turi **stichiją**, **formą** ir **stiprumą** nuo 1 iki 5. Kiekvieno stichijos ir šešių įprastų formų derinio yra dvi kortos, ir viena jų 2 stipresnė už kitą. Keturių retų formų ir dvynių burtai yra tik po vieną.
+Kiekvienas burtas turi **stichiją**, **formą** ir **stiprumą** nuo 1 iki 5. Kiekvieno stichijos ir šešių įprastų formų derinio yra dvi kortos, ir viena jų 2 stipresnė už kitą. Penkių retų formų ir dvynių burtai yra tik po vieną.
 
 ### Stichija lemia skaičių
 
@@ -68,8 +68,9 @@ Jei sumažini kerus iki 0, jie **užgęsta**. Raundas iškart baigiasi, niekas n
 | Žymė | Pririšk prie kerų savo kortos blogybę. Žymės kaupiasi. |
 | Grandinė | Reta. Visi, esantys šalia taikinių, irgi tampa taikiniais, tik ne tu. |
 | Dūris | Reta. Kol niekas nepakeitė šių kerų, apsauga ir skydas jų žalos nesustabdo. |
-| Dėlė | Reta. Jei šis burtas liks paskutinis, pasigydysi pusę varžovams padarytos žalos, iki 8. |
+| Dėlė | Reta. Jei šis burtas liks paskutinis, pasigydysi pusę varžovams padarytos žalos. |
 | Teismas | Reta. Nutaikyk kerus į varžovą, kuris turi daugiausia gyvybių. Jei tokių keli, kerai taiko į visus juos. |
+| Mainai | Reta. Susikeisk su varžovu vietomis ir prie stalo, ir po kerais. |
 
 ### Dvynių burtai
 
@@ -97,13 +98,22 @@ Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
 
 ### Kas ką padarė
 
-Žaidėjai ekrane stovi ėjimų tvarka, o užrašas po kiekvienu rodo, kada jo eilė. Juostelė ant portreto rodo, kaip greitai kerai suveiks:
+Kiekvienas žaidėjas turi savo vietą ir joje lieka. Užrašas po kiekvienu rodo, kada jo eilė: **Dabar**, **Toliau**, tada 3, 4 ir 5. Į kitą vietą žaidėją gali perkelti tik korta. Juostelė ant portreto rodo, kaip greitai kerai suveiks:
 
 - **Metė**, auksinė: šis žaidėjas paskutinis pakeitė kerus. Jie suveiks, kai visi kiti pasuos.
 - **Pasas**, ryškus: žaidėjas pasavo dėl dabartinių kerų.
 - **Pasas**, blankus: žaidėjas pasavo anksčiau šį raundą, bet kerai nuo tada pasikeitė. Tas pasas nebegalioja.
 
 Maži veidai ant gijų rodo, kas kurią kortą žaidė, o skaičius ant kortelės prie portreto rodo, kiek kortų žaidėjas turi rankoje.
+
+### Eilės keitimas
+
+Kai kurios kortos perkelia žaidėjus į kitas vietas, praleidžia jų ėjimą arba apsuka eilę. Nauja vieta lieka iki žaidimo pabaigos, kol jos nepakeičia kita korta.
+
+- Į kiekvienus kerus visi vis tiek atsako po kartą. Kas dėl jų pasavo arba juos metė, tas vėl klausiamas tik tada, kai kerai pasikeičia, kad ir kur sėdėtų.
+- **Mainai** apkeičia ir pavojų. Jei kerai taiko į tave, o į varžovą ne, po mainų jie taiko į varžovą.
+- Poslinkis ir Grandinė žiūri į dabartines vietas, todėl persėdimas gali pakeisti, ką jie pasieks.
+- Kai lieka tik du žaidėjai, vien eilę keičiančios kortos nieko nedaro, bet vis tiek tinka skydui.
 
 ## Septynios gijos
 
@@ -181,17 +191,23 @@ Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėj
 | Geležinė tyla | Apeiga, gudrybė | Iki raundo pabaigos varžovai negali žaisti arkanų. |
 | Laukinis likimas | Apeiga, gudrybė | Išmesk visą ranką ir paimk naują, 1 korta didesnę. |
 | Mirties rinkliava | Apeiga, gudrybė | Iki raundo pabaigos kiekvienas pasuojantis varžovas praranda 2 gyvybes. Pribaigti ji negali. |
+| Spąstai | Apeiga, gudrybė | Pasirinktas varžovas šį raundą praleidžia kitą savo ėjimą. Tai laikoma pasu. |
+| Ištrėmimas | Apeiga, gudrybė | Pasirinktas varžovas persėda į vietą prieš tave, todėl žais paskutinis. |
+| Pašaukimas | Apeiga, gudrybė | Pasirinktas varžovas persėda iškart po tavęs, todėl žais kitas. |
+| Karuselė | Apeiga, gudrybė | Visi varžovai atsitiktinai apsikeičia vietomis. |
+| Pagreitis | Apeiga, gudrybė | Po kito savo burto šį ėjimą iškart žaisi dar kartą. |
+| Pavogta karūna | Apeiga, gudrybė | Kitą raundą pradedi tu. |
 
 ## Rasės
 
 | Rasė | Privalumas | Trūkumas |
 |---|---|---|
-| Žarijonis | Pradeda su 4 gyvybėmis daugiau. Ugnies kortos 2 stipresnės. | Vanduo žeidžia 1 stipriau. |
-| Mariūnas | Rankoje laiko 6 kortas. | Pradeda su 4 gyvybėmis mažiau. Oras žeidžia 2 stipriau. |
-| Akmengimis | Burtai žeidžia 1 silpniau. | Niekada negali keisti kortos. |
-| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. | Pradeda su 8 gyvybėmis mažiau. |
-| Aušrininkas | Pradeda su 1 gyvybe daugiau. Gydantys burtai duoda 5 daugiau. | Šešėlis žeidžia 1 stipriau. |
-| Šešėlininkas | Pasigydo 1, kai kerai padaro žalos, o paskutinė gija buvo jo. | Gydantys burtai gydo perpus silpniau. |
+| Žarijonis | Pradeda su 12 gyvybių daugiau. Ugnies kortos 2 stipresnės. | Vanduo žeidžia 1 stipriau. |
+| Mariūnas | Rankoje laiko 6 kortas. | Pradeda su 10 gyvybių mažiau. Oras žeidžia 2 stipriau. |
+| Akmengimis | Burtai žeidžia 2 silpniau. | Niekada negali keisti kortos. |
+| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. | Pradeda su 18 gyvybių mažiau. |
+| Aušrininkas | Pradeda su 3 gyvybėmis daugiau. Gydantys burtai duoda 5 daugiau. | Šešėlis žeidžia 1 stipriau. |
+| Šešėlininkas | Pasigydo 3, kai kerai padaro žalos, o paskutinė gija buvo jo. | Gydantys burtai gydo perpus silpniau. |
 
 ## Kai kerai suveikia
 
@@ -200,7 +216,7 @@ Viskas vyksta tokia tvarka:
 1. Apskaičiuojamas kiekvieno taikinio skaičius: pirma ženklas, tada rasė, tada skydas.
 2. Atsako antspaudai. Jei keli galėtų pavogti arba sugadinti tą patį gydymą, pirmas veikia paskutinio kerus pakeitusio žaidėjo antspaudas, tada kiti pagal laikrodžio rodyklę. Vienas antspaudas atsako į vieno žaidėjo gydymą, pradedant nuo didžiausio.
 3. Veidrodinė oda padalija žalą arba Dyglių apsiaustas ją sumažina, tada Kraujo ryšys nukopijuoja tai, kas liko.
-4. Visi gauna arba praranda gyvybes. Pasigydyti virš pradinio skaičiaus negalima. Kerų gydymas užgesina ir Nudegimą.
+4. Visi gauna arba praranda gyvybes. Kerų gydymas užgesina ir Nudegimą.
 5. Suveikia Paskutinis atodūsis, tada Fenikso antspaudai, tada žymės, siurbimas ir dėlė.
 6. Kas turi 0 gyvybių, iškrinta. Jei taip neliktų nė vieno, paskutinis kerus pakeitęs žaidėjas išlieka su 1 gyvybe.
 
@@ -210,7 +226,7 @@ Iškritęs žaidėjas lieka vaiduokliu. Kiekvieno raundo pradžioje kiekvienas v
 
 ## Audra
 
-Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą dar 1 stipresni. Todėl žaidimai neužsitęsia.
+Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą dar 1 stipresni. Nuo 8 raundo audra įsisiautėja ir kas raundą sustiprėja 3. Kad ir kiek gyvybių sukaupsi, amžinai jų neužteks.
 
 ## Patarimai
 
@@ -220,5 +236,6 @@ Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą 
 - **Sužeistų varžovų nekliudyk arba juos pribaik.** Likus pusei gyvybių jie gauna papildomą kortą ir savo galią.
 - **Gesink anksti, stiprink vėlai.** Į mažus kerus galima nekreipti dėmesio. Į didelius atsakyti būtina.
 - **Nežinomas antspaudas keičia visą stalą.** Varžovai, įtariantys Pavogtą malonę, nustoja gydytis.
+- **Perkelk pavojų, o ne skaičių.** Laiku panaudoti Mainai, Ištrėmimas arba Spąstai geriau už stipresnį burtą.
 - **Žiūrėk, kas kur sėdi.** Grandinė kliudo taikinio kaimynus, o teismas medžioja pirmaujantį.
 - **Stebėk ženklus.** Apsauga padaro tave saugiu poslinkio taikiniu, o silpnybė sustiprina ir gydymą.

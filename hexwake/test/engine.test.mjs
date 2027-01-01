@@ -11,7 +11,7 @@ const arc = k => 72 + k * 2;
 function table(n = 4, races = [0, 0, 0, 0, 0]) {
   const s = E.newGame(Array.from({ length: n }, (_, i) => ({ name: 'P' + i, race: races[i] })), 5);
   s.leader = s.turn = 0;
-  s.players.forEach(p => { p.omen = { kind: 'warded', el: -1 }; p.life = 25; });
+  s.players.forEach(p => { p.omen = { kind: 'warded', el: -1 }; p.life = 25; p.max = 29; });
   return s;
 }
 const give = (s, i, ...ids) => { s.players[i].hand = ids; };
@@ -19,9 +19,9 @@ const hex = (s, o) => { s.phase = 'weave'; s.spell = { el: 1, form: 3, amt: 6, h
 const find = (ev, t) => ev.filter(e => e.t === t);
 const passAll = s => { const r = s.round; let ev = []; while (s.round === r && s.phase !== 'over') ev = ev.concat(E.apply(s, { type: 'pass' })); return ev; };
 
-test('the deck is 144 cards and every common pairing appears twice', () => {
-  assert.equal(E.CARDS.length, 144);
-  assert.equal(E.CARDS.filter(c => E.isSpell(c.id)).length, 108);
+test('the deck is 156 cards and every common pairing appears twice', () => {
+  assert.equal(E.CARDS.length, 156);
+  assert.equal(E.CARDS.filter(c => E.isSpell(c.id)).length, 114);
   assert.deepEqual([...new Set(E.CARDS.slice(0, 72).map(c => c.power))].sort(), [1, 2, 3, 4, 5]);
 });
 
@@ -222,7 +222,7 @@ test('ghosts flip one omen each before the round opens', () => {
   assert.equal(s.phase, 'open'); assert.equal(s.turn, leader);
 });
 
-test('full games always finish with all 144 cards accounted for', () => {
+test('full games always finish with every card accounted for', () => {
   for (let g = 0; g < 600; g++) {
     const n = 2 + g % 4, s = E.newGame(Array.from({ length: n }, (_, i) => ({ name: '' + i, race: (g + i) % 6 })), g, { ghosts: g % 3 > 0 });
     let guard = 3000;
@@ -230,8 +230,8 @@ test('full games always finish with all 144 cards accounted for', () => {
       assert.ok(guard--, 'game never ended');
       E.apply(s, LEVELS[g % 10 ? 0 : 1].move(s));
       const all = [...s.deck, ...s.discard, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
-      assert.equal(new Set(all).size, 144); assert.equal(all.length, 144);
-      for (const p of s.players) assert.ok(p.life >= 0 && p.life <= p.max && p.alive === p.life > 0);
+      assert.equal(new Set(all).size, n > 2 ? 156 : 151); assert.equal(all.length, n > 2 ? 156 : 151);
+      for (const p of s.players) assert.ok(p.life >= 0 && p.alive === p.life > 0);
     }
   }
 });
@@ -252,14 +252,14 @@ test('the rulebook quotes the real numbers', () => {
 });
 
 // ---- rare forms, twins and relics
-const rare = (el, form) => 120 + el * 4 + form - 6, twin = k => 108 + k, relic = k => 84 + k;
+const rare = (el, form) => 126 + el * 5 + form - 6, twin = k => 114 + k, relic = k => 84 + k;
 const weave = (s, i, id, x = {}) => E.weave(s, i, { card: id, target: 0, dir: 1, ...x });
 
 test('card ids are where the tests and lessons expect them', () => {
   E.CARDS.forEach((c, i) => assert.equal(c.id, i));
   for (const k of E.ARCANA.keys()) assert.equal(E.CARDS[k < 12 ? arc(k) : relic(k)].arcana, k);
   for (let k = 0; k < 12; k++) { const c = E.CARDS[twin(k)]; assert.equal(c.twin, k); assert.notEqual(E.ELEMENTS[c.el].opposite, c.el2); }
-  for (let el = 0; el < 6; el++) for (let f = 6; f < 10; f++) { const c = E.CARDS[rare(el, f)]; assert.deepEqual([c.el, c.form], [el, f]); }
+  for (let el = 0; el < 6; el++) for (let f = 6; f < 11; f++) { const c = E.CARDS[rare(el, f)]; assert.deepEqual([c.el, c.form], [el, f]); }
 });
 
 test('Chain spreads to neighbours, never to the caster', () => {
@@ -278,10 +278,10 @@ test('Pierce ignores wards and guards until the hex changes', () => {
   assert.equal(E.impact(s, { ...s.spell, heal: true }, 1) || 0, 0, 'a ward still blocks healing');
 });
 
-test('Leech heals the last weaver for half the harm, capped', () => {
-  for (const [amt, got] of [[6, 3], [40, E.RULES.leechCap]]) {
+test('Leech heals the last weaver for half the harm, with no ceiling', () => {
+  for (const [amt, got] of [[6, 3], [40, 20]]) {
     const s = table(4, [1, 1, 1, 1]); hex(s, { form: E.LEECH, amt, targets: [1], last: 0 }); s.turn = 1;
-    s.players[0].life = 10; s.players[0].max = 25; s.players[1].life = 50;
+    s.players[0].life = 10; s.players[0].max = 25; s.players[1].life = 60;
     passAll(s); assert.equal(s.players[0].life, 10 + got);
   }
 });
@@ -311,7 +311,7 @@ test('relics do what they say', () => {
   [s] = play(E.VEIL, s => { s.spell.targets = [1, 2]; }); assert.deepEqual(s.spell.targets, [2]);
   assert.throws(() => play(E.VEIL, s => { s.spell.targets = [2]; }), /Illegal/);
   assert.throws(() => play(E.VEIL, s => { s.players[1].life = 3; }), /Illegal/);
-  [s] = play(E.WIDDER); E.apply(s, { type: 'pass' }); assert.equal(s.turn, 0); passAll(s); assert.equal(s.dir, 1, 'back to normal next round');
+  [s] = play(E.WIDDER); E.apply(s, { type: 'pass' }); assert.equal(s.turn, 3, 'skips the weaver'); passAll(s); assert.equal(s.dir, 1, 'back to normal next round');
   [s] = play(E.FATES, s => { s.players[2].omen = { kind: 'exposed', el: 3 }; }, { target: 2 }); assert.equal(s.players[1].omen.kind, 'exposed'); assert.equal(s.players[2].omen.kind, 'warded');
   [s] = play(E.GOAT, undefined, { target: 3 }); assert.deepEqual(s.spell.targets, [1, 3]);
   assert.throws(() => play(E.GOAT, s => { s.spell.targets = [1, 3]; }, { target: 3 }), /Illegal/);
@@ -327,4 +327,53 @@ test('Coat of Thorns and Last Breath answer the last weaver', () => {
   passAll(s); assert.deepEqual([s.players[1].life, s.players[0].life, s.players[1].seal], [19, 22, -1]);
   const q = table(4, [1, 1, 1, 1]); hex(q, { last: 0, targets: [1], amt: 9 }); q.turn = 1; q.players[1].life = 5; q.players[1].seal = relic(E.BREATH); q.players[0].life = 7;
   const ev = passAll(q); assert.deepEqual([q.players[0].alive, q.players[1].alive], [false, false]); assert.equal(find(ev, 'fall').length, 2);
+});
+
+test('healing stacks without a limit', () => {
+  const s = table(4, [1, 1, 1, 1]); hex(s, { heal: true, amt: 900, targets: [1], last: 0 }); s.turn = 1;
+  passAll(s); assert.equal(s.players[1].life, 925);
+});
+
+// ---- moving players around
+const act = (s, k, x = {}) => { give(s, s.turn, relic(k), card(1, 0), card(1, 3)); return E.apply(s, { type: 'arcana', card: relic(k), ...x }); };
+const line = s => { const a = [s.turn]; for (let i = E.nextSeat(s, s.turn, s.dir); i !== s.turn; i = E.nextSeat(s, i, s.dir)) a.push(i); return a; };
+
+test('Trade swaps seats and the danger', () => {
+  const s = table(5, [1, 1, 1, 1, 1]); hex(s, { targets: [1, 2], last: 0 }); s.turn = 1; give(s, 1, rare(1, E.TRADE));
+  E.apply(s, { type: 'cast', card: rare(1, E.TRADE), target: 3 });
+  assert.deepEqual(s.ring, [0, 3, 2, 1, 4]); assert.deepEqual(s.spell.targets, [2, 3]); assert.equal(s.turn, 4, 'play goes on from the new seat');
+  assert.ok(!E.isLegal(s, { type: 'cast', card: rare(1, E.TRADE), target: 4 }));
+  const o = table(4); give(o, 0, rare(1, E.TRADE)); E.apply(o, { type: 'cast', card: rare(1, E.TRADE), target: 1 });
+  assert.deepEqual([o.spell.targets, o.turn], [[2], 2], 'an opening Trade aims at the new neighbour');
+});
+
+test('Banish, Beckon and Carousel reseat rivals in both directions', () => {
+  for (const dir of [1, -1]) {
+    const on = () => { const s = table(5); hex(s, { last: 4 }); s.turn = 0; s.dir = dir; return s; };
+    let s = on(); act(s, E.BANISH, { target: 2 }); assert.equal(line(s).at(-1), 2);
+    s = on(); act(s, E.BECKON, { target: 2 }); assert.equal(line(s)[1], 2);
+    s = on(); assert.throws(() => act(s, E.BECKON, { target: line(s)[1] }), /Illegal/);
+    s = on(); const was = line(s); act(s, E.CAROUSEL); assert.notDeepEqual(line(s), was); assert.deepEqual(line(s).sort(), [0, 1, 2, 3, 4]);
+  }
+  const s = table(2); hex(s); for (const k of [E.CAROUSEL, E.WIDDER]) { give(s, 0, relic(k)); assert.ok(!E.isLegal(s, { type: 'arcana', card: relic(k) })); }
+});
+
+test('however seats move, everyone answers a hex exactly once', () => {
+  for (const k of [E.WIDDER, E.BANISH, E.BECKON, E.CAROUSEL]) for (let t = 1; t < 5; t++) {
+    const s = table(5, [1, 1, 1, 1, 1]); hex(s, { last: 0, targets: [3] }); s.turn = 1; E.apply(s, { type: 'pass' });
+    const asked = [1], r = s.round; give(s, 2, relic(k)); const a = { type: 'arcana', card: relic(k), ...(E.ARCANA[k].target ? { target: t } : {}) };
+    if (!E.isLegal(s, a)) continue;
+    E.apply(s, a); while (s.round === r) { asked.push(s.turn); E.apply(s, { type: 'pass' }); }
+    assert.deepEqual(asked.sort(), [1, 2, 3, 4], E.ARCANA[k].name);
+  }
+});
+
+test('Snare, Quickening and Stolen Crown', () => {
+  let s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 0; act(s, E.SNARE, { target: 1 }); E.apply(s, { type: 'pass' });
+  assert.deepEqual([s.turn, s.players[1].passed], [2, 1]);
+  s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 0; act(s, E.QUICK);
+  E.apply(s, { type: 'cast', card: card(1, 3) }); assert.equal(s.turn, 0, 'plays again');
+  const r = s.round; E.apply(s, { type: 'pass' }); assert.deepEqual([s.turn, s.passes], [1, 0], 'leaving your own hex alone is not a pass');
+  for (let k = 0; k < 3; k++) { assert.equal(s.round, r); E.apply(s, { type: 'pass' }); } assert.equal(s.round, r + 1);
+  s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 2; act(s, E.CROWN); passAll(s); assert.equal(s.leader, 2); assert.equal(s.crown, -1);
 });

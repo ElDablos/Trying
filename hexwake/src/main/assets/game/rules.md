@@ -12,20 +12,20 @@ There is only ever one spell on the table: **the hex**. Each player in turn may 
 
 ## Setup
 
-Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 144. Bigger tables hit harder, so everyone starts tougher.
+Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 156. Bigger tables hit harder, so everyone starts tougher. This is only where you begin: **healing has no limit**, and your life can climb as high as you can take it.
 
 | Players | Starting life |
 |---|---|
-| 2 | 25 |
-| 3 | 27 |
-| 4 | 29 |
-| 5 | 31 |
+| 2 | 40 |
+| 3 | 45 |
+| 4 | 50 |
+| 5 | 55 |
 
-The deck holds 108 spells and 36 arcana. When it runs out, shuffle the discards.
+The deck holds 114 spells and 42 arcana. With two players, leave out Snare, Banish, Beckon, Carousel and Widdershins. When it runs out, shuffle the discards.
 
 ## Spells
 
-Every spell has an **element**, a **form** and a **power** from 1 to 5. For the six common forms there are two copies of each element and form pairing, one 2 power stronger than the other. The four rare forms and the twin spells exist only once each.
+Every spell has an **element**, a **form** and a **power** from 1 to 5. For the six common forms there are two copies of each element and form pairing, one 2 power stronger than the other. The five rare forms and the twin spells exist only once each.
 
 ### Elements decide the number
 
@@ -68,8 +68,9 @@ If you quench the hex to 0 it **fizzles**. The round ends at once, nobody is hur
 | Brand | Tie your card's affliction to the hex. Brands stack. |
 | Chain | Rare. Everyone beside a target becomes a target too, except you. |
 | Pierce | Rare. Until someone changes this hex, wards and guards cannot stop its harm. |
-| Leech | Rare. If this is the last spell, heal half the harm it does to rivals, up to 8. |
+| Leech | Rare. If this is the last spell, heal half the harm it does to rivals. |
 | Verdict | Rare. Aim the hex at the rival with the most life. A tie aims at all of them. |
+| Trade | Rare. Trade places with a rival, both at the table and under the hex. |
 
 ### Twin spells
 
@@ -97,13 +98,22 @@ When you pass you may also do **one** of these:
 
 ### Who has done what
 
-The players on screen stand in turn order, and the label under each one says when they play. The band on a portrait tells you how close the hex is to landing:
+Every player has a seat and stays in it. The label under each one says when they play: **Now**, **Next**, then 3, 4 and 5. Only a card can move a player to another seat. The band on a portrait tells you how close the hex is to landing:
 
 - **Cast**, in gold: they made the last change to the hex. It lands when everyone else passes.
 - **Passed**, bright: they passed on the hex as it is now.
 - **Passed**, faded: they passed earlier this round, but the hex has changed since. That pass no longer counts.
 
 Small faces on the strands show who played each card, and the number on the little card beside a portrait is how many cards that player holds.
+
+### Changing the order
+
+Some cards move players to new seats, skip them or turn the order around. A new seat is kept for the rest of the game, until another card changes it.
+
+- Everyone still gets one answer to each hex. Whoever has passed on it, or cast it, is not asked again until it changes, wherever they sit.
+- **Trade** swaps the danger too. If the hex is aimed at you and not at your rival, it is aimed at them after the trade.
+- Shift and Chain follow the seats as they are now, so a move can change who they reach.
+- With only two players left, cards that just change the order do nothing, but they still work as a guard.
 
 ## The seven strands
 
@@ -181,17 +191,23 @@ Relics are arcana too, and follow the same rules, but there is only **one of eac
 | Iron Silence | Rite, trick | Rivals cannot play arcana until the round ends. |
 | Wild Fate | Rite, trick | Throw away your hand and draw a new one with 1 extra card. |
 | Death Toll | Rite, trick | Until the round ends, a rival who passes loses 2 life. It cannot finish them. |
+| Snare | Rite, trick | A rival misses their next turn this round. It counts as a pass. |
+| Banish | Rite, trick | A rival moves to the seat behind you, so they play last. |
+| Beckon | Rite, trick | A rival moves to the seat after yours, so they play next. |
+| Carousel | Rite, trick | All your rivals change seats at random. |
+| Quickening | Rite, trick | After your next spell this turn, you play again. |
+| Stolen Crown | Rite, trick | You open the next round. |
 
 ## Races
 
 | Race | Boon | Flaw |
 |---|---|---|
-| Emberkin | Start with 4 more life. Fire cards have +2 power. | Water harms you for 1 more. |
-| Tidefolk | Hold 6 cards. | Start with 4 less life. Air harms you for 2 more. |
-| Stoneborn | Spells harm you for 1 less. | You can never swap a card. |
-| Galewing | Shift cards match any hex. | Start with 8 less life. |
-| Dawnsworn | Start with 1 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
-| Umbral | Heal 1 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
+| Emberkin | Start with 12 more life. Fire cards have +2 power. | Water harms you for 1 more. |
+| Tidefolk | Hold 6 cards. | Start with 10 less life. Air harms you for 2 more. |
+| Stoneborn | Spells harm you for 2 less. | You can never swap a card. |
+| Galewing | Shift cards match any hex. | Start with 18 less life. |
+| Dawnsworn | Start with 3 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
+| Umbral | Heal 3 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
 
 ## When the hex lands
 
@@ -200,7 +216,7 @@ Work through it in this order:
 1. Work out each target's number: omen first, then race, then guard.
 2. Seals answer. If several could steal or spoil the same healing, the last weaver's goes first, then clockwise. One seal answers one player's healing, starting with the biggest.
 3. Mirror Skin splits the harm or Coat of Thorns cuts it, then Blood Bond copies what is left.
-4. Everyone gains or loses life. You cannot heal above your starting life. Being healed by a hex also puts out Burn.
+4. Everyone gains or loses life. Being healed by a hex also puts out Burn.
 5. Last Breath triggers, then Phoenix Seals, then brands, drains and Leech.
 6. Anyone at 0 life is out. If that would leave nobody, the last weaver clings on with 1 life.
 
@@ -210,7 +226,7 @@ If you are knocked out, you stay as a ghost. At the start of every round, before
 
 ## The storm
 
-From round 4, opening spells start 1 higher, and 1 higher again each round after that. Games end before they drag.
+From round 4, opening spells start 1 higher, and 1 higher again each round after that. From round 8 the storm rages and grows by 3 every round. However much life you have saved up, it will not last forever.
 
 ## Playing well
 
@@ -220,5 +236,6 @@ From round 4, opening spells start 1 higher, and 1 higher again each round after
 - **Leave the wounded alone, or finish them.** At half life they get an extra card and their power.
 - **Quench early, fuel late.** A small hex is cheap to ignore. A big one has to be answered.
 - **An unexplained seal changes the table.** Rivals who suspect Stolen Grace stop healing themselves.
+- **Move the danger, not the number.** A Trade, a Banish or a Snare at the right moment beats a stronger spell.
 - **Mind the seats.** Chain punishes whoever sits beside a target, and Verdict hunts the leader.
 - **Watch the omens.** A ward makes you a safe target for a Shift, and an exposure doubles as a healing bonus.

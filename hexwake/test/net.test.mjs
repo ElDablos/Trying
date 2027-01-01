@@ -47,8 +47,9 @@ async function sit(p, { after = 1e9 } = {}) {
 const same = (a, b) => assert.deepEqual({ ...a, players: a.players }, { ...b, players: b.players });
 
 test('codes are easy to read and to type', () => {
-  for (let i = 0; i < 200; i++) assert.match(newCode(), /^[A-HJ-NP-Z2-9]{5}$/);
-  assert.equal(tidyCode(' ab-c 2d9x'), 'ABC2D');
+  for (let i = 0; i < 200; i++) assert.match(newCode(), /^[ACDEFHJKMNPRTVWXY2-9]{5}$/);
+  assert.equal(tidyCode(' ak-c 2d9x'), 'AKC2D');
+  assert.equal(tidyCode('bszgu'), '8526V', 'a letter read wrong is put right');
 });
 
 test('two people play a whole duel, with the cards of a duel', async () => {

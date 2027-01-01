@@ -813,6 +813,7 @@ const NEWS = [   // rewrite this list for every release
   '<b>Play with friends.</b> Host a room, send the code, and everyone plays on their own phone. Free, without an account.',
   '<b>One on one or a full table.</b> Up to five at the table, friends and bots together. The deck changes to suit.',
   '<b>Swap works properly.</b> It costs 2 life and works once a round, but your turn goes on with the new card.',
+  '<b>Clearer room codes.</b> Plain letters, and no two that look alike.',
   '<b>Friends list.</b> Everyone you share a room with is kept there. You see who has the game open and can invite them.',
 ];
 const ICON = {

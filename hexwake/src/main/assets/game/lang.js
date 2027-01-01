@@ -208,6 +208,7 @@ export const LT = {
   '<b>Play with friends.</b> Host a room, send the code, and everyone plays on their own phone. Free, without an account.': '<b>Žaisk su draugais.</b> Sukurk kambarį, nusiųsk kodą, ir kiekvienas žais savo telefone. Nemokamai ir be paskyros.',
   '<b>One on one or a full table.</b> Up to five at the table, friends and bots together. The deck changes to suit.': '<b>Vienas prieš vieną arba pilnas stalas.</b> Iki penkių žaidėjų, draugai kartu su botais. Kaladė prisitaiko.',
   '<b>Swap works properly.</b> It costs 2 life and works once a round, but your turn goes on with the new card.': '<b>Keitimas veikia kaip reikia.</b> Kainuoja 2 gyvybes ir galimas kartą per raundą, bet tavo ėjimas tęsiasi su nauja korta.',
+  '<b>Clearer room codes.</b> Plain letters, and no two that look alike.': '<b>Aiškesni kambarių kodai.</b> Paprastas šriftas ir jokių panašių ženklų.',
   '<b>Friends list.</b> Everyone you share a room with is kept there. You see who has the game open and can invite them.': '<b>Draugų sąrašas.</b> Jame lieka visi, su kuriais buvai kambaryje. Matai, kas atsidaręs žaidimą, ir gali pakviesti.',
   "<b>{0}</b> doesn't match, but it can shield you:": '<b>{0}</b> netinka, bet gali tapti skydu:', 'The card will be destroyed.': 'Korta bus sunaikinta.', 'you lose {0} life instead of {1}.': (a, b) => `prarasi ${lives(a)}, o ne ${b}.`,
   // souls, vows, hidden cards and nights

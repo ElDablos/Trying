@@ -196,8 +196,8 @@ svg,img{display:block}.ic{width:1.15em;height:1.15em;flex:none}
 .detail{font-size:14px;color:var(--soft);background:#0008;border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
 .tune .face{width:44px;height:44px;border-radius:50%;object-fit:cover}.tune[aria-pressed=true]{border-color:#ffcf6b;background:#3a0c12}.bars{display:flex;gap:3px;align-items:flex-end;height:18px;margin-left:auto;visibility:hidden}[aria-pressed=true]>.bars{visibility:visible}.bars i{width:4px;height:100%;background:#ffcf6b;transform-origin:bottom;animation:bars .9s ease-in-out infinite alternate}.bars i:nth-child(2){animation-delay:-.5s}.bars i:nth-child(3){animation-delay:-.2s}@keyframes bars{from{transform:scaleY(.25)}}
 @media(prefers-reduced-motion:reduce){.bars i{animation:none}}
-.group{display:flex;justify-content:space-between;align-items:baseline}.group small{font:700 16px 'Alegreya Sans',sans-serif;color:#ffcf6b}
-.btn.paper span{display:block;line-height:1.05}.btn.paper small{display:block;font:500 13px/1.1 'Alegreya Sans',sans-serif;opacity:.85}
+.group{display:flex;justify-content:space-between;align-items:baseline}.group small{font:700 16px Alegreya,sans-serif;color:#ffcf6b}
+.btn.paper span{display:block;line-height:1.05}.btn.paper small{display:block;font:500 13px/1.1 Alegreya,sans-serif;opacity:.85}
 
 /* souls, vows, hidden cards, nights */
 .soul{width:1em;height:1em;vertical-align:-.12em;fill:#8fe6ff;filter:drop-shadow(0 0 4px #49b9ff);margin-right:.25em}.souls b,.count.souls{color:#bdf1ff}
@@ -298,8 +298,8 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 /* ---- playing with friends */
 .tile.wide{grid-column:1/-1;height:88px;min-height:0}.tiles:not(.small) .tile.wide img{width:52%;object-position:50% 46%}
 .link{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:16px;color:var(--soft)}.link i{width:10px;height:10px;border-radius:50%;background:#e0892c;animation:pulse 1.2s infinite alternate}.link.up i{background:#5fd68a;box-shadow:0 0 8px #5fd68a;animation:none}
-.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.join .btn{min-width:112px}.join input{text-transform:uppercase;letter-spacing:6px;font:600 26px/1 Grenze,serif!important}.join input::placeholder{letter-spacing:0;text-transform:none;font:17px/1 Alegreya Sans,sans-serif}
-.code{display:flex;justify-content:center;gap:8px;margin:14px 0 16px}.code b{display:grid;place-items:center;width:58px;height:70px;font:600 40px/1 Grenze,serif;color:#ffe2a8;text-shadow:0 0 14px #ff8a2a99,0 2px 3px #000;border:9px solid transparent;border-image:url(art/slab-gold.webp) 56 fill/15px}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.join .btn{min-width:112px}.join input{text-transform:uppercase;letter-spacing:6px;font:700 24px/1 system-ui,sans-serif!important;font-variant-numeric:lining-nums!important}.join input::placeholder{letter-spacing:0;text-transform:none;font:17px/1 Alegreya,sans-serif}
+.code{display:flex;justify-content:center;gap:8px;margin:14px 0 16px}.code b{display:grid;place-items:center;width:58px;height:70px;font:700 38px/1 system-ui,sans-serif;font-variant-numeric:lining-nums;color:#fff3d6;text-shadow:0 2px 3px #000;border:9px solid transparent;border-image:url(art/slab-gold.webp) 56 fill/15px}
 .seatrow.pal{grid-template-columns:56px minmax(0,1fr) auto;align-items:center}.seatrow.pal .face{width:56px;height:56px;grid-row:auto}.seatrow.pal small,.nm1 small{display:block;color:var(--soft);font-size:15px}.seatrow.pal:not(.here) .face{filter:grayscale(.8) brightness(.6)}.seatrow.pal.here small::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#5fd68a;box-shadow:0 0 7px #5fd68a}
 .nm1{align-self:center;min-width:0;overflow-wrap:anywhere}.nm1 b{font-size:19px}.seatrow.off .face{filter:grayscale(1) brightness(.5)}.seatrow.off .nm1 small{color:#ff9d6b}.seatrow.own{border-image-source:url(art/slab-gold.webp)}.seatrow .pic:disabled{opacity:1}span.which{display:block}
 .soft.mid1{text-align:center;margin-top:16px}
@@ -309,4 +309,4 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 @media(max-width:380px){.home .tiles:not(.small) .tile b{font-size:21px;white-space:nowrap}.tiles:not(.small) .tile small{font-size:14px}}
 .card.born{animation:born .7s ease-out}@keyframes born{0%{transform:translateY(60px) scale(.7);opacity:0;filter:brightness(3)}60%{filter:brightness(1.7)}}@media(prefers-reduced-motion:reduce){.card.born{animation:none}}
 .fly .whose small{margin-left:8px;font-size:.72em;color:#ffb39a}.seek{display:block;text-align:center;padding:34px 0;font-size:20px}
-.btn[data-do=swap] small{display:block;font:500 13px/1.1 'Alegreya Sans',sans-serif;opacity:.85}
+.btn[data-do=swap] small{display:block;font:500 13px/1.1 Alegreya,sans-serif;opacity:.85}

@@ -7,9 +7,10 @@
 import * as E from './engine.js';
 
 export const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // nothing that can be mistaken for something else
+const LETTERS = 'ACDEFHJKMNPRTVWXY23456789';   // no two that look alike
+const ALIKE = { B: '8', S: '5', Z: '2', G: '6', U: 'V' };     // and whoever reads one wrong gets in all the same
 export const CODE = 5, SEATS = 5;
-export const tidyCode = t => String(t).toUpperCase().replace(/O/g, 'Q').replace(/[^A-Z0-9]/g, '').split('').filter(c => LETTERS.includes(c)).join('').slice(0, CODE);
+export const tidyCode = t => String(t).toUpperCase().split('').map(c => ALIKE[c] || c).filter(c => LETTERS.includes(c)).join('').slice(0, CODE);
 const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 const some = n => crypto.getRandomValues(new Uint8Array(n));
 export const newCode = () => Array.from(some(CODE), x => LETTERS[x % LETTERS.length]).join('');

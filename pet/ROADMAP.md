@@ -17,7 +17,7 @@
 | World | 5 rooms, real day and night, seasons, weather, garden with 9 crops, 4 trips with postcards |
 | Firsts | A wobbly tooth you wiggle out, learning to ride a bike while you hold the saddle, a first letter, a breakfast it cooks for you. The bike stays in the garden |
 | Callings | A grown-up picks what it wants to be: painter, musician, cook, inventor or dancer. Five daily steps with real pictures, tunes, dishes, machines and dances you make together, a bad day to talk through, a night on stage, then work for the neighbours |
-| Stories | Eight stories of four days each for grown-ups and elders: something turns up at home, changes daily, depends on your choices, has a hands-on day and two or three endings |
+| Stories | 18 stories: four each for children and teenagers in three parts over a day or so, eight of four days for grown-ups and elders, two only for elders: something turns up at home, changes daily, depends on your choices, has a hands-on day and two or three endings |
 | Make | 23 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 31 keepsakes, trophies, family tree and breeding |
 | Events | 6 special days, meteor nights, weekly birthdays, three wishes and a present each day |
@@ -39,7 +39,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Beat Bop timing | Do taps feel in time? | Waiting |
 | Updates | Settings, Check for updates. Does the new version open with your pet just as it was? | Confirmed on the phone |
 | Poorly | When he is ill, look at the sign on him, then bathroom, What helps? Can you guess it? Too often, too rare? | Waiting |
-| Stories | With an adult, press the blue bubble. One day at a time: do you look forward to the next? | Waiting |
+| Stories | Press the blue bubble, with a child, a teenager and an adult. Do you look forward to the next part? | Waiting |
 | Height chart | Bedroom, press the ruler on the wall. Again a day later: has he grown? | Waiting |
 | Doctor | When he is ill: What helps?, Call Dr Hoot. Is 15 coins fair? | Waiting |
 | Growing up | Menu, Growing up. Do the nine lessons come at a good pace? | Waiting |

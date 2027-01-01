@@ -316,6 +316,7 @@
   // ---------------------------------------------------------------- icons, 16 by 16
   const heart = (B, R) => { B.e(5, 6, 3.4, 3.4, R); const i = B.part; B.part--; B.e(10, 6, 3.4, 3.4, R, { sep: false }); B.p([[1.6, 7], [13.6, 7], [7.6, 14]], R, { sep: false }); B.box(4, 4, 2, 2, R[5]); };
   const ICONS = {
+    'k-board': B => { B.e(4.5, 12, 2, 2, C.dark); B.e(11.5, 12, 2, 2, C.dark); B.l(1, 7, 4, 9, 1, C.orange); B.l(4, 9, 12, 9, 1.1, C.orange); B.l(12, 9, 15, 7, 1, C.orange); },
     'k-snail': B => { B.e(8, 13, 7, 1.8, C.tan); B.l(13, 12, 15, 5, 1.1, C.tan); B.e(7, 8, 5, 5, C.orange); B.e(7.5, 8, 2, 2, C.yellow, { sep: false }); }, 'k-loaf': B => { B.e(8, 9, 7, 5, C.tan, { n: 2.6 }); for (const a of [4, 8, 12]) B.l(a, 6, a - 1, 9, .6, C.cream); },
     'k-plaster': B => { B.l(3, 12, 12, 3, 3, C.tan); B.l(6, 9, 9, 6, 2.6, C.cream, { sep: false }); }, 'k-cloth': B => { B.p([[1, 5], [13, 3], [14, 10], [2, 13]], C.blue); B.l(2, 8, 13, 6, .8, C.white); }, 'k-teeth': B => { B.l(4, 11, 13, 2, 1.3, C.teal); B.box(1, 8, 5, 3, C.white[4]); B.box(1, 11, 5, 3, C.teal[3]); },
     // firsts

@@ -663,12 +663,14 @@
   function callIdeas(S) { const p = S.pet, fam = (S.album || []).find(a => a.call)?.call, L = Object.keys(DATA.CALLS).sort((a, b) => { const v = k => (p.g[DATA.CALLS[k].like[0]] - 50) * DATA.CALLS[k].like[1]; return v(b) - v(a); }); return fam ? [L[0] === fam ? L[1] : L[0], fam, ...L.filter(k => k !== fam && k !== (L[0] === fam ? L[1] : L[0]))] : L; }
   // ---- stories that last a few days: one day of a story a day, a day off in between, and none twice until all have been lived ----
   function sagaNext(S, now) {
-    const p = S.pet; if (!p || p.dead || p.ready || p.asleep || S.trip || S.sitter || (p.sick && !mild(p)) || !OLD.includes(p.stage) || (p.stage === 'adult' && p.stageAge < 20 * HOUR)) return null; const s = p.saga, d = dayKey(now); if (new Date(now).getHours() < 8 || p.sagaDay === d) return null;
-    if (s) return { k: s.k, i: s.n }; if (p.sagaEnd && now - p.sagaEnd < 30 * HOUR) return null; const T = S.tales || {}, all = Object.keys(DATA.SAGAS || {}), mine = p.sagas || [], l = all.filter(k => !mine.includes(k)), f = l.filter(k => !T[k]), m = f.length ? f : l; return m.length ? { k: m[Math.floor(hash01(p.g.id + 'saga' + mine.length) * m.length)], i: 0 } : null;
+    const p = S.pet, L = DATA.SAGAS || {}; if (!p || p.dead || p.ready || p.asleep || S.trip || S.sitter || (p.sick && !mild(p)) || new Date(now).getHours() < 8) return null; const s = p.saga, young = p.stage === 'child' || p.stage === 'teen';
+    if (s) return (L[s.k].gap ? now - (p.sagaAt || 0) < L[s.k].gap * HOUR : p.sagaDay === dayKey(now)) ? null : { k: s.k, i: s.n };
+    if (p.stage === 'baby' || p.stageAge < (young ? 6 : p.stage === 'adult' ? 20 : 3) * HOUR || (p.sagaEnd && now - p.sagaEnd < (young ? 9 : 30) * HOUR) || (!young && p.sagaDay === dayKey(now))) return null;
+    const T = S.tales || {}, mine = p.sagas || [], l = Object.keys(L).filter(k => (L[k].ages || OLD).includes(p.stage) && !mine.includes(k)), f = l.filter(k => !T[k]), own = (f.length ? f : l).filter(k => L[k].ages), m = own.length ? own : f.length ? f : l; return m.length ? { k: m[Math.floor(hash01(p.g.id + 'saga' + mine.length) * m.length)], i: 0 } : null;
   }
   // Returns the ending on the last day, otherwise null.
   function sagaPick(S, k, i, good, now) {
-    const p = S.pet, D = DATA.SAGAS[k], s = p.saga ||= { k, n: 0, h: 0 }; s.n = i + 1; s.h += good; p.sagaDay = dayKey(now); p.fun = clamp(p.fun + 14); p.love = clamp(p.love + 6); p.bond = clamp(p.bond + 1); if (i === 0) note(S, 'happy', `${D.name}. It began today.`); if (s.n < D.days.length) return null;
+    const p = S.pet, D = DATA.SAGAS[k], s = p.saga ||= { k, n: 0, h: 0 }; s.n = i + 1; s.h += good; p.sagaDay = dayKey(now); p.sagaAt = now; p.fun = clamp(p.fun + 14); p.love = clamp(p.love + 6); p.bond = clamp(p.bond + 1); if (i === 0) note(S, 'happy', `${D.name}. It began today.`); if (s.n < D.days.length) return null;
     const e = D.end.find(q => s.h >= q[0]) || D.end[D.end.length - 1], T = S.tales ||= {}; S.coins += e[3]; if (D.gift) S.inv[D.gift[0]] = (S.inv[D.gift[0]] || 0) + D.gift[1]; (p.sagas ||= []).push(k); T[k] = e[1]; p.saga = null; p.sagaEnd = now; note(S, 'happy', `${D.name}. ${e[1]}.`); remember(S, 'saga-' + k, D.icon, D.mem); if (Object.keys(T).length >= 4) award(S, 'tales'); return e;
   }
   function callNext(S, now) {

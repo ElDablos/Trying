@@ -291,7 +291,7 @@ function warm(n) { const e = G.S.egg; if (!e || e.done) return; e.warmth = Math.
 function stamp(r, x, y, rot = 0, squash) { const c = r.cv.canvas ? r.cv.canvas() : r.cv; if (!rot) { cx.drawImage(c, Math.round(x - 40), Math.round(y - ART.GROUND)); return; } const h = r.top === undefined ? 22 : Math.min(22, Math.round((ART.GROUND - r.top) / 2)); cx.save(); cx.translate(Math.round(x), Math.round(y - h)); cx.rotate(rot * Math.PI / 2); cx.drawImage(c, -40, h - ART.GROUND); cx.restore(); }
 const shadow = (x, y, w) => { cx.fillStyle = 'rgba(42,26,56,.28)'; cx.fillRect(x - w | 0, y - 1, w * 2, 3); cx.fillRect(x - w + 3 | 0, y - 2, w * 2 - 6, 5); };
 function drawScene(dt) {
-  const S = G.S, T = now(), p = S.pet, sky = WORLD.room(cx, G.room, S, T, G.t); scrawl(); CALL.back(); FIRST.under(); AGES.back(); TOUCH.paint(false, dt);
+  const S = G.S, T = now(), p = S.pet, sky = WORLD.room(cx, G.room, S, T, G.t); scrawl(); CALL.back(); FIRST.under(); SAGA.under(); AGES.back(); TOUCH.paint(false, dt);
   if (p) p.poops.forEach((q, i) => { const X = poopX(q, i); shadow(X, V.ground + 11, 7); cx.drawImage(ART.icon('poop'), X - 9 | 0, V.ground - 5); });
   GUEST.draw(); MATE.draw();
   if (S.egg) { G.eggT = Math.max(0, (G.eggT || 0) - dt); const w = S.egg.warmth; shadow(V.W / 2, V.ground + 1, 15); cx.drawImage(ART.egg(S.egg.g, G.eggT > 0 || w > 70 ? G.t * 22 : Math.sin(G.t * .8) > .8 ? G.t * 16 : 0, Math.max(0, (w - 40) / 60)).canvas(), V.W / 2 - 40 | 0, V.ground - ART.GROUND); }

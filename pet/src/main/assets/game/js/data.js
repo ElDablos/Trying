@@ -1,6 +1,6 @@
 // All game content lives here. Balance numbers for the life simulation are in sim.js.
 globalThis.DATA = {
-  VERSION: ['1.26', 27],   // filled in by pet/tools/stamp.mjs
+  VERSION: ['1.27', 28],   // filled in by pet/tools/stamp.mjs
   STAGES: ['egg', 'baby', 'child', 'teen', 'adult', 'elder'],
 
   // Coat colours are [hue, saturation, lightness]. The last three are rare mutations.

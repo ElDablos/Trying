@@ -107,7 +107,7 @@
       end: [[7, 'The best day', 'The pale square is filled now. It is a bit blurry, and there is a thumb in it.', 50], [0, 'One more for the box', '{n} wrote the date on the back, and then, after thinking about it: "Us."', 40]], gift: ['cake', 1], mem: 'we took the last picture for the book, and your thumb is in it' },
   };
   let cx = document.querySelector('#cv').getContext('2d');
-  const P = () => G.S?.pet, R = Math.random, C = ART.C, INK = '#2a1a38', pb = WORLD.pb, puff = WORLD.puff, T = s => String(s).replace(/\{n\}/g, P().name), px = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x | 0, y | 0, Math.round(w), Math.round(h)); };
+  const P = () => G.S?.pet, R = Math.random, C = ART.C, INK = '#4a3158', pb = WORLD.pb, puff = WORLD.puff, T = s => String(s).replace(/\{n\}/g, P().name), px = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x | 0, y | 0, Math.round(w), Math.round(h)); };
   let job = null, hop = 0, chk = 0, lastOwn = -60;   // job: the hands-on bit that is going on
   const now2 = () => SIM.sagaNext(G.S, now()), cur = () => P()?.saga, free = () => here() && !AGES.q && !FIRST.due() && !CALL.due() && !G.guest && !G.sheet && !G.tool && !G.sub && !MOMENTS.busy() && !MOMENTS.hidden() && A.tx === null && !A.busy && G.S.tut >= 3 && !CARE.doc && !CARE.gym && !CARE.tale && !job;
   const due = () => free() && now2(), at = k => ({ garden: [25, V.ground - 2], living: [20, V.bottom - 5], kitchen: [20, V.bottom - 5], bedroom: [V.W - 24, V.bottom - 5], bath: [V.W - 24, V.bottom - 5] })[DATA.SAGAS[k].room];
@@ -141,11 +141,11 @@
     if (G.room !== s.room) { room(s.room); setTimeout(go, 700); } else later('saga', s.icon, go) || go();
   }
   function ask(d, s, q) {
-    const c = pic(d.k, d.i); UI.open(s.name, `<div style="background:var(--hero);clip-path:var(--cut);text-align:center;padding:8px;margin-bottom:10px"><img src="${c}" alt="" style="width:150px;height:124px;image-rendering:pixelated"></div><p>${UI.esc(T(q.q))}</p>${q.c.map((o, i) => `<button class="btn alt" style="margin-top:8px" data-do="s:${i}">${UI.esc(o[0])}</button>`).join('')}<p class="soft" style="margin-top:10px;text-align:center">${s.gap ? 'Part' : 'Day'} ${d.i + 1} of ${s.days.length}</p>`,
+    const c = pic(d.k, d.i); UI.open(s.name, `<div style="background:var(--hero);clip-path:var(--cut);text-align:center;padding:8px;margin-bottom:10px"><img src="${c}" alt="" style="width:150px;height:124px"></div><p>${UI.esc(T(q.q))}</p>${q.c.map((o, i) => `<button class="btn alt" style="margin-top:8px" data-do="s:${i}">${UI.esc(o[0])}</button>`).join('')}<p class="soft" style="margin-top:10px;text-align:center">${s.gap ? 'Part' : 'Day'} ${d.i + 1} of ${s.days.length}</p>`,
       { s: i => { UI.close(); q.tap ? work(d, s, q, +i) : done(d, s, q, +i); } });
   }
   // The thing itself, drawn large for the page.
-  function pic(k, i) { const c = document.createElement('canvas'); c.width = 75; c.height = 62; const o = cx; cx = c.getContext('2d'); try { LOOK[k](i, 37, 60); } finally { cx = o; } return c.toDataURL(); }
+  function pic(k, i) { const c = HD.make(); c.width = 75; c.height = 62; const o = cx; cx = c.getContext('2d'); try { LOOK[k](i, 37, 60); } finally { cx = o; } return c.toDataURL(); }
   function work(d, s, q, i) { job = { d, s, q, i, n: 0, need: q.tap[0], room: G.room, t: 0 }; ACTOR.setAct('idle', { d: 99, busy: true }); talk(q.c[i][1], 3); }
   function done(d, s, q, i) {
     const o = q.c[i], e = SIM.sagaPick(G.S, d.k, d.i, o[2], now()); react(o[3], { d: o[3] === 'jump' ? .59 : 2 }); if (!q.tap) talk(o[1], 4.5); buzz(20); fx(e ? 'win' : 'good'); const [X, Y] = at(d.k); puff(e ? 'spark' : 'heart', X, Y - 30, e ? 16 : 3, { w: 34, h: 24 });

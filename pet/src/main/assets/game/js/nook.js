@@ -1,6 +1,6 @@
 // Snug places: tucked up in bed, and the spots it hides in. Each one has an inside and a front, so the Blipkin is really in there.
 (() => {
-  const C = ART.C, INK = '#2a1a38', pb = WORLD.pb, V = WORLD.V, P = () => G.S.pet, ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, px = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x | 0, y | 0, Math.max(0, Math.round(w)), h | 0); }, small = () => P().stage === 'baby' ? 0 : P().stage === 'child' ? 1 : 2;
+  const C = ART.C, INK = '#4a3158', pb = WORLD.pb, V = WORLD.V, P = () => G.S.pet, ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, px = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x | 0, y | 0, Math.max(0, Math.round(w)), h | 0); }, small = () => P().stage === 'baby' ? 0 : P().stage === 'child' ? 1 : 2;
   const coat = () => ART.palette(P().g, P().stage === 'elder').main;
   function paw(x, y) { const g = P().g; cx.drawImage(pb(`paw${g.id}-${g.coat}-${P().stage === 'elder'}-${small() > 0}`, 13, 10, B => { const q = small() ? 4 : 3; B.e(6, 5, q, q * .8, coat()); B.dot(5, 6, coat()[1]); B.dot(7, 6, coat()[1]); }), Math.round(x - 6), Math.round(y - 5)); }
   function shade(x, y, rx, ry, a = .22) { cx.fillStyle = `rgba(42,26,56,${a})`; cx.beginPath(); cx.ellipse(x | 0, y | 0, rx, ry, 0, 0, 7); cx.fill(); }
@@ -13,10 +13,10 @@
   const lump = (k, n, f, w, b) => pb(`q${k}-${n}-${f}-${w}-${b}`, 122, 58 + OY, B => {
     const [, , a, d] = DATA.DECOR.quilt[k] || DATA.DECOR.quilt.red, Q = C[a], y0 = OY + 28;
     if (w) { const h = w * 1.34 + 1 + b * .7, m = (n + f) / 2, r = (f - n) / 2; B.e(m + 6, y0 + 1, r + 5, h * .76, Q, { n: 2.6 }); B.e(m - r * .2, y0 + 1, r * .8, h, Q, { n: 3, sep: false }); if (w > 10) B.e(f - 1, y0 + 1, 8, h * .82, Q, { sep: false, n: 2.2 });   // shoulder, legs, feet
-      for (let i = 0; i < w * .8; i++) { B.dot(m + r * .34 + i * .3 | 0, y0 - h * .74 + i | 0, Q[2]); if (i < w * .5) B.dot(n + 13 + i, y0 - h * .55 + i * .45 | 0, Q[2]); }
-      for (let X = n + 14, j = 0; X < f - 3; X += 13, j++) { const Y = Math.round(y0 - h * (j % 2 ? .3 : .62)); if (w > 10) for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) if (u * u + v * v < 6) B.dot(X + u, Y + v, C[d][4]); } }
-    B.e(63, OY + 40, 43, 15, Q, { n: 4.6, ...(w ? { sep: false } : {}) }); if (w) for (let X = 30; X < 100; X++) B.dot(X, OY + 27 + (Math.sin(X * .5) > .6 ? 1 : 0), Q[1]);
-    for (let i = 0; i < 12; i++) { const X = 26 + i % 6 * 13 + (i > 5 ? 7 : 0), Y = OY + (i > 5 ? 48 : 38); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) if (u * u + v * v < 6) B.dot(X + u, Y + v, C[d][4]); }
+      B.ink(Q[2], .9, q => { q.moveTo(m + r * .34, y0 - h * .74); q.quadraticCurveTo(m + r * .34 + w * .05, y0 - h * .4, m + r * .34 + w * .24, y0 - h * .74 + w * .8); q.moveTo(n + 13, y0 - h * .55); q.quadraticCurveTo(n + 13 + w * .3, y0 - h * .5, n + 13 + w * .5, y0 - h * .55 + w * .22); });
+      for (let X = n + 14, j = 0; X < f - 3; X += 13, j++) { const Y = Math.round(y0 - h * (j % 2 ? .3 : .62)); if (w > 10) B.e(X, Y, 2.2, 2.2, C[d], { sep: false, tone: 4 }); } }
+    B.e(63, OY + 40, 43, 15, Q, { n: 4.6, ...(w ? { sep: false } : {}) }); if (w) B.ink(Q[1], .8, q => { q.moveTo(30, OY + 27.5); for (let X = 30; X < 100; X += 3) q.lineTo(X, OY + 27.5 + Math.sin(X * .5) * .5); });
+    for (let i = 0; i < 12; i++) { const X = 26 + i % 6 * 13 + (i > 5 ? 7 : 0), Y = OY + (i > 5 ? 48 : 38); B.e(X, Y, 2.2, 2.2, C[d], { sep: false, tone: 4 }); }
     if (w) { const h = w * 1.34 + b * .7; B.l(n + 5, y0 - h * .86, n + 2, y0 - h * .5, 2.2, C.cream); B.l(n + 2, y0 - h * .5, n + 1, y0, 2.4, C.cream); B.e((20 + n) / 2, y0 + 1, (n - 20) / 2 + 3, 3.2, C.cream, { n: 4 }); } else B.e(63, OY + 25, 42, 4, C.cream, { n: 4 });
   });
   const lay = (art, dx = 0) => part(6, 0, 107, V.H, () => cx.drawImage(art, 6 + Math.round(dx), WORLD.bedY() - 32 - OY));
@@ -24,14 +24,14 @@
   function empty(x, S) { x.drawImage(flat(S.use.quilt), 6, WORLD.bedY() - 32 - OY); foot(x, S); }
   const pillow = () => cx.drawImage(pb('pillow', 40, 20, B => { B.e(19, 10, 17, 7.4, C.white, { n: 2.8 }); B.l(8, 13, 16, 15, .6, C.white[2]); }), 19, base() - 9);
   // Half of how wide the body is just under the chin.
-  const wide = r => { const D = r.cv.d, W = ART.W; let m = 0; for (const y of [r.mouthY + 2, r.mouthY + 6]) { const o = Math.min(ART.H - 1, Math.round(y)) * W; let l = 0, h = W - 1; while (l < W && !D[o + l]) l++; while (h > l && !D[o + h]) h--; m = Math.max(m, (h - l) / 2); } return Math.max(8, Math.min(20, Math.round(m))); };
+  const wide = r => { let m = 0; for (const y of [r.mouthY + 2, r.mouthY + 6]) m = Math.max(m, HD.span(r.cv.cv, Math.min(ART.H - 1, y)) / 2); return Math.max(8, Math.min(20, Math.round(m))); };
   let gauge = {};
   function abed(pose, out, b) {
     const p = P(), key = p.species + p.stage + p.g.id; if (gauge.k !== key) { const r = ART.pet(p.species, p.g, { stage: p.stage, arms: 'down' }); gauge = { k: key, w: wide(r), n: Math.round(r.mouthY + (small() ? 5 : 4) - r.top), len: Math.min(ART.GROUND - r.top, 78), top: r.top }; }
     const q = gauge, neck = PX + q.n, y = base() - q.w, X = PX - q.top + (1 - out) * (q.n + 5); if (out > .02) shade(PX + 12, base() - 1, 14, 4, .14); pillow();
-    const r = ART.pet(p.species, p.g, { stage: p.stage, arms: 'down', ...pose }), im = r.cv.canvas(), edge = v => neck + 2 - Math.round(8 * Math.min(1.1, Math.abs(v) / q.w) ** 2);   // rounded off under the chin
-    cx.save(); cx.beginPath(); for (let v = -44; v < 40; v++) cx.rect(0, Math.round(y) + v, edge(v), 1); cx.clip(); cx.translate(Math.round(X), Math.round(y)); cx.rotate(-Math.PI / 2); cx.scale(-1, 1); cx.drawImage(im, -40, 0); cx.restore();
-    for (let v = -q.w; v <= q.w; v++) if (r.cv.d[Math.round(edge(v) - 1 - X) * ART.W + 40 + v]) px(INK, edge(v) - 1, Math.round(y) + v, 1, 1);
+    const r = ART.pet(p.species, p.g, { stage: p.stage, arms: 'down', ...pose }), im = r.cv.canvas(), edge = v => neck + 2 - 8 * Math.min(1.1, Math.abs(v) / q.w) ** 2;   // rounded off under the chin
+    cx.save(); cx.beginPath(); cx.moveTo(0, y - 44); for (let v = -44; v <= 40; v++) cx.lineTo(edge(v), y + v); cx.lineTo(0, y + 40); cx.clip(); cx.translate(Math.round(X), Math.round(y)); cx.rotate(-Math.PI / 2); cx.scale(-1, 1); cx.drawImage(im, -40, 0); cx.restore();
+
     lay(lump(G.S.use.quilt, neck - 5, small() ? 94 : 74, q.w, b)); foot(); return { top: y - q.w - 4, x: PX + q.n * .5, neck, y };
   }
   let last = { x: 0, t: -9 }, inAt = -9, asleep = false, from = 0;

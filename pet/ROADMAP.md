@@ -68,7 +68,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Decorating | Change something in every room. Is the picture at the top big enough? | Waiting |
 | Walking in the village | Press or hold the road, and press the strip at the bottom. Does anything still get in the way? | Waiting |
 | New furniture | Buy the piano and press different keys. Try the trampoline | Waiting |
-| The new look | Play a little by day, then again after dark. Is every word easy to read? Does anything look out of place? | Waiting |
+| The new look (1.31) | Play in every room, by day and after dark. Is it smooth and sharp? Does it run as smoothly as before, and does the phone get warm? Is anything still blocky? Are yum and bleh easy to read on the food? | Waiting |
 | Visitors | Be good friends with a neighbour, tap Invite home, then go home. Do they knock within a minute? | Waiting |
 | Misclicks | Talk to someone, close it, press the screen again. Does any window open that you did not ask for? | Waiting |
 | Shops | Go in through each door and try the job marked with a green arrow. Too easy, too hard? | Waiting |

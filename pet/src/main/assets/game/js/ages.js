@@ -1,6 +1,6 @@
 // Every age is its own chapter: children ask why, teenagers have a mood, adults wonder, elders tell stories and say a proper goodbye.
 (() => {
-  const R = Math.random, P = () => G.S?.pet, INK = '#2a1a38', HOUR = 36e5, puff = WORLD.puff, over = TOUCH.over, stage = () => P()?.stage, px = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x | 0, y | 0, w, h); }, up = s => s[0].toUpperCase() + s.slice(1);
+  const R = Math.random, P = () => G.S?.pet, INK = '#4a3158', HOUR = 36e5, puff = WORLD.puff, over = TOUCH.over, stage = () => P()?.stage, px = (c, x, y, w, h) => { cx.fillStyle = c; cx.fillRect(x | 0, y | 0, w, h); }, up = s => s[0].toUpperCase() + s.slice(1);
 
   // ---- big questions. Each answer: [button, what it says back, trait, how much, what it will remember you said] ----
   const ASK = {
@@ -103,9 +103,9 @@
   const STEP = 3.4;
   function hill(c) {
     if (!c.walk) return false; const end = c.walk.length * STEP + 1.5, p = P(); if (c.t > end || !p) { c.walk = null; c.t = 0; fx('wish'); return false; }
-    const at = new Date(2026, 6, 1, 1).getTime(), H = x => V.H * .7 + Math.sin(x * .03) * 8 - 6; WORLD.sky(cx, 0, 0, V.W, V.H, at, G.t); const s = c.t * 22; cx.fillStyle = '#1d2748'; for (let i = 0; i < V.W; i++) { const y = H(i + s) | 0; cx.fillRect(i, y, 1, V.H); } cx.fillStyle = '#33406e'; for (let i = 0; i < V.W; i += 7) cx.fillRect(i - (s % 7) | 0, H(i - (s % 7) + s) - 2 | 0, 1, 3);
+    const at = new Date(2026, 6, 1, 1).getTime(), H = x => V.H * .7 + Math.sin(x * .03) * 8 - 6; WORLD.sky(cx, 0, 0, V.W, V.H, at, G.t); const s = c.t * 22; WORLD.curve(cx, 0, V.W, V.H, i => H(i + s), WORLD.fade(cx, V.H * .66, V.H, '#2c3866', '#161e3c')); cx.strokeStyle = '#3d4b7e'; cx.lineWidth = .7; cx.lineCap = 'round'; cx.beginPath(); for (let i = 0; i < V.W + 7; i += 5) { const q = i - (s % 5), y = H(q + s); cx.moveTo(q, y + .5); cx.quadraticCurveTo(q, y - 1.6, q + 1.2, y - 3); } cx.stroke();
     const x = V.W * .4, i = Math.min(c.walk.length - 1, c.t / STEP | 0), q = c.t - i * STEP, m = c.walk[i]; stamp(ART.pet(p.species, p.g, { stage: 'elder', eye: 'happy', mouth: 'smile', dir: 1, walk: c.t * .9 % 1, hat: SIM.outfit(G.S), wag: G.t * 2 }), x, H(x + s) + 1);
-    const a = Math.max(0, Math.min(1, q * 1.6, (STEP - q) * 1.6)), Y = V.H * .34 - q * 4 | 0, X = V.W / 2 | 0; cx.globalAlpha = a; px(INK, X - 17, Y - 17, 34, 34); px('#fff3dc', X - 15, Y - 15, 30, 30); cx.drawImage(ART.icon(m.k), X - 11, Y - 11, 22, 22); let y = Y + 32, l = ''; for (const w of (up(m.x) + '.').split(' ')) { if (ART.wide(l + ' ' + w) > V.W - 22) { ART.put(cx, l, X, y, '#fff'); y += 12; l = w; } else l = l ? l + ' ' + w : w; } ART.put(cx, l, X, y, '#fff'); cx.globalAlpha = 1; if (R() < .1) puff('spark', R() * V.W, V.H * .5, 1); return true;
+    const a = Math.max(0, Math.min(1, q * 1.6, (STEP - q) * 1.6)), Y = V.H * .34 - q * 4 | 0, X = V.W / 2 | 0; cx.globalAlpha = a; WORLD.bub(cx, X - 17, Y - 17, 34, 34); cx.drawImage(ART.icon(m.k), X - 11, Y - 11, 22, 22); let y = Y + 32, l = ''; for (const w of (up(m.x) + '.').split(' ')) { if (ART.wide(l + ' ' + w) > V.W - 22) { ART.put(cx, l, X, y, '#fff'); y += 12; l = w; } else l = l ? l + ' ' + w : w; } ART.put(cx, l, X, y, '#fff'); cx.globalAlpha = 1; if (R() < .1) puff('spark', R() * V.W, V.H * .5, 1); return true;
   }
 
   // ---- everybody who lived here is a star over the garden ----

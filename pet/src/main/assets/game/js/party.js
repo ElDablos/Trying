@@ -33,7 +33,7 @@
   // The stars you have earned, joined up in the garden sky.
   const stars = () => { const x0 = V.W * .42, w = V.W * .52, y0 = V.top + 14, h = Math.min(74, V.floor - V.top - 76); return DATA.STORY.map(s => [x0 + s.p[0] * w | 0, y0 + s.p[1] * h | 0]); };
   function map() {
-    const n = G.S.story.n, k = WORLD.skyAt(now()).dark; if (!n || k < .4) return; const P = stars(); cx.globalAlpha = .35; cx.fillStyle = '#ffe9a8'; for (let i = 1; i <= n; i++) { if (i === P.length ? false : i >= n) continue; const [a, b] = P[i - 1], [c, d] = P[i % P.length], m = Math.hypot(c - a, d - b); for (let q = 5; q < m - 4; q += 4) cx.fillRect(a + (c - a) * q / m | 0, b + (d - b) * q / m | 0, 1, 1); }
+    const n = G.S.story.n, k = WORLD.skyAt(now()).dark; if (!n || k < .4) return; const P = stars(); cx.globalAlpha = .35; cx.fillStyle = '#ffe9a8'; for (let i = 1; i <= n; i++) { if (i === P.length ? false : i >= n) continue; const [a, b] = P[i - 1], [c, d] = P[i % P.length], m = Math.hypot(c - a, d - b); for (let q = 5; q < m - 4; q += 4) { cx.beginPath(); cx.arc(a + (c - a) * q / m, b + (d - b) * q / m, .6, 0, 7); cx.fill(); } }
     for (let i = 0; i < n; i++) { const [a, b] = P[i], s = Math.sin(G.t * 1.7 + i * 2) > 0; cx.globalAlpha = 1; cx.fillStyle = '#ffe9a8'; cx.fillRect(a - 1, b - 1, 3, 3); cx.globalAlpha = s ? .9 : .5; cx.fillRect(a - (s ? 4 : 3), b, s ? 9 : 7, 1); cx.fillRect(a, b - (s ? 4 : 3), 1, s ? 9 : 7); } cx.globalAlpha = 1;
   }
   function draw() {

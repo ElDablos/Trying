@@ -122,7 +122,7 @@
     half: c => .15 - c.n * .02,
     draw(c) { const w = 100, X = W() / 2 - 50 | 0, Y = V.floor - 84, h = this.half(c); cx.fillStyle = '#2a1a38'; cx.fillRect(X - 3, Y - 14, w + 6, 27); cx.fillStyle = '#fff3dc'; cx.fillRect(X, Y, w, 9); cx.fillStyle = '#77c46a'; cx.fillRect(X + (c.z - h) * w | 0, Y, h * 2 * w | 0, 9); cx.fillStyle = '#ff5f4e'; cx.fillRect(X + c.pos * (w - 3) | 0, Y - 2, 3, 13); { const m = ART.word(['Chop!', 'Stir!', 'Off the heat!'][c.n], '#fff3dc', 11, 999, 1); cx.drawImage(m, X, Y - 3 - m.base); } for (let i = 0; i < 3; i++) { cx.fillStyle = c.got[i] === undefined ? '#6d5a80' : c.got[i] ? '#77c46a' : '#ff5f4e'; cx.fillRect(X + w - 24 + i * 8, Y - 10, 5, 5); } },
   };
-  function ring(X, Y, r, col) { for (const [q, k] of [[r + 1, '#2a1a38'], [r, col]]) { cx.fillStyle = k; const n = Math.ceil(q * 5); for (let i = 0; i < n; i++) cx.fillRect(Math.round(X + Math.cos(i / n * 6.283) * q), Math.round(Y + Math.sin(i / n * 6.283) * q), 2, 2); } }
+  function ring(X, Y, r, col) { for (const [q, k] of [[r + 1, '#2a1a38'], [r, col]]) { cx.fillStyle = k; const n = Math.ceil(q * 5); for (let i = 0; i < n; i++) { cx.beginPath(); cx.arc(X + Math.cos(i / n * 6.283) * q + 1, Y + Math.sin(i / n * 6.283) * q + 1, 1, 0, 7); cx.fill(); } } }
   function fly(x, y, col, sp) { x = Math.round(x); y = Math.round(y); const o = Math.sin(G.t * sp) > 0 ? 4 : 2; cx.fillStyle = '#2a1a38'; cx.fillRect(x - o - 1, y - 5, o * 2 + 3, 7); cx.fillStyle = col; cx.fillRect(x - o, y - 4, o, 3); cx.fillRect(x + 1, y - 4, o, 3); cx.fillRect(x - o + 1, y - 1, o - 1, 2); cx.fillRect(x + 1, y - 1, o - 1, 2); cx.fillStyle = '#2a1a38'; cx.fillRect(x, y - 5, 1, 7); }
 
   // ---- keepsakes: at most two a day, so the shelf fills over weeks ----

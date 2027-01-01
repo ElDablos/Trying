@@ -77,12 +77,12 @@ export const LT = {
   'Each round also gives everyone a new ward or weak spot, so read the table before you cast. The rulebook has the rest.': 'Kiekvieną raundą visi gauna naują apsaugą arba silpnybę, todėl prieš mesdamas kortą apžvelk stalą. Visa kita rasi taisyklėse.', 'Lesson {0} of {1} done.': 'Pamoka {0} iš {1} baigta.',
   'Play a real game': 'Žaisti iš tikrųjų', 'Next lesson': 'Kita pamoka', 'Try again': 'Bandyti vėl', 'Back to the lesson': 'Grįžti į pamoką',
   // other screens
-  'One spell on the table. Everyone rewrites it. Nobody wants to be under it.': 'Ant stalo vieni kerai. Visi juos keičia. Niekas nenori po jais pakliūti.', 'Continue your game': 'Tęsti žaidimą', 'Learn in {0} quick puzzles': n => `Išmok per ${count(n, 'trumpą galvosūkį', 'trumpus galvosūkius', 'trumpų galvosūkių')}`, 'New game': 'Naujas žaidimas', 'Lessons': 'Pamokos', 'See every card': 'Visos kortos', 'Rulebook': 'Taisyklės', 'Most harm': 'Daugiausia žalos', 'Most healing': 'Daugiausia gydymo', 'Hardest blow': 'Stipriausias smūgis', 'You have won {0} of {1}': 'Tavo pergalės: {0} iš {1}',
-  'Full game': 'Ilgas žaidimas', 'Short game: less life, and the storm comes sooner': 'Trumpas žaidimas: mažiau gyvybių ir ankstesnė audra', 'New in version {0}': 'Kas naujo {0} versijoje',
+  'One spell on the table. Everyone rewrites it. Nobody wants to be under it.': 'Ant stalo vieni kerai. Visi juos keičia. Niekas nenori po jais pakliūti.', 'Continue your game': 'Tęsti žaidimą', 'Learn in {0} quick puzzles': n => `Išmok per ${count(n, 'trumpą galvosūkį', 'trumpus galvosūkius', 'trumpų galvosūkių')}`, 'New game': 'Naujas žaidimas', 'Lessons': 'Pamokos', 'Rulebook': 'Taisyklės', 'Most harm': 'Daugiausia žalos', 'Most healing': 'Daugiausia gydymo', 'Hardest blow': 'Stipriausias smūgis', 'You have won {0} of {1}': 'Tavo pergalės: {0} iš {1}',
+  'Full game': 'Ilgas žaidimas', 'New in version {0}': 'Kas naujo {0} versijoje',
   '<b>Passed:</b> out until the next round.': '<b>Pasas:</b> iki kito raundo nebežaidžia.', '<b>Stuck:</b> misses this turn, but may answer again once the hex changes.': '<b>Įstrigo:</b> praleidžia šį ėjimą, bet galės atsakyti, kai kerai pasikeis.',
-  'Stuck': 'Įstrigo', 'This round': 'Šis raundas', 'Everything this round': 'Visas šis raundas', 'Next round: {0}': 'Kitas raundas: {0}', 'Bot speed: one tap per move': 'Botų greitis: laukia tavo paspaudimo',
+  'Stuck': 'Įstrigo', 'This round': 'Šis raundas', 'Everything this round': 'Visas šis raundas', 'Next round: {0}': 'Kitas raundas: {0}', 
   'Still Hall: nobody can play arcana this round.': 'Tylos menė: šį raundą arkanų žaisti negalima.',
-  'Round events: on. Every third round has its own rule': 'Įvykiai: įjungti. Kas trečias raundas turi savo taisyklę', 'Round events: off': 'Įvykiai: išjungti',
+  
   'Campaign': 'Kampanija', 'Your charm': 'Tavo talismanas', 'Bosses': 'Valdovai', 'Not yet': 'Dar ne', 'Beaten': 'Įveikta', 'Beat the one before first.': 'Pirma įveik ankstesnį.', 'Boss rule.': 'Valdovo taisyklė.', 'Fight': 'Į kovą', '{0} life': n => lives(n),
   'Seven bosses, and the last of them is Hexwake itself. Each breaks one rule, and some bring servants. Beat the boss and you win, whoever else is standing.': 'Tavęs laukia septyni valdovai, paskutinis jų yra pats Hexwake. Kiekvienas laužo po vieną taisyklę, kai kurie atsiveda tarnų. Įveik valdovą ir laimėsi, kad ir kas dar būtų gyvas.',
   'You can carry one into a fight.': 'Į kovą gali pasiimti vieną.', 'The prize: {0}.': 'Prizas: {0}.', 'You carry {0}.': 'Tavo talismanas: {0}.', 'This replaces your unfinished game.': 'Nebaigtas žaidimas bus pakeistas šia kova.',
@@ -90,21 +90,39 @@ export const LT = {
   'One servant fights at their side, with {0} life. You start with {1} more life.': (n, k) => `Valdovui padeda vienas tarnas, jis turi ${livesA(n)}. Tu pradedi su ${count(k, 'gyvybe', 'gyvybėmis', 'gyvybių')} daugiau.`,
   'You win a charm: {0}.': 'Laimi talismaną: {0}.', 'You have broken the Hexwake. All seven have fallen.': 'Hexwake sunaikintas. Visi septyni valdovai krito.', 'Back to the campaign': 'Į kampaniją', 'Try again': 'Bandyti dar kartą', 'Servant': 'Tarnas',
   '<b>Campaign:</b> seven bosses, each with a rule of its own. Every boss you beat gives you a charm.': '<b>Kampanija:</b> septyni valdovai, kiekvienas su savo taisykle. Už kiekvieną įveiktą gauni talismaną.',
-  '<b>Round events:</b> every third round has a rule of its own, and you know it one round ahead.': '<b>Įvykiai:</b> kas trečias raundas turi savo taisyklę, ir ją sužinai prieš raundą.',
+  
   '<b>Passing now lasts for the whole round.</b> You are not asked again until the next one.': '<b>Pasas dabar galioja visą raundą.</b> Iki kito raundo eilė tau nebeateis.',
-  '<b>Tap any played card</b> to see it large, or the text below the strands to see everything played this round.': '<b>Paliesk bet kurią sužaistą kortą</b> ir pamatysi ją iš arti. Palietęs tekstą po gijomis matysi viską, kas sužaista šį raundą.',
-  'Each card is shown large as it is played. In the menu, you can also make the bots wait for your tap after every move.': 'Kiekviena žaidžiama korta parodoma iš arti. Meniu gali pasirinkti, kad botai po kiekvieno ėjimo lauktų tavo paspaudimo.',
-  'Clear arrows show who the hex is aimed at, and who cast it.': 'Aiškios rodyklės rodo, į ką taiko kerai ir kas juos metė.',
-  'All six races are evenly matched, in short games too. Veil now costs 5 life.': 'Visos šešios rasės vienodai stiprios, net ir trumpame žaidime. Šydas dabar kainuoja 5 gyvybes.',
-  'The home screen tells you when a new version is ready.': 'Pradžios ekranas praneša, kai pasirodo nauja versija.',
-  'A new version is ready. Update': 'Yra nauja versija. Atnaujinti', 'Starts with {0} life.': n => `Pradeda su ${count(n, 'gyvybe', 'gyvybėmis', 'gyvybių')}.`,
+  
+  
+  
+  
+  
+  'A new version is ready. Update': 'Yra nauja versija. Atnaujinti', 
   'Get the latest version': 'Atnaujinti žaidimą', 'Looking for an update': 'Ieškoma naujinio', 'Downloading {0}%': 'Atsisiunčiama {0}%', 'You have the latest version': 'Jau turi naujausią versiją', 'Allow Hexwake to install updates, then come back': 'Leisk Hexwake diegti naujinius, tada grįžk', 'Installing. The game will close, then open it again': 'Diegiama. Žaidimas užsidarys, tada atverk jį iš naujo', "That didn't work. Try again": 'Nepavyko. Bandyk dar kartą', 'Download it in the browser': 'Atsisiųsti naršyklėje', 'Version {0}': 'Versija {0}',
-  "Who's playing?": 'Kas žaidžia?', 'Name': 'Vardas', 'Race': 'Rasė', 'Random': 'Atsitiktinė', 'Person (tap to change)': 'Žmogus (paliesk ir pakeisi)', 'Bot (tap to change)': 'Botas (paliesk ir pakeisi)', 'Remove {0}': 'Pašalinti: {0}',
+  "Who's playing?": 'Kas žaidžia?', 'Name': 'Vardas', 'Random': 'Atsitiktinė', 'Remove {0}': 'Pašalinti: {0}',
   'A surprise. You find out when the cards are dealt, and nobody gets a race someone else picked.': 'Staigmena. Sužinosi, kai bus išdalytos kortos. Kito žaidėjo pasirinktos rasės negausi.',
-  'Add a player': 'Pridėti žaidėją', 'Bot skill': 'Botų lygis', 'Ghosts: on. Fallen players keep haunting': 'Vaiduokliai: įjungti. Kritę žaidėjai toliau kenkia', 'Ghosts: off': 'Vaiduokliai: išjungti',
-  'Everyone starts with about {0} life at a table of {1}.': (n, k) => `Kai žaidžia ${k}, visi pradeda su maždaug ${count(n, 'gyvybe', 'gyvybėmis', 'gyvybių')}.`, 'Deal the cards': 'Dalyti kortas',
-  'Every card': 'Visos kortos', 'A spell with two numbers comes in a weaker and a stronger copy. A spell with one number exists only once. There are two of each arcana, but only one of each relic.': 'Burtas su dviem skaičiais turi silpnesnę ir stipresnę kortą. Burtas su vienu skaičiumi yra tik vienas. Kiekvienos arkanos yra po dvi, o kiekviena relikvija tik viena.', 'Twin spells': 'Dvynių burtai', 'Relics': 'Relikvijos', 'Arcana': 'Arkanos',
-  'The rulebook could not be loaded.': 'Nepavyko atverti taisyklių.', 'Paused': 'Pauzė', 'Back to the game': 'Grįžti į žaidimą', 'Sound and vibration: on': 'Garsas ir vibracija: įjungta', 'Sound and vibration: off': 'Garsas ir vibracija: išjungta', 'Bot speed: fast': 'Botų greitis: greitas', 'Bot speed: relaxed': 'Botų greitis: ramus', 'Save and leave': 'Išsaugoti ir išeiti',
+  'Add a player': 'Pridėti žaidėją', 'Bot skill': 'Botų lygis', 
+  'Deal the cards': 'Dalyti kortas',
+  'Twin spells': 'Dvynių burtai', 'Relics': 'Relikvijos', 'Arcana': 'Arkanos',
+  'The rulebook could not be loaded.': 'Nepavyko atverti taisyklių.', 'Paused': 'Pauzė', 'Back to the game': 'Grįžti į žaidimą', 'Save and leave': 'Išsaugoti ir išeiti',
+  // menus
+  'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',
+  'Two to five players, people or bots': 'Nuo dviejų iki penkių žaidėjų: žmonės ar botai', '{0} of 7 bosses beaten': 'Įveikta valdovų: {0} iš 7', 'Cards': 'Kortos',
+  '{0} different cards': n => count(n, 'skirtinga korta', 'skirtingos kortos', 'skirtingų kortų'), '{0} cards': n => count(n, 'korta', 'kortos', 'kortų'), '{0} quick puzzles': n => count(n, 'trumpas galvosūkis', 'trumpi galvosūkiai', 'trumpų galvosūkių'),
+  'Every rule, by chapter': 'Visos taisyklės, suskirstytos', 'Choose a race': 'Pasirink rasę', 'Your hero': 'Tavo herojus', 'A surprise': 'Staigmena', 'Person': 'Žmogus', 'Bot': 'Botas', 'Length': 'Trukmė', 'About {0} life each': n => `Po maždaug ${livesA(n)}`,
+  'Short game': 'Trumpas žaidimas', 'Less life, and the storm comes sooner': 'Mažiau gyvybių, audra ateina anksčiau', 'Extras': 'Priedai', 'Round events': 'Įvykiai', 'Every third round has its own rule': 'Kas trečias raundas turi savo taisyklę', 'Ghosts': 'Vaiduokliai', 'Fallen players keep haunting': 'Kritę žaidėjai toliau kenkia',
+  'Healing': 'Gydymas', 'Protection': 'Apsauga', 'Stops healing': 'Prieš gydymą', 'Tricks': 'Gudrybės', 'Turn order': 'Ėjimų eilė', 'Seals': 'Antspaudai', 'All': 'Visos', 'Spells': 'Burtai', 'Rite': 'Apeiga',
+  'No card fits all of these filters.': 'Nė viena korta neatitinka visų filtrų.', 'Clear the filters': 'Išvalyti filtrus', 'Clear': 'Išvalyti', 'Large': 'Didelės', 'Name or effect': 'Pavadinimas ar poveikis',
+  '<b>Play it on</b> a hex of {0}, or on any {1}.': '<b>Tinka,</b> kai kerų stichija yra {0} arba forma yra {1}.', ' or ': ' arba ',
+  '<b>On {0}:</b> it adds its number and sets off {1}. {2}': '<b>{0}:</b> korta prideda savo skaičių ir sukelia kibirkštį {1}. {2}', '<b>On {0}:</b> it subtracts its number.': '<b>{0}:</b> korta atima savo skaičių.',
+  'Needs a hex on the table, so it cannot be played before the round is opened.': 'Reikia kerų ant stalo, todėl prieš pirmą raundo burtą žaisti negalima.', 'Does nothing when only two players are left.': 'Kai lieka tik du žaidėjai, nieko nedaro.',
+  '<b>In the deck:</b> two copies, with power {0} and {1}.': '<b>Kaladėje:</b> dvi kortos, jų stiprumas {0} ir {1}.', '<b>In the deck:</b> two copies.': '<b>Kaladėje:</b> dvi kortos.', '<b>In the deck:</b> only this one.': '<b>Kaladėje:</b> tik viena.',
+  'Previous card': 'Ankstesnė korta', 'Next card': 'Kita korta', 'Back to the top': 'Į viršų',
+  '<b>New menus.</b> The home screen, the game setup, the campaign, the rulebook and the pause menu are all redrawn.': '<b>Nauji meniu.</b> Perkurtas pradžios ekranas, žaidimo kūrimas, kampanija, taisyklės ir pauzės meniu.',
+  '<b>Find any card:</b> filter by type, element, form or purpose, or search by name. Tap a card to see what it does and when you can play it.': '<b>Rask bet kurią kortą:</b> filtruok pagal rūšį, stichiją, formą ar paskirtį arba ieškok pagal pavadinimą. Paliesk kortą ir pamatysi, ką ji daro ir kada tinka.',
+  '<b>Choosing a race:</b> tap a portrait to compare all six side by side.': '<b>Rasės pasirinkimas:</b> paliesk portretą ir palygink visas šešias.',
+  '<b>Settings</b> for sound, bot speed and language are behind the gear on the home screen.': '<b>Nustatymai:</b> garsą, botų greitį ir kalbą rasi palietęs krumpliaratį pradžios ekrane.',
+  'You can replay any lesson, and jump to any chapter of the rulebook.': 'Gali pakartoti bet kurią pamoką ir iškart atversti norimą taisyklių skyrių.', 'Tap outside a window to close it.': 'Langą uždarysi palietęs šalia jo.',
   'What happened': 'Kas vyko', 'Once a game': 'Kartą per žaidimą', 'You also heal {0}. Your turn continues afterwards.': 'Dar pasigydysi {0}. Po to tavo ėjimas tęsis.', 'Use it now': 'Panaudoti dabar', 'Save it': 'Pasilikti',
 };
 

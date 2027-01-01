@@ -2,6 +2,7 @@
 const $ = s => document.querySelector(s), NATIVE = globalThis.Android || null;
 const { V } = WORLD, { A } = ACTOR;
 const G = { S: null, room: 'living', tool: null, game: null, gameId: '', cine: null, judge: null, ball: null, bubbles: [], feather: null, ptr: null, t: 0, dirty: false, eatIcon: null, held: null, last: 0, sheet: null, bub: 0, shakeT: 0, dead: false };
+globalThis.G = G;   // the drawing code looks here for the pet and the settings
 const cv = $('#cv'), cx = cv.getContext('2d');
 
 // ---- saving ----
@@ -179,7 +180,8 @@ function onEvent(e, a) {
   if (away) { away.push([e, a, G.S.last]); return; } const S = G.S, p = S.pet;
   if (e === 'evolve') return evolve(a, form0 || undefined); if (e === 'die') return passed(); if (e === 'sleep') { if (!G.game) { hush(); fx('sleep'); UI.toast('sleep', `${p.name} went to bed.`); } UI.tray(); return; }
   if (e === 'wake') { fx('wake'); NOOK.rise('stretch'); UI.tray(); return; } if (G.game || G.cine) return;
-  if (e === 'poop') { fx('pop'); onward(() => react('cross')); talk(BRAIN.say(p, 'mess')); } if (e === 'sick') { react('shiver'); talk(BRAIN.say(p, 'medicine')); fx('sad'); } if (e === 'need') { talk(BRAIN.say(p, { food: 'food', energy: 'sleep', clean: 'wash', fun: 'play', love: 'love' }[a])); fx('alert'); buzz(30); } if (e === 'brat') { react('tantrum'); talk(BRAIN.say(p, 'brat')); askJudge({ brat: true }, 14); }
+  if (e === 'selfpotty') { fx('flush'); UI.toast('toilet', p.stage === 'elder' ? 'Went to the toilet. Took the newspaper.' : 'Went to the toilet, all alone.'); UI.news(); return; } if (e === 'selfsnack') { fx('chomp'); UI.toast(a, `${p.name} was starving and took ${DATA.FOODS[a].name.toLowerCase()} from the fridge.`); return changed(); }
+  if (e === 'poop') { fx('pop'); onward(() => react('cross')); talk(BRAIN.say(p, 'mess')); } if (e === 'sick') { react('shiver'); talk(BRAIN.say(p, 'medicine')); fx('sad'); UI.toast('medicine', DATA.ILLS[p.ill || 'cold'][1], DATA.ILLS[p.ill || 'cold'][0]); } if (e === 'need') { talk(BRAIN.say(p, { food: 'food', energy: 'sleep', clean: 'wash', fun: 'play', love: 'love' }[a])); fx('alert'); buzz(30); } if (e === 'brat') { react('tantrum'); talk(BRAIN.say(p, 'brat')); askJudge({ brat: true }, 14); }
 }
 let form0 = null;
 function catchUp(first) {

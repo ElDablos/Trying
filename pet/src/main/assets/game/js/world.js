@@ -170,7 +170,8 @@
       x.drawImage(pb('foam', 90, 18, B => { for (let i = 0; i < 12; i++) B.e(9 + i * 6.4, 10 + (i * 5 % 4), 4.6, 4.4, C.white); }), 2, f - 41 + Math.round(Math.sin(t) * .6)); x.drawImage(pb('toy-' + ty, 22, 20, TOYS[ty]), 26 + Math.round(Math.sin(t * .4) * 5), f - 51 + Math.round(Math.sin(t * 1.3)) - Math.abs(jig('duck')) * 2);
       const tx = W - 44; x.drawImage(loo(used('loo', S)), tx, f - 38); spot.toilet = [tx, f - 38, 40, 54];
       box(x, W - 42, f - 84, 34, 3, '#d9a441'); box(x, W - 38, f - 82, 14, 24, '#e0605e'); box(x, W - 21, f - 82, 10, 18, '#f3b13f');
-      x.drawImage(mat('bmat', used('bmat', S), 96), W / 2 - 48 | 0, V.ground - 13); return { dark: skyAt(now).dark, wx: SIM.weather(now) };
+      x.drawImage(mat('bmat', used('bmat', S), 96), W / 2 - 48 | 0, V.ground - 13);
+      { const a = 8, b = V.ground - 5 + jig('scale'); box(x, a, b, 30, 9, '#f4f7fb'); x.fillStyle = '#c3ccd9'; x.fillRect(a + 2, b + 6, 26, 2); x.fillStyle = '#2a1a38'; x.fillRect(a + 10, b + 1, 10, 4); x.fillStyle = '#8fe0c8'; x.fillRect(a + 11, b + 2, 8, 2); spot.scale = [a - 3, b - 6, 36, 20]; } return { dark: skyAt(now).dark, wx: SIM.weather(now) };
     },
     bedroom(x, S, now, t) {
       const { W, H, floor: f, top } = V; x.drawImage(cached(['bedr', W, H, f, S.use.wall_bedroom, S.use.floor_bedroom].join(), () => {

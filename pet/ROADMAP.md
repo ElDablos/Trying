@@ -9,6 +9,7 @@
 | Area | Done |
 |---|---|
 | Life | Egg to elder in real time, 18 forms, needs, moods, visible character, sleep, illness, Gentle and Classic modes, babysitter |
+| Health | Weight you can see and weigh on the bathroom scale, six illnesses that each have a cause and a cure, and things it learns to do alone: toilet, light, fridge |
 | Mind | Understands and remembers plain facts you tell it, asks questions back; learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
 | Play | 5 minigames with 15 stars to earn, helpers and rising levels, hide and seek in ten places at home and seven in the village, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
 | World | 5 rooms, real day and night, seasons, weather, garden with 9 crops, 4 trips with postcards |
@@ -34,6 +35,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Backup | Settings, Back up, Send it | Waiting |
 | Beat Bop timing | Do taps feel in time? | Waiting |
 | Updates | Settings, Check for updates. Does the new version open with your pet just as it was? | Confirmed on the phone |
+| Growing independent | Bathroom, Check-up. Does he learn the toilet after 8 goes and the light after 4 nights? Does it feel earned? | Waiting |
 | Firsts | With a child or teenager, press the pink bubble. Is the bike clear: hold, then let go? Is the tooth easy to wiggle? | Waiting |
 | A calling | With an adult, press the green bubble. Is one step a day the right pace? Does the tune you tapped in sound right on the big night? | Waiting |
 | Housemate | Press its button. Play Fetch and Which box?, buy it a bed, see where it sleeps at night | Waiting |
@@ -71,6 +73,7 @@ On an Android 14 emulator: planned message by alarm, by the hourly backup, and t
 - [x] Backup and restore
 - [x] Phone check screen, and an hourly backup in case the phone drops an alarm
 - [ ] Everything in the table above confirmed on a real phone
+- [x] 168 whole lives simulated with seven kinds of owner, and the care rules corrected from that
 - [ ] One whole life, egg to elder, played by a person at real speed; adjust pacing from that
 - [ ] Battery and speed check on an older phone
 

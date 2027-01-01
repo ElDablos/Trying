@@ -98,13 +98,13 @@
 
   // pose: eye, mouth, lx/ly gaze, dir -1..1, walk (phase 0..1 or null), arms, sq squash, bob, back, sit, blush, hat, wag, stage, flap
   function pet(species, g, pose = {}, B = buf) {
-    const r = RIG[species] || RIG.blip, c = palette(g, pose.stage === 'elder'), k = [.94, 1, 1.07][g.size] || 1, o = { eye: 'open', mouth: 'smile', lx: 0, ly: 0, dir: 0, walk: null, arms: 'down', sq: 0, bob: 0, wag: 0, flap: 0, ...pose };
+    const r = RIG[species] || RIG.blip, c = palette(g, pose.stage === 'elder'), k = [.94, 1, 1.07][g.size] || 1, o = { eye: 'open', mouth: 'smile', lx: 0, ly: 0, dir: 0, walk: null, arms: 'down', sq: 0, bob: 0, wag: 0, flap: 0, ...pose }, me = globalThis.G?.S?.pet, F = o.fat ?? (me && me.g === g && pose.stage === me.stage ? SIM.fat(me) : 0);
     const worn = [].concat(o.hat || []), slot = id => DATA.HATS[id.split(':')[0]]?.[2] || 'head', topped = worn.some(id => slot(id) === 'head');
     B.clear(); const cx = W / 2, sx = k * (1 + o.sq * .5), sy = k * (1 - o.sq), gy = GROUND - (r.float || 0) + (r.float ? Math.sin(o.wag * 1.3) * 1.5 : 0), dir = o.dir, M = c.main, A = c.accent, L = c.belly;
     const step = o.walk === null ? 0 : Math.sin(o.walk * Math.PI * 2), hop = o.walk === null ? 0 : Math.abs(step) * 1.2;
     let hx, hy, hrx, hry, bx, by, brx, bry, low = o.crouch ?? (o.sit ? 1 : 0), leg = (r.leg || 0) * k * (1 - low) + 1.5 * low; const drag = o.drag || 0, lift = o.lift || 0;
-    if (r.plan === 'blob') { hrx = brx = r.rx * sx; hry = bry = r.ry * sy; hx = bx = cx; hy = by = gy - bry - (r.feet ? 1.5 : 0) - hop - o.bob * .5; }
-    else { brx = r.b[0] * sx; bry = r.b[1] * sy; hrx = r.h[0] * sx; hry = r.h[1] * sy; bx = cx - dir * 1; by = gy - leg - bry + 1 - hop; hx = cx + dir * 1.5; hy = by - bry - hry * .52 + 1 - o.bob; }
+    if (r.plan === 'blob') { hrx = brx = r.rx * sx * (1 + F * .2); hry = bry = r.ry * sy; hx = bx = cx; hy = by = gy - bry - (r.feet ? 1.5 : 0) - hop - o.bob * .5; }
+    else { brx = r.b[0] * sx * (1 + F * .42); bry = r.b[1] * sy * (1 + Math.max(0, F) * .12); hrx = r.h[0] * sx; hry = r.h[1] * sy; bx = cx - dir * 1; by = gy - leg - bry + 1 - hop; hx = cx + dir * 1.5; hy = by - bry - hry * .52 + 1 - o.bob; }
     const top = hy - hry, blob = r.plan === 'blob', S = o.back ? -1 : 1, wag0 = Math.sin(o.wag) * 2.5, tx = bx - (dir || .4) * 2 * S;
 
     const tail = () => {

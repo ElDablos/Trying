@@ -259,3 +259,20 @@ test('firsts come one a day, and yesterday\'s are answered', () => {
     const f = S.friends.length; done('reply'); assert.equal(S.friends.length, f + 1); assert.equal(S.friends[0].name, x.name); assert.ok(S.friends[0].rel >= 15); done('toast', ['', '', 'brave', 5, 'honest about toast']); assert.ok(S.ach.firsts); next(); assert.equal(n(), null); p.stage = 'adult'; assert.equal(n(), null); SIM.upgrade(JSON.parse(JSON.stringify(S)));
   }
 });
+
+test('weight: cake makes it round, never absurd, and proper care brings it back', () => {
+  const S = start(3), p = S.pet; p.stage = 'adult'; p.weight = 42; for (let i = 0; i < 60; i++) { S.inv.cake = 2; p.food = 20; SIM.feed(S, 'cake'); }
+  assert.ok(SIM.heft(p) > 1.5 && SIM.heft(p) <= 1.9); assert.equal(SIM.fat(p), 1); assert.ok(SIM.sweets(p) >= 4);
+  live(S, 8, 180, () => SIM.play(S, 15, 'fit', 1)); assert.ok(SIM.heft(p) < 1.3, 'back in about a week: ' + SIM.heft(p)); assert.ok(SIM.heft(p) > .85);
+  p.food = 0; const w = p.weight; for (let i = 0; i < 600; i++) { p.food = 0; p.asleep = false; p.energy = 90; SIM.advance(S, S.last + SIM.MIN); } assert.ok(p.weight < w);
+});
+test('it learns to manage alone: toilet, light and fridge', () => {
+  const S = start(4), p = S.pet; for (let i = 0; i < 9; i++) { p.bladder = 50; SIM.toilet(S); } assert.ok(!SIM.can(p, 'toilet'), 'not as a baby'); p.stage = 'child'; p.bladder = 50; SIM.toilet(S); assert.ok(SIM.can(p, 'toilet') && p.news.includes('toilet'));
+  p.poops = []; p.asleep = false; p.bladder = 70; p.energy = 90; let went = 0; SIM.advance(S, S.last + 2 * SIM.MIN, e => e === 'selfpotty' && went++); assert.equal(went, 1); assert.equal(p.poops.length, 0);
+  for (let d = 0; d < 5; d++) { const t = new Date(S.last); t.setDate(t.getDate() + 1); t.setHours(19, 30, 0, 0); S.last = t.getTime(); Object.assign(p, { asleep: false, energy: 90, food: 90, fun: 90, love: 90, clean: 90 }); assert.equal(SIM.tuckIn(S), 'ok', 'early bedtime is allowed'); SIM.tuckIn(S); } assert.ok(SIM.can(p, 'light'));
+  S.light = true; p.asleep = false; p.awakeUntil = 0; const t = new Date(S.last); t.setHours(23, 30, 0, 0); S.last = t.getTime(); SIM.advance(S, S.last + 3 * SIM.MIN); assert.ok(p.asleep && !S.light);
+  Object.assign(p, { stage: 'teen', disc: 70, asleep: false, energy: 90 }); const n = new Date(S.last); n.setDate(n.getDate() + 1); n.setHours(12, 0, 0, 0); S.last = n.getTime(); S.inv = { rice: 3, cake: 9 }; p.food = 10; let ate = ''; const on = (e, a) => { if (e === 'selfsnack') ate = a; }; SIM.advance(S, S.last + 2 * SIM.MIN, on); assert.equal(ate, 'rice'); assert.equal(S.inv.rice, 2); ate = ''; p.food = 10; SIM.advance(S, S.last + 2 * SIM.MIN, on); assert.equal(ate, '', 'once a day');
+});
+test('every illness has a reason and advice', () => {
+  const seen = new Set(); for (let s = 1; s < 60; s++) { const S = start(s), p = S.pet; p.stage = s % 3 ? 'adult' : 'elder'; p.poops = s % 2 ? [1, 2, 3, 4, 5] : []; if (s % 5 === 0) p.brain.ate = Array(6).fill('cake'); for (let i = 0; i < 4000 && !p.sick; i++) { Object.assign(p, { food: 80, energy: 80, fun: 80, love: 80, clean: 80, bladder: 0, asleep: false, health: 100 }); SIM.advance(S, S.last + SIM.MIN); } if (p.sick) { assert.ok(DATA.ILLS[p.ill].length === 3); seen.add(p.ill); } } assert.ok(seen.has('germs') && seen.has('tummy') && seen.size >= 3, [...seen].join());
+});

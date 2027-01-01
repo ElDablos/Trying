@@ -1,11 +1,12 @@
 {
- "code": 23,
- "name": "1.22",
+ "code": 24,
+ "name": "1.23",
  "shell": 1,
  "news": [
-  "Firsts: a wobbly tooth, learning to ride a bike, a first letter, a breakfast made for you",
-  "The bike stays in the garden: press it for a ride",
-  "Fixed: grown-ups now wait a couple of hours before choosing a calling"
+  "He learns to manage alone: the toilet, the light, the fridge",
+  "Weight shows, illness has a reason, and there is a scale in the bathroom",
+  "He is less sleepy, and can go to bed up to three hours early",
+  "Less movement in Settings now works properly"
  ],
  "files": {
   "index.html": "c402da3542bcd49e413825cb8fb2523e44f3717b4ba307ad02a18f3d01cc18ef",
@@ -13,17 +14,17 @@
   "fonts/font.css": "c3f562f4135da21f6acee3058bb1517e1213ebc241adef0b9ca50f403809d46f",
   "js/actor.js": "cf86e928d7adc1f58d8bdee37f0592354bb8074a5c74d1bd24d7bd8b7ea47425",
   "js/ages.js": "72210590038d1ba2c789981437cc3258d882ffd570b481870dd850b5d523091a",
-  "js/art.js": "200fbefabd293a9ba7dd3e069e791af434a1bf9cc831359895c3b4cb32279b39",
+  "js/art.js": "9f7eafcb6ae88a48b035ec837170f178b2aa13135f24616f7b436a6ca2b23949",
   "js/audio.js": "d9518d73417a6606235ac3868b817601a2aaed1ef2888037d88248d2c178df8b",
   "js/backup.js": "76a4eab90862c08201074e5857ae45e213af4a2cee9976745931570493680190",
   "js/booth.js": "e69840927f6d254ef30066b4793082141907c65d4a49a2ddfd92b62af001fd6f",
   "js/brain.js": "9f1550440faac4563c9f6768d20c610e1ef7873d343e7352a1b252af25b9b1f4",
   "js/calling.js": "339ed72f0ec12a4fabac89e9f09f264feef13f1b47620d2958d16190def11524",
-  "js/data.js": "b25c96eddc1a02e8f0f33f68198cf0abf73b928b50e26443d13aa56a26e443b7",
+  "js/data.js": "91f29a93f9fce35db84d04cefd6cb5b8a69216bb87514cc313fb6edf051b9faf",
   "js/firsts.js": "e001c0dbf5f4c6bc195739ad2e1db180299b0dd899c5512fbe9dc8672acb0dd6",
   "js/games.js": "da6444db6771f0fc5d8115a70dba99b23117377755d53595dbd4036d868e3324",
   "js/guest.js": "954cb0ef7ca09f11c0a8cb64bf40e6e069947995705c4fbff36cef080f1f5d64",
-  "js/main.js": "b7d910aad94e8778a08a5fa4377c2eddffb126b78d702e10315d9c60642c34ff",
+  "js/main.js": "f3610f567657f003c2fdaca9774517e6a8f31db7e73a6910464913fa72d1d4b0",
   "js/mate.js": "30490c1ed9f593377e8b1312fe3d231d689b2c527d9d5a0a60a7e284f6d15529",
   "js/meal.js": "982b42e7ee73befdb76e7ccbd8a432541251a13959f3f62d4f10b5fefbe3a46b",
   "js/moments.js": "ac6fdfe281c21503e4bda9de5672a1e22395ec50043aadf52d9f4750ffad8b2c",
@@ -31,14 +32,14 @@
   "js/party.js": "85d0041a59899a68d5f845558934b617a30a7ab0a3bdd45e39b964ef89ac29a7",
   "js/season.js": "46bb50b80bf024cd8a574938da23daabbf6c516e537f74a8585fbbffac22927e",
   "js/shops.js": "61f8ffd31a8784cafda7c395ca3541897827ad6a231d05c75802d75841645d0d",
-  "js/sim.js": "69ddfcdafede6f09efd59ebf3e05bbbbae457be19757f30e14829d7e219b62ef",
+  "js/sim.js": "a71833eb80ab77f685eaa1166339efc878584d5cfe28ac9ff3d4063de24f1b50",
   "js/start.js": "f6ed38dcd24e978b8c255195fa0b6e9b688e754c7fd38bcc5dc5143b32322ed3",
   "js/talk.js": "0a0baa4b8145df75581eaa837f49101412bed2fdbe84a3b892610bf65250b7a6",
   "js/touch.js": "4c829b0be4108494f2cc1b904b44dc5c8fd5323dddfb9e012af93b47a3fb4158",
   "js/town.js": "a31c3ff1b4138c161b3c3df774f0aad97867480919170ce59417cef6dec8e6eb",
-  "js/ui.js": "32cde1e2554e792bc495253a8cf89fc6c8e8c32d601f6e78f8ca757004bf0485",
+  "js/ui.js": "8d41b5bc14f41818385318544b3f38f234b58fe6ae4481f888c9f8e0f9c87f7d",
   "js/walk.js": "c6794aa70e9d3f6f7494118d0771229c1524fe27953917446884c48e8b076f22",
   "js/web.js": "0633c03b828171f03e1029769f5a4200d4b4d77304218f6a80af8dd0754bd263",
-  "js/world.js": "1eb9bbb11e662da7311d35de731135afe1dcc2e88aec7f48377b4e01b3ea051c"
+  "js/world.js": "46d2a66378edd62a1cdd08665704061b3529d3df12c8f1ab957b60181ccaa4b6"
  }
 }

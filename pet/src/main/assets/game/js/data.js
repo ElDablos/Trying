@@ -1,6 +1,6 @@
 // All game content lives here. Balance numbers for the life simulation are in sim.js.
 globalThis.DATA = {
-  VERSION: ['1.22', 23],   // filled in by pet/tools/stamp.mjs
+  VERSION: ['1.23', 24],   // filled in by pet/tools/stamp.mjs
   STAGES: ['egg', 'baby', 'child', 'teen', 'adult', 'elder'],
 
   // Coat colours are [hue, saturation, lightness]. The last three are rare mutations.
@@ -298,6 +298,12 @@ white: ['White boards', 80, '#e8e0d6', '#d3c8bb', 'boards'], dark: ['Dark walnut
     spoon: ['The first spoon', 'Every cake in the village began with it.', 'crumb'], thimble: ['A silver thimble', 'It crossed an ocean on a small finger.', 'stitch'], worm: ['Barbara (a drawing)', 'She is smiling. It is hard to tell which end.', 'fern'], cup: ['The good cup', 'Only for people who sit properly.', 'bruno'], cog: ['The missing cog', 'He kept saying he had lost it.', 'tock'], stamp: ['A rare stamp', 'The sheep on it is upside down.', 'posy'], lens: ['A star lens', 'Look through it and everything is closer.', 'luna'],
   },
 
+  // Why it is poorly: [name, what helps, diary]
+  ILLS: {
+    germs: ['Grubby germs', 'A clean floor and a bath keep these away.', 'I feel all wobbly. It might be the floor.'], tummy: ['Tummy ache', 'Too many sweets in a row. Something plain next time.', 'My tummy hurts. I blame the last four cakes.'],
+    puffed: ['Out of puff', 'It has got rather round. Games and proper meals help.', 'I ran to the door and had to sit down.'], blue: ['Run down', 'It has been sad for a while. Play and a cuddle help most.', 'Everything aches, mostly the middle.'],
+    creaks: ['Creaky bones', 'It comes with age. Nobody did anything wrong.', 'My knees are making remarks.'], cold: ['A cold', 'Just bad luck. It happens to everybody.', 'A-choo. That is all I have to say today.'],
+  },
   ACHIEVEMENTS: {
     firsts: ['Firsts', 'Tooth, bike, letter and breakfast with one Blipkin', 120], calling: ['Found a calling', 'Stand on a stage with a grown-up of yours', 150], orders: ['In demand', 'Make 10 things for the neighbours', 120], scholar: ['Good listener', 'Tell your pet 12 things it did not know', 80], feastb: ['Head chef', 'Discover 18 different dishes', 200], host: ['Open house', 'Have five different neighbours round', 120], bauble: ['Star on the tree', 'Hang 7 baubles on the village tree', 60], helper: ['Extra pair of paws', 'Help out in the shops 15 times', 80], errands: ['Good neighbour', 'Run 10 errands in the village', 80], beloved: ['One of us', 'Become good friends with all seven villagers', 250], dressed: ['Best dressed', 'Wear five things at once', 80], homely: ['Interior designer', 'Buy 12 things for the house', 150], wise: ['Good question', 'Answer 6 big questions', 60], tales: ['Once upon a time', 'Hear 5 stories from an elder', 80], farewell: ['Star light', 'Say a proper goodbye', 100], catcher: ['Safe pair of paws', 'Catch 10 dropped snacks', 60], poke: ['Curious fingers', 'Find 25 house secrets', 100], photo: ['Say cheese', 'Take 5 booth photos', 60], wild: ['Field friend', 'Befriend 8 wild creatures', 120], bestmate: ['Two hearts', 'Be best friends with your housemate yourself', 150], mates: ['Two peas', 'Two pets become best friends', 100], story: ['Already there', 'Finish the star map', 200], seek: ['Found you', 'Win hide and seek 10 times', 50], allstars: ['Full marks', 'Earn all 15 minigame stars', 200], streets: ['Street wise', 'Find your pet hiding in the village', 60], keep: ['Magpie', 'Collect 12 keepsakes', 150], cook: ['Secret recipe', 'Discover 7 dishes', 100], beat: ['In the groove', 'Score 80 in Beat Bop', 80],
     hatch: ['Hello, world', 'Hatch your first egg', 20], fed25: ['Head chef', 'Serve 25 meals', 30],

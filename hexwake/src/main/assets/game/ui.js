@@ -673,6 +673,7 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
+  '<b>The bosses are harder.</b> Every one is a real challenge now, and each is tougher than the last.',
   '<b>Passing in the campaign</b> no longer puts you out for the round. If the boss or a servant changes the hex after you pass, you get to answer.',
   '<b>The Pass button</b> tells you what it does right now: the hex lands, you are out for the round, or only for now.',
 ];

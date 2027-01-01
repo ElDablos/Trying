@@ -223,13 +223,13 @@ export const finalStrand = s => s.event === FUSE ? RULES.fuse : RULES.strands;
 // The campaign: you against a boss, who breaks one rule and may bring servants. Beat the boss to win.
 // life is the boss's own, servant what each servant gets, extra what you get on top of your usual life. Beating a boss earns the charm with the same number.
 export const BOSSES = [
-  { name: 'The Ashen Widow', race: 0, life: 40, servants: [], servant: 0, extra: 0, level: 0, text: 'Every harmful spell she casts also carries Burn.' },
-  { name: 'The Drowner', race: 1, life: 24, servants: [1], servant: 8, extra: 46, level: 0, text: 'You hold 1 card fewer.' },
-  { name: 'The Gargoyle', race: 2, life: 28, servants: [], servant: 0, extra: 0, level: 1, text: `Starts every round with ${RULES.bossGuard} guard.` },
-  { name: 'The Crow King', race: 3, life: 21, servants: [3], servant: 8, extra: 53, level: 1, text: 'At the start of every new round, his crows carry off a card from your hand.' },
-  { name: 'The Pale Abbess', race: 4, life: 21, servants: [4], servant: 8, extra: 62, level: 1, text: `Heals ${RULES.bossHeal} at the start of every round.` },
-  { name: 'The Nightmother', race: 5, life: 23, servants: [5], servant: 10, extra: 58, level: 1, text: 'You start every round exposed, and she starts it warded.' },
-  { name: 'Hexwake', race: 0, life: 34, servants: [], servant: 0, extra: 0, level: 2, text: 'There is an event every round. When it falls for the first time, it rises again with half its life.' },
+  { name: 'The Ashen Widow', race: 0, life: 42, servants: [], servant: 0, extra: 0, level: 1, text: 'Every harmful spell she casts also carries Burn.' },
+  { name: 'The Drowner', race: 1, life: 28, servants: [1], servant: 9, extra: 44, level: 0, text: 'You hold 1 card fewer.' },
+  { name: 'The Gargoyle', race: 2, life: 39, servants: [], servant: 0, extra: 0, level: 1, text: `Starts every round with ${RULES.bossGuard} guard.` },
+  { name: 'The Crow King', race: 3, life: 25, servants: [3], servant: 9, extra: 50, level: 1, text: 'At the start of every new round, his crows carry off a card from your hand.' },
+  { name: 'The Pale Abbess', race: 4, life: 28, servants: [4], servant: 10, extra: 55, level: 1, text: `Heals ${RULES.bossHeal} at the start of every round.` },
+  { name: 'The Nightmother', race: 5, life: 30, servants: [5], servant: 12, extra: 47, level: 1, text: 'You start every round exposed, and she starts it warded.' },
+  { name: 'Hexwake', race: 0, life: 72, servants: [], servant: 0, extra: 0, level: 2, text: 'There is an event every round. When it falls for the first time, it rises again with half its life.' },
 ];
 export const WIDOW = 0, DROWNER = 1, GARGOYLE = 2, CROWS = 3, ABBESS = 4, MOTHER = 5, LAST = 6;
 export const CHARMS = [

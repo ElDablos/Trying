@@ -132,6 +132,7 @@ export const LT = {
   // achievements and the music room
   'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}', 'They count in games with one person at the table, and change nothing in the rules.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Taisyklių jie nekeičia.',
   'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
+  '<b>The bosses are harder.</b> Every one is a real challenge now, and each is tougher than the last.': '<b>Valdovai sunkesni.</b> Dabar kiekvienas yra tikras iššūkis, o kiekvienas kitas dar kietesnis.',
   '<b>Passing in the campaign</b> no longer puts you out for the round. If the boss or a servant changes the hex after you pass, you get to answer.': '<b>Pasas kampanijoje</b> nebeišmeta iš viso raundo. Jei tau pasavus valdovas ar tarnas pakeičia kerus, vėl gali atsakyti.',
   '<b>The Pass button</b> tells you what it does right now: the hex lands, you are out for the round, or only for now.': '<b>Paso mygtukas</b> parodo, kas dabar nutiks: kerai suveiks, lauksi kito raundo arba pasuoji tik kol kas.',
   // menus

@@ -16,6 +16,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 
 /** Hosts the game, which lives in assets/game and runs without a network connection. Only [Updater] goes online. */
 class MainActivity : Activity() {
@@ -58,8 +59,9 @@ class MainActivity : Activity() {
             }
         }
 
-        updater = Updater(this) { state, percent ->
-            runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.hexwakeUpdate?.('$state', $percent)", null) }
+        updater = Updater(this) { state, percent, reason, detail ->
+            val said = JSONObject.quote(detail)   // comes from outside, so it must stay text
+            runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.hexwakeUpdate?.('$state', $percent, '$reason', $said)", null) }
         }
         web.addJavascriptInterface(Bridge(), "HexwakeApp")
 
@@ -93,6 +95,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        updater.pause()
         web.evaluateJavascript("window.hexwakeHide?.(true)", null)
         web.onPause()
     }
@@ -117,6 +120,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun look() = updater.look()
+
+        @JavascriptInterface
+        fun fix(reason: String) = runOnUiThread { updater.fix(reason) }
     }
 
     private companion object {

@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { allies, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
+import { allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -58,7 +58,7 @@ function arcanaWorth(s, a, me) {
     case QUICK: return p.hand.filter(id => matches(s, me, id)).length > 1 ? 1.5 : -1;
     case CROWN: return 1;
     case TOLL: return sp.strands < 5 ? 1.5 : 0;
-    case HUSH: return s.players.filter((q, i) => i !== me && q.seal >= 0).length * 2 - 2.5;
+    case HUSH: return Math.min(room, RULES.hush) - 3 + 3.5 * s.players.filter((q, i) => against(s, i, me) && q.seal >= 0).length;
   }
   return 0;
 }

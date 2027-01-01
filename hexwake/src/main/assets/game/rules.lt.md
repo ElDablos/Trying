@@ -21,7 +21,13 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 | 4 | 50 |
 | 5 | 55 |
 
-Kaladėje yra 114 burtų ir 42 arkanos. Kai žaidžiate dviese, išimkite Spąstus, Ištrėmimą, Pašaukimą, Karuselę ir Prieš laikrodį. Kai ji baigiasi, sumaišomos išmestos kortos.
+Kaladėje yra 114 burtų ir 42 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos.
+
+Kai kurios kortos turi prasmę tik prie didesnio stalo, todėl kitur jos nedalijamos:
+
+- **Vietų kortoms** reikia bent trijų žaidėjų, kurių kiekvienas žaidžia už save. Tai Poslinkis, Grandinė, Mainai, Ištrėmimas, Pašaukimas, Karuselė ir Prieš laikrodį. Žaidžiant dviese ir kampanijoje jų nebūna.
+- **Teismui ir Spąstams** reikia, kad būtų likę bent trys žaidėjai.
+- Kai didesniame žaidime lieka paskutiniai du, visos šios kortos iškeliauja iš kaladės. Kas tokią turi rankoje, vietoj jos paima kitą.
 
 ## Burtai
 
@@ -80,7 +86,7 @@ Kai dvynys pradeda raundą, kerai taip pat prasideda nuo pirmosios jo stichijos.
 
 ## Raundo pradžia
 
-Pradedantis žaidėjas gali mesti bet kokį burtą. Kerų stiprumas prasideda nuo kortos stiprumo plius 3 (antplūdžio kortos stiprumas dvigubinamas). Tai žala, nutaikyta į kitą žaidėją pagal laikrodžio rodyklę, nebent korta sako kitaip. Jei pradedi virsmu, kerai tampa gydymu, skirtu tau pačiam, ir visi kiti norės jį pavogti arba sugadinti.
+Pradedantis žaidėjas gali mesti bet kokį burtą. Kerų stiprumas prasideda nuo kortos stiprumo plius 3 (antplūdžio kortos stiprumas dvigubinamas). Tai žala, nutaikyta į kitą varžovą pagal laikrodžio rodyklę, nebent korta sako kitaip. Jei pradedi virsmu, kerai tampa gydymu, skirtu tau pačiam, ir visi kiti norės jį pavogti arba sugadinti.
 
 Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir gauna naują.
 
@@ -115,7 +121,7 @@ Kai kurios kortos perkelia žaidėjus į kitas vietas, praleidžia jų ėjimą a
 - Visi, kas dar nepasavo, į kiekvienus kerus vis tiek atsako po kartą, kad ir kur sėdėtų. Kas juos metė, tas vėl klausiamas tik tada, kai kerai pasikeičia.
 - **Mainai** apkeičia ir pavojų. Jei kerai taiko į tave, o į varžovą ne, po mainų jie taiko į varžovą.
 - Poslinkis ir Grandinė žiūri į dabartines vietas, todėl persėdimas gali pakeisti, ką jie pasieks.
-- Kai lieka tik du žaidėjai, vien eilę keičiančios kortos nieko nedaro, bet vis tiek tinka skydui.
+- Kortos, kuri dabar nieko nepadarytų, žaisti negalima. Paliesk ją ir pamatysi kodėl. Skydui ji vis tiek tinka.
 
 ## Septynios gijos
 
@@ -171,9 +177,9 @@ Arkanos yra ypatingos kortos toje pačioje kaladėje, kiekvienos po dvi, o dar y
 | Fenikso antspaudas | Antspaudas, gina | Kai turėtum kristi, atsistoji su 5 gyvybėmis. |
 | Veidrodinė oda | Antspaudas, gina | Kai kerai tave sužeidžia, pusė žalos tenka paskutiniam juos pakeitusiam žaidėjui. |
 | Kraujo ryšys | Apeiga, gudrybė | Pasirink varžovą. Kiek gyvybių šį raundą kerai atims iš tavęs, tiek atims ir iš jo. |
-| Tyla | Apeiga, gudrybė | Sudaužyk visų varžovų antspaudus. Už kiekvieną pasigydai 2. |
+| Tyla | Apeiga, gudrybė | Pasigydai 2. Sudaužyk visų varžovų antspaudus ir už kiekvieną pasigydyk dar 2. |
 | Išardymas | Apeiga, gudrybė | Ištrauk iš kerų 2 gijas ir nuvalyk žymes. |
-| Lemties varpas | Apeiga, gudrybė | Kerai priartėja prie pabaigos 2 gijomis, bet ne toliau kaip iki 6-osios. |
+| Lemties varpas | Apeiga, gudrybė | Kerai priartėja prie pabaigos 2 gijomis, bet niekada netampa paskutine gija. |
 
 ### Relikvijos
 
@@ -207,7 +213,7 @@ Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėj
 | Žarijonis | Pradeda su 12 gyvybių daugiau. Ugnies kortos 2 stipresnės. | Vanduo žeidžia 1 stipriau. |
 | Mariūnas | Rankoje laiko 6 kortas. | Pradeda su 10 gyvybių mažiau. Oras žeidžia 2 stipriau. |
 | Akmengimis | Burtai žeidžia 2 silpniau. | Niekada negali keisti kortos. |
-| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. | Pradeda su 14 gyvybių mažiau. |
+| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. Dvikovose ir kampanijoje, kur poslinkių nėra, tinka strėlės. | Pradeda su 14 gyvybių mažiau. |
 | Aušrininkas | Pradeda su 1 gyvybe daugiau. Gydantys burtai duoda 5 daugiau. | Šešėlis žeidžia 1 stipriau. |
 | Šešėlininkas | Pradeda su 1 gyvybe daugiau. Pasigydo 3, kai kerai padaro žalos, o paskutinė gija buvo jo. | Gydantys burtai gydo perpus silpniau. |
 
@@ -220,7 +226,7 @@ Viskas vyksta tokia tvarka:
 3. Veidrodinė oda padalija žalą arba Dyglių apsiaustas ją sumažina, tada Kraujo ryšys nukopijuoja tai, kas liko.
 4. Visi gauna arba praranda gyvybes. Kerų gydymas užgesina ir Nudegimą.
 5. Suveikia Paskutinis atodūsis, tada Fenikso antspaudai, tada žymės, siurbimas ir dėlė.
-6. Kas turi 0 gyvybių, iškrinta. Jei taip neliktų nė vieno, paskutinis kerus pakeitęs žaidėjas išlieka su 1 gyvybe.
+6. Kas turi 0 gyvybių, iškrinta. Jei taip neliktų nė vieno, paskutinis kerus pakeitęs žaidėjas išlieka su 1 gyvybe. Kampanijoje taip būna ir tada, kai kartu kristumėte tu ir valdovas. Jei paskutinis kerus pakeitė tarnas, išlieka valdovas.
 
 ## Vaiduokliai
 
@@ -246,20 +252,22 @@ Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą 
 | Trumpa dagtis | Paskutinė yra 5-oji gija. |
 | Atviros kortos | Visų kortos atverstos. Paliesk žaidėją ir pamatysi jo ranką. |
 | Didžiosios svarstyklės | Daugiausia gyvybių turintis žaidėjas iki 8 iš jų atiduoda mažiausiai turinčiam. |
-| Atvirkščia naktis | Pradinis raundo burtas ne žeidžia, o gydo. |
+| Atvirkščia naktis | Pradinis raundo burtas gydo ir iš pradžių taiko į tą, kas jį meta. |
 
 ## Kampanija
 
 Tu vienas prieš septynis valdovus. Kiekvienas laužo po vieną taisyklę. Kai kurie atsiveda tarnų, kurie yra valdovo pusėje, ir tada pradedi su daugiau gyvybių. Laimi iškart, kai krinta valdovas, o pralaimi, jei krinti pats. Vaiduoklių čia nėra, o įvykiai vyksta tik kovoje su paskutiniu valdovu.
 
+Valdovas ir tarnai yra **viena pusė**. Jų Novos vienas kito neliečia, o antspaudai, gudrybės ir kibirkštys niekada neveikia prieš savus. Kortose varžovas visada reiškia ką nors iš kitos pusės.
+
 | Valdovas | Taisyklė |
 |---|---|
 | Pelenų našlė | Kiekvienas jos žeidžiantis burtas dar ir nudegina. |
-| Skandintojas | Visi kiti turi 1 korta mažiau. |
+| Skandintojas | Rankoje laikai 1 korta mažiau. |
 | Gargulija | Kiekvieną raundą pradeda su skydu 4. |
-| Varnų karalius | Kiekvieno raundo pradžioje visi susodinami iš naujo. |
+| Varnų karalius | Kiekvieno naujo raundo pradžioje jo varnos nuneša vieną kortą iš tavo rankos. |
 | Blyškioji abatė | Kiekvieno raundo pradžioje pasigydo 3. |
-| Nakties motina | Tu visada turi silpnybę, o ji visada turi apsaugą. |
+| Nakties motina | Kiekvieną raundą tu pradedi su silpnybe, o ji su apsauga. |
 | Hexwake | Įvykis vyksta kiekvieną raundą. Kritęs pirmą kartą, jis atsikelia su puse gyvybių. |
 
 Už kiekvieną įveiktą valdovą gauni **talismaną**. Į kiekvieną kovą gali pasiimti po vieną, taip pat ir prieš jau įveiktus valdovus.
@@ -271,8 +279,12 @@ Už kiekvieną įveiktą valdovą gauni **talismaną**. Į kiekvieną kovą gali
 | Gargulijos šukė | Kiekvieną raundą pradedi su skydu 3. |
 | Varno plunksna | Tavo rasės galia pabunda likus trims ketvirčiams gyvybių. |
 | Abatės ašara | Kiekvieno raundo pradžioje pasigydai 3. |
-| Nakties šydas | Visada turi apsaugą ir niekada silpnybės. |
+| Nakties šydas | Kiekvieną raundą pradedi su apsauga, niekada su silpnybe. |
 | Kerų karūna | Pradedi su 15 gyvybių daugiau. |
+
+## Pasiekimai
+
+Žaidime yra 31 pasiekimas: už kampaniją, gudrius ėjimus ir svarbius žingsnius. Jie skaičiuojami, kai prie stalo yra lygiai vienas žmogus, o kiti yra botai arba valdovai. Taisyklių jie nekeičia, todėl pranašumo niekas negauna.
 
 ## Patarimai
 

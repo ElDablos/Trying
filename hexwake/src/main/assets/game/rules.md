@@ -21,7 +21,13 @@ Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuff
 | 4 | 50 |
 | 5 | 55 |
 
-The deck holds 114 spells and 42 arcana. With two players, leave out Snare, Banish, Beckon, Carousel and Widdershins. When it runs out, shuffle the discards.
+The deck holds 114 spells and 42 arcana. When it runs out, shuffle the discards.
+
+Some cards only make sense at a bigger table, so they are not dealt where they don't:
+
+- **Cards about seats** need at least three players who each play for themselves: Shift, Chain, Trade, Banish, Beckon, Carousel and Widdershins. They are never in a game for two or in the campaign.
+- **Verdict and Snare** need at least three players left.
+- When a bigger game comes down to the last two, all of these leave the deck. Whoever holds one draws another card for it.
 
 ## Spells
 
@@ -80,7 +86,7 @@ When a twin opens the round, the hex also starts as its first element.
 
 ## Opening a round
 
-The leader may play any spell. The hex starts at the card's power plus 3 (double the power for a Swell). It is harm, aimed at the next player clockwise, unless the card says otherwise. An opening Invert starts as healing aimed at yourself, which everyone else will want to steal or spoil.
+The leader may play any spell. The hex starts at the card's power plus 3 (double the power for a Swell). It is harm, aimed at the next rival clockwise, unless the card says otherwise. An opening Invert starts as healing aimed at yourself, which everyone else will want to steal or spoil.
 
 If the leader holds no spells, they discard their hand and draw a new one.
 
@@ -115,7 +121,7 @@ Some cards move players to new seats, skip them or turn the order around. A new 
 - Everyone who has not passed still gets one answer to each hex, wherever they sit. Whoever cast it is not asked again until it changes.
 - **Trade** swaps the danger too. If the hex is aimed at you and not at your rival, it is aimed at them after the trade.
 - Shift and Chain follow the seats as they are now, so a move can change who they reach.
-- With only two players left, cards that just change the order do nothing, but they still work as a guard.
+- A card that would do nothing right now cannot be played. Tap it to read why. It still works as a guard.
 
 ## The seven strands
 
@@ -171,9 +177,9 @@ Arcana are skill cards in the same deck, two copies of each, plus the relics bel
 | Phoenix Seal | Seal, guard | When you would fall, stand back up with 5 life. |
 | Mirror Skin | Seal, guard | When a hex harms you, half of it strikes the last weaver instead. |
 | Blood Bond | Rite, trick | Choose a rival. This round, whatever life the hex takes from you it takes from them too. |
-| Hush | Rite, trick | Break every rival's seal. Heal 2 for each one broken. |
+| Hush | Rite, trick | Heal 2. Break every rival's seal, and heal 2 more for each one. |
 | Unravel | Rite, trick | Pull 2 strands out of the hex and strip its brands. |
-| Doom Bell | Rite, trick | The hex jumps 2 strands closer to the end, up to the 6th. |
+| Doom Bell | Rite, trick | The hex jumps 2 strands closer to the end, but never onto the final one. |
 
 ### Relics
 
@@ -207,7 +213,7 @@ Relics are arcana too, and follow the same rules, but there is only **one of eac
 | Emberkin | Start with 12 more life. Fire cards have +2 power. | Water harms you for 1 more. |
 | Tidefolk | Hold 6 cards. | Start with 10 less life. Air harms you for 2 more. |
 | Stoneborn | Spells harm you for 2 less. | You can never swap a card. |
-| Galewing | Shift cards match any hex. | Start with 14 less life. |
+| Galewing | Shift cards match any hex. In duels and the campaign, which have no Shift cards, Bolt cards do. | Start with 14 less life. |
 | Dawnsworn | Start with 1 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
 | Umbral | Start with 1 more life. Heal 3 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
 
@@ -220,7 +226,7 @@ Work through it in this order:
 3. Mirror Skin splits the harm or Coat of Thorns cuts it, then Blood Bond copies what is left.
 4. Everyone gains or loses life. Being healed by a hex also puts out Burn.
 5. Last Breath triggers, then Phoenix Seals, then brands, drains and Leech.
-6. Anyone at 0 life is out. If that would leave nobody, the last weaver clings on with 1 life.
+6. Anyone at 0 life is out. If that would leave nobody, the last weaver clings on with 1 life. In the campaign this also holds when you and the boss would fall together. If a servant wove last, the boss clings on.
 
 ## Ghosts
 
@@ -246,20 +252,22 @@ Rounds 3, 6, 9 and so on each have a rule of their own, which lasts for that rou
 | Short Fuse | Strand 5 is the final one. |
 | Open Hands | All hands lie face up. Tap a player to see theirs. |
 | Great Scales | The player with the most life gives up to 8 to the one with the least. |
-| Upside-Down Night | The opening spell heals instead of harming. |
+| Upside-Down Night | The opening spell starts as healing, aimed at whoever casts it. |
 
 ## The campaign
 
 You alone against seven bosses. Each breaks one rule. Some bring servants, who are on the boss's side, and then you start with more life. You win the moment the boss falls, and lose if you fall. There are no ghosts, and only the last boss has round events.
 
+A boss and the servants are **one side**. Their Nova passes over each other, and their seals, skills and sparks never work against each other. "Rival" on a card always means somebody on the other side.
+
 | Boss | Rule |
 |---|---|
 | The Ashen Widow | Every harmful spell she casts also carries Burn. |
-| The Drowner | Everyone else holds 1 card fewer. |
+| The Drowner | You hold 1 card fewer. |
 | The Gargoyle | Starts every round with 4 guard. |
-| The Crow King | All seats are shuffled at the start of every round. |
+| The Crow King | At the start of every new round, his crows carry off a card from your hand. |
 | The Pale Abbess | Heals 3 at the start of every round. |
-| The Nightmother | You are always exposed, and she is always warded. |
+| The Nightmother | You start every round exposed, and she starts it warded. |
 | Hexwake | There is an event every round. When it falls for the first time, it rises again with half its life. |
 
 Every boss you beat gives you a **charm**. You can carry one charm into each fight, also against bosses you have beaten before.
@@ -271,8 +279,12 @@ Every boss you beat gives you a **charm**. You can carry one charm into each fig
 | Gargoyle Shard | You start every round with 3 guard. |
 | Crow Feather | Your race power wakes at three quarters of your life. |
 | Abbess's Tear | You heal 3 at the start of every round. |
-| Night Veil | You are always warded, never exposed. |
+| Night Veil | You start every round warded, never exposed. |
 | Crown of Hexes | You start with 15 more life. |
+
+## Achievements
+
+There are 31 achievements: for the campaign, for clever plays and for milestones. They count in games with exactly one person at the table, against bots or bosses. They change nothing in the rules, so nobody starts with an advantage.
 
 ## Playing well
 

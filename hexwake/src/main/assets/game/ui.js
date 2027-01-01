@@ -2,6 +2,7 @@ import * as E from './engine.js';
 import { LEVELS } from './ai.js';
 import * as A from './art.js';
 import * as Sound from './audio.js';
+import * as F from './feats.js';
 import { T, lang, setLang, spellName, describeLT } from './lang.js';
 
 const $ = q => document.querySelector(q), app = $('#app'), sheet = $('#sheet');
@@ -142,11 +143,18 @@ function hint() {
   if (aiming) return `<div>${T('<b>Slipstream.</b> Tap the rival who takes your place.')}</div>`;
   return `<div>${say ? say + '<br>' : ''}<span class="sub">${n < 0 ? T('This costs you {0} life. ', -n) : n > 0 ? T('This heals you {0}. ', n) : ''}${on}${left === 1 ? T(' The next strand is final.') : ''}</span></div>`;
 }
+function whyNot(id) {
+  return ({
+    used: T('You can play one arcana a round.'), still: T('Still Hall: nobody can play arcana this round.'), silence: T('Iron Silence: no arcana until the round ends.'), seal: T('You already have a seal in place.'),
+    few: T('There are not enough players left for it.'), hex: T('There is no hex yet. Open the round with a spell first.'), weak: T('You need more than {0} life to pay for it.', E.RULES.veil), aim: T('The hex is not aimed at you, or it is your own.'),
+    all: T('The hex is already aimed at every rival.'), first: T('There is only one strand and no brand to undo.'), last: T('The next strand is already the final one.'), echo: T('That spell is no longer in the discards.'), crown: T('You open the next round anyway.'),
+  })[E.blocked(s, id)] || T("It can't be used right now.");
+}
 function preview() {
   const c = E.CARDS[sel];
   if (!E.isSpell(sel)) {
     const k = E.ARCANA[c.arcana];
-    return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${s.players[me].used ? T('You can play one arcana a round.') : s.event === E.STILL ? T('Still Hall: nobody can play arcana this round.') : s.silence >= 0 && s.silence !== me ? T('Iron Silence: no arcana until the round ends.') : k.kind === 'seal' && s.players[me].seal >= 0 ? T('You already have a seal in place.') : T("It can't be used right now.")}</span>`}</div>`;
+    return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${whyNot(sel)}</span>`}</div>`;
   }
   const f = E.FORMS[c.form], text = (c.form === E.BRAND ? c.el2 === undefined ? brandsOf(c) : `${E.BRANDS[c.el].name}, ${E.BRANDS[c.el2].name}.` : f.text) + (c.el2 === undefined ? '' : ' ' + T('Match one of its elements and the hex becomes the other.'));
   if (!usable(sel)) return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T("It doesn't match {0} or {1}.", E.ELEMENTS[s.spell.el].name, E.FORMS[s.spell.form].name)}</span></div>`;
@@ -256,7 +264,7 @@ function render() {
     <div class="acts">${actions()}</div><svg id="beams"></svg></div>`;
   lastKey = key;
   if (turned && canAct()) yourTurn();
-  Sound.scene(v.phase === 'over' ? 'quiet' : s.boss ? 'boss' : 'game'); Sound.danger(peril());
+  Sound.scene(v.phase === 'over' ? 'quiet' : s.boss ? 'boss' + s.boss.k : Sound.TABLE[(lesson < 0 ? store.get('tune', 0) + ((v.round - 1) / 5 | 0) : 0) % 3]);   // another piece each game, and every fifth round Sound.danger(peril());
   beams();   // drawn to where the seats will end up
   glide(was);
 }
@@ -296,6 +304,8 @@ function showSheet(html, actions) {
 }
 sheet.addEventListener('click', e => {
   if (e.target === sheet && sheet.dataset.out) { sheetDone?.(0); return; }
+  const tune = e.target.closest('[data-tune]'); if (tune) { playTune?.(+tune.dataset.tune); return; }
+  if (e.target.closest('[data-do=tunes]')) { sfx('tap'); tunes(); return; }
   const set = e.target.closest('[data-set]'); if (set) { change1(set.dataset.set, set.dataset.v); return; }
   const go = e.target.closest('[data-turn]'); if (go) { turnPage(+go.dataset.turn); return; }
   const q = e.target.closest('[data-play]'); if (q) { const x = plays[q.dataset.play]; sheetDone?.(-1); if (x) cardSheet(x.card, x.line).then(showPlays); return; }
@@ -341,6 +351,8 @@ function describe(e) {   // one line for each event, used by the log and the res
     case 'gain': return `${P()} ${verb(e.p, 'drains', 'drain')} ${e.n} life back.`;
     case 'burn': return `${P()} ${verb(e.p, 'burns', 'burn')} for ${e.n}.`;
     case 'rest': return `${P()} ${verb(e.p, 'heals', 'heal')} ${e.n}.`;
+    case 'steal': return `The crows carry off a card from ${esc(nm(e.from))}: ${cardName(e.card)}.`;
+    case 'trim': return 'Only two are left. The cards that need a bigger table leave the game.';
     case 'rise': return `<b>${P()} rises again with ${e.n} life!</b>`;
     case 'event': return `<b>${E.EVENTS[e.id].name}.</b> ${E.EVENTS[e.id].text}${e.n ? ` ${esc(Nm(e.from))} ${verb(e.from, 'gives', 'give')} ${e.n} life to ${esc(nm(e.to))}.` : ''}`;
     case 'bloom': return `${P()} ${verb(e.p, 'blooms', 'bloom')} for ${e.n}.`;
@@ -362,6 +374,37 @@ function showPlays() {
 }
 
 // ---------- who did what, for the end of the game
+// Achievements: only when exactly one person plays, so it is clear who earned them.
+let run = {}, earned = [];
+const book = () => store.get('feats', { done: {}, got: {} });
+function award(before, a, ev) {
+  if (lesson >= 0 || humans().length !== 1 || !s.players[me].human) return [];
+  const b = book(), got = F.watch(run, before, a, ev, s, me, { wins: record().wins + 1, level: level() });
+  if (!got.length) return [];
+  const fresh = F.record(b, got); store.set('feats', b); earned.push(...fresh.map(f => f.id));
+  return s.phase === 'over' ? [] : fresh;   // the last ones are on the sheet with the result
+}
+let medals = Promise.resolve();
+const medalPic = f => `<img class="medal" src="art/${f.pic}.webp" alt="">`;
+function medal(f) {
+  medals = medals.then(async () => {
+    const d = document.createElement('div'); d.className = 'won'; d.setAttribute('role', 'status'); d.innerHTML = `${medalPic(f)}<span><small>${T('Achievement')}</small><b>${f.name}</b></span>`;
+    document.body.append(d); Sound.play('event', { vol: .6 }); buzz(30); await new Promise(r => setTimeout(r, 3000)); d.remove();
+  });
+}
+// What was already won before there were achievements.
+function catchUp() {
+  const b = book(), q = store.get('quest', {}).beat || 0, w = record().wins;
+  F.record(b, [...(q > 0 ? ['widow'] : []), ...(q > 3 ? ['crow'] : []), ...(q > 6 ? ['end'] : []), ...(w ? ['first', ['ten', w], ['fifty', w]] : [])]); store.set('feats', b);
+}
+const medalsWon = () => Object.keys(book().done).length;
+function feats() {
+  epoch++; s = null;
+  const b = book(), n = medalsWon();
+  page('feats', `${head(T('Achievements'), `<span class="count">${n}/${F.FEATS.length}</span>`)}<i class="meter tall"><i style="width:${n / F.FEATS.length * 100}%"></i></i><p class="soft">${T('They count in games with one person at the table, and change nothing in the rules.')}</p>
+  ${F.GROUPS.map((g, k) => `<h3>${g}</h3><div class="feats">${F.FEATS.filter(f => f.g === k).map(f => { const won = b.done[f.id], at = F.progress(b, f); return `<div class="feat ${won ? 'done' : ''}">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small>${f.goal && !won ? `<i class="meter"><i style="width:${at / f.goal * 100}%"></i></i>` : ''}</span><em>${won ? '✓' : f.goal ? `${at}/${f.goal}` : ''}</em></div>`; }).join('')}</div>`).join('')}`, 'feats-page');
+}
+
 let tally = null;   // { harm, heal: one total per player, hit: the hardest single blow { by, p, n } }
 function count(ev) {
   tally ||= { harm: s.players.map(() => 0), heal: s.players.map(() => 0), hit: null };
@@ -380,7 +423,7 @@ const recordText = () => T('You have won {0} of {1}', record().wins, record().ga
 
 // ---------- game loop
 const clone = x => JSON.parse(JSON.stringify(x));
-function save() { if (lesson < 0) store.set('game', s && s.phase !== 'over' ? { s, me, tally, plays, log: log.slice(-80), level: setup.level } : null); }
+function save() { if (lesson < 0) store.set('game', s && s.phase !== 'over' ? { s, me, tally, run, earned, plays, log: log.slice(-80), level: setup.level } : null); }
 
 // The played card travels from its owner's seat to the hex.
 async function fly(from, id) {
@@ -416,6 +459,7 @@ async function perform(a) {
   busy = true; sel = null; aiming = false;
   const ev = E.apply(s, a);
   count(ev);
+  const won = award(before, a, ev);
   save();
   const settled = ev.find(e => e.t === 'land' || e.t === 'fizzle');
   // Until the result has been shown, keep showing the round that just ended.
@@ -465,11 +509,13 @@ async function perform(a) {
     } else sfx('fizzle');
     if (!fast && settled.t === 'land') await strike(settled.spell);
     if (my !== epoch) return;
+    won.splice(0).forEach(medal);   // not before the blow has landed
     if (!fast) await resultSheet(settled, recap, before);
     if (my !== epoch) return;
     if (lesson >= 0) { busy = false; judge(settled, recap); return; }
     say = ''; v = s;
   }
+  won.forEach(medal);
   busy = false;
   render();
   next();
@@ -516,18 +562,19 @@ function results() {
   const w = s.winner, r = E.RACES[s.players[w].race], best = a => a.indexOf(Math.max(...a)), h = tally?.hit;
   const line = (i, name, n) => `<li>${face(s.players[i])}<span>${esc(name)}</span><span class="num">${n}</span></li>`;
   const deeds = !tally ? '' : `<ul>${[['harm', T('Most harm')], ['heal', T('Most healing')]].map(([k, t]) => { const i = best(tally[k]); return tally[k][i] ? line(i, `${t}: ${Nm(i)}`, tally[k][i]) : ''; }).join('')}${h ? line(h.by, `${T('Hardest blow')}: ${Nm(h.by)} → ${Nm(h.p)}`, h.n) : ''}</ul>`;
-  openSheet(`<div class="who">${face(s.players[w])}<div><h2>${esc(Nm(w))} ${lang === 'lt' ? 'laimi' : verb(w, 'wins', 'win')}</h2>${T('{0}, {1} life left after {2} rounds', r.name, s.players[w].life, s.round)}</div></div>${deeds}${s.boss ? prize() : humans().length === 1 ? `<p>${recordText()}</p>` : ''}`, s.boss ? [[T('Back to the campaign'), 'go'], ...(s.winner === s.boss.hero ? [] : [[T('Try again')]])] : [[T('Play again'), 'go'], [T('Change players')], [T('Home')]])
+  openSheet(`<div class="who">${face(s.players[w])}<div><h2>${esc(Nm(w))} ${lang === 'lt' ? 'laimi' : verb(w, 'wins', 'win')}</h2>${T('{0}, {1} life left after {2} rounds', r.name, s.players[w].life, s.round)}</div></div>${deeds}${earned.length ? `<div class="feats">${F.FEATS.filter(f => earned.includes(f.id)).map(f => `<div class="feat done">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small></span><em>✓</em></div>`).join('')}</div>` : ''}${s.boss ? prize() : humans().length === 1 ? `<p>${recordText()}</p>` : ''}`, s.boss ? [[T('Back to the campaign'), 'go'], ...(s.winner === s.boss.hero ? [] : [[T('Try again')]])] : [[T('Play again'), 'go'], [T('Change players')], [T('Home')]])
     .then(i => i < 0 ? null : s.boss ? i ? fight(s.boss.k) : showQuest() : i === 0 ? start() : i === 1 ? showSetup() : home());
 }
 
 function start() {
-  epoch++; lesson = -1; fast = false; tally = null; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
+  epoch++; lesson = -1; fast = false; tally = null; run = {}; earned = []; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
   // Random seats draw from the races nobody picked, while there are any left.
   const left = E.shuffle({ rng: (Math.random() * 2 ** 31) | 0 }, E.RACES.map((_, k) => k).filter(k => !setup.seats.some(x => x.race === k)));
   const drawn = setup.seats.map(x => x.race < 0 ? left.pop() : x.race);
   s = E.newGame(setup.seats.map((x, i) => ({ ...x, race: drawn[i], name: x.name.trim() || T('Mage') })), (Math.random() * 2 ** 31) | 0, { ghosts: setup.ghosts !== false, short: !!setup.short, events: setup.events !== false });
   me = Math.max(0, s.players.findIndex(p => p.human));
   v = s; screen = 'table'; save(); sfx('deal');
+  store.set('tune', (store.get('tune', -1) + 1) % 3); Sound.finale('start', 4.6);
   const fate = setup.seats.flatMap((x, i) => x.race < 0 ? [i] : []);
   if (!fate.length) { next(); return; }
   // Show what the draw gave before anyone has to act.
@@ -536,7 +583,7 @@ function start() {
     .then(i => { if (i < 0) return; busy = false; next(); });
 }
 function resume(g) {
-  epoch++; lesson = -1; fast = false; s = g.s; v = s; me = g.me; log = g.log; tally = g.tally || null; plays = g.plays || []; stepping = null; setup.level = g.level; say = ''; sel = null; busy = false; screen = 'table'; next();
+  epoch++; lesson = -1; fast = false; s = g.s; v = s; me = g.me; log = g.log; tally = g.tally || null; run = g.run || { arcana: true }; earned = g.earned || []; plays = g.plays || []; stepping = null; setup.level = g.level; say = ''; sel = null; busy = false; screen = 'table'; next();
 }
 
 // ---------- lessons: one small puzzle each, played on the real table
@@ -593,25 +640,45 @@ function judge(land, recap) {
 // ---------- other screens
 function switchLang() { setup.lang = lang === 'lt' ? 'en' : 'lt'; setLang(setup.lang); document.documentElement.lang = lang; store.set('setup', setup); }
 // The Android app downloads and installs the update, and reports here how far it is.
-let updating = ['', 0], waiting = false, looked = false;   // waiting: a newer version is out
+let updating = ['', 0, '', ''], waiting = false, looked = false;   // waiting: a newer version is out
 const updateText = () => ({
   checking: T('Looking for an update'), loading: T('Downloading {0}%', updating[1]), latest: T('You have the latest version'),
-  allow: T('Allow Hexwake to install updates, then come back'), installing: T('Installing. The game will close, then open it again'), failed: T("That didn't work. Try again"),
+  installing: T('Installing. The game will close, then open it again'), failed: updating[2] === 'permission' ? T('The update needs your permission') : T("The update didn't work. See why"),
 })[updating[0]] || (waiting ? T('A new version is ready. Update') : T('Get the latest version'));
 const updateButton = c => `<button id="update" class="${c}" data-do="update" aria-live="polite">${updateText()}</button>`;
-window.hexwakeUpdate = (state, percent) => {
+// Why it stopped, and the button that helps: [what to say, label of the button that opens an Android page].
+const trouble = () => ({
+  offline: [T('No internet connection'), T('Check your Wi-Fi or mobile data, then try again.'), T('Open network settings')],
+  secure: [T('No secure connection'), T("Check that the phone's date and time are right, or use another network.")],
+  server: [T('The download page did not answer properly'), T('On public Wi-Fi you may have to sign in first. Otherwise wait a few minutes and try again.')],
+  cut: [T('The download broke off'), T('Stay on a steady connection and try again.')],
+  broken: [T('The downloaded file is damaged'), T('Try again. The game downloads a new copy.')],
+  space: [T('Not enough free space'), T('Free up some space on the phone, then try again.'), T('Open storage settings')],
+  permission: [T('Android needs your permission'), T('Open the setting and switch on “Allow from this source” for Hexwake. Then come back, and the update carries on by itself. If the game has closed, open it and press update again.'), T('Open the setting')],
+  forbidden: [T('This phone does not allow it'), T('A work profile, parental controls or the owner of the phone forbid installing apps from outside the store. Only they can change that.')],
+  blocked: [T('Android blocked the update'), T('If Play Protect asks, choose “More details”, then “Install anyway”. On a Samsung, switch off Auto Blocker in the security settings. Then try again.'), T('Open security settings')],
+  signature: [T('This copy cannot be updated'), T('It was signed with a different key. Uninstall Hexwake and download it again. Progress saved on this phone will be lost.')],
+  unsupported: [T('This phone is too old for the new version'), T('The version you have keeps working.')],
+  cancelled: [T('The update was cancelled'), T('Nothing has changed. To update, try again and choose “Update” when Android asks.')],
+})[updating[2]] || [T('Something unexpected went wrong'), T('The line below is what Android said. Try again, or download the game in the browser.')];
+function whyFailed() {
+  const [title, text, fix] = trouble(), why = updating[2], detail = updating[3];
+  const go = [...(fix ? [[fix, 'go', () => window.HexwakeApp?.fix?.(why)]] : []), ...(['signature', 'unsupported', 'forbidden'].includes(why) ? [] : [[T('Try again'), fix ? '' : 'go', () => DO.update({ again: 1 })]])];
+  openSheet(`<h2>${title}</h2><p>${text}</p>${detail ? `<p class="detail">${esc(detail)}</p>` : ''}${why === 'permission' ? '' : `<p><a href="${LATEST}">${T('Download it in the browser')}</a></p>`}`, [...go, [T('Close')]]).then(i => go[i]?.[2]());
+}
+window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'ready') { waiting = true; if (screen === 'home' && !updating[0]) home(); return; }
-  const was = updating[0]; updating = [state, percent];
+  const was = updating[0]; updating = [state, percent, why, detail];
   if (screen !== 'home') return;
-  if (state === 'failed' || was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
+  if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Music:</b> an original gothic score, with a theme for the menus, one for the table and one for the bosses. The drums join in as it gets dangerous.',
-  '<b>Sound effects</b> for every element, arcana, seal and bell. Music and sounds have their own settings.',
-  '<b>Whose turn it is:</b> your cards sink and turn grey while others play, and rise again when it is your turn. Tap a sunken card to look at it.',
-  '<b>New menus,</b> and filters and a search to find any card.',
-  '<b>Campaign:</b> seven bosses, each with a rule of its own. Every boss you beat gives you a charm.',
-  '<b>Passing now lasts for the whole round.</b> You are not asked again until the next one.',
+  '<b>Achievements:</b> 31 of them, for the campaign, for clever plays and for milestones.',
+  '<b>Every boss has its own music,</b> and so has the table: a new piece each game. Hear them all under Settings.',
+  '<b>Cards that make sense:</b> cards that move seats are no longer dealt in the campaign or to two players, and a card that would do nothing tells you why.',
+  '<b>A boss and the servants are one side now.</b> They no longer hurt, rob or block each other.',
+  '<b>The Crow King</b> has a new rule, and the bosses are balanced again.',
+  '<b>If an update fails,</b> the game says why and how to fix it.',
 ];
 const ICON = {
   back: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -630,7 +697,7 @@ const head = (title, note = '', to = 'home') => `<div class="bar"><button class=
 const toggle = (on, name, text, attr) => `<button class="row" role="switch" aria-checked="${on}" ${attr}><span><b>${name}</b><small>${text}</small></span><i class="switch"></i></button>`;
 const choice = (now, all, attr) => `<div class="choose">${all.map(([v, name, text]) => `<button ${attr(v)} aria-pressed="${v === now}"><b>${name}</b>${text ? `<small>${text}</small>` : ''}</button>`).join('')}</div>`;
 
-const settingsHTML = () => `<div class="settings"><h4>${T('Music')}</h4>${choice(musicLevel(), [[0, T('Off')], [1, T('Quiet')], [2, T('Full')]], v => `data-set="music" data-v="${v}"`)}${toggle(!!setup.sound, T('Sound and vibration'), setup.sound ? T('On') : T('Off'), 'data-set="sound"')}
+const settingsHTML = () => `<div class="settings"><h4>${T('Music')}</h4>${choice(musicLevel(), [[0, T('Off')], [1, T('Quiet')], [2, T('Full')]], v => `data-set="music" data-v="${v}"`)}${s ? '' : `<button class="row" data-do="tunes"><span><b>${T('Listen to the music')}</b><small>${T('{0} pieces, one for every boss', Sound.TUNES.length)}</small></span>${ICON.next}</button>`}${toggle(!!setup.sound, T('Sound and vibration'), setup.sound ? T('On') : T('Off'), 'data-set="sound"')}
   <h4>${T('Bot speed')}</h4>${choice(pace(), [[0, T('Fast')], [1, T('Relaxed')], [2, T('Wait for my tap')]], v => `data-set="pace" data-v="${v}"`)}
   <h4>${T('Language')}</h4>${choice(lang, [['en', 'English'], ['lt', 'Lietuvių']], v => `data-set="lang" data-v="${v}"`)}</div>`;
 function change1(what, to) {
@@ -639,6 +706,18 @@ function change1(what, to) {
   store.set('setup', setup); Sound.setup(musicLevel(), setup.sound); sfx('tap');
   $('#sheet .settings').outerHTML = settingsHTML();
 }
+// Every piece of music, to listen to from the menu.
+const tuneName = (x, i) => i ? i < 4 ? [T('The Long Game'), T('The Cloister'), T('Nocturne')][i - 1] : E.BOSSES[i - 4].name : T('The Waltz of the Menu');
+function tunes() {
+  if (!musicLevel()) { setup.music = 2; store.set('setup', setup); Sound.setup(2, setup.sound); }
+  sheetDone?.(-1);
+  let now = 0;
+  const list = () => Sound.TUNES.map((x, i) => `<button class="row tune" data-tune="${i}" aria-pressed="${i === now}">${i < 4 ? `<img class="face" src="art/${['logo', 'hall', 'light-judge', 'shadow-shift'][i]}.webp" alt="">` : A.portrait('boss-' + (i - 4))}<span><b>${tuneName(x, i)}</b></span><i class="bars"><i></i><i></i><i></i></i></button>`).join('');
+  const shown = openSheet(`<h2>${T('Music')}</h2><div class="list">${list()}</div>`);
+  playTune = i => { now = i; Sound.danger(0); Sound.scene(Sound.TUNES[i]); $('#sheet .list').innerHTML = list(); };
+  shown.then(() => { playTune = null; if (!s) Sound.scene('menu'); });
+}
+let playTune = null;
 const settings = () => openSheet(`<h2>${T('Settings')}</h2>${settingsHTML()}`);
 
 function home() {
@@ -648,9 +727,9 @@ function home() {
   page('home', `<button class="round gear" data-do="settings" aria-label="${T('Settings')}">${ICON.gear}</button>
     <header>${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p></header>
     ${waiting ? updateButton('btn go') : ''}${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : taught ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}
-    <nav class="tiles">${tile('setup', T('New game'), record().games ? recordText() : T('Two to five players, people or bots'), pic('fire-nova'), 'wide')}
+    <nav class="tiles">${tile('setup', T('New game'), record().games ? recordText() : T('Two to five players, people or bots'), pic('fire-nova'))}
     ${tile('quest', T('Campaign'), T('{0} of 7 bosses beaten', beat) + `<i class="meter"><i style="width:${beat / 7 * 100}%"></i></i>`, pic('boss-' + Math.min(beat, 6)))}
-    ${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('twin-6'))}
+    ${tile('feats', T('Achievements'), T('{0} of {1} earned', medalsWon(), F.FEATS.length) + `<i class="meter"><i style="width:${medalsWon() / F.FEATS.length * 100}%"></i></i>`, pic('arc-29'))}${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('twin-6'))}
     ${taught || ok ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('light-judge')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('arc-18'), taught || ok ? '' : 'wide')}</nav>
     <div class="foot">${VERSION ? `${waiting ? '' : window.HexwakeApp ? updateButton('') : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div>`, 'home');
   if (!looked) { looked = true; window.HexwakeApp?.look?.(); }
@@ -688,7 +767,7 @@ function bossSheet(k) {
   openSheet(`<div class="who boss">${A.portrait('boss-' + k)}<div><h2>${b.name}</h2>${E.RACES[b.race].name}, ${T('{0} life', b.life)}</div></div><p><b>${T('Boss rule.')}</b> ${b.text}</p>${b.servants.length ? `<p>${b.servants.length > 1 ? T('Two servants fight at their side, with {0} life each. You start with {1} more life.', b.servant, b.extra) : T('One servant fights at their side, with {0} life. You start with {1} more life.', b.servant, b.extra)}</p>` : ''}<p class="evt"><b>${T('The prize: {0}.', E.CHARMS[k].name)}</b> ${E.CHARMS[k].text}</p>${q.charm >= 0 ? `<p>${T('You carry {0}.', E.CHARMS[q.charm].name)}</p>` : ''}${store.get('game', null) ? `<p>${T('This replaces your unfinished game.')}</p>` : ''}`, [[T('Fight'), 'go'], [T('Back')]]).then(i => { if (i === 0) fight(k); });
 }
 function fight(k) {
-  epoch++; lesson = -1; fast = false; tally = null; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
+  epoch++; lesson = -1; fast = false; tally = null; run = {}; earned = []; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
   const q = quest();
   s = E.newFight(k, { name: setup.seats.find(x => x.human)?.name.trim() || 'You', race: q.race, charm: q.charm, servant: T('Servant') }, (Math.random() * 2 ** 31) | 0);
   me = 0; v = s; screen = 'table'; save(); sfx('deal');
@@ -762,16 +841,18 @@ function refilter(chips = true) {
   $('.shelves').innerHTML = shelfHTML(); $('.tally').innerHTML = countText();
   p.scrollTop = Math.min(p.scrollTop, $('.tally').offsetTop - f.offsetHeight - 8);
 }
+const ALONE = () => T('Only in games of three or more, where seats matter. It is never dealt in the campaign.');
 // One card up close, with the rest of the shelf a swipe away.
 function lookHTML() {
   const id = shown[look], c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], foe = [1, 0, 3, 2, 5, 4][c.el], facts = [];
   if (spell) {
     facts.push(T('<b>Play it on</b> a hex of {0}, or on any {1}.', [c.el, c.el2].filter(x => x !== undefined).map(x => E.ELEMENTS[x].name).join(T(' or ')), E.FORMS[c.form].name));
     for (const x of [c.el, c.el2]) if (x !== undefined) facts.push(T('<b>On {0}:</b> it adds its number and sets off {1}. {2}', E.ELEMENTS[x].name, E.SPARKS[x].name, E.SPARKS[x].text));
+    if (E.needsSeats(c)) facts.push(ALONE()); else if (E.needsThree(c)) facts.push(T('Only in the deck while three or more players are left.'));
     if (c.el2 === undefined) facts.push(T('<b>On {0}:</b> it subtracts its number.', E.ELEMENTS[foe].name));
   } else {
     if (k.needsHex) facts.push(T('Needs a hex on the table, so it cannot be played before the round is opened.'));
-    if (k.table === 3) facts.push(T('Does nothing when only two players are left.'));
+    if (E.needsSeats(c)) facts.push(ALONE()); else if (k.table === 3) facts.push(T('Only in the deck while three or more players are left.'));
     facts.push(T('You can play one arcana a round.'));
   }
   facts.push(id < 72 ? T('<b>In the deck:</b> two copies, with power {0} and {1}.', c.power, c.power + 2) : !spell && !isRelic(c) ? T('<b>In the deck:</b> two copies.') : T('<b>In the deck:</b> only this one.'));
@@ -814,7 +895,7 @@ function menu() {
 }
 
 const DO = {
-  home, setup: showSetup, start, menu, quest: showQuest, plays: showPlays,
+  home, setup: showSetup, start, menu, quest: showQuest, plays: showPlays, feats, tunes,
   boss(d) { bossSheet(+d.k); },
   charm(d) { const q = quest(), k = +d.k, y = $('.page').scrollTop; store.set('quest', { ...q, charm: q.charm === k ? -1 : k }); showQuest(); $('.page').scrollTop = y; },
   step() { stepping?.(); },
@@ -827,7 +908,7 @@ const DO = {
   dir(d) { if (sel !== null) perform(act(sel, { dir: +d.dir })); },
   pass() { perform({ type: 'pass' }); },
   swap() { if (canSwap()) perform({ type: 'pass', swap: sel }); },
-  update() { window.HexwakeApp?.update(); },
+  update(d) { if (updating[0] === 'failed' && !d?.again) whyFailed(); else window.HexwakeApp?.update(); },
   zoom() { if (sel !== null) openSheet(bigCard(sel, E.isSpell(sel) ? E.powerOf(v.players[me], E.CARDS[sel]) : 0)); },
   guard() { if (sel !== null) perform({ type: 'pass', guard: sel }); },
   unaim() { aiming = false; render(); },
@@ -899,6 +980,6 @@ window.hexwakeBack = () => {
   return true;
 };
 document.documentElement.lang = lang;
-Sound.setup(musicLevel(), setup.sound); window.hexwakeHide = Sound.hide;
+catchUp(); Sound.setup(musicLevel(), setup.sound); window.hexwakeHide = Sound.hide;
 home();
 A.preload();

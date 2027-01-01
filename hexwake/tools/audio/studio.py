@@ -8,8 +8,8 @@ from scipy.io import wavfile
 SR = 48000
 FONT = os.environ.get('SOUNDFONT', '/usr/share/sounds/sf2/FluidR3_GM.sf2')
 OUT = os.path.join(os.path.dirname(__file__), '../../src/main/assets/game/sound')
-ORGAN, REED, CHOIR, OOH, STRINGS, SLOW, TREM, PIZZ, VIOLIN, CELLO, BASS, HARP, TIMP, TUBE, BOX, CELESTA, HARPSI, HORN, BONE, BRASS, OBOE, TAIKO = \
-    19, 20, 52, 53, 48, 49, 44, 45, 40, 42, 43, 46, 47, 14, 10, 8, 6, 60, 57, 61, 68, 116
+PIANO, ORGAN, REED, CHOIR, OOH, STRINGS, SLOW, TREM, PIZZ, VIOLIN, CELLO, BASS, HARP, TIMP, TUBE, BOX, CELESTA, HARPSI, HORN, BONE, BRASS, OBOE, TAIKO = \
+    0, 19, 20, 52, 53, 48, 49, 44, 45, 40, 42, 43, 46, 47, 14, 10, 8, 6, 60, 57, 61, 68, 116
 DRUMS = -1
 
 def p(name):   # 'C#5' -> 73

@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/main/assets/game/engine.js';
 import { LEVELS, quickMove } from '../src/main/assets/game/ai.js';
+import * as F from '../src/main/assets/game/feats.js';
 import { LT, T, count, describeLT, setLang } from '../src/main/assets/game/lang.js';
 
 const read = f => readFileSync(new URL('../src/main/assets/game/' + f, import.meta.url), 'utf8');
-const sets = () => [...E.ELEMENTS, ...E.SPARKS, ...E.FORMS, ...E.BRANDS, ...E.ARCANA, ...E.RACES, ...E.POWERS, ...E.CARDS, ...E.EVENTS, ...E.BOSSES, ...E.CHARMS, ...LEVELS];
+const sets = () => [...E.ELEMENTS, ...E.SPARKS, ...E.FORMS, ...E.BRANDS, ...E.ARCANA, ...E.RACES, ...E.POWERS, ...E.CARDS, ...E.EVENTS, ...E.BOSSES, ...E.CHARMS, ...F.FEATS, ...LEVELS];
 
 test('every sentence in the game has a Lithuanian version', () => {
   const ui = read('ui.js'), keys = new Set();
@@ -48,13 +49,13 @@ test('the Lithuanian rulebook quotes the same numbers and names', () => {
 test('every event of whole games reads well in Lithuanian', () => {
   setLang('lt'); const seen = new Set();
   for (let g = 0; g < 120; g++) {
-    const s = E.newGame([0, 1, 2, 3].map(i => ({ name: 'P' + i, race: (g + i) % 6 })), g, { ghosts: true });
+    const s = g % 3 ? E.newGame([0, 1, 2, 3].map(i => ({ name: 'P' + i, race: (g + i) % 6 })), g, { ghosts: true }) : E.newFight(g % 7, { name: 'P0', race: g % 6 }, g);
     const o = { nm: i => i ? 'P' + i : 'tu', Nm: i => i ? 'P' + i : 'Tu', is: (i, a, b) => i ? a : b, cardName: id => E.CARDS[id].name };
     while (s.phase !== 'over') for (const e of E.apply(s, quickMove(s, 2))) {
       const t = describeLT(e, o); seen.add(e.t);
       assert.ok(t && !/undefined|NaN|\bthe\b|\{/.test(t), `${e.t}: ${t}`);
     }
   }
-  for (const t of ['cast', 'spark', 'power', 'pass', 'rooted', 'arcana', 'broken', 'seal', 'fizzle', 'brand', 'gain', 'burn', 'bloom', 'fall', 'win', 'haunt', 'land', 'round', 'toll']) assert.ok(seen.has(t), t);
+  for (const t of ['cast', 'spark', 'power', 'pass', 'rooted', 'arcana', 'broken', 'seal', 'fizzle', 'brand', 'gain', 'burn', 'bloom', 'fall', 'win', 'haunt', 'land', 'round', 'toll', 'steal', 'trim', 'rise', 'rest']) assert.ok(seen.has(t), t);
   setLang('en'); assert.equal(T('Pass'), 'Pass');
 });

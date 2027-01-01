@@ -1,6 +1,7 @@
 // Words in other languages. English is written in place and doubles as the key: T('Pass') is 'Pass' in English
 // and looks up LT here. {0}, {1}... are filled in; an entry can be a function when the grammar needs one.
 import * as E from './engine.js';
+import * as F from './feats.js';
 import { LEVELS } from './ai.js';
 
 export let lang = 'en';
@@ -89,16 +90,16 @@ export const LT = {
   'Two servants fight at their side, with {0} life each. You start with {1} more life.': (n, k) => `Valdovui padeda du tarnai, kiekvienas turi ${livesA(n)}. Tu pradedi su ${count(k, 'gyvybe', 'gyvybėmis', 'gyvybių')} daugiau.`,
   'One servant fights at their side, with {0} life. You start with {1} more life.': (n, k) => `Valdovui padeda vienas tarnas, jis turi ${livesA(n)}. Tu pradedi su ${count(k, 'gyvybe', 'gyvybėmis', 'gyvybių')} daugiau.`,
   'You win a charm: {0}.': 'Laimi talismaną: {0}.', 'You have broken the Hexwake. All seven have fallen.': 'Hexwake sunaikintas. Visi septyni valdovai krito.', 'Back to the campaign': 'Į kampaniją', 'Try again': 'Bandyti dar kartą', 'Servant': 'Tarnas',
-  '<b>Campaign:</b> seven bosses, each with a rule of its own. Every boss you beat gives you a charm.': '<b>Kampanija:</b> septyni valdovai, kiekvienas su savo taisykle. Už kiekvieną įveiktą gauni talismaną.',
   
-  '<b>Passing now lasts for the whole round.</b> You are not asked again until the next one.': '<b>Pasas dabar galioja visą raundą.</b> Iki kito raundo eilė tau nebeateis.',
+  
+  
   
   
   
   
   
   'A new version is ready. Update': 'Yra nauja versija. Atnaujinti', 
-  'Get the latest version': 'Atnaujinti žaidimą', 'Looking for an update': 'Ieškoma naujinio', 'Downloading {0}%': 'Atsisiunčiama {0}%', 'You have the latest version': 'Jau turi naujausią versiją', 'Allow Hexwake to install updates, then come back': 'Leisk Hexwake diegti naujinius, tada grįžk', 'Installing. The game will close, then open it again': 'Diegiama. Žaidimas užsidarys, tada atverk jį iš naujo', "That didn't work. Try again": 'Nepavyko. Bandyk dar kartą', 'Download it in the browser': 'Atsisiųsti naršyklėje', 'Version {0}': 'Versija {0}',
+  'Get the latest version': 'Atnaujinti žaidimą', 'Looking for an update': 'Ieškoma naujinio', 'Downloading {0}%': 'Atsisiunčiama {0}%', 'You have the latest version': 'Jau turi naujausią versiją', 'Installing. The game will close, then open it again': 'Diegiama. Žaidimas užsidarys, tada atverk jį iš naujo', "The update didn't work. See why": 'Atnaujinti nepavyko. Kodėl?', 'The update needs your permission': 'Atnaujinimui reikia tavo leidimo', 'Download it in the browser': 'Atsisiųsti naršyklėje', 'Version {0}': 'Versija {0}',
   "Who's playing?": 'Kas žaidžia?', 'Name': 'Vardas', 'Random': 'Atsitiktinė', 'Remove {0}': 'Pašalinti: {0}',
   'A surprise. You find out when the cards are dealt, and nobody gets a race someone else picked.': 'Staigmena. Sužinosi, kai bus išdalytos kortos. Kito žaidėjo pasirinktos rasės negausi.',
   'Add a player': 'Pridėti žaidėją', 'Bot skill': 'Botų lygis', 
@@ -107,10 +108,36 @@ export const LT = {
   'The rulebook could not be loaded.': 'Nepavyko atverti taisyklių.', 'Paused': 'Pauzė', 'Back to the game': 'Grįžti į žaidimą', 'Save and leave': 'Išsaugoti ir išeiti',
   // sound, and waiting for the others
   'Music': 'Muzika', 'Quiet': 'Tyli', 'Full': 'Garsi', 'The hex is landing': 'Kerai tuoj suveiks', 'You are out until the next round': 'Iki kito raundo nebežaidi', 'Your turn': 'Tavo ėjimas',
-  '<b>Music:</b> an original gothic score, with a theme for the menus, one for the table and one for the bosses. The drums join in as it gets dangerous.': '<b>Muzika:</b> šiam žaidimui sukurta gotikinė muzika. Savo melodijas turi meniu, žaidimo stalas ir valdovai, o kilus pavojui įsijungia būgnai.',
-  '<b>Sound effects</b> for every element, arcana, seal and bell. Music and sounds have their own settings.': '<b>Garso efektai:</b> savo garsą turi kiekviena stichija, arkanos, antspaudai ir varpai. Muziką ir garsus nustatysi atskirai.',
-  '<b>Whose turn it is:</b> your cards sink and turn grey while others play, and rise again when it is your turn. Tap a sunken card to look at it.': '<b>Kieno ėjimas:</b> kol žaidžia kiti, tavo kortos nusileidžia ir papilkėja, o atėjus tavo eilei vėl pakyla. Paliesk nuleistą kortą ir ją pamatysi.',
-  '<b>New menus,</b> and filters and a search to find any card.': '<b>Nauji meniu,</b> kortų filtrai ir paieška.',
+  
+  
+  
+  
+  // updates
+  'No internet connection': 'Nėra interneto ryšio', 'Check your Wi-Fi or mobile data, then try again.': 'Patikrink „Wi-Fi“ arba mobiliuosius duomenis ir bandyk dar kartą.', 'Open network settings': 'Atverti tinklo nustatymus',
+  'No secure connection': 'Nepavyko saugiai prisijungti', "Check that the phone's date and time are right, or use another network.": 'Patikrink, ar telefono data ir laikas teisingi, arba prisijunk prie kito tinklo.',
+  'The download page did not answer properly': 'Atsisiuntimo puslapis neatsakė kaip turėtų', 'On public Wi-Fi you may have to sign in first. Otherwise wait a few minutes and try again.': 'Viešame „Wi-Fi“ tinkle gali reikėti pirma prisijungti. Kitu atveju palauk kelias minutes ir bandyk dar kartą.',
+  'The download broke off': 'Atsisiuntimas nutrūko', 'Stay on a steady connection and try again.': 'Prisijunk prie stabilaus tinklo ir bandyk dar kartą.',
+  'The downloaded file is damaged': 'Atsisiųstas failas sugadintas', 'Try again. The game downloads a new copy.': 'Bandyk dar kartą. Žaidimas atsisiųs naują kopiją.',
+  'Not enough free space': 'Trūksta laisvos vietos', 'Free up some space on the phone, then try again.': 'Atlaisvink vietos telefone ir bandyk dar kartą.', 'Open storage settings': 'Atverti saugyklos nustatymus',
+  'Android needs your permission': '„Android“ reikia tavo leidimo', 'Open the setting and switch on “Allow from this source” for Hexwake. Then come back, and the update carries on by itself. If the game has closed, open it and press update again.': 'Atverk nustatymą ir leisk Hexwake diegti programas („Leisti iš šio šaltinio“). Tada grįžk, ir atnaujinimas tęsis pats. Jei žaidimas užsidarė, atverk jį ir vėl spausk atnaujinti.', 'Open the setting': 'Atverti nustatymą',
+  'This phone does not allow it': 'Šis telefonas to neleidžia', 'A work profile, parental controls or the owner of the phone forbid installing apps from outside the store. Only they can change that.': 'Diegti programas ne iš parduotuvės draudžia darbo profilis, tėvų kontrolė arba telefono savininkas. Tik jie gali tai pakeisti.',
+  'Android blocked the update': '„Android“ užblokavo atnaujinimą', 'If Play Protect asks, choose “More details”, then “Install anyway”. On a Samsung, switch off Auto Blocker in the security settings. Then try again.': 'Jei klausia „Play Protect“, rinkis „Daugiau informacijos“, tada „Vis tiek įdiegti“. „Samsung“ telefone saugos nustatymuose išjunk „Auto Blocker“. Tada bandyk dar kartą.', 'Open security settings': 'Atverti saugos nustatymus',
+  'This copy cannot be updated': 'Šios kopijos atnaujinti negalima', 'It was signed with a different key. Uninstall Hexwake and download it again. Progress saved on this phone will be lost.': 'Ji pasirašyta kitu raktu. Pašalink Hexwake ir atsisiųsk iš naujo. Šiame telefone išsaugota pažanga dings.',
+  'This phone is too old for the new version': 'Šis telefonas naujai versijai per senas', 'The version you have keeps working.': 'Dabartinė versija veiks toliau.',
+  'The update was cancelled': 'Atnaujinimas atšauktas', 'Nothing has changed. To update, try again and choose “Update” when Android asks.': 'Niekas nepasikeitė. Jei nori atnaujinti, bandyk dar kartą ir, kai „Android“ paklaus, rinkis „Atnaujinti“.',
+  'Something unexpected went wrong': 'Įvyko netikėta klaida', 'The line below is what Android said. Try again, or download the game in the browser.': 'Žemiau parašyta, ką pranešė „Android“. Bandyk dar kartą arba atsisiųsk žaidimą naršyklėje.',
+  // why a card can't be played
+  'There are not enough players left for it.': 'Jai liko per mažai žaidėjų.', 'There is no hex yet. Open the round with a spell first.': 'Kerų dar nėra. Pirma pradėk raundą burtu.', 'You need more than {0} life to pay for it.': n => `Reikia turėti daugiau nei ${count(n, 'gyvybę', 'gyvybes', 'gyvybių')}.`, 'The hex is not aimed at you, or it is your own.': 'Kerai taiko ne į tave arba jie tavo.',
+  'The hex is already aimed at every rival.': 'Kerai jau taiko į visus varžovus.', 'There is only one strand and no brand to undo.': 'Yra tik viena gija ir nėra žymių, nėra ko ardyti.', 'The next strand is already the final one.': 'Kita gija jau ir taip paskutinė.', 'That spell is no longer in the discards.': 'To burto tarp išmestų kortų nebėra.', 'You open the next round anyway.': 'Kitą raundą ir taip pradedi tu.',
+  // achievements and the music room
+  'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}', 'They count in games with one person at the table, and change nothing in the rules.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Taisyklių jie nekeičia.',
+  'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
+  '<b>Achievements:</b> 31 of them, for the campaign, for clever plays and for milestones.': '<b>Pasiekimai:</b> jų 31, už kampaniją, gudrius ėjimus ir svarbius žingsnius.',
+  '<b>Every boss has its own music,</b> and so has the table: a new piece each game. Hear them all under Settings.': '<b>Kiekvienas valdovas turi savo muziką,</b> o prie stalo kas žaidimą skamba kitas kūrinys. Visus išgirsi nustatymuose.',
+  '<b>Cards that make sense:</b> cards that move seats are no longer dealt in the campaign or to two players, and a card that would do nothing tells you why.': '<b>Logiškos kortos:</b> vietas keičiančios kortos nebedalijamos kampanijoje ir žaidžiant dviese, o korta, kuri nieko nepadarytų, pasako kodėl.',
+  '<b>A boss and the servants are one side now.</b> They no longer hurt, rob or block each other.': '<b>Valdovas ir tarnai dabar yra viena pusė.</b> Jie vienas kito nebežeidžia, neapvagia ir nestabdo.',
+  '<b>The Crow King</b> has a new rule, and the bosses are balanced again.': '<b>Varnų karalius</b> turi naują taisyklę, o valdovų jėgos vėl subalansuotos.',
+  '<b>If an update fails,</b> the game says why and how to fix it.': '<b>Jei atnaujinti nepavyksta,</b> žaidimas pasako kodėl ir kaip tai sutvarkyti.',
   // menus
   'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',
   'Two to five players, people or bots': 'Nuo dviejų iki penkių žaidėjų: žmonės ar botai', '{0} of 7 bosses beaten': 'Įveikta valdovų: {0} iš 7', 'Cards': 'Kortos',
@@ -121,7 +148,7 @@ export const LT = {
   'No card fits all of these filters.': 'Nė viena korta neatitinka visų filtrų.', 'Clear the filters': 'Išvalyti filtrus', 'Clear': 'Išvalyti', 'Large': 'Didelės', 'Name or effect': 'Pavadinimas ar poveikis',
   '<b>Play it on</b> a hex of {0}, or on any {1}.': '<b>Tinka,</b> kai kerų stichija yra {0} arba forma yra {1}.', ' or ': ' arba ',
   '<b>On {0}:</b> it adds its number and sets off {1}. {2}': '<b>{0}:</b> korta prideda savo skaičių ir sukelia kibirkštį {1}. {2}', '<b>On {0}:</b> it subtracts its number.': '<b>{0}:</b> korta atima savo skaičių.',
-  'Needs a hex on the table, so it cannot be played before the round is opened.': 'Reikia kerų ant stalo, todėl prieš pirmą raundo burtą žaisti negalima.', 'Does nothing when only two players are left.': 'Kai lieka tik du žaidėjai, nieko nedaro.',
+  'Needs a hex on the table, so it cannot be played before the round is opened.': 'Reikia kerų ant stalo, todėl prieš pirmą raundo burtą žaisti negalima.', 'Only in the deck while three or more players are left.': 'Kaladėje būna tik tol, kol lieka bent trys žaidėjai.', 'Only in games of three or more, where seats matter. It is never dealt in the campaign.': 'Tik žaidimuose, kur yra bent trys žaidėjai ir vietos prie stalo svarbios. Kampanijoje jos nebūna.',
   '<b>In the deck:</b> two copies, with power {0} and {1}.': '<b>Kaladėje:</b> dvi kortos, jų stiprumas {0} ir {1}.', '<b>In the deck:</b> two copies.': '<b>Kaladėje:</b> dvi kortos.', '<b>In the deck:</b> only this one.': '<b>Kaladėje:</b> tik viena.',
   'Previous card': 'Ankstesnė korta', 'Next card': 'Kita korta', 'Back to the top': 'Į viršų',
   
@@ -136,9 +163,9 @@ export const LT = {
 const GEN = ['Ugnies', 'Vandens', 'Žemės', 'Oro', 'Šviesos', 'Šešėlio'];
 const gen = name => GEN[E.ELEMENTS.findIndex(e => e.name === name)];
 const DATA = {
-  EVENTS: [['Kraujo mėnulis', `Žalos kerai kiekvieną auką sužeidžia ${R.moon} stipriau.`], ['Gyvasis šaltinis', 'Visas gydymas dvigubas.'], ['Apversti stalai', 'Visi atiduoda visas savo kortas kitam žaidėjui.'], ['Tylos menė', 'Niekas negali žaisti arkanų.'], ['Blogi ženklai', 'Apsaugų nėra. Kiekvienas turi kokią nors silpnybę.'], ['Trumpa dagtis', `Paskutinė yra ${R.fuse}-oji gija.`], ['Atviros kortos', 'Visų kortos atverstos. Paliesk žaidėją ir pamatysi jo ranką.'], ['Didžiosios svarstyklės', `Daugiausia gyvybių turintis žaidėjas iki ${R.level} iš jų atiduoda mažiausiai turinčiam.`], ['Atvirkščia naktis', 'Pradinis raundo burtas ne žeidžia, o gydo.']],
-  BOSSES: [['Pelenų našlė', 'Kiekvienas jos žeidžiantis burtas dar ir nudegina.'], ['Skandintojas', 'Visi kiti turi 1 korta mažiau.'], ['Gargulija', `Kiekvieną raundą pradeda su skydu ${R.bossGuard}.`], ['Varnų karalius', 'Kiekvieno raundo pradžioje visi susodinami iš naujo.'], ['Blyškioji abatė', `Kiekvieno raundo pradžioje pasigydo ${R.bossHeal}.`], ['Nakties motina', 'Tu visada turi silpnybę, o ji visada turi apsaugą.'], ['Hexwake', 'Įvykis vyksta kiekvieną raundą. Kritęs pirmą kartą, jis atsikelia su puse gyvybių.']],
-  CHARMS: [['Našlės pelenai', `Tavo pradiniai raundo burtai ${R.charmOpen} stipresni.`], ['Juodasis perlas', 'Rankoje laikai 1 korta daugiau.'], ['Gargulijos šukė', `Kiekvieną raundą pradedi su skydu ${R.charmGuard}.`], ['Varno plunksna', 'Tavo rasės galia pabunda likus trims ketvirčiams gyvybių.'], ['Abatės ašara', `Kiekvieno raundo pradžioje pasigydai ${R.charmHeal}.`], ['Nakties šydas', 'Visada turi apsaugą ir niekada silpnybės.'], ['Kerų karūna', `Pradedi su ${R.charmLife} gyvybių daugiau.`]],
+  EVENTS: [['Kraujo mėnulis', `Žalos kerai kiekvieną auką sužeidžia ${R.moon} stipriau.`], ['Gyvasis šaltinis', 'Visas gydymas dvigubas.'], ['Apversti stalai', 'Visi atiduoda visas savo kortas kitam žaidėjui.'], ['Tylos menė', 'Niekas negali žaisti arkanų.'], ['Blogi ženklai', 'Apsaugų nėra. Kiekvienas turi kokią nors silpnybę.'], ['Trumpa dagtis', `Paskutinė yra ${R.fuse}-oji gija.`], ['Atviros kortos', 'Visų kortos atverstos. Paliesk žaidėją ir pamatysi jo ranką.'], ['Didžiosios svarstyklės', `Daugiausia gyvybių turintis žaidėjas iki ${R.level} iš jų atiduoda mažiausiai turinčiam.`], ['Atvirkščia naktis', 'Pradinis raundo burtas gydo ir iš pradžių taiko į tą, kas jį meta.']],
+  BOSSES: [['Pelenų našlė', 'Kiekvienas jos žeidžiantis burtas dar ir nudegina.'], ['Skandintojas', 'Rankoje laikai 1 korta mažiau.'], ['Gargulija', `Kiekvieną raundą pradeda su skydu ${R.bossGuard}.`], ['Varnų karalius', 'Kiekvieno naujo raundo pradžioje jo varnos nuneša vieną kortą iš tavo rankos.'], ['Blyškioji abatė', `Kiekvieno raundo pradžioje pasigydo ${R.bossHeal}.`], ['Nakties motina', 'Kiekvieną raundą tu pradedi su silpnybe, o ji su apsauga.'], ['Hexwake', 'Įvykis vyksta kiekvieną raundą. Kritęs pirmą kartą, jis atsikelia su puse gyvybių.']],
+  CHARMS: [['Našlės pelenai', `Tavo pradiniai raundo burtai ${R.charmOpen} stipresni.`], ['Juodasis perlas', 'Rankoje laikai 1 korta daugiau.'], ['Gargulijos šukė', `Kiekvieną raundą pradedi su skydu ${R.charmGuard}.`], ['Varno plunksna', 'Tavo rasės galia pabunda likus trims ketvirčiams gyvybių.'], ['Abatės ašara', `Kiekvieno raundo pradžioje pasigydai ${R.charmHeal}.`], ['Nakties šydas', 'Kiekvieną raundą pradedi su apsauga, niekada su silpnybe.'], ['Kerų karūna', `Pradedi su ${R.charmLife} gyvybių daugiau.`]],
   ELEMENTS: [['Ugnis'], ['Vanduo'], ['Žemė'], ['Oras'], ['Šviesa'], ['Šešėlis']],
   SPARKS: [['Pliūpsnis', `Kerai sustiprėja dar ${R.flare}.`], ['Rūkas', `Pasigydai ${R.mist}.`], ['Tvirtovė', `Šiam raundui gauni skydą ${R.bulwark}.`], ['Gūsis', 'Prieš tave kerus keitęs žaidėjas netenka atsitiktinės kortos.'], ['Malonė', 'Nuo kerų nuvalomos senesnės žymės.'], ['Nusiurbimas', `Pavagi ${livesA(R.siphon)} iš prieš tave kerus keitusio žaidėjo.`]],
   FORMS: [['Strėlė', 'Nutaikyk kerus į bet kurį vieną žaidėją.'], ['Nova', 'Kerai dabar taiko į visus, išskyrus tave.'], ['Poslinkis', 'Visi taikiniai pasislenka per vieną vietą į kairę arba į dešinę.'], ['Antplūdis', 'Ši korta skaičių keičia dvigubai.'], ['Virsmas', 'Žala virsta gydymu. Gydymas virsta žala.'], ['Žymė', 'Pririšk prie kerų papildomą blogybę.'],
@@ -149,8 +176,8 @@ const DATA = {
     ['Lėtas žydėjimas', `Pasigydai po ${R.bloom} kiekvieno iš kitų ${R.bloomRounds} raundų pradžioje. Baigiasi, jei kerai tave sužeidžia.`], ['Fenikso antspaudas', `Kai turėtum kristi, atsistoji su ${R.phoenix} gyvybėmis.`],
     ['Veidrodinė oda', 'Kai kerai tave sužeidžia, pusė žalos tenka paskutiniam juos pakeitusiam žaidėjui.'], ['Maras', 'Pasirink varžovą. Iki kito raundo pabaigos jis niekaip negali gydytis, o jo Žydėjimas nuvysta.'],
     ['Pavogta malonė', 'Kai kerai gydytų varžovą, tą gydymą gauni tu, o jis negauna nieko.'], ['Užnuodyta taurė', 'Kai kerai gydytų varžovą, jie jį sužeidžia per pusę tiek.'],
-    ['Kraujo ryšys', 'Pasirink varžovą. Kiek gyvybių šį raundą kerai atims iš tavęs, tiek atims ir iš jo.'], ['Tyla', 'Sudaužyk visų varžovų antspaudus. Už kiekvieną pasigydai 2.'],
-    ['Išardymas', 'Ištrauk iš kerų 2 gijas, kad pabaiga nutoltų, ir nuvalyk žymes.'], ['Lemties varpas', 'Kerai priartėja prie pabaigos 2 gijomis, bet ne toliau kaip iki 6-osios.'],
+    ['Kraujo ryšys', 'Pasirink varžovą. Kiek gyvybių šį raundą kerai atims iš tavęs, tiek atims ir iš jo.'], ['Tyla', `Pasigydai ${R.hush}. Sudaužyk visų varžovų antspaudus ir už kiekvieną pasigydyk dar ${R.hush}.`],
+    ['Išardymas', 'Ištrauk iš kerų 2 gijas, kad pabaiga nutoltų, ir nuvalyk žymes.'], ['Lemties varpas', 'Kerai priartėja prie pabaigos 2 gijomis, bet niekada netampa paskutine gija.'],
     ['Dešimtinė', `Atimk ${livesA(R.tithe)} iš varžovo, kuris jų turi daugiausia, ir pasiimk sau.`], ['Apvalantis lietus', `Nusiplauk visas blogybes, net Marą. Tada pasigydyk ${R.rain}.`],
     ['Šydas', `Prarask ${livesA(R.veil)} ir pasitrauk iš kerų. Jei jie taikė tik į tave, taikiniu tampa paskutinis juos pakeitęs žaidėjas.`], ['Dyglių apsiaustas', `Kai kerai tave sužeidžia, žala ${R.thorns} mažesnė, o paskutinis juos pakeitęs žaidėjas praranda ${livesA(R.thorns)}.`],
     ['Paskutinis atodūsis', `Kai kerai tave pribaigia, paskutinis juos pakeitęs žaidėjas praranda ${livesA(R.lastBreath)}.`], ['Prieš laikrodį', 'Iki raundo pabaigos eilė eina į priešingą pusę.'],
@@ -167,7 +194,7 @@ const RACES = [
   ['Žarijonis', 'Pradedi su 12 gyvybių daugiau, o tavo Ugnies kortos stipresnės 2.', 'Vanduo tave žeidžia 1 stipriau.'],
   ['Mariūnas', 'Rankoje laikai 6 kortas.', 'Pradedi su 10 gyvybių mažiau, o Oras tave žeidžia 2 stipriau.'],
   ['Akmengimis', `Burtai tave žeidžia ${R.stoneSkin} silpniau.`, 'Niekada negali keisti kortos.'],
-  ['Vėjasparnis', 'Tavo poslinkio kortos tinka bet kokiems kerams.', 'Pradedi su 14 gyvybių mažiau.'],
+  ['Vėjasparnis', 'Tavo poslinkio kortos tinka bet kokiems kerams. Dvikovose ir kampanijoje, kur poslinkių nėra, tinka strėlės.', 'Pradedi su 14 gyvybių mažiau.'],
   ['Aušrininkas', `Pradedi su 1 gyvybe daugiau, o gydantys burtai tau duoda ${R.dawnHeal} daugiau.`, 'Šešėlis tave žeidžia 1 stipriau.'],
   ['Šešėlininkas', `Pradedi su 1 gyvybe daugiau. Pasigydai ${R.umbralHeal}, kai kerai padaro žalos, o paskutinė gija buvo tavo.`, 'Gydantys burtai tave gydo perpus silpniau.'],
 ];
@@ -180,6 +207,15 @@ const SPELLS = [
   ['Nakties adata', 'Užtemimas', 'Ilgas šešėlis', 'Tirštėjanti tamsa', 'Tamsus sandoris', 'Dėlės ženklas', 'Šliaužianti tamsa', 'Tylusis durklas', 'Vampyro bučinys', 'Juodas nuosprendis', 'Šešėlio žingsnis'],
 ];
 const TWINS = ['Magmos ietis', 'Ugnies audra', 'Saulės atgimimas', 'Pragaro žymė', 'Klampynė', 'Vandens stulpas', 'Šventas vanduo', 'Bedugnės potvynis', 'Krištolo dyglys', 'Kapų drebėjimas', 'Dangaus griaustinis', 'Vaiduoklių vėjas'];
+const FEATS = [
+  ['Iš pelenų', 'Įveik Pelenų našlę.'], ['Išblaškytos plunksnos', 'Įveik Varnų karalių.'], ['Kerų laužytojas', 'Įveik Hexwake.'], ['Greitas teismas', 'Įveik valdovą per 6 raundus ar greičiau.'], ['Nepaliestas', 'Įveik valdovą turėdamas daugiau gyvybių, nei pradėjai.'],
+  ['Tiesiai į sostą', 'Įveik valdovą, kol jo tarnas dar stovi.'], ['Plikomis rankomis', 'Įveik antrą ar vėlesnį valdovą be talismano.'], ['Šeši herojai', 'Įveik valdovus visomis šešiomis rasėmis.'], ['Talismano nereikia', 'Įveik visus septynis valdovus be talismano.'],
+  ['Paskutinis žodis', 'Nupink paskutinę giją, sužeisk ja varžovą ir pats nieko neprarask.'], ['Kaip malonu', 'Pasigydyk 12 ar daugiau kerais, kuriuos pavertei Virsmu.'], ['Užgesinta saulė', 'Užgesink 7 ar stipresnius kerus iki nulio.'], ['Silpnoji vieta', 'Pribaik varžovą stichija, kuri yra jo silpnybė.'],
+  ['Du iškart', 'Vienais kerais pribaik du varžovus.'], ['Didžioji vagystė', 'Su Pavogta malone iškart gauk 10 ar daugiau gyvybių.'], ['Į sveikatą', 'Pribaik varžovą Užnuodyta taure.'], ['Grąžinta siuntėjui', 'Pribaik paskutinį kerų keitėją Veidrodine oda, Dyglių apsiaustu arba Paskutiniu atodūsiu.'],
+  ['Nė įbrėžimo', 'Skydu visiškai sustabdyk 6 ar daugiau žalos.'], ['Sudaužyta tyla', 'Viena Tyla sudaužyk du antspaudus.'], ['Antras gyvenimas', 'Laimėk žaidimą, kuriame tave išgelbėjo Fenikso antspaudas.'], ['Per plauką', 'Laimėk turėdamas 5 gyvybes ar mažiau.'],
+  ['Grynas pynimas', 'Laimėk nežaidęs nė vienos arkanos.'], ['Pilnas žydėjimas', 'Pasiek 100 gyvybių.'], ['Kataklizmas', 'Vienais kerais atimk iš varžovo 40 ar daugiau gyvybių.'],
+  ['Pirma pergalė', 'Laimėk žaidimą.'], ['Patyręs', 'Laimėk 10 žaidimų.'], ['Kerų meistras', 'Laimėk 50 žaidimų.'], ['Pilnas stalas', 'Laimėk žaidimą, kuriame žaidžia penkiese.'], ['Pergudrauti', 'Laimėk prieš tris ar daugiau archimagų.'], ['Visų kraujų', 'Laimėk žaidimus visomis šešiomis rasėmis.'], ['Visiškai pabudęs', 'Panaudok kiekvienos rasės galią.'],
+];
 const SKILL = [['Mokinys', 'Padaro nuoširdžių klaidų'], ['Žinovas', 'Pagalvoja, ką atsakysi'], ['Archimagas', 'Mato kelias gijas į priekį']];
 
 const english = {};
@@ -188,6 +224,8 @@ export function setLang(to) {
   const put = (id, o, k, lt) => { const e = english[id + k] ??= o[k]; o[k] = lang === 'lt' ? lt : e; };
   for (const [set, rows] of Object.entries(DATA)) rows.forEach((r, i) => { put(set + i, E[set][i], 'name', r[0]); if (r[1]) put(set + i, E[set][i], 'text', r[1]); });
   RACES.forEach((r, i) => ['name', 'boon', 'flaw'].forEach((k, n) => put('RACE' + i, E.RACES[i], k, r[n])));
+  F.FEATS.forEach((f, i) => ['name', 'text'].forEach((k, n) => put('FEAT' + i, f, k, FEATS[i][n])));
+  F.GROUPS.forEach((g, i) => put('GROUP', F.GROUPS, i, ['Kampanija', 'Gudrūs ėjimai', 'Svarbūs žingsniai'][i]));
   SKILL.forEach((r, i) => ['name', 'text'].forEach((k, n) => put('LEVEL' + i, LEVELS[i], k, r[n])));
   E.CARDS.forEach((c, i) => put('CARD' + i, c, 'name', c.twin !== undefined ? TWINS[c.twin] : E.isSpell(i) ? SPELLS[c.el][c.form] : DATA.ARCANA[c.arcana][0]));
 }
@@ -215,6 +253,8 @@ export function describeLT(e, { nm, Nm, is, cardName }) {
     case 'gain': return `${P} ${is(e.p, 'susigrąžina', 'susigrąžini')} ${livesA(e.n)}.`;
     case 'burn': return `${P} ${is(e.p, 'netenka', 'netenki')} ${livesG(e.n)} dėl nudegimo.`;
     case 'rest': return `${P} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}.`;
+    case 'steal': return `Varnos nuneša kortą. ${Nm(e.from)} ${is(e.from, 'netenka', 'netenki')}: ${cardName(e.card)}.`;
+    case 'trim': return 'Liko tik du. Didesniam stalui skirtos kortos iškeliauja iš žaidimo.';
     case 'rise': return `<b>${P} ${is(e.p, 'atsikelia', 'atsikeli')}! Gyvybės: ${e.n}.</b>`;
     case 'event': return `<b>${E.EVENTS[e.id].name}.</b> ${E.EVENTS[e.id].text}${e.n ? ` ${Nm(e.from)} ${is(e.from, 'atiduoda', 'atiduodi')} ${livesA(e.n)}. Gauna ${nm(e.to)}.` : ''}`;
     case 'bloom': return `${P} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n} dėl žydėjimo.`;

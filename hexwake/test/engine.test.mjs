@@ -1,9 +1,10 @@
 // Run with: node --test hexwake/test/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as E from '../src/main/assets/game/engine.js';
 import { LEVELS, quickMove } from '../src/main/assets/game/ai.js';
+import * as F from '../src/main/assets/game/feats.js';
 
 const card = (el, form, high = 0) => (el * 6 + form) * 2 + high;
 const arc = k => 72 + k * 2;
@@ -223,6 +224,7 @@ test('ghosts flip one omen each before the round opens', () => {
   assert.equal(s.phase, 'open'); assert.equal(s.turn, leader);
 });
 
+const DUEL = E.CARDS.filter(c => E.fits(c, 2)).length;
 test('full games always finish with every card accounted for', () => {
   for (let g = 0; g < 600; g++) {
     const n = 2 + g % 4, s = E.newGame(Array.from({ length: n }, (_, i) => ({ name: '' + i, race: (g + i) % 6 })), g, { ghosts: g % 3 > 0 });
@@ -230,8 +232,9 @@ test('full games always finish with every card accounted for', () => {
     while (s.phase !== 'over') {
       assert.ok(guard--, 'game never ended');
       E.apply(s, LEVELS[g % 10 ? 0 : 1].move(s));
-      const all = [...s.deck, ...s.discard, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
-      assert.equal(new Set(all).size, n > 2 ? 156 : 151); assert.equal(all.length, n > 2 ? 156 : 151);
+      const all = [...(s.out || []), ...s.deck, ...s.discard, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
+      assert.equal(new Set(all).size, n > 2 ? 156 : DUEL); assert.equal(all.length, n > 2 ? 156 : DUEL);
+      if (E.living(s).length < 3 && s.phase !== 'over') assert.ok(!all.some(id => !s.out?.includes(id) && !E.fits(E.CARDS[id], 2)), 'cards about seats are gone once two are left');
       for (const p of s.players) assert.ok(p.life >= 0 && p.alive === p.life > 0);
     }
   }
@@ -413,7 +416,7 @@ test('what each event does', () => {
 test('bosses keep their rules and charms work', () => {
   const at = (k, charm = -1) => E.newFight(k, { name: 'You', race: 1, charm }, 11), me = s => s.players[0], boss = s => s.players[1];
   let s = at(E.WIDOW); assert.equal(s.players.length, 2); { const c = boss(s).hand.find(E.isSpell); assert.ok(E.weave(s, 1, { card: c, target: 0, dir: 1 }).brands.includes(0)); }
-  s = at(E.DROWNER); assert.equal(E.handSize(me(s)), E.handSize(boss(s)) - 1);
+  s = at(E.DROWNER); assert.equal(E.handSize(me(s)), E.handSize(boss(s)) - 1); assert.ok(!s.players[2].drowned, 'only you are drowning');
   assert.equal(boss(at(E.GARGOYLE)).guard, E.RULES.bossGuard);
   s = at(E.MOTHER); assert.deepEqual([me(s).omen.kind, boss(s).omen.kind], ['exposed', 'warded']);
   assert.ok(at(E.LAST).event >= 0);
@@ -429,4 +432,74 @@ test('a fight ends when you or the boss falls, and the last boss rises once', ()
   s = end(E.CROWS, [0]); assert.deepEqual([s.phase, s.winner], ['over', 1]);
   s = end(E.LAST, [1]); assert.equal(s.phase, 'open'); assert.ok(s.players[1].alive && s.players[1].risen);
   for (let k = 0; k < 7; k++) for (let g = 0; g < 6; g++) { const f = E.newFight(k, { name: 'x', race: g, charm: g }, g * 31 + k); let n = 4000; while (f.phase !== 'over') { assert.ok(n--); E.apply(f, quickMove(f, 1)); } assert.ok(f.winner < 2); }
+});
+
+// ---- everything has to make sense where it turns up
+test('cards about seats stay out of duels and the campaign', () => {
+  const ids = s => [...s.deck, ...s.discard, ...s.players.flatMap(p => p.hand)].map(id => E.CARDS[id]);
+  const seats = c => [E.SHIFT, E.CHAIN, E.TRADE].includes(c.form) || [E.WIDDER, E.BANISH, E.BECKON, E.CAROUSEL].includes(c.arcana);
+  for (let k = 0; k < 7; k++) assert.ok(!ids(E.newFight(k, { name: 'x', race: 3 }, k)).some(seats), E.BOSSES[k].name);
+  assert.ok(!ids(table(2)).some(c => seats(c) || c.form === E.JUDGE || c.arcana === E.SNARE)); assert.equal(ids(table(3)).filter(seats).length, 31);
+  const s = E.newFight(0, { name: 'x', race: 3 }, 1); hex(s, { el: 0, form: E.SWELL }); assert.ok(E.matches(s, 0, card(2, E.BOLT)), 'Galewing uses Bolts where there are no Shifts');
+  const t = table(3, [3, 0, 0]); hex(t, { el: 0, form: E.SWELL }); assert.ok(!E.matches(t, 0, card(2, E.BOLT)) && E.matches(t, 0, card(2, E.SHIFT)));
+});
+
+test('an arcana that would do nothing cannot be played, and every refusal has a reason', () => {
+  const look = s => JSON.stringify([s.spell, s.ring, s.dir, s.silence, s.toll, s.crown >= 0 ? s.crown : E.nextSeat(s, s.leader), s.players.map(p => [p.life, p.omen, p.seal, p.guard, p.bond, p.blight, p.bloom, p.haste, p.rooted, p.hand.length])]);
+  const why = new Set();
+  for (let g = 0; g < 90; g++) {
+    const s = g % 3 ? E.newGame(Array.from({ length: 2 + g % 4 }, (_, i) => ({ name: 'x', race: (g + i) % 6 })), g, { events: true }) : E.newFight(g % 7, { name: 'x', race: g % 6 }, g);
+    while (s.phase !== 'over') {
+      if (s.phase !== 'haunt') for (const id of s.players[s.turn].hand) if (!E.isSpell(id)) why.add(E.blocked(s, id));
+      for (const a of E.legalActions(s)) if (a.type === 'arcana' && a.target === undefined) { const q = structuredClone(s); q.players[q.turn].blight = 0; q.players[q.turn].hand.splice(q.players[q.turn].hand.indexOf(a.card), 1); const was = look(q); q.players[q.turn].hand.push(a.card); E.apply(q, a); assert.notEqual(look(q), was, E.CARDS[a.card].name); }
+      E.apply(s, quickMove(s, 2));
+    }
+  }
+  const ui = readFileSync(new URL('../src/main/assets/game/ui.js', import.meta.url), 'utf8'), reasons = ui.slice(ui.indexOf('function whyNot('), ui.indexOf('function preview('));
+  for (const w of why) if (w) assert.match(reasons, new RegExp(`\\b${w}: T\\(`), w);
+  assert.ok(why.size > 10);
+});
+
+test('a boss and the servants never work against each other', () => {
+  const at = () => { const s = E.newFight(E.ABBESS, { name: 'x', race: 1 }, 4); s.players.forEach(p => { p.omen = { kind: 'warded', el: -1 }; p.life = 30; p.seal = -1; p.guard = 0; p.hand = []; }); hex(s, { last: 0, targets: [1] }); return s; };
+  let s = at(); assert.deepEqual(E.weave(s, 2, { card: card(1, E.NOVA) }).targets, [0]); assert.deepEqual(E.weave(s, 0, { card: card(1, E.NOVA) }).targets, [1, 2]);
+  s.spell = null; for (const i of [1, 2]) assert.deepEqual(E.weave(s, i, { card: card(1, E.SWELL) }).targets, [0], 'an opening is never aimed at a friend');
+  s = at(); s.turn = 2; give(s, 2, relic(E.TITHE), arc(E.BLIGHT)); assert.ok(!E.isLegal(s, { type: 'arcana', card: arc(E.BLIGHT), target: 1 }));
+  s.players[1].life = 60; E.apply(s, { type: 'arcana', card: relic(E.TITHE) }); assert.equal(s.players[1].life, 60); assert.equal(s.players[0].life, 27);
+  s = at(); s.players[1].seal = arc(E.MIRROR); s.players[0].seal = arc(E.THIEF); s.turn = 2; give(s, 2, arc(E.HUSH)); E.apply(s, { type: 'arcana', card: arc(E.HUSH) }); assert.deepEqual([s.players[1].seal, s.players[0].seal], [arc(E.MIRROR), -1]); assert.equal(s.players[2].life, 34);
+  s = at(); s.spell.heal = true; s.players[2].seal = arc(E.THIEF); s.turn = 1; passAll(s); assert.ok(s.players[1].life > 30 && s.players[2].seal >= 0, 'no stealing from the boss');
+});
+
+test('the Crow King takes a card each new round, and only one of two can cling on', () => {
+  const s = E.newFight(E.CROWS, { name: 'x', race: 1 }, 9); hex(s, { last: 1, targets: [2], amt: 1 }); s.turn = 0; const n = s.players[0].hand.length, ev = passAll(s);
+  const e = find(ev, 'steal'); assert.equal(e.length, 1); assert.equal(s.players[0].hand.length, n - 1); assert.ok(s.discard.includes(e[0].card));
+  for (const [last, winner] of [[0, 0], [1, 1], [2, 1]]) { const q = E.newFight(E.ABBESS, { name: 'x', race: 1 }, 9); q.players.forEach(p => { p.omen = { kind: 'warded', el: -1 }; p.life = 3; p.seal = -1; }); q.players[2].life = 99; hex(q, { last, targets: [0, 1], amt: 20 }); q.turn = last ? 0 : 1; passAll(q); assert.deepEqual([q.phase, q.winner], ['over', winner]); }
+});
+
+test('on an Upside-Down Night the opener heals, and an opening Invert harms the next rival', () => {
+  const s = table(4); s.event = E.UPSIDE; const open = f => E.weave(s, 0, { card: card(1, f) });
+  assert.deepEqual([open(E.SWELL).heal, open(E.SWELL).targets, open(E.INVERT).heal, open(E.INVERT).targets], [true, [0], false, [1]]);
+});
+
+test('achievements: pictures exist, and clever bots earn all but the patient ones', () => {
+  const art = f => existsSync(new URL(`../src/main/assets/game/art/${f.pic}.webp`, import.meta.url));
+  for (const f of F.FEATS) assert.ok(art(f), f.pic); assert.equal(new Set(F.FEATS.map(f => f.id)).size, F.FEATS.length);
+  const book = {}; let n = 0;
+  for (let g = 0; g < 1400; g++) {
+    const k = g % 7, s = g % 2 ? E.newFight(k, { name: 'x', race: (g / 7 | 0) % 6, charm: g % 4 > 1 ? -1 : (g >> 3) % 7 }, g) : E.newGame(Array.from({ length: 2 + (g >> 1) % 4 }, (_, i) => ({ name: 'x', race: ((g >> 1) + i) % 6 })), g, { events: true }), run = {};
+    while (s.phase !== 'over') { const before = structuredClone(s), a = quickMove(s, .5), ev = E.apply(s, a); F.record(book, F.watch(run, before, a, ev, s, 0, { wins: n + 1, level: 2 })); }
+    if (!s.boss && s.winner === 0) n++;
+  }
+  const open = F.FEATS.filter(f => !book.done[f.id]).map(f => f.id); assert.ok(open.every(id => ['plain', 'wall', 'quench', 'purist', 'swift'].includes(id)), open.join());
+  assert.deepEqual(F.record(book, ['first']), [], 'never twice');
+});
+
+test('every sound the game asks for is there', () => {
+  const src = f => readFileSync(new URL('../src/main/assets/game/' + f, import.meta.url), 'utf8'), audio = src('audio.js'), ui = src('ui.js');
+  const names = n => [...n.matchAll(/'([a-z]+-?\d?)'/g)].map(m => m[1]);
+  const effects = names(audio.match(/const EFFECTS = \[(.*?)\]/)[1]), layers = names(audio.match(/const FILE = .*/)[0]);
+  const music = [...audio.match(/const LOOP = \{[^]*?\};/)[0].matchAll(/(\w+): \d/g)].map(m => m[1]).filter(x => x !== 'boss6');
+  for (const n of [...effects, ...layers, ...music, 'start', 'win', 'lose']) assert.ok(existsSync(new URL(`../src/main/assets/game/sound/${n}.ogg`, import.meta.url)), n);
+  for (const m of ui.matchAll(/sfx\('([a-z]+)'/g)) assert.ok(effects.includes(m[1]), m[1]);
+  assert.equal(music.length, 10);
 });

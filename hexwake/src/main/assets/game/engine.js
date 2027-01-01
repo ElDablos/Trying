@@ -224,11 +224,11 @@ export const finalStrand = s => s.event === FUSE ? RULES.fuse : RULES.strands;
 // life is the boss's own, servant what each servant gets, extra what you get on top of your usual life. Beating a boss earns the charm with the same number.
 export const BOSSES = [
   { name: 'The Ashen Widow', race: 0, life: 40, servants: [], servant: 0, extra: 0, level: 0, text: 'Every harmful spell she casts also carries Burn.' },
-  { name: 'The Drowner', race: 1, life: 28, servants: [1], servant: 8, extra: 36, level: 0, text: 'You hold 1 card fewer.' },
+  { name: 'The Drowner', race: 1, life: 24, servants: [1], servant: 8, extra: 46, level: 0, text: 'You hold 1 card fewer.' },
   { name: 'The Gargoyle', race: 2, life: 28, servants: [], servant: 0, extra: 0, level: 1, text: `Starts every round with ${RULES.bossGuard} guard.` },
-  { name: 'The Crow King', race: 3, life: 22, servants: [3], servant: 8, extra: 50, level: 1, text: 'At the start of every new round, his crows carry off a card from your hand.' },
-  { name: 'The Pale Abbess', race: 4, life: 26, servants: [4], servant: 8, extra: 55, level: 1, text: `Heals ${RULES.bossHeal} at the start of every round.` },
-  { name: 'The Nightmother', race: 5, life: 28, servants: [5], servant: 10, extra: 50, level: 1, text: 'You start every round exposed, and she starts it warded.' },
+  { name: 'The Crow King', race: 3, life: 21, servants: [3], servant: 8, extra: 53, level: 1, text: 'At the start of every new round, his crows carry off a card from your hand.' },
+  { name: 'The Pale Abbess', race: 4, life: 21, servants: [4], servant: 8, extra: 62, level: 1, text: `Heals ${RULES.bossHeal} at the start of every round.` },
+  { name: 'The Nightmother', race: 5, life: 23, servants: [5], servant: 10, extra: 58, level: 1, text: 'You start every round exposed, and she starts it warded.' },
   { name: 'Hexwake', race: 0, life: 34, servants: [], servant: 0, extra: 0, level: 2, text: 'There is an event every round. When it falls for the first time, it rises again with half its life.' },
 ];
 export const WIDOW = 0, DROWNER = 1, GARGOYLE = 2, CROWS = 3, ABBESS = 4, MOTHER = 5, LAST = 6;
@@ -606,7 +606,7 @@ export function apply(s, a) {
     s.discard.push(a.card);
     s.chain.push({ card: a.card, by: i });
     s.phase = 'weave';
-    for (const q of s.players) if (q.passed === 2) q.passed = 0;   // a missed turn is over once the hex changes
+    for (const q of s.players) if (q.passed > 1) q.passed = 0;   // a missed turn is over once the hex changes, and so is a pass in the campaign
     ev.push({ t: 'cast', p: i, card: a.card, rel, from: before ? before.amt : 0, to: s.spell.amt, dir: a.dir, target: c.form === TRADE ? a.target : undefined });
     if (rel === 'fuel') spark(s, i, sides(before, c)[0], before, ev);
     refill(s, p);
@@ -625,14 +625,15 @@ export function apply(s, a) {
     else s.spell = empower(s, i, a);
     return ev;   // your turn continues
   } else {
-    // 1: passed, out until the next round. 2: only missed a turn. Declining to change your own hex is not a pass.
-    if (s.spell.last !== i) p.passed = 1;
+    // 1: passed, out until the next round. 2: only missed a turn. 3: passed in the campaign, which only lasts until the
+    // hex changes, or a boss with servants could weave on with nobody left to answer. Declining to change your own hex is not a pass.
+    if (s.spell.last !== i) p.passed = s.boss ? 3 : 1;
     if (a.swap !== undefined) { p.hand.splice(p.hand.indexOf(a.swap), 1); s.discard.push(a.swap); p.life -= RULES.swapCost; }
     if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); s.discard.push(a.guard); p.guard += guardValue(p, a.guard); p.guarded = true; }
     p.nightfall = p.haste = false;
     refill(s, p);
     ev.push({ t: 'pass', p: i, swap: a.swap, guard: a.guard });
-    const due = s.toll >= 0 && p.passed === 1 && rivals(s, s.toll, i) ? Math.min(RULES.toll, p.life - 1) : 0;
+    const due = s.toll >= 0 && (p.passed === 1 || p.passed === 3) && rivals(s, s.toll, i) ? Math.min(RULES.toll, p.life - 1) : 0;
     if (due) { p.life -= due; ev.push({ t: 'toll', p: i, n: due }); }
   }
   advance(s, ev);

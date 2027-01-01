@@ -94,7 +94,7 @@ If the leader holds no spells, they discard their hand and draw a new one.
 
 1. You may play **one arcana**. This is once a round and does not use a strand.
 2. If your race power is awake, you may use it. This is once a game.
-3. Then weave **one spell** or **pass**. If you pass you are out until the next round, whatever happens to the hex, so be sure you can live with that.
+3. Then weave **one spell** or **pass**. If you pass you are out until the next round, whatever happens to the hex, so be sure you can live with that. With two players a pass always makes the hex land at once. In the campaign a pass only lasts until the hex changes: if the boss or a servant weaves after you, you may answer again, and so may they.
 4. Draw back up to your hand size.
 
 When you pass you may also do **one** of these:
@@ -107,7 +107,7 @@ When you pass you may also do **one** of these:
 Every player has a seat and stays in it. The label under each one says when they play: **Now**, **Next**, then 3, 4 and 5. Only a card can move a player to another seat. The band on a portrait tells you how close the hex is to landing:
 
 - **Cast**, in gold: they made the last change to the hex. It lands when everyone else passes.
-- **Passed**: they are out until the next round.
+- **Passed**: they are out until the next round, or in the campaign until the hex changes.
 - **Stuck**: they miss this turn, but may answer again once the hex changes.
 
 Arrows point at everyone the hex is aimed at, and a dotted gold line comes from whoever cast it last. Small faces on the strands show who played each card. Tap a strand to see its card, or the text below the strands to see everything played this round. In the menu you can make the bots wait for your tap after every move.

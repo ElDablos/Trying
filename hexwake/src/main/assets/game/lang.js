@@ -107,7 +107,7 @@ export const LT = {
   'Twin spells': 'Dvynių burtai', 'Relics': 'Relikvijos', 'Arcana': 'Arkanos',
   'The rulebook could not be loaded.': 'Nepavyko atverti taisyklių.', 'Paused': 'Pauzė', 'Back to the game': 'Grįžti į žaidimą', 'Save and leave': 'Išsaugoti ir išeiti',
   // sound, and waiting for the others
-  'Music': 'Muzika', 'Quiet': 'Tyli', 'Full': 'Garsi', 'The hex is landing': 'Kerai tuoj suveiks', 'You are out until the next round': 'Iki kito raundo nebežaidi', 'Your turn': 'Tavo ėjimas',
+  'Music': 'Muzika', 'Quiet': 'Tyli', 'Full': 'Garsi', 'The hex is landing': 'Kerai tuoj suveiks', 'You are out until the next round': 'Iki kito raundo nebežaidi', 'You can answer again if the hex changes': 'Jei kerai pasikeis, vėl galėsi atsakyti', 'the hex lands': 'kerai suveiks', 'for now': 'kol kas', 'for the round': 'visam raundui', '<b>Passed:</b> may answer again once the hex changes.': '<b>Pasas:</b> galės vėl atsakyti, kai kerai pasikeis.', 'Your turn': 'Tavo ėjimas',
   
   
   
@@ -132,8 +132,8 @@ export const LT = {
   // achievements and the music room
   'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}', 'They count in games with one person at the table, and change nothing in the rules.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Taisyklių jie nekeičia.',
   'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
-  '<b>Achievements:</b> every group now shows how many you have earned.': '<b>Pasiekimai:</b> prie kiekvienos grupės matyti, kiek jau pelnei.',
-  '<b>Updates:</b> from now on, if one ever fails, the game says why and how to fix it.': '<b>Atnaujinimai:</b> jei nuo šiol kuris nepavyks, žaidimas pasakys kodėl ir kaip tai sutvarkyti.',
+  '<b>Passing in the campaign</b> no longer puts you out for the round. If the boss or a servant changes the hex after you pass, you get to answer.': '<b>Pasas kampanijoje</b> nebeišmeta iš viso raundo. Jei tau pasavus valdovas ar tarnas pakeičia kerus, vėl gali atsakyti.',
+  '<b>The Pass button</b> tells you what it does right now: the hex lands, you are out for the round, or only for now.': '<b>Paso mygtukas</b> parodo, kas dabar nutiks: kerai suveiks, lauksi kito raundo arba pasuoji tik kol kas.',
   // menus
   'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',
   'Two to five players, people or bots': 'Nuo dviejų iki penkių žaidėjų: žmonės ar botai', '{0} of 7 bosses beaten': 'Įveikta valdovų: {0} iš 7', 'Cards': 'Kortos',

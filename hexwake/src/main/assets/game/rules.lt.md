@@ -94,7 +94,7 @@ Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir g
 
 1. Gali žaisti **vieną arkaną**. Tai galima kartą per raundą, ir gijos ji nenaudoja.
 2. Jei tavo rasės galia pabudusi, gali ją panaudoti. Tai galima kartą per žaidimą.
-3. Tada mesk **vieną burtą** arba **pasuok**. Pasavęs nebežaidi iki kito raundo, kad ir kas nutiktų kerams, todėl pirma pagalvok, ar tai ištversi.
+3. Tada mesk **vieną burtą** arba **pasuok**. Pasavęs nebežaidi iki kito raundo, kad ir kas nutiktų kerams, todėl pirma pagalvok, ar tai ištversi. Žaidžiant dviese po paso kerai suveikia iš karto. Kampanijoje pasas galioja tik tol, kol kerai pasikeičia: jei po tavęs juos pakeičia valdovas ar tarnas, vėl gali atsakyti. Jie taip pat.
 4. Pasipildyk ranką.
 
 Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
@@ -107,7 +107,7 @@ Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
 Kiekvienas žaidėjas turi savo vietą ir joje lieka. Užrašas po kiekvienu rodo, kada jo eilė: **Dabar**, **Toliau**, tada 3, 4 ir 5. Į kitą vietą žaidėją gali perkelti tik korta. Juostelė ant portreto rodo, kaip greitai kerai suveiks:
 
 - **Metė**, auksinė: šis žaidėjas paskutinis pakeitė kerus. Jie suveiks, kai visi kiti pasuos.
-- **Pasas**: žaidėjas nebežaidžia iki kito raundo.
+- **Pasas**: žaidėjas nebežaidžia iki kito raundo, o kampanijoje iki kerų pasikeitimo.
 - **Įstrigo**: žaidėjas praleidžia šį ėjimą, bet galės atsakyti, kai kerai pasikeis.
 
 Rodyklės rodo į visus, į kuriuos taiko kerai, o taškuota auksinė linija eina nuo to, kas juos metė paskutinis. Maži veidai ant gijų rodo, kas kurią kortą žaidė. Paliesk giją ir pamatysi jos kortą. Palietęs tekstą po gijomis matysi viską, kas sužaista šį raundą. Meniu gali pasirinkti, kad botai po kiekvieno ėjimo lauktų tavo paspaudimo.

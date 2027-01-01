@@ -205,6 +205,14 @@ test('a pass lasts for the round, a missed turn only until the hex changes', () 
   E.apply(s, { type: 'pass' }); E.apply(s, { type: 'pass' }); assert.equal(seen(), '0000', 'a new round starts clean');
 });
 
+test('in the campaign a pass only lasts until the hex changes, for both sides', () => {
+  const s = E.newFight(E.ABBESS, { name: 'x', race: 1 }, 4), seen = () => s.players.map(p => p.passed).join(''); s.players.forEach(p => { p.seal = -1; });
+  hex(s, { el: 0, form: E.NOVA, last: 1, targets: [0] }); s.turn = 0; s.dir = 1;
+  E.apply(s, { type: 'pass' }); assert.equal(seen(), '300'); assert.equal(s.turn, 2, 'the servant is asked');
+  give(s, 2, card(2, E.NOVA)); E.apply(s, { type: 'cast', card: card(2, E.NOVA) }); assert.equal(seen(), '000'); assert.equal(s.turn, 0, 'you may answer the new hex');
+  give(s, 0, card(3, E.NOVA)); E.apply(s, { type: 'pass' }); const r = s.round; E.apply(s, { type: 'pass' }); assert.equal(s.round, r + 1, 'it lands once everybody has let it be');
+});
+
 test('Unravel and Doom Bell move the countdown', () => {
   const s = table(); hex(s, { strands: 5, brands: [0] }); s.chain = Array.from({ length: 5 }, () => ({ card: 0, by: 0 })); s.turn = 1; give(s, 1, arc(E.UNRAVEL));
   E.apply(s, { type: 'arcana', card: arc(E.UNRAVEL) });

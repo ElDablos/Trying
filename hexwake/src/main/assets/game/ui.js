@@ -172,8 +172,8 @@ function actions() {
   if (haunting()) return `<button class="btn paper" data-do="rest">${T('Rest this round')}</button>${humans().every(p => !p.alive) ? `<button class="btn" data-do="skip">${T('Skip to the end')}</button>` : ''}`;
   if (humans().every(p => !p.alive)) return `<button class="btn" data-do="skip">${T('Skip to the end')}</button>`;
   if (!canAct()) {
-    const q = v.players[v.turn], text = v.landing ? T('The hex is landing') : q.alive && v.turn !== me ? T('{0} is thinking', esc(named(q.name))) : '', out = v.players[me].passed === 1 && !v.landing;
-    return `<div class="waits">${text && !v.landing ? face(q) : ''}<span><b>${text}${text ? '<i class="dots"><i></i><i></i><i></i></i>' : ''}</b>${out ? `<small>${T('You are out until the next round')}</small>` : ''}</span></div>`;
+    const q = v.players[v.turn], text = v.landing ? T('The hex is landing') : q.alive && v.turn !== me ? T('{0} is thinking', esc(named(q.name))) : '', gone = v.landing ? 0 : v.players[me].passed;
+    return `<div class="waits">${text && !v.landing ? face(q) : ''}<span><b>${text}${text ? '<i class="dots"><i></i><i></i><i></i></i>' : ''}</b>${gone === 1 || gone === 3 ? `<small>${gone === 1 ? T('You are out until the next round') : T('You can answer again if the hex changes')}</small>` : ''}</span></div>`;
   }
   if (aiming) return `<button class="btn" data-do="unaim">${T('Never mind')}</button>`;
   const out = [], short = ts => ts.length === 1 ? nm(ts[0]) : E.living(v).length - ts.length === 1 ? T('spare {0}', nm(E.living(v).find(i => !ts.includes(i)))) : T('all');
@@ -187,7 +187,7 @@ function actions() {
     if (sel !== null && !s.players[me].guarded) out.push(`<button class="btn" data-do="guard">${T('Guard {0}', E.guardValue(s.players[me], sel))}</button>`);
     if (canSwap()) out.push(`<button class="btn" data-do="swap">${T('Swap, {0} life', E.RULES.swapCost)}</button>`);
     out.push(   // always there, whatever is selected
-      `<button class="btn paper" data-do="pass">${T('Pass')}</button>`);
+      `<button class="btn paper" data-do="pass"><span>${T('Pass')}<small>${E.toAnswer(s).every(i => i === me || s.players[i].rooted) ? T('the hex lands') : s.boss ? T('for now') : T('for the round')}</small></span></button>`);
   } else if (!out.length) out.push(`<button class="btn" disabled>${T('Choose a card')}</button>`);
   return out.join('');
 }
@@ -317,7 +317,7 @@ function seatInfo(i) {
   if (p.seal >= 0) notes.push(i === me ? T('<b>Your seal, {0}:</b> {1}', E.CARDS[p.seal].name, E.ARCANA[E.sealOf(p)].text) : T('<b>A face-down seal</b> waits for the hex to land.'));
   if (p.alive && v.spell) {
     if (v.spell.last === i) notes.push(T('<b>Cast:</b> made the last change to the hex. It lands when everyone else passes.'));
-    else if (p.passed) notes.push(p.passed === 1 ? T('<b>Passed:</b> out until the next round.') : T('<b>Stuck:</b> misses this turn, but may answer again once the hex changes.'));
+    else if (p.passed) notes.push(p.passed === 1 ? T('<b>Passed:</b> out until the next round.') : p.passed === 3 ? T('<b>Passed:</b> may answer again once the hex changes.') : T('<b>Stuck:</b> misses this turn, but may answer again once the hex changes.'));
   }
   if (p.guard) notes.push(T('<b>Guard {0}:</b> takes that much off any harm this round.', p.guard));
   if (p.bloom) notes.push(T('<b>Slow Bloom:</b> heals {0} at the start of the next {1} rounds, until a hex harms them.', E.RULES.bloom, p.bloom));
@@ -468,7 +468,7 @@ async function perform(a) {
     v.landing = true;
     if (a.type === 'pass') v.players[before.turn].passed = 1;
     if (a.type === 'cast') {
-      for (const q of v.players) if (q.passed === 2) q.passed = 0;
+      for (const q of v.players) if (q.passed > 1) q.passed = 0;
       v.spell = settled.spell || { ...E.weave(before, before.turn, a) };
       if (E.CARDS[a.card].form === E.TRADE) v.ring = s.ring;
       v.chain.push({ card: a.card, by: before.turn });
@@ -673,8 +673,8 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Achievements:</b> every group now shows how many you have earned.',
-  '<b>Updates:</b> from now on, if one ever fails, the game says why and how to fix it.',
+  '<b>Passing in the campaign</b> no longer puts you out for the round. If the boss or a servant changes the hex after you pass, you get to answer.',
+  '<b>The Pass button</b> tells you what it does right now: the hex lands, you are out for the round, or only for now.',
 ];
 const ICON = {
   back: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',

@@ -2,6 +2,8 @@ package com.eldablos.hexwake
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -37,7 +39,17 @@ class MainActivity : Activity() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                     assets.shouldInterceptRequest(request.url)
 
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+                // The game never leaves its own page. Its one outside link, to the newest version, opens in the browser.
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (request.url.scheme == "https" && request.url.host == "github.com" && request.hasGesture()) {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                        } catch (e: ActivityNotFoundException) {
+                            // No browser on this device.
+                        }
+                    }
+                    return true
+                }
             }
         }
 
@@ -57,7 +69,8 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
-        web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html")
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        web.loadUrl("https://appassets.androidplatform.net/assets/game/index.html?v=$version")
     }
 
     @Deprecated("Deprecated in Java")

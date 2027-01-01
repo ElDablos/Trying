@@ -93,6 +93,8 @@ The players on screen stand in turn order, and the label under each one says whe
 - **Passed**, bright: they passed on the hex as it is now.
 - **Passed**, faded: they passed earlier this round, but the hex has changed since. That pass no longer counts.
 
+Small faces on the strands show who played each card, and the number on the little card beside a portrait is how many cards that player holds.
+
 ## The seven strands
 
 Every spell woven is one strand, including the opener. Nobody can answer the 7th strand: it lands immediately. Count ahead. The player who weaves the 5th strand is often handing someone else the last word.

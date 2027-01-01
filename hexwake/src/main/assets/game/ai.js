@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
+import { GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -63,6 +63,21 @@ function arcanaWorth(s, a, me) {
   return 0;
 }
 
+// The same for a hidden card. It only works once, so it has to be worth a lot.
+function secretWorth(s, me, base) {
+  const p = s.players[me], sp = s.spell, danger = sp ? -impact(s, sp, me) : 0;
+  switch (p.secret) {
+    case GOODS: return p.hand.length > 5 ? .5 : 2;
+    case DEBT: return p.life < p.max * .4 || danger >= p.life ? (p.max - p.life) / 3 : 0;
+    case GLASS: return worth(s, { ...sp, targets: [sp.last] }, me) - base - 11;
+    case MASS: return worth(s, { ...sp, amt: sp.amt * 2 }, me) - base - 7;
+    case SECOND: return sp && p.life < p.max * .7 ? 2 : 0;
+    case EYE: return 2;
+    case MOONLESS: return danger - 11;
+  }
+  return 0;
+}
+
 function powerWorth(s, a, me, base) {
   const p = s.players[me], danger = -impact(s, s.spell, me);
   if (p.race === 2) return danger > 6 ? danger - 4 : -2;
@@ -96,6 +111,7 @@ export function quickMove(s, noise = 1) {
       if (v > riteTop) { riteTop = v; rite = a; }
       continue;
     }
+    if (a.type === 'secret') { v = secretWorth(s, me, base); if (v > riteTop) { riteTop = v; rite = a; } continue; }
     if (a.type === 'power') {
       v = powerWorth(s, a, me, base) + (rand(s) - 0.5) * noise;
       if (v > riteTop) { riteTop = v; rite = a; }

@@ -494,11 +494,11 @@ test('achievements: pictures exist, and clever bots earn all but the patient one
   for (const f of F.FEATS) assert.ok(art(f), f.pic); assert.equal(new Set(F.FEATS.map(f => f.id)).size, F.FEATS.length);
   const book = {}; let n = 0;
   for (let g = 0; g < 1400; g++) {
-    const k = g % 7, s = g % 2 ? E.newFight(k, { name: 'x', race: (g / 7 | 0) % 6, charm: g % 4 > 1 ? -1 : (g >> 3) % 7 }, g) : E.newGame(Array.from({ length: 2 + (g >> 1) % 4 }, (_, i) => ({ name: 'x', race: ((g >> 1) + i) % 6 })), g, { events: true }), run = {};
-    while (s.phase !== 'over') { const before = structuredClone(s), a = quickMove(s, .5), ev = E.apply(s, a); F.record(book, F.watch(run, before, a, ev, s, 0, { wins: n + 1, level: 2 })); }
+    const k = g % 7, s = g % 2 ? E.newFight(k, { name: 'x', race: (g / 7 | 0) % 6, charm: g % 4 > 1 ? -1 : (g >> 3) % 7, vows: E.VOWS.map(v => g % 3 ? v.cost.length : 0), secret: g % 8 - 1, night: 1 + (g >> 5) % 5 }, g) : E.newGame(Array.from({ length: 2 + (g >> 1) % 4 }, (_, i) => ({ name: 'x', race: ((g >> 1) + i) % 6 })), g, { events: true }), run = {};
+    while (s.phase !== 'over') { const before = structuredClone(s), a = quickMove(s, .5), ev = E.apply(s, a); F.record(book, F.watch(run, before, a, ev, s, 0, { wins: n + 1, level: 2, lost: g % 4, fights: g })); }
     if (!s.boss && s.winner === 0) n++;
   }
-  const open = F.FEATS.filter(f => !book.done[f.id]).map(f => f.id); assert.ok(open.every(id => ['plain', 'wall', 'quench', 'purist', 'swift'].includes(id)), open.join());
+  const open = F.FEATS.filter(f => !book.done[f.id]).map(f => f.id); assert.ok(open.every(id => ['plain', 'wall', 'quench', 'purist', 'swift', 'mortal', 'night5', 'signed', 'souls', 'sworn', 'hidden'].includes(id)), open.join());
   assert.deepEqual(F.record(book, ['first']), [], 'never twice');
 });
 
@@ -510,4 +510,40 @@ test('every sound the game asks for is there', () => {
   for (const n of [...effects, ...layers, ...music, 'start', 'win', 'lose']) assert.ok(existsSync(new URL(`../src/main/assets/game/sound/${n}.ogg`, import.meta.url)), n);
   for (const m of ui.matchAll(/sfx\('([a-z]+)'/g)) assert.ok(effects.includes(m[1]), m[1]);
   assert.equal(music.length, 10);
+});
+
+// ---- getting stronger
+const duel = (k, me = {}) => { const s = E.newFight(k, { name: 'x', race: 4, ...me }, 5); s.players.forEach(p => { p.omen = { kind: 'warded', el: -1 }; p.seal = -1; p.guard = 0; }); return s; };
+test('vows make you stronger, and never the boss weaker', () => {
+  const plain = E.newFight(0, { name: 'x', race: 4 }, 5), full = E.newFight(0, { name: 'x', race: 4, vows: E.VOWS.map(v => v.cost.length), charm: 1, charm2: 2 }, 5), me = s => s.players[0];
+  assert.equal(me(full).max - me(plain).max, 25); assert.equal(E.handSize(me(full)) - E.handSize(me(plain)), 2); assert.equal(me(full).guard, 6);
+  assert.deepEqual([full.players[1].life, E.handSize(full.players[1]), full.players[1].guard], [plain.players[1].life, E.handSize(plain.players[1]), plain.players[1].guard]);
+  const opens = s => { s.spell = null; s.event = -1; return E.weave(s, 0, { card: card(1, E.NOVA) }).amt; }; assert.equal(opens(full) - opens(plain), 3);
+  assert.equal(me(E.newFight(0, { name: 'x', race: 4, charm: 1, charm2: 2 }, 5)).charm2, -1, 'two charms need the vow');
+  for (const [n, life] of [[0, 0], [2, 12]]) { const s = duel(0, { vows: [0, 0, 0, 0, n, 0, 0] }); me(s).life = 3; hex(s, { last: 1, targets: [0], amt: 30 }); s.turn = 0; passAll(s); assert.equal(me(s).life, life); if (n) { me(s).life = 3; me(s).guard = me(s).burn = 0; hex(s, { last: 1, targets: [0], amt: 30 }); s.turn = 0; passAll(s); assert.equal(s.winner, 1, 'only once'); } }
+});
+test('souls: losing pays, coming closer pays more, winning most', () => {
+  for (let k = 0; k < 7; k++) for (let n = 1; n < 6; n++) { const a = [0, .5, 1].map(x => E.souls(k, n, false, x)), w = E.souls(k, n, true, 1), f = E.souls(k, n, true, 1, true); assert.ok(a[0] > 0 && a[1] > a[0] && a[2] > a[1] && w > a[2] && f > w); if (n > 1) assert.ok(w > E.souls(k, n - 1, true, 1)); }
+  const s = duel(E.LAST), b = s.players[1]; assert.equal(E.wornDown(s), 0); b.life = 0; assert.ok(Math.abs(E.wornDown(s) - 2 / 3) < .01); b.risen = true; b.life = 0; assert.equal(E.wornDown(s), 1); b.life = 999; assert.equal(E.wornDown(s), 0);
+});
+test('every night is harder than the one before', () => {
+  assert.ok(E.BOSSES.every((b, k) => E.newFight(k, { name: 'x', race: 4, night: 2 }, 5).players.length > 2), 'nobody is alone on Night II');
+  const look = n => { const s = E.newFight(1, { name: 'x', race: 4, night: n }, 5), b = s.players[1]; return [b.max, b.guard, E.handSize(b), E.powerOf(b, E.CARDS[0])]; };
+  const all = [1, 2, 3, 4, 5].map(look); for (let n = 1; n < 5; n++) assert.ok(all[n].every((x, i) => x >= all[n - 1][i]) && all[n].some((x, i) => x > all[n - 1][i]), 'night ' + (n + 1));
+});
+test('each hidden card does what it says, once', () => {
+  const at = (k, o = {}) => { const s = duel(0, { secret: k }); hex(s, { last: 1, targets: [0], amt: 9, ...o }); s.turn = 0; s.players[0].used = false; return s; }, go = s => E.apply(s, { type: 'secret' }), me = s => s.players[0];
+  let s = at(E.GOODS), n = me(s).hand.length; go(s); assert.equal(me(s).hand.length, n + 3); assert.ok(!E.isLegal(s, { type: 'secret' })); assert.ok(me(s).used); passAll(s); assert.ok(!E.legalActions(s).some(a => a.type === 'secret'), 'once in a fight');
+  s = at(E.DEBT); assert.equal(E.secretBlocked(s), 'whole'); me(s).life -= 30; n = me(s).life; go(s); assert.equal(me(s).life, n + 10);
+  s = at(E.GLASS); n = me(s).life; go(s); assert.deepEqual([s.spell.targets, me(s).life], [[1], n - 4]);
+  s = at(E.MASS); go(s); assert.equal(s.spell.amt, 18);
+  s = at(E.SECOND); me(s).spent = true; go(s); assert.ok(E.awake(me(s))); E.apply(s, { type: 'power' }); assert.ok(!E.awake(me(s)));
+  s = at(E.EYE); go(s); assert.ok(s.players[1].dazzled); passAll(s); assert.ok(s.players[1].dazzled && !me(s).dazzled);
+  s = at(E.MOONLESS); n = [s.round, me(s).life]; go(s); assert.deepEqual([s.round, me(s).life, s.leader], [n[0] + 1, n[1], 0]);
+  s = duel(0, { secret: E.MASS }); s.turn = 0; assert.equal(E.secretBlocked(s), 'hex'); assert.ok(!E.newGame([{ name: 'a', race: 0 }, { name: 'b', race: 1 }], 1).players.some(p => p.secret >= 0));
+});
+test('every riddle can be solved', () => {
+  const found = new Set();
+  for (let g = 0; g < 900 && found.size < 7; g++) { const s = E.newFight(g % 6, { name: 'x', race: g % 6, vows: [5, 3, 3, 3, 3, 0, 1] }, g), run = {}; while (s.phase !== 'over') { const b = structuredClone(s), a = quickMove(s, .5), ev = E.apply(s, a); for (const k of F.discover(run, b, a, ev, s, 0, { lost: g })) found.add(k); } }
+  assert.deepEqual([...found].sort(), [0, 1, 2, 3, 4, 5, 6]);
 });

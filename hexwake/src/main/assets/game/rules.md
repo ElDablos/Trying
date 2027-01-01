@@ -282,9 +282,50 @@ Every boss you beat gives you a **charm**. You can carry one charm into each fig
 | Night Veil | You start every round warded, never exposed. |
 | Crown of Hexes | You start with 15 more life. |
 
+### Souls and vows
+
+Every campaign fight pays **souls**, even a lost one: the more of the boss you wore down, the more you get. Winning pays best, and the first win over each boss on each night pays double. Every achievement pays 5 souls, a game against bots 5 when you win it and 2 when you don't.
+
+Souls buy **vows**, which make you stronger in every campaign fight from then on. You can take all your souls back at any time and choose differently. Vows do nothing in other games, so those stay fair. The bosses never get weaker.
+
+| Vow | Ranks | What it does |
+|---|---|---|
+| Stone Heart | 5 | You start with 5 more life for each rank. |
+| Iron Vigil | 3 | You start every round with 1 guard for each rank. |
+| Wild Blood | 3 | Using your race power heals 5 more for each rank. |
+| First Word | 3 | Your opening spells are 1 stronger for each rank. |
+| Last Stand | 3 | Once in a fight, when you would fall, you stay up with 6 life for each rank. |
+| Twofold Oath | 1 | You carry two charms into a fight. |
+| Deep Pockets | 1 | You hold 1 more card. |
+
+### Hidden cards
+
+Seven cards are not in the deck. Each waits behind a riddle, and you find it by doing what the riddle asks in a boss fight. You carry one into a fight, beside your hand, where it cannot be stolen or thrown away. It works **once in a fight** and counts as your arcana for the round.
+
+| Hidden card | What it does |
+|---|---|
+| Grave Goods | Draw 3 extra cards. |
+| Blood Debt | Heal a third of all the life you have lost since the fight began. |
+| Black Mirror | Lose 4 life. The hex now aims only at whoever cast it. |
+| Black Mass | Double the number of the hex, whoever it is aimed at. |
+| Second Dawn | Your race power wakes now, whatever your life, even if you have used it. |
+| Raven's Eye | Until the fight ends you see your rivals' hands. |
+| Moonless Night | The hex vanishes and the round ends. You open the next one. |
+
+### The five nights
+
+Beat Hexwake and the next night begins: the same seven bosses, but harder. What a night adds stays for the ones after it. Later nights pay more souls.
+
+| Night | What it adds |
+|---|---|
+| Night II | Bosses and servants have a quarter more life and play like Archmages. Bosses who fought alone bring a servant. |
+| Night III | The boss starts every round with 2 more guard. |
+| Night IV | The boss holds 1 more card. |
+| Night V | The boss's spells are 1 stronger. |
+
 ## Achievements
 
-There are 31 achievements: for the campaign, for clever plays and for milestones. They count in games with exactly one person at the table, against bots or bosses. They change nothing in the rules, so nobody starts with an advantage.
+There are 41 achievements: for the campaign, for clever plays and for milestones. They count in games with exactly one person at the table, against bots or bosses. Each one pays souls for the campaign, and changes nothing in other games.
 
 ## Playing well
 

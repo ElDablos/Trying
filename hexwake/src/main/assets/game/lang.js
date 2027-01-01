@@ -86,7 +86,7 @@ export const LT = {
   
   'Campaign': 'Kampanija', 'Your charm': 'Tavo talismanas', 'Bosses': 'Valdovai', 'Not yet': 'Dar ne', 'Beaten': 'Įveikta', 'Beat the one before first.': 'Pirma įveik ankstesnį.', 'Boss rule.': 'Valdovo taisyklė.', 'Fight': 'Į kovą', '{0} life': n => lives(n),
   'Seven bosses, and the last of them is Hexwake itself. Each breaks one rule, and some bring servants. Beat the boss and you win, whoever else is standing.': 'Tavęs laukia septyni valdovai, paskutinis jų yra pats Hexwake. Kiekvienas laužo po vieną taisyklę, kai kurie atsiveda tarnų. Įveik valdovą ir laimėsi, kad ir kas dar būtų gyvas.',
-  'You can carry one into a fight.': 'Į kovą gali pasiimti vieną.', 'The prize: {0}.': 'Prizas: {0}.', 'You carry {0}.': 'Tavo talismanas: {0}.', 'This replaces your unfinished game.': 'Nebaigtas žaidimas bus pakeistas šia kova.',
+  'You can carry one into a fight.': 'Į kovą gali pasiimti vieną.', 'The prize: {0}.': 'Prizas: {0}.', 'You carry {0}.': 'Nešiesi: {0}.', 'This replaces your unfinished game.': 'Nebaigtas žaidimas bus pakeistas šia kova.',
   'Two servants fight at their side, with {0} life each. You start with {1} more life.': (n, k) => `Valdovui padeda du tarnai, kiekvienas turi ${livesA(n)}. Tu pradedi su ${count(k, 'gyvybe', 'gyvybėmis', 'gyvybių')} daugiau.`,
   'One servant fights at their side, with {0} life. You start with {1} more life.': (n, k) => `Valdovui padeda vienas tarnas, jis turi ${livesA(n)}. Tu pradedi su ${count(k, 'gyvybe', 'gyvybėmis', 'gyvybių')} daugiau.`,
   'You win a charm: {0}.': 'Laimi talismaną: {0}.', 'You have broken the Hexwake. All seven have fallen.': 'Hexwake sunaikintas. Visi septyni valdovai krito.', 'Back to the campaign': 'Į kampaniją', 'Try again': 'Bandyti dar kartą', 'Servant': 'Tarnas',
@@ -130,11 +130,51 @@ export const LT = {
   'There are not enough players left for it.': 'Jai liko per mažai žaidėjų.', 'There is no hex yet. Open the round with a spell first.': 'Kerų dar nėra. Pirma pradėk raundą burtu.', 'You need more than {0} life to pay for it.': n => `Reikia turėti daugiau nei ${count(n, 'gyvybę', 'gyvybes', 'gyvybių')}.`, 'The hex is not aimed at you, or it is your own.': 'Kerai taiko ne į tave arba jie tavo.',
   'The hex is already aimed at every rival.': 'Kerai jau taiko į visus varžovus.', 'There is only one strand and no brand to undo.': 'Yra tik viena gija ir nėra žymių, nėra ko ardyti.', 'The next strand is already the final one.': 'Kita gija jau ir taip paskutinė.', 'That spell is no longer in the discards.': 'To burto tarp išmestų kortų nebėra.', 'You open the next round anyway.': 'Kitą raundą ir taip pradedi tu.',
   // achievements and the music room
-  'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}', 'They count in games with one person at the table, and change nothing in the rules.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Taisyklių jie nekeičia.',
+  'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}',
   'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
-  '<b>The bosses are harder.</b> Every one is a real challenge now, and each is tougher than the last.': '<b>Valdovai sunkesni.</b> Dabar kiekvienas yra tikras iššūkis, o kiekvienas kitas dar kietesnis.',
-  '<b>Passing in the campaign</b> no longer puts you out for the round. If the boss or a servant changes the hex after you pass, you get to answer.': '<b>Pasas kampanijoje</b> nebeišmeta iš viso raundo. Jei tau pasavus valdovas ar tarnas pakeičia kerus, vėl gali atsakyti.',
-  '<b>The Pass button</b> tells you what it does right now: the hex lands, you are out for the round, or only for now.': '<b>Paso mygtukas</b> parodo, kas dabar nutiks: kerai suveiks, lauksi kito raundo arba pasuoji tik kol kas.',
+  '<b>Souls and vows:</b> every campaign fight now pays souls, even when you lose. Spend them on vows that make you stronger for good.': '<b>Sielos ir įžadai:</b> kiekviena kampanijos kova dabar duoda sielų, net jei pralaimi. Už jas duodi įžadus, kurie sustiprina visam laikui.',
+  '<b>Seven hidden cards,</b> each behind a riddle. Carry one into a boss fight and use it at the right moment.': '<b>Septynios slaptos kortos,</b> kiekviena už savo mįslės. Vieną gali neštis į kovą su valdovu ir panaudoti tinkamu metu.',
+  '<b>Five nights:</b> beat Hexwake, and the bosses come back harder, with more souls to win.': '<b>Penkios naktys:</b> įveik Hexwake, ir valdovai sugrįš stipresni, bet duos daugiau sielų.',
+  '<b>Ten new achievements,</b> and every achievement pays souls.': '<b>Dešimt naujų pasiekimų,</b> ir kiekvienas pasiekimas duoda sielų.',
+  '<b>Lost a fight?</b> You see how close you came, and the boss sheet gives you advice.': '<b>Pralaimėjai?</b> Pamatysi, kiek trūko, o prie valdovo rasi patarimą.',
+  // souls, vows, hidden cards and nights
+  'Choose one': 'Pasirink', 'Beat a boss to win one': 'Įveik valdovą ir gausi', 'Every boss you beat for the first time leaves you a charm.': 'Kiekvienas pirmą kartą įveiktas valdovas palieka tau talismaną.',
+  'Her Burn travels with the hex. Aim it back at her with a Bolt, and she is the one who burns.': 'Jos Nudegimas keliauja kartu su kerais. Nutaikyk juos strėle atgal į ją, ir degs ji pati.',
+  'With a smaller hand you match less often. Keep cards of different elements, and swap a useless one while the hex is still small.': 'Kai kortų mažiau, rečiau turi tinkamą. Laikyk skirtingų stichijų kortas, o netinkamą keisk, kol kerai dar maži.',
+  'Small hexes die on his guard. Let one grow before it lands on him, or pierce him.': 'Silpni kerai sudūžta į jo skydą. Prieš smogdamas leisk jiems užaugti arba naudok dūrį.',
+  'He takes a card at the start of every round, so use your best ones instead of saving them.': 'Kiekvieno raundo pradžioje jis pasiima kortą, todėl geriausias naudok, o ne taupyk.',
+  'She outlasts small hits. Save up for big hexes, and stop her healing with Blight or Poisoned Cup.': 'Silpnus smūgius ji ištveria. Taupyk jėgas stipriems kerams, o jos gydymą stabdyk Maru arba Užnuodyta taure.',
+  'You start every round exposed. Look at which element it is, and turn the hex away from it before it lands.': 'Kiekvieną raundą pradedi su silpnybe. Pažiūrėk, kokia tai stichija, ir nukreipk kerus nuo jos, kol jie nesuveikė.',
+  'It has to fall twice, so keep a seal and a strong card for its second life. Read the next event before you commit.': 'Jis turi kristi du kartus, todėl antrajam jo gyvenimui pasilik antspaudą ir stiprią kortą. Prieš rizikuodamas perskaityk kitą įvykį.',
+  'Hidden card found': 'Rasta slapta korta',
+  'You wore down {0}% of its strength.': 'Įveikei {0} % jo jėgų.',
+  'Closer than ever before.': 'Taip arti dar nebuvai.',
+  'souls. You have {0} to spend on vows.': 'sielų. Įžadams dabar turi {0}.',
+  'Swear a vow': 'Duoti įžadą',
+  'Vows': 'Įžadai',
+  'Hidden cards': 'Slaptos kortos',
+  '{0} of {1} found': 'Rasta: {0} iš {1}',
+  '{0} begins.': 'Prasideda {0}.',
+  'You can carry two into a fight.': 'Į kovą gali neštis du.',
+  'Every campaign fight pays souls, won or lost, and more the closer you came. Other games and achievements pay a few too. Vows make you stronger in the campaign for good. The bosses never get weaker.': 'Kiekviena kampanijos kova duoda sielų, laimėta ar ne. Kuo mažiau trūko, tuo daugiau. Šiek tiek jų duoda ir kiti žaidimai bei pasiekimai. Įžadai kampanijoje sustiprina tave visam laikui. Valdovai niekada nesilpnėja.',
+  'Take all souls back and choose again': 'Atsiimti visas sielas ir rinktis iš naujo',
+  'Choose again?': 'Rinktis iš naujo?',
+  'Every soul comes back. You lose nothing.': 'Visos sielos grįš. Nieko neprarasi.',
+  'Take them back': 'Atsiimti',
+  'Each waits for somebody to solve its riddle in a boss fight. You carry one beside your hand, where nobody can steal it. It works once in a fight and counts as your arcana for the round.': 'Kiekviena laukia, kol kovoje su valdovu kas nors įmins jos mįslę. Vieną nešiesi šalia rankos, kur niekas jos nepavogs. Ji veikia kartą per kovą ir skaičiuojama kaip to raundo arkana.',
+  'Fights lost here: {0}.': 'Čia pralaimėta kovų: {0}.',
+  'At best you wore down {0}%.': 'Geriausiu atveju įveikei {0} % jėgų.',
+  'Advice.': 'Patarimas.',
+  'Blight stops your healing.': 'Maras neleidžia tau gydytis.',
+  'You have lost too little life for it.': 'Praradai per mažai gyvybių.',
+  'You cast this hex yourself.': 'Šiuos kerus metei tu.',
+  'The hex already aims only at whoever cast it.': 'Kerai jau taiko tik į tą, kas juos metė.',
+  'Your power is awake already.': 'Tavo galia jau pabudusi.',
+  'Hidden card, once in a fight': 'Slapta korta, kartą per kovą',
+  'Your turn continues afterwards.': 'Po to tavo ėjimas tęsiasi.',
+  'Play it': 'Žaisti',
+  'They count in games with one person at the table. Each one also pays {0} souls for the campaign.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Už kiekvieną dar gauni sielų kampanijai: {0}.',
+  '{0} souls': n => count(n, 'siela', 'sielos', 'sielų'), '{0} souls for winning': n => `Už pergalę: ${count(n, 'siela', 'sielos', 'sielų')}`,
   // menus
   'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',
   'Two to five players, people or bots': 'Nuo dviejų iki penkių žaidėjų: žmonės ar botai', '{0} of 7 bosses beaten': 'Įveikta valdovų: {0} iš 7', 'Cards': 'Kortos',
@@ -163,6 +203,11 @@ const DATA = {
   EVENTS: [['Kraujo mėnulis', `Žalos kerai kiekvieną auką sužeidžia ${R.moon} stipriau.`], ['Gyvasis šaltinis', 'Visas gydymas dvigubas.'], ['Apversti stalai', 'Visi atiduoda visas savo kortas kitam žaidėjui.'], ['Tylos menė', 'Niekas negali žaisti arkanų.'], ['Blogi ženklai', 'Apsaugų nėra. Kiekvienas turi kokią nors silpnybę.'], ['Trumpa dagtis', `Paskutinė yra ${R.fuse}-oji gija.`], ['Atviros kortos', 'Visų kortos atverstos. Paliesk žaidėją ir pamatysi jo ranką.'], ['Didžiosios svarstyklės', `Daugiausia gyvybių turintis žaidėjas iki ${R.level} iš jų atiduoda mažiausiai turinčiam.`], ['Atvirkščia naktis', 'Pradinis raundo burtas gydo ir iš pradžių taiko į tą, kas jį meta.']],
   BOSSES: [['Pelenų našlė', 'Kiekvienas jos žeidžiantis burtas dar ir nudegina.'], ['Skandintojas', 'Rankoje laikai 1 korta mažiau.'], ['Gargulija', `Kiekvieną raundą pradeda su skydu ${R.bossGuard}.`], ['Varnų karalius', 'Kiekvieno naujo raundo pradžioje jo varnos nuneša vieną kortą iš tavo rankos.'], ['Blyškioji abatė', `Kiekvieno raundo pradžioje pasigydo ${R.bossHeal}.`], ['Nakties motina', 'Kiekvieną raundą tu pradedi su silpnybe, o ji su apsauga.'], ['Hexwake', 'Įvykis vyksta kiekvieną raundą. Kritęs pirmą kartą, jis atsikelia su puse gyvybių.']],
   CHARMS: [['Našlės pelenai', `Tavo pradiniai raundo burtai ${R.charmOpen} stipresni.`], ['Juodasis perlas', 'Rankoje laikai 1 korta daugiau.'], ['Gargulijos šukė', `Kiekvieną raundą pradedi su skydu ${R.charmGuard}.`], ['Varno plunksna', 'Tavo rasės galia pabunda likus trims ketvirčiams gyvybių.'], ['Abatės ašara', `Kiekvieno raundo pradžioje pasigydai ${R.charmHeal}.`], ['Nakties šydas', 'Kiekvieną raundą pradedi su apsauga, niekada su silpnybe.'], ['Kerų karūna', `Pradedi su ${R.charmLife} gyvybių daugiau.`]],
+  VOWS: [['Akmeninė širdis', `Už kiekvieną pakopą pradedi su ${R.vowLife} gyvybėmis daugiau.`], ['Geležinė sargyba', `Už kiekvieną pakopą raundą pradedi su skydu ${R.vowGuard}.`], ['Laukinis kraujas', `Už kiekvieną pakopą tavo rasės galia pagydo ${R.vowHeal} daugiau.`],
+    ['Pirmas žodis', `Už kiekvieną pakopą tavo pradiniai raundo burtai ${R.vowOpen} stipresni.`], ['Paskutinė gynyba', `Kartą per kovą, kai turėtum kristi, išsilaikai su ${R.vowStand} gyvybėmis už kiekvieną pakopą.`], ['Dviguba priesaika', 'Į kovą nešiesi du talismanus.'], ['Gilios kišenės', 'Rankoje laikai 1 korta daugiau.']],
+  NIGHTS: [['I naktis', 'Valdovai tokie, kokie yra.'], ['II naktis', 'Valdovai ir tarnai turi ketvirtadaliu daugiau gyvybių ir žaidžia kaip archimagai. Vieni kovoję valdovai atsiveda tarną.'], ['III naktis', `Valdovas kiekvieną raundą pradeda su ${R.nightGuard} stipresniu skydu.`], ['IV naktis', 'Valdovas rankoje laiko 1 korta daugiau.'], ['V naktis', `Valdovo burtai ${R.nightMight} stipresni.`]],
+  SECRETS: [['Įkapės', `Paimk ${R.graveCards} papildomas kortas.`], ['Kraujo skola', 'Pasigydai trečdalį visų nuo kovos pradžios prarastų gyvybių.'], ['Juodasis veidrodis', `Prarask ${livesA(R.mirrorCost)}. Kerai dabar taiko tik į tą, kas juos metė.`], ['Juodosios mišios', 'Padvigubink kerų stiprumą, kad ir į ką jie taikytų.'],
+    ['Antroji aušra', 'Tavo rasės galia pabunda dabar, kad ir kiek turi gyvybių, net jei ją jau panaudojai.'], ['Varno akis', 'Iki kovos pabaigos matai varžovų kortas.'], ['Naktis be mėnulio', 'Kerai išnyksta ir raundas baigiasi. Kitą pradedi tu.']],
   ELEMENTS: [['Ugnis'], ['Vanduo'], ['Žemė'], ['Oras'], ['Šviesa'], ['Šešėlis']],
   SPARKS: [['Pliūpsnis', `Kerai sustiprėja dar ${R.flare}.`], ['Rūkas', `Pasigydai ${R.mist}.`], ['Tvirtovė', `Šiam raundui gauni skydą ${R.bulwark}.`], ['Gūsis', 'Prieš tave kerus keitęs žaidėjas netenka atsitiktinės kortos.'], ['Malonė', 'Nuo kerų nuvalomos senesnės žymės.'], ['Nusiurbimas', `Pavagi ${livesA(R.siphon)} iš prieš tave kerus keitusio žaidėjo.`]],
   FORMS: [['Strėlė', 'Nutaikyk kerus į bet kurį vieną žaidėją.'], ['Nova', 'Kerai dabar taiko į visus, išskyrus tave.'], ['Poslinkis', 'Visi taikiniai pasislenka per vieną vietą į kairę arba į dešinę.'], ['Antplūdis', 'Ši korta skaičių keičia dvigubai.'], ['Virsmas', 'Žala virsta gydymu. Gydymas virsta žala.'], ['Žymė', 'Pririšk prie kerų papildomą blogybę.'],
@@ -211,7 +256,7 @@ const FEATS = [
   ['Du iškart', 'Vienais kerais pribaik du varžovus.'], ['Didžioji vagystė', 'Su Pavogta malone iškart gauk 10 ar daugiau gyvybių.'], ['Į sveikatą', 'Pribaik varžovą Užnuodyta taure.'], ['Grąžinta siuntėjui', 'Pribaik paskutinį kerų keitėją Veidrodine oda, Dyglių apsiaustu arba Paskutiniu atodūsiu.'],
   ['Nė įbrėžimo', 'Skydu visiškai sustabdyk 6 ar daugiau žalos.'], ['Sudaužyta tyla', 'Viena Tyla sudaužyk du antspaudus.'], ['Antras gyvenimas', 'Laimėk žaidimą, kuriame tave išgelbėjo Fenikso antspaudas.'], ['Per plauką', 'Laimėk turėdamas 5 gyvybes ar mažiau.'],
   ['Grynas pynimas', 'Laimėk nežaidęs nė vienos arkanos.'], ['Pilnas žydėjimas', 'Pasiek 100 gyvybių.'], ['Kataklizmas', 'Vienais kerais atimk iš varžovo 40 ar daugiau gyvybių.'],
-  ['Pirma pergalė', 'Laimėk žaidimą.'], ['Patyręs', 'Laimėk 10 žaidimų.'], ['Kerų meistras', 'Laimėk 50 žaidimų.'], ['Pilnas stalas', 'Laimėk žaidimą, kuriame žaidžia penkiese.'], ['Pergudrauti', 'Laimėk prieš tris ar daugiau archimagų.'], ['Visų kraujų', 'Laimėk žaidimus visomis šešiomis rasėmis.'], ['Visiškai pabudęs', 'Panaudok kiekvienos rasės galią.'],
+  ['Pirma pergalė', 'Laimėk žaidimą.'], ['Patyręs', 'Laimėk 10 žaidimų.'], ['Kerų meistras', 'Laimėk 50 žaidimų.'], ['Pilnas stalas', 'Laimėk žaidimą, kuriame žaidžia penkiese.'], ['Pergudrauti', 'Laimėk prieš tris ar daugiau archimagų.'], ['Visų kraujų', 'Laimėk žaidimus visomis šešiomis rasėmis.'], ['Nakties sargyba', 'Laimėk 25 kovas su valdovais.'], ['Sielų sergėtojas', 'Surink 500 sielų.'], ['Davęs visus įžadus', 'Pasiek paskutinę kiekvieno įžado pakopą.'], ['Suvestos sąskaitos', 'Įveik valdovą, kuris tave jau nugalėjo tris kartus.'], ['Vis dar ant kojų', 'Laimėk kovą, kurioje tave išgelbėjo Paskutinė gynyba.'], ['Tik mirtingasis', 'Įveik Hexwake be jokio įžado ir talismano.'], ['Antroji naktis', 'Įveik Hexwake II naktį.'], ['Ilgiausia naktis', 'Įveik Hexwake V naktį.'], ['Pasirašyta ir užantspauduota', 'Sužeisk varžovą kerais, kurie neša tris žymes.'], ['Paslapčių saugotojas', 'Surask visas slaptas kortas.'], ['Visiškai pabudęs', 'Panaudok kiekvienos rasės galią.'],
 ];
 const SKILL = [['Mokinys', 'Padaro nuoširdžių klaidų'], ['Žinovas', 'Pagalvoja, ką atsakysi'], ['Archimagas', 'Mato kelias gijas į priekį']];
 
@@ -221,6 +266,7 @@ export function setLang(to) {
   const put = (id, o, k, lt) => { const e = english[id + k] ??= o[k]; o[k] = lang === 'lt' ? lt : e; };
   for (const [set, rows] of Object.entries(DATA)) rows.forEach((r, i) => { put(set + i, E[set][i], 'name', r[0]); if (r[1]) put(set + i, E[set][i], 'text', r[1]); });
   RACES.forEach((r, i) => ['name', 'boon', 'flaw'].forEach((k, n) => put('RACE' + i, E.RACES[i], k, r[n])));
+  E.SECRETS.forEach((c, i) => put('SECRET' + i, c, 'riddle', ['Krisk tris kartus. Žemė kai ką grąžins.', 'Leisk žvakei sudegti iki dešimties ir vis tiek laimėk.', 'Leisk valdovui tau smogti ir susižeisti į tavo odą arba dyglius.', 'Vienas didis smūgis valdovui, dvidešimt penkių stiprumo.', 'Pažadink, kas miega tavo kraujyje, ir įveik tuo valdovą.', 'Varnų karalius mato kiekvieną ranką. Atimk jo akį.', 'Kovoje su valdovu gesink kerus, kol iš jų nieko neliks.'][i]));
   F.FEATS.forEach((f, i) => ['name', 'text'].forEach((k, n) => put('FEAT' + i, f, k, FEATS[i][n])));
   F.GROUPS.forEach((g, i) => put('GROUP', F.GROUPS, i, ['Kampanija', 'Gudrūs ėjimai', 'Svarbūs žingsniai'][i]));
   SKILL.forEach((r, i) => ['name', 'text'].forEach((k, n) => put('LEVEL' + i, LEVELS[i], k, r[n])));
@@ -252,6 +298,8 @@ export function describeLT(e, { nm, Nm, is, cardName }) {
     case 'rest': return `${P} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}.`;
     case 'steal': return `Varnos nuneša kortą. ${Nm(e.from)} ${is(e.from, 'netenka', 'netenki')}: ${cardName(e.card)}.`;
     case 'trim': return 'Liko tik du. Didesniam stalui skirtos kortos iškeliauja iš žaidimo.';
+    case 'secret': return `${P} ${is(e.p, 'atskleidžia', 'atskleidi')} slaptą kortą <b>${E.SECRETS[e.id].name}</b>${e.n ? ` ir ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}` : ''}. ${E.SECRETS[e.id].text}`;
+    case 'stand': return `<b>Paskutinė gynyba: ${nm(e.p)} ${is(e.p, 'išsilaiko', 'išsilaikai')}! Gyvybės: ${e.n}.</b>`;
     case 'rise': return `<b>${P} ${is(e.p, 'atsikelia', 'atsikeli')}! Gyvybės: ${e.n}.</b>`;
     case 'event': return `<b>${E.EVENTS[e.id].name}.</b> ${E.EVENTS[e.id].text}${e.n ? ` ${Nm(e.from)} ${is(e.from, 'atiduoda', 'atiduodi')} ${livesA(e.n)}. Gauna ${nm(e.to)}.` : ''}`;
     case 'bloom': return `${P} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n} dėl žydėjimo.`;

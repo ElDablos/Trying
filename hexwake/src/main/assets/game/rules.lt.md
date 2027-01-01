@@ -282,9 +282,50 @@ Už kiekvieną įveiktą valdovą gauni **talismaną**. Į kiekvieną kovą gali
 | Nakties šydas | Kiekvieną raundą pradedi su apsauga, niekada su silpnybe. |
 | Kerų karūna | Pradedi su 15 gyvybių daugiau. |
 
+### Sielos ir įžadai
+
+Kiekviena kampanijos kova duoda **sielų**, net pralaimėta: kuo daugiau valdovo jėgų įveikei, tuo daugiau jų gauni. Daugiausia duoda pergalė, o pirma pergalė prieš kiekvieną valdovą kiekvieną naktį duoda dvigubai. Kiekvienas pasiekimas duoda 5 sielas, žaidimas su botais 5, jei laimi, ir 2, jei ne.
+
+Už sielas duodi **įžadus**, kurie nuo tada sustiprina tave kiekvienoje kampanijos kovoje. Bet kada gali atsiimti visas sielas ir rinktis kitaip. Kituose žaidimuose įžadai neveikia, todėl jie lieka sąžiningi. Valdovai niekada nesilpnėja.
+
+| Įžadas | Pakopos | Ką daro |
+|---|---|---|
+| Akmeninė širdis | 5 | Už kiekvieną pakopą pradedi su 5 gyvybėmis daugiau. |
+| Geležinė sargyba | 3 | Už kiekvieną pakopą raundą pradedi su skydu 1. |
+| Laukinis kraujas | 3 | Už kiekvieną pakopą tavo rasės galia pagydo 5 daugiau. |
+| Pirmas žodis | 3 | Už kiekvieną pakopą tavo pradiniai raundo burtai 1 stipresni. |
+| Paskutinė gynyba | 3 | Kartą per kovą, kai turėtum kristi, išsilaikai su 6 gyvybėmis už kiekvieną pakopą. |
+| Dviguba priesaika | 1 | Į kovą nešiesi du talismanus. |
+| Gilios kišenės | 1 | Rankoje laikai 1 korta daugiau. |
+
+### Slaptos kortos
+
+Septynių kortų kaladėje nėra. Kiekviena laukia už savo mįslės, o rasi ją kovoje su valdovu padaręs tai, ko mįslė prašo. Vieną gali neštis į kovą šalia rankos, kur jos niekas nepavogs ir nereikės išmesti. Ji veikia **kartą per kovą** ir skaičiuojama kaip to raundo arkana.
+
+| Slapta korta | Ką daro |
+|---|---|
+| Įkapės | Paimk 3 papildomas kortas. |
+| Kraujo skola | Pasigydai trečdalį visų nuo kovos pradžios prarastų gyvybių. |
+| Juodasis veidrodis | Prarask 4 gyvybes. Kerai dabar taiko tik į tą, kas juos metė. |
+| Juodosios mišios | Padvigubink kerų stiprumą, kad ir į ką jie taikytų. |
+| Antroji aušra | Tavo rasės galia pabunda dabar, kad ir kiek turi gyvybių, net jei ją jau panaudojai. |
+| Varno akis | Iki kovos pabaigos matai varžovų kortas. |
+| Naktis be mėnulio | Kerai išnyksta ir raundas baigiasi. Kitą pradedi tu. |
+
+### Penkios naktys
+
+Įveikus Hexwake prasideda kita naktis: tie patys septyni valdovai, tik sunkesni. Ką prideda viena naktis, lieka ir visoms kitoms. Vėlesnės naktys duoda daugiau sielų.
+
+| Naktis | Ką prideda |
+|---|---|
+| II naktis | Valdovai ir tarnai turi ketvirtadaliu daugiau gyvybių ir žaidžia kaip archimagai. Vieni kovoję valdovai atsiveda tarną. |
+| III naktis | Valdovas kiekvieną raundą pradeda su 2 stipresniu skydu. |
+| IV naktis | Valdovas rankoje laiko 1 korta daugiau. |
+| V naktis | Valdovo burtai 1 stipresni. |
+
 ## Pasiekimai
 
-Žaidime yra 31 pasiekimas: už kampaniją, gudrius ėjimus ir svarbius žingsnius. Jie skaičiuojami, kai prie stalo yra lygiai vienas žmogus, o kiti yra botai arba valdovai. Taisyklių jie nekeičia, todėl pranašumo niekas negauna.
+Žaidime yra 41 pasiekimas: už kampaniją, gudrius ėjimus ir svarbius žingsnius. Jie skaičiuojami, kai prie stalo yra lygiai vienas žmogus, o kiti yra botai arba valdovai. Už kiekvieną gauni sielų kampanijai, o kitų žaidimų jie nekeičia.
 
 ## Patarimai
 

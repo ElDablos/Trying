@@ -36,13 +36,23 @@ export const FEATS = [
   { id: 'five', g: 2, pic: 'air-chain', name: 'Full Table', text: 'Win a game with five players.' },
   { id: 'arch', g: 2, pic: 'race-5', name: 'Outwitted', text: 'Win against three or more Archmages.' },
   { id: 'races', g: 2, pic: 'race-0', goal: 6, name: 'Of Every Blood', text: 'Win games with all six races.' },
+  { id: 'veteran', g: 2, pic: 'boss-3', goal: 25, count: true, name: 'Night Watch', text: 'Win 25 boss fights.' },
+  { id: 'souls', g: 2, pic: 'shadow-leech', goal: 500, count: true, name: 'Soul Keeper', text: 'Gather 500 souls.' },
+  { id: 'sworn', g: 2, pic: 'light-judge', goal: E.VOWS.length, count: true, name: 'Fully Sworn', text: 'Take every vow to its last rank.' },
+  { id: 'score', g: 0, pic: 'arc-5', name: 'Settled Score', text: 'Beat a boss that has beaten you three times.' },
+  { id: 'stand', g: 0, pic: 'earth-judge', name: 'Still Standing', text: 'Win a fight in which Last Stand saved you.' },
+  { id: 'mortal', g: 0, pic: 'race-x', name: 'Only Mortal', text: 'Beat Hexwake without a single vow or charm.' },
+  { id: 'night2', g: 0, pic: 'shadow-nova', name: 'The Second Night', text: 'Beat Hexwake on Night II.' },
+  { id: 'night5', g: 0, pic: 'shadow-swell', name: 'The Longest Night', text: 'Beat Hexwake on Night V.' },
+  { id: 'signed', g: 1, pic: 'fire-brand', name: 'Signed and Sealed', text: 'Harm a rival with a hex that carries three brands.' },
+  { id: 'hidden', g: 0, pic: 'twin-8', goal: E.SECRETS.length, count: true, name: 'Keeper of Secrets', text: 'Find every hidden card.' },
   { id: 'powers', g: 2, pic: 'race-3', goal: 6, name: 'Fully Awake', text: 'Use the power of every race.' },
 ];
 const byId = Object.fromEntries(FEATS.map(f => [f.id, f]));
 
 // What one move earned for `me`. `before` is the table as it was, `ev` what happened, `s` the table now.
 // `run` remembers this game between moves. `wins` counts this game too, `level` is how good the bots are.
-export function watch(run, before, a, ev, s, me, { wins = 1, level = 0 } = {}) {
+export function watch(run, before, a, ev, s, me, { wins = 1, level = 0, lost = 0, fights = 1 } = {}) {
   const out = [], mine = before.turn === me, was = before.players[me], now = s.players[me];
   const foe = i => E.rivals(s, i, me), fell = ev.filter(e => e.t === 'fall' && foe(e.p)).map(e => e.p), hit = (e, i) => e.hits.find(h => h.p === i)?.n || 0;
   if (mine && a.type === 'arcana') { run.arcana = true; if (ev.filter(e => e.t === 'broken').length > 1) out.push('hush'); }
@@ -57,6 +67,7 @@ export function watch(run, before, a, ev, s, me, { wins = 1, level = 0 } = {}) {
     if (sp.strands >= E.finalStrand(before) && bitten.length && got >= 0) out.push('last');
     if (own && sp.heal && sp.form === E.INVERT && got >= 12) out.push('gift');
     if (bitten.some(h => h.n <= -40)) out.push('giant');
+    if (bitten.length && sp.brands.length > 2) out.push('signed');
     const felled = fell.filter(i => bitten.some(h => h.p === i));
     if (felled.length > 1) out.push('double');
     if (felled.some(i => before.players[i].omen.kind === 'exposed' && before.players[i].omen.el === sp.el)) out.push('weak');
@@ -75,6 +86,10 @@ export function watch(run, before, a, ev, s, me, { wins = 1, level = 0 } = {}) {
     if (s.boss) {
       const k = s.boss.k, bare = (now.charm ?? -1) < 0;
       if (k === E.WIDOW) out.push('widow'); if (k === E.CROWS) out.push('crow'); if (k === E.LAST) out.push('end');
+      if (k === E.LAST && bare && !now.vows?.some(Boolean)) out.push('mortal');
+      if (k === E.LAST && s.boss.night > 1) out.push('night2'); if (k === E.LAST && s.boss.night > 4) out.push('night5');
+      if (lost > 2) out.push('score'); if (now.stood) out.push('stand');
+      out.push(['veteran', fights]);
       if (s.round <= 6) out.push('swift');
       if (now.life > now.max) out.push('whole');
       if (s.players.some((p, i) => i > 1 && p.alive)) out.push('spare');
@@ -87,6 +102,22 @@ export function watch(run, before, a, ev, s, me, { wins = 1, level = 0 } = {}) {
       if (level === 2 && s.players.length > 3) out.push('arch');
     }
   }
+  return out;
+}
+
+// Hidden cards found with this move: the deeds behind the riddles in E.SECRETS. Only boss fights count. `lost` is how many were lost before.
+export function discover(run, before, a, ev, s, me, { lost = 0 } = {}) {
+  const out = []; if (!s.boss) return out;
+  const boss = s.boss.seat, now = s.players[me], won = s.phase === 'over' && s.winner === me, land = ev.find(e => e.t === 'land');
+  if (now.alive && now.life <= 10) run.candle = true;
+  if (before.turn === me && a.type === 'power') run.woke = true;
+  if (s.phase === 'over' && !won && lost >= 2) out.push(E.GOODS);
+  if (won && run.candle) out.push(E.DEBT);
+  if (ev.some(e => e.t === 'seal' && e.p === me && [E.MIRROR, E.THORNS].includes(e.id) && e.victim === boss)) out.push(E.GLASS);
+  if (land && !land.spell.heal && land.spell.last === me && land.hits.some(h => h.p === boss && h.n <= -25)) out.push(E.MASS);
+  if (won && run.woke) out.push(E.SECOND);
+  if (won && s.boss.k === E.CROWS) out.push(E.EYE);
+  if (ev.some(e => e.t === 'fizzle' && e.p === me)) out.push(E.MOONLESS);
   return out;
 }
 

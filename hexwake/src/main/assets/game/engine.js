@@ -26,6 +26,9 @@ export const RULES = {
   eventEvery: 3, moon: 3, fuse: 5, level: 8,     // round events
   bossGuard: 4, bossHeal: 3,                                    // campaign bosses
   charmOpen: 4, charmGuard: 3, charmHeal: 3, charmLife: 15,     // charms won from them
+  vowLife: 5, vowGuard: 1, vowHeal: 5, vowOpen: 1, vowStand: 6,  // what each rank of a vow gives
+  mirrorCost: 4, graveCards: 3, debt: 3,                         // hidden cards
+  nightLife: .25, nightServant: 12, nightExtra: 30, nightGuard: 2, nightMight: 1,                  // harder nights
   immolate: 5, standFirm: 10, awakenHeal: 8,                    // race powers
   hush: 2, tithe: 3, rain: 3, veil: 5, thorns: 3, lastBreath: 8, toll: 2,         // relics
   windBase: 3, priceHeal: 6, priceGrow: 3, bloom: 3, bloomRounds: 4, phoenix: 5,
@@ -241,6 +244,50 @@ export const CHARMS = [
   { name: 'Night Veil', text: 'You start every round warded, never exposed.' },
   { name: 'Crown of Hexes', text: `You start with ${RULES.charmLife} more life.` },
 ];
+// Vows make you stronger for good, in the campaign only. They cost souls, which every fight pays, won or lost. One price for each rank.
+export const VOWS = [
+  { name: 'Stone Heart', pic: 'earth-swell', cost: [10, 15, 20, 30, 40], text: `You start with ${RULES.vowLife} more life for each rank.` },
+  { name: 'Iron Vigil', pic: 'race-2', cost: [15, 30, 50], text: `You start every round with ${RULES.vowGuard} guard for each rank.` },
+  { name: 'Wild Blood', pic: 'arc-2', cost: [10, 20, 30], text: `Using your race power heals ${RULES.vowHeal} more for each rank.` },
+  { name: 'First Word', pic: 'fire-bolt', cost: [15, 25, 40], text: `Your opening spells are ${RULES.vowOpen} stronger for each rank.` },
+  { name: 'Last Stand', pic: 'arc-3', cost: [30, 50, 80], text: `Once in a fight, when you would fall, you stay up with ${RULES.vowStand} life for each rank.` },
+  { name: 'Twofold Oath', pic: 'twin-6', cost: [70], text: 'You carry two charms into a fight.' },
+  { name: 'Deep Pockets', pic: 'twin-1', cost: [80], text: 'You hold 1 more card.' },
+];
+export const HEART = 0, VIGIL = 1, BLOOD = 2, WORD = 3, STAND = 4, OATH = 5, POCKETS = 6;
+export const rank = (p, k) => p.vows?.[k] || 0;
+const wears = (p, k) => p.charm === k || p.charm2 === k;
+// Hidden cards: found by doing what the riddle asks, in the campaign. You carry one into a fight, beside your hand where nothing can
+// steal it. It works once in a fight and counts as your arcana for the round.
+export const SECRETS = [
+  { name: 'Grave Goods', pic: 'earth-trade', text: `Draw ${RULES.graveCards} extra cards.`, riddle: 'Fall three times. The ground gives something back.' },
+  { name: 'Blood Debt', pic: 'fire-leech', text: 'Heal a third of all the life you have lost since the fight began.', riddle: 'Let your candle burn down to ten, and win all the same.' },
+  { name: 'Black Mirror', pic: 'shadow-invert', needsHex: true, text: `Lose ${RULES.mirrorCost} life. The hex now aims only at whoever cast it.`, riddle: 'Let the boss strike you, and be cut by your skin or your thorns.' },
+  { name: 'Black Mass', pic: 'shadow-nova', needsHex: true, text: 'Double the number of the hex, whoever it is aimed at.', riddle: 'One great blow on a boss, five and twenty strong.' },
+  { name: 'Second Dawn', pic: 'light-swell', text: 'Your race power wakes now, whatever your life, even if you have used it.', riddle: 'Wake what sleeps in your blood, and beat a boss with it.' },
+  { name: "Raven's Eye", pic: 'boss-3', text: "Until the fight ends you see your rivals' hands.", riddle: 'The Crow King sees every hand. Take his eye.' },
+  { name: 'Moonless Night', pic: 'shadow-shift', needsHex: true, text: 'The hex vanishes and the round ends. You open the next one.', riddle: 'Quench a hex in a boss fight until nothing is left of it.' },
+];
+export const GOODS = 0, DEBT = 1, GLASS = 2, MASS = 3, SECOND = 4, EYE = 5, MOONLESS = 6;
+// Once all seven have fallen they come back for another night, each harder than the last. What a night adds stays for the next ones.
+export const NIGHTS = [
+  { name: 'Night I', text: 'The bosses as they are.' },
+  { name: 'Night II', text: 'Bosses and servants have a quarter more life and play like Archmages. Bosses who fought alone bring a servant.' },
+  { name: 'Night III', text: `The boss starts every round with ${RULES.nightGuard} more guard.` },
+  { name: 'Night IV', text: 'The boss holds 1 more card.' },
+  { name: 'Night V', text: `The boss's spells are ${RULES.nightMight} stronger.` },
+];
+export const foe = (k, night = 1) => {
+  const b = BOSSES[k], later = night > 1, alone = !b.servants.length, more = n => Math.round(n * (later ? 1 + RULES.nightLife : 1));
+  return { life: more(b.life), level: later ? 2 : b.level, ...(later && alone ? { servants: [b.race], servant: RULES.nightServant, extra: RULES.nightExtra } : { servants: b.servants, servant: more(b.servant), extra: b.extra }) };
+};
+// How much of the boss you have worn down, from 0 to 1. The last one has to fall twice.
+export function wornDown(s) {
+  const b = s.players[s.boss.seat], again = s.boss.k === LAST ? Math.ceil(b.max / 2) : 0;
+  return Math.min(1, Math.max(0, 1 - (b.life + (again && !b.risen ? again : 0)) / (b.max + again)));
+}
+// Souls for a finished fight. Losing pays too, more the closer you came. The first win over a boss on each night pays double.
+export const souls = (k, night, won, share, first) => Math.round((won ? (12 + 4 * k) * (first ? 2 : 1) : 2 + (6 + 2 * k) * share) * (1 + (night - 1) / 2));
 const ASH = 0, PEARL = 1, SHARD = 2, FEATHER = 3, TEAR = 4, NIGHT = 5, CROWNED = 6;
 // In the campaign the boss and the servants are on the same side.
 export const allies = (s, a, b) => !!s.boss && a !== b && a !== s.boss.hero && b !== s.boss.hero;
@@ -261,9 +308,9 @@ export function shuffle(s, a) {
 }
 
 export const maxLife = (race, seats, short) => Math.round((RULES.life[seats] + RACES[race].life) * (short ? RULES.short.life : 1));
-export const handSize = p => RULES.hand + (p.race === TIDE ? 1 : 0) + (p.life <= p.max / 2 ? RULES.desperate : 0) - p.chill + (p.charm === PEARL ? 1 : 0) - (p.drowned ? 1 : 0);
+export const handSize = p => RULES.hand + (p.race === TIDE ? 1 : 0) + (p.life <= p.max / 2 ? RULES.desperate : 0) - p.chill + (wears(p, PEARL) ? 1 : 0) + rank(p, POCKETS) + (p.grip || 0) - (p.drowned ? 1 : 0);
 export const sealOf = p => p.seal < 0 ? -1 : CARDS[p.seal].arcana;
-export const powerOf = (p, card) => card.power + (p.race === EMBER && (card.el === FIRE || card.el2 === FIRE) ? 2 : 0);
+export const powerOf = (p, card) => card.power + (p.race === EMBER && (card.el === FIRE || card.el2 === FIRE) ? 2 : 0) + (p.might || 0);
 
 export function newGame(seats, seed, { ghosts = false, short = false, events = false, setup = null } = {}) {
   const s = {
@@ -288,16 +335,20 @@ export function newGame(seats, seed, { ghosts = false, short = false, events = f
 
 // A campaign fight. You sit in seat 0 and the boss in seat 1.
 export function newFight(k, me, seed) {
-  const b = BOSSES[k], n = 2 + b.servants.length;
+  const night = me.night || 1, b = { ...BOSSES[k], ...foe(k, night) };
   const s = newGame([{ ...me, human: me.human ?? true }, { name: b.name, race: b.race }, ...b.servants.map((race, j) => ({ name: (me.servant || 'Servant') + (b.servants.length > 1 ? ' ' + (j + 1) : ''), race }))], seed, { setup(s) {
-    s.boss = { k, hero: 0, seat: 1 }; s.events = k === LAST;
+    s.boss = { k, hero: 0, seat: 1, night }; s.events = k === LAST;
     if (k === LAST) s.coming = (rand(s) * EVENTS.length) | 0;
     s.players.forEach((p, i) => { if (i) p.life = p.max = i === 1 ? b.life : b.servant; });
+    if (night > 3) s.players[1].grip = 1;
+    if (night > 4) s.players[1].might = RULES.nightMight;
     s.players[1].art = 'boss-' + k;
     const p = s.players[0];
     p.life = p.max += b.extra;   // alone against several
-    p.charm = me.charm ?? -1;
-    if (p.charm === CROWNED) p.life = p.max += RULES.charmLife;
+    p.vows = [...(me.vows || [])]; p.secret = me.secret ?? -1;
+    p.charm = me.charm ?? -1; p.charm2 = rank(p, OATH) ? me.charm2 ?? -1 : -1;
+    p.life = p.max += RULES.vowLife * rank(p, HEART);
+    if (wears(p, CROWNED)) p.life = p.max += RULES.charmLife;
     p.drowned = k === DROWNER;
   } });
   return s;
@@ -364,10 +415,13 @@ function startRound(s, ev) {
     p.used = p.guarded = p.nightfall = p.haste = false; p.bond = -1; p.guard = 0; p.passed = 0;
     p.rooted = p.rootNext; p.dazzled = p.dazzleNext; p.chill = Math.min(2, p.chillNext);
     p.rootNext = p.dazzleNext = false; p.chillNext = 0;
+    if (s.eye >= 0 && rivals(s, i, s.eye)) p.dazzled = true;
     if (k === GARGOYLE && i === boss) p.guard = RULES.bossGuard;
-    if (p.charm === SHARD) p.guard = RULES.charmGuard;
-    if (p.charm === NIGHT) p.omen.kind = 'warded';
-    if (k === MOTHER && i !== boss && i === s.boss.hero && p.charm !== NIGHT) p.omen.kind = 'exposed';
+    if (i === boss && s.boss.night > 2) p.guard += RULES.nightGuard;
+    if (wears(p, SHARD)) p.guard += RULES.charmGuard;
+    p.guard += RULES.vowGuard * rank(p, VIGIL);
+    if (wears(p, NIGHT)) p.omen.kind = 'warded';
+    if (k === MOTHER && i !== boss && i === s.boss.hero && !wears(p, NIGHT)) p.omen.kind = 'exposed';
     if (k === MOTHER && i === boss) p.omen.kind = 'warded';
     if (p.burn) {
       const lost = Math.min(p.burn, p.life - 1);   // burn never finishes anyone
@@ -375,7 +429,7 @@ function startRound(s, ev) {
       if (lost) ev.push({ t: 'burn', p: i, n: lost });
     }
     if (p.bloom) { p.bloom--; const n = mend(s, i, RULES.bloom); if (n) ev.push({ t: 'bloom', p: i, n }); }
-    const rest = (k === ABBESS && i === boss ? RULES.bossHeal : 0) + (p.charm === TEAR ? RULES.charmHeal : 0);
+    const rest = (k === ABBESS && i === boss ? RULES.bossHeal : 0) + (wears(p, TEAR) ? RULES.charmHeal : 0);
     if (rest) { const n = mend(s, i, rest); if (n) ev.push({ t: 'rest', p: i, n }); }
   });
   trim(s, ev);
@@ -400,7 +454,7 @@ function startEvent(s, ev) {
     if (s.event === TABLES) {
       const hands = all.map(i => s.players[i].hand);
       all.forEach((i, j) => { s.players[i].hand = hands[(j + all.length - 1) % all.length]; refill(s, s.players[i]); });
-    } else if (s.event === ILL) for (const i of all) { if (s.players[i].charm !== NIGHT) s.players[i].omen.kind = 'exposed'; }
+    } else if (s.event === ILL) for (const i of all) { if (!wears(s.players[i], NIGHT)) s.players[i].omen.kind = 'exposed'; }
     else if (s.event === OPEN) for (const i of all) s.players[i].dazzled = true;
     else if (s.event === SCALES) {
       const life = i => s.players[i].life, hi = all.reduce((a, b) => life(b) > life(a) ? b : a), lo = all.reduce((a, b) => life(b) < life(a) ? b : a);
@@ -428,8 +482,8 @@ export function relation(spell, card) {
 }
 
 // Pure: the hex that would exist after player i plays this action.
-export const wakesAt = p => Math.floor(p.max * (p.charm === FEATHER ? .75 : .5));
-export const awake = p => p.alive && !p.spent && p.life <= wakesAt(p);
+export const wakesAt = p => Math.floor(p.max * (wears(p, FEATHER) ? .75 : .5));
+export const awake = p => p.alive && !p.spent && (!!p.woken || p.life <= wakesAt(p));
 export const guardValue = (p, id) => isSpell(id) ? Math.ceil(powerOf(p, CARDS[id]) * RULES.guardShare) : RULES.arcanaGuard;
 
 // Pure: the hex after player i uses their race power on it.
@@ -452,7 +506,7 @@ export function weave(s, i, a) {
   const [met, left] = sides(old, c);
   let amt, heal, targets, brands;
   if (!old) {
-    amt = pw * k + RULES.openBonus + stormBonus(s) + (s.players[i].charm === ASH ? RULES.charmOpen : 0);
+    amt = pw * k + RULES.openBonus + stormBonus(s) + (wears(s.players[i], ASH) ? RULES.charmOpen : 0) + RULES.vowOpen * rank(s.players[i], WORD);
     heal = s.event === UPSIDE; brands = [];   // healing opens on yourself, harm on the next rival
     targets = [heal !== (c.form === INVERT) ? i : nextRival(s, i, c.form === TRADE ? traded(s.ring, i, a.target) : s.ring)];
   } else {
@@ -509,6 +563,7 @@ export function legalActions(s) {
   const i = s.turn, p = s.players[i], out = [], seen = new Set();
   if (s.phase === 'over') return out;
   if (s.phase === 'haunt') return [{ type: 'rest' }, ...living(s).filter(t => !s.players[t].haunted).map(target => ({ type: 'haunt', target }))];
+  if (isLegal(s, { type: 'secret' })) out.push({ type: 'secret' });
   if (!p.used) for (const card of p.hand) {
     const k = CARDS[card].arcana;
     if (k === undefined || seen.has('a' + k)) continue;
@@ -536,6 +591,29 @@ export function legalActions(s) {
 
 // Why the player whose turn it is can't play this arcana now, or '' if they can. A card that would do nothing stays in the hand.
 const opensNext = s => s.crown >= 0 && s.players[s.crown].alive ? s.crown : nextSeat(s, s.leader);
+// The same for your hidden card.
+export function secretBlocked(s) {
+  const i = s.turn, p = s.players[i], sp = s.spell, k = p.secret;
+  if (p.used) return 'used';
+  if (s.event === STILL) return 'still';
+  if (s.silence >= 0 && rivals(s, s.silence, i)) return 'silence';
+  if (SECRETS[k].needsHex && !sp) return 'hex';
+  if (k === DEBT) return p.blight ? 'blight' : p.max - p.life < RULES.debt ? 'whole' : '';
+  if (k === GLASS) return p.life <= RULES.mirrorCost ? 'weak' : sp.last === i ? 'own' : sp.targets.length === 1 && sp.targets[0] === sp.last ? 'mirrored' : '';
+  if (k === SECOND && awake(p)) return 'awake';
+  return '';
+}
+function playSecret(s, i, ev) {
+  const p = s.players[i], k = p.secret, e = { t: 'secret', p: i, id: k, n: 0 };
+  p.used = p.told = true; ev.push(e);
+  if (k === GOODS) for (let n = 0; n < RULES.graveCards; n++) draw(s, p);
+  else if (k === DEBT) e.n = mend(s, i, Math.floor((p.max - p.life) / RULES.debt));
+  else if (k === GLASS) { p.life -= RULES.mirrorCost; s.spell = { ...s.spell, targets: [s.spell.last] }; }
+  else if (k === MASS) s.spell = { ...s.spell, amt: s.spell.amt * 2 };
+  else if (k === SECOND) { p.spent = false; p.woken = true; }
+  else if (k === EYE) { s.eye = i; s.players.forEach((q, j) => { if (q.alive && rivals(s, j, i)) q.dazzled = true; }); }
+  else if (k === MOONLESS) { s.crown = i; endRound(s, ev); }
+}
 export function blocked(s, id) {
   const i = s.turn, p = s.players[i], n = CARDS[id].arcana, k = ARCANA[n], sp = s.spell;
   if (p.used) return 'used';
@@ -564,6 +642,7 @@ export function isLegal(s, a) {
     if (p.race === GALE) return s.spell.targets.includes(s.turn) && rivals(s, a.target, s.turn) && !!s.players[a.target]?.alive;
     return a.target === undefined && (p.race !== TIDE || s.spell.targets.length < living(s).length);
   }
+  if (a.type === 'secret') return (p.secret ?? -1) >= 0 && !p.told && !secretBlocked(s);
   if (a.type === 'pass' && a.guard !== undefined) return s.phase === 'weave' && a.swap === undefined && !p.guarded && p.hand.includes(a.guard);
   if (a.type === 'pass') return s.phase === 'weave' && (a.swap === undefined || (p.race !== STONE && p.life > RULES.swapCost && p.hand.includes(a.swap)));
   if (a.type === 'arcana') {
@@ -598,6 +677,7 @@ export function apply(s, a) {
     return ev;
   }
   if (a.type === 'arcana') { playArcana(s, i, a, ev); return ev; }   // your turn continues
+  if (a.type === 'secret') { playSecret(s, i, ev); return ev; }
   if (a.type === 'cast') {
     const c = CARDS[a.card], before = s.spell, rel = before ? relation(before, c) : 'open';
     s.spell = weave(s, i, a);
@@ -619,7 +699,7 @@ export function apply(s, a) {
     if (p.haste) { p.haste = false; return ev; }   // Quickening: play again
   } else if (a.type === 'power') {
     p.spent = true;
-    ev.push({ t: 'power', p: i, race: p.race, target: a.target, n: mend(s, i, RULES.awakenHeal) });
+    ev.push({ t: 'power', p: i, race: p.race, target: a.target, n: mend(s, i, RULES.awakenHeal + RULES.vowHeal * rank(p, BLOOD)) });
     if (p.race === STONE) p.guard += RULES.standFirm;
     else if (p.race === UMBRAL) p.nightfall = true;
     else s.spell = empower(s, i, a);
@@ -766,6 +846,7 @@ function land(s, ev) {
   for (const i of alive) if (s.players[i].life <= 0 && sealOf(s.players[i]) === PHOENIX) {
     spendSeal(s, i, ev, i); s.players[i].life = RULES.phoenix;
   }
+  if (s.boss) { const p = s.players[s.boss.hero], n = RULES.vowStand * rank(p, STAND); if (p.alive && p.life <= 0 && n && !p.stood) { p.stood = true; p.life = n; ev.push({ t: 'stand', p: s.boss.hero, n }); } }
   // The last boss gets up once.
   if (s.boss && s.boss.k === LAST) { const b = s.players[s.boss.seat]; if (b.alive && b.life <= 0 && !b.risen) { b.risen = true; b.life = Math.ceil(b.max / 2); ev.push({ t: 'rise', p: s.boss.seat, n: b.life }); } }
   if (!sp.heal) {

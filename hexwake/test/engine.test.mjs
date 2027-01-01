@@ -19,8 +19,8 @@ const hex = (s, o) => { s.phase = 'weave'; s.spell = { el: 1, form: 3, amt: 6, h
 const find = (ev, t) => ev.filter(e => e.t === t);
 const passAll = s => { const r = s.round; let ev = []; while (s.round === r && s.phase !== 'over') ev = ev.concat(E.apply(s, { type: 'pass' })); return ev; };
 
-test('the deck is 92 cards and every spell pairing appears twice', () => {
-  assert.equal(E.CARDS.length, 92);
+test('the deck is 96 cards and every spell pairing appears twice', () => {
+  assert.equal(E.CARDS.length, 96);
   assert.equal(E.CARDS.filter(c => E.isSpell(c.id)).length, 72);
   assert.deepEqual([...new Set(E.CARDS.slice(0, 72).map(c => c.power))].sort(), [1, 2, 3, 4, 5]);
 });
@@ -39,10 +39,10 @@ test('fuel adds, quench subtracts, other elements add 1, swell doubles', () => {
   const s = table(4, [1, 1, 1, 1]);
   const to = (el, form) => E.weave(s, 1, { card: card(el, form), target: 0, dir: 1 }).amt;
   hex(s, { el: 0, form: 0, amt: 10 });
-  assert.equal(to(0, 1), 10 + E.CARDS[card(0, 1)].power);
+  assert.equal(to(0, 1), 10 + E.CARDS[card(0, 1)].power + 2, 'fire flares for 2 more');
   assert.equal(to(1, 0), 10 - E.CARDS[card(1, 0)].power);
   assert.equal(to(2, 0), 11);
-  assert.equal(to(0, 3), 10 + 2 * E.CARDS[card(0, 3)].power);
+  assert.equal(to(0, 3), 10 + 2 * E.CARDS[card(0, 3)].power + 2);
 });
 
 test('nova spares the caster and shift moves the safe seat', () => {
@@ -154,6 +154,53 @@ test('a rooted player misses one reply', () => {
   assert.equal(s.turn, 3);
 });
 
+test('a guard softens the blow, is not replaced, and lasts one round', () => {
+  const s = table(4, [1, 1, 1, 1]); hex(s, { el: 0, amt: 9 }); s.turn = 1; give(s, 1, card(2, 0, 1), card(2, 1), card(2, 2), card(3, 3), card(3, 4));
+  const g = Math.ceil(E.CARDS[card(2, 0, 1)].power / 2);
+  E.apply(s, { type: 'pass', guard: card(2, 0, 1) });
+  assert.equal(s.players[1].guard, g); assert.equal(E.impact(s, s.spell, 1), g - 9); assert.equal(s.players[1].hand.length, 5, 'Tidefolk hold 6, less the guard');
+  passAll(s);
+  assert.equal(s.players[1].life, 25 - 9 + g); assert.equal(s.players[1].guard, 0);
+});
+
+test('sparks fire only when the element matches', () => {
+  const cast = (el, form, race = 1) => { const s = table(4, [race, race, race, race]); hex(s, { el, form: 5, amt: 9, targets: [3], brands: [0] }); s.turn = 1; s.players[0].life = s.players[1].life = 20; give(s, 1, card(el, E.NOVA)); return [s, E.apply(s, { type: 'cast', card: card(el, E.NOVA) })]; };
+  assert.equal(cast(1, 1)[0].players[1].life, 22);
+  assert.equal(cast(2, 1)[0].players[1].guard, 2);
+  assert.ok(cast(3, 1)[0].players[0].hand.length < 6);
+  assert.deepEqual(cast(4, 1)[0].spell.brands, []);
+  const [d] = cast(5, 1); assert.equal(d.players[0].life, 19); assert.equal(d.players[1].life, 21);
+  const s = table(); hex(s, { el: 1, form: E.NOVA }); s.turn = 1; give(s, 1, card(2, E.NOVA));
+  assert.equal(find(E.apply(s, { type: 'cast', card: card(2, E.NOVA) }), 'spark').length, 0);
+});
+
+test('race powers wake at half life, work once, and do what they say', () => {
+  const use = (race, a = {}, o = {}) => { const s = table(4, [0, race, 0, 0]); hex(s, { el: 2, amt: 6, targets: [1], ...o }); s.turn = 1;
+    assert.ok(!E.isLegal(s, { type: 'power', ...a }), 'asleep above half'); s.players[1].life = 10; E.apply(s, { type: 'power', ...a });
+    assert.equal(s.turn, 1); assert.ok(!E.isLegal(s, { type: 'power', ...a }), 'once a game'); return s; };
+  let s = use(0); assert.equal(s.spell.el, 0); assert.equal(s.spell.amt, 11);
+  s = use(1); assert.deepEqual(s.spell.targets, [0, 2, 3]);
+  s = use(2); assert.equal(E.impact(s, s.spell, 1), 0);
+  s = use(3, { target: 3 }); assert.deepEqual(s.spell.targets, [3]);
+  s = use(4, {}, { brands: [0] }); assert.ok(s.spell.heal); assert.deepEqual(s.spell.brands, []);
+  s = use(5); give(s, 1, card(2, E.NOVA)); assert.equal(find(E.apply(s, { type: 'cast', card: card(2, E.NOVA) }), 'land').length, 1);
+});
+
+test('ghosts with nobody left to haunt are skipped', () => {
+  const s = table(5); for (const i of [2, 3, 4]) { s.players[i].alive = false; s.players[i].life = 0; }
+  s.phase = 'haunt'; s.haunts = [2, 3, 4]; s.turn = 2; s.leader = 0; s.players.forEach(p => { p.haunted = false; });
+  E.apply(s, { type: 'haunt', target: 0 }); assert.equal(s.turn, 3);
+  E.apply(s, { type: 'haunt', target: 1 }); assert.equal(s.phase, 'open'); assert.equal(s.turn, 0);
+});
+
+test('Unravel and Doom Bell move the countdown', () => {
+  const s = table(); hex(s, { strands: 5, brands: [0] }); s.chain = Array.from({ length: 5 }, () => ({ card: 0, by: 0 })); s.turn = 1; give(s, 1, arc(E.UNRAVEL));
+  E.apply(s, { type: 'arcana', card: arc(E.UNRAVEL) });
+  assert.equal(s.spell.strands, 3); assert.equal(s.chain.length, 3); assert.deepEqual(s.spell.brands, []);
+  s.players[1].used = false; give(s, 1, arc(E.BELL)); s.spell.strands = 5; E.apply(s, { type: 'arcana', card: arc(E.BELL) });
+  assert.equal(s.spell.strands, 6); assert.equal(s.chain.length, 6);
+});
+
 test('ghosts flip one omen each before the round opens', () => {
   const s = table(); s.ghosts = true; hex(s, { amt: 60 }); s.turn = 1;
   passAll(s);
@@ -165,7 +212,7 @@ test('ghosts flip one omen each before the round opens', () => {
   assert.equal(s.phase, 'open'); assert.equal(s.turn, leader);
 });
 
-test('full games always finish with all 92 cards accounted for', () => {
+test('full games always finish with all 96 cards accounted for', () => {
   for (let g = 0; g < 600; g++) {
     const n = 2 + g % 4, s = E.newGame(Array.from({ length: n }, (_, i) => ({ name: '' + i, race: (g + i) % 6 })), g, { ghosts: g % 3 > 0 });
     let guard = 3000;
@@ -173,7 +220,7 @@ test('full games always finish with all 92 cards accounted for', () => {
       assert.ok(guard--, 'game never ended');
       E.apply(s, LEVELS[g % 10 ? 0 : 1].move(s));
       const all = [...s.deck, ...s.discard, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
-      assert.equal(new Set(all).size, 92); assert.equal(all.length, 92);
+      assert.equal(new Set(all).size, 96); assert.equal(all.length, 96);
       for (const p of s.players) assert.ok(p.life >= 0 && p.life <= p.max && p.alive === p.life > 0);
     }
   }
@@ -191,5 +238,5 @@ test('the rulebook quotes the real numbers', () => {
   for (const [n, life] of Object.entries(E.RULES.life)) assert.match(md, new RegExp(`\\| ${n} \\| ${life} \\|`));
   assert.ok(md.includes(`plus ${E.RULES.openBonus}`) && md.includes(`costs **${E.RULES.swapCost} life**`));
   assert.ok(md.includes(`does ${E.RULES.exposed} more`) && md.includes(`From round ${E.RULES.stormRound}`));
-  for (const x of [...E.ARCANA, ...E.RACES, ...E.FORMS, ...E.BRANDS]) assert.ok(md.includes(`| ${x.name} |`), x.name);
+  for (const x of [...E.ARCANA, ...E.RACES, ...E.FORMS, ...E.BRANDS, ...E.SPARKS, ...E.POWERS]) assert.ok(md.includes(`| ${x.name} |`), x.name);
 });

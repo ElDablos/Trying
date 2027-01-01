@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { ARCANA, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, WIND, apply, impact, legalActions, isSpell, living, matches, powerOf, rand, sealOf, shuffle, weave } from './engine.js';
+import { ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -34,9 +34,18 @@ function arcanaWorth(s, a, me) {
     case BLIGHT: { const q = s.players[a.target]; return (sp && sp.heal && impact(s, sp, a.target) > 4 ? 3 : -1) + (q.bloom > 1 ? 3 : 0) + (q.life < 12 ? 1 : 0); }
     case THIEF: case CUP: return sp && sp.heal && !sp.targets.includes(me) ? 3 : 0.4;
     case BOND: return (danger > 5 ? danger * 0.3 : -2) + (s.players[a.target].life <= danger ? 3 : 0);
+    case UNRAVEL: return sp.brands.length * 1.5 + (danger && sp.strands >= 5 ? 2 : 0) - 1;
+    case BELL: return sp.strands < 5 && worth(s, sp, me) > 3 ? 2 : -1;
     case HUSH: return s.players.filter((q, i) => i !== me && q.seal >= 0).length * 2 - 2.5;
   }
   return 0;
+}
+
+function powerWorth(s, a, me, base) {
+  const p = s.players[me], danger = -impact(s, s.spell, me);
+  if (p.race === 2) return danger > 6 ? danger - 4 : -2;
+  if (p.race === 5) return p.hand.some(id => matches(s, me, id)) && base < 2 ? 2 : -1;
+  return worth(s, empower(s, me, a), me) - base - 5;
 }
 
 // Ghosts hold a grudge half the time, and otherwise drag down whoever is ahead.
@@ -64,16 +73,25 @@ export function quickMove(s, noise = 1) {
       if (v > riteTop) { riteTop = v; rite = a; }
       continue;
     }
-    if (a.type === 'pass') v = base + 0.3;
+    if (a.type === 'power') {
+      v = powerWorth(s, a, me, base) + (rand(s) - 0.5) * noise;
+      if (v > riteTop) { riteTop = v; rite = a; }
+      continue;
+    }
+    if (a.type === 'pass' && a.guard !== undefined) {
+      const hurt = Math.max(0, -impact(s, s.spell, me)), c = a.guard;
+      v = base + Math.min(hurt, guardValue(s.players[me], c)) * 0.9 - 0.9 - (isSpell(c) ? matches(s, me, c) ? 0.6 : 0 : 1.2);
+    } else if (a.type === 'pass') v = base + 0.3;
     else {
       const sp = weave(s, me, a);
-      v = sp.amt ? worth(s, sp, me) * (sp.strands >= RULES.strands ? 1 : 0.8) - thrift : 0.5;
+      const sparkle = s.spell && relation(s.spell, CARDS[a.card]) === 'fuel' ? (CARDS[a.card].el === WATER || CARDS[a.card].el === AIR || CARDS[a.card].el === SHADOW ? 1 : 0.5) : 0;
+      v = sparkle + (sp.amt ? worth(s, sp, me) * (sp.strands >= RULES.strands || s.players[me].nightfall ? 1 : 0.8) - thrift : 0.5);
     }
     v += (rand(s) - 0.5) * 2 * noise;
     if (v > top) { top = v; best = a; }
   }
   best = rite || best;
-  return best.type === 'pass' && stuck(s) ? swapMove(s) : best;
+  return best.type === 'pass' && best.guard === undefined && stuck(s) ? swapMove(s) : best;
 }
 
 // Swapping costs life, so only do it with a hand that can't answer and life to spare.
@@ -115,7 +133,7 @@ function score(s, start, me) {
     if (!b.alive) return;
     let d = p.life - b.life - p.burn - (p.rootNext || p.rooted ? 1.2 : 0) - (p.dazzleNext ? 0.6 : 0)
       + 0.6 * (p.hand.length - b.hand.length) - (p.chillNext - b.chillNext) - (p.alive ? 0 : 12)
-      + 2.5 * ((p.seal >= 0) - (b.seal >= 0))
+      - (p.spent && !b.spent ? 3 : 0) + 2.5 * ((p.seal >= 0) - (b.seal >= 0))
       + 1.7 * (p.bloom - b.bloom) - 1.5 * (p.blight - b.blight);
     if (p.life < 6) d -= (6 - p.life) * 0.4;
     if (i === me) v += d; else { foeV += d; foes++; }
@@ -126,7 +144,10 @@ function score(s, start, me) {
 // Plays each option out many times against imagined hands and keeps the best average.
 export function deepMove(s, samples = 40) {
   if (s.phase === 'haunt') return ghostMove(copy(s));
-  const me = s.turn, acts = legalActions(s);
+  const me = s.turn;
+  // Only the two best guards are worth thinking about.
+  const all = legalActions(s), guards = all.filter(a => a.guard !== undefined).sort((a, b) => guardValue(s.players[me], b.guard) - guardValue(s.players[me], a.guard)).slice(0, 2);
+  const acts = [...all.filter(a => a.guard === undefined), ...guards];
   if (s.phase === 'weave') { const w = swapMove(s); if (w.swap !== undefined) acts.push(w); }
   if (acts.length === 1) return acts[0];
   if (acts.length > 14) samples = Math.ceil(samples * 14 / acts.length);

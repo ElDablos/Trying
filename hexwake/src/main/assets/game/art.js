@@ -43,6 +43,8 @@ const ARC = [
   c => `<path d="M8 4H40Q40 24 27 27V38H36V45H12V38H21V27Q8 24 8 4Z" fill="${c}"/>`,
   c => `<g fill="none" stroke="${c}" stroke-width="6"><circle cx="16" cy="24" r="12"/><circle cx="32" cy="24" r="12"/></g>`,
   c => `<path d="M6 18H15L27 7V41L15 30H6Z" fill="${c}"/><path d="M33 17L44 31M44 17L33 31" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+  c => `<path d="M9 3H39V9H35Q35 19 28 24Q35 29 35 39H39V45H9V39H13Q13 29 20 24Q13 19 13 9H9Z M18 39H30Q29 32 24 29Q19 32 18 39Z" fill-rule="evenodd" fill="${c}"/>`,
+  c => `<path d="M24 3Q36 5 37 20Q37 30 43 35V39H5V35Q11 30 11 20Q12 5 24 3Z M18 41H30Q29 47 24 47T18 41Z" fill="${c}"/>`,
 ];
 
 const svg = (vb, inner, cls = '') => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;

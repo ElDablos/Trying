@@ -5,22 +5,23 @@ There is only ever one spell on the table: **the hex**. Each player in turn may 
 ## The short version
 
 1. The leader opens a hex. It is aimed at someone.
-2. Going clockwise, you either **weave** (play a spell that matches the hex's element or form, and change it) or **pass**.
+2. Going clockwise, you either **weave** (play a spell that matches the hex's element or form, and change it) or **pass**. When you pass you may set a card aside to **guard** yourself.
 3. The hex lands when every other player passes in a row, or the moment a **7th strand** is woven.
 4. Draw back up to 5 cards at the end of your turn. The lead moves one seat clockwise each round.
+5. At half your life, your race's **power awakens**. Use it once to turn things around.
 
 ## Setup
 
-Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 92. Bigger tables hit harder, so everyone starts tougher.
+Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 96. Bigger tables hit harder, so everyone starts tougher.
 
 | Players | Starting life |
 |---|---|
-| 2 | 30 |
-| 3 | 34 |
-| 4 | 38 |
-| 5 | 40 |
+| 2 | 25 |
+| 3 | 27 |
+| 4 | 29 |
+| 5 | 31 |
 
-The deck holds 72 spells and 20 arcana. When it runs out, shuffle the discards.
+The deck holds 72 spells and 24 arcana. When it runs out, shuffle the discards.
 
 ## Spells
 
@@ -32,11 +33,26 @@ There are three opposed pairs: Fire and Water, Earth and Air, Light and Shadow. 
 
 | Your card is | What happens | Example on a Fire hex of 6 |
 |---|---|---|
-| The same element | **Fuel:** add your power | Fire 3 makes it 9 |
+| The same element | **Fuel:** add your power | Fire 3 makes it 9, plus 2 for Flare |
 | The opposite element | **Quench:** subtract your power | Water 3 makes it 3 |
 | Any other element | **Turn:** add 1 | Air 3 makes it 7 |
 
 The hex then becomes your card's element. You can only change its element by matching its form.
+
+### Sparks: the reward for staying in an element
+
+Weaving in the **same element** as the hex also sets off that element's spark. So there is a real choice: match the element for the spark, or match the form to turn the hex to a new element.
+
+| Element | Spark | Effect |
+|---|---|---|
+| Fire | Flare | The hex grows by 2 more. |
+| Water | Mist | You heal 2. |
+| Earth | Bulwark | You gain 2 guard this round. |
+| Air | Gust | The weaver before you discards a random card. |
+| Light | Grace | Older brands are wiped from the hex. |
+| Shadow | Siphon | Steal 1 life from the weaver before you. |
+
+### Fizzling
 
 If you quench the hex to 0 it **fizzles**. The round ends at once, nobody is hurt, and you heal 3.
 
@@ -53,21 +69,38 @@ If you quench the hex to 0 it **fizzles**. The round ends at once, nobody is hur
 
 ## Opening a round
 
-The leader may play any spell. The hex starts at the card's power plus 2 (double the power for a Swell). It is harm, aimed at the next player clockwise, unless the card says otherwise. An opening Invert starts as healing aimed at yourself, which everyone else will want to steal or spoil.
+The leader may play any spell. The hex starts at the card's power plus 3 (double the power for a Swell). It is harm, aimed at the next player clockwise, unless the card says otherwise. An opening Invert starts as healing aimed at yourself, which everyone else will want to steal or spoil.
 
 If the leader holds no spells, they discard their hand and draw a new one.
 
 ## Your turn
 
 1. You may play **one arcana**. This is once a round and does not use a strand.
-2. Then weave **one spell** or **pass**. You can pass now and still weave later if the hex comes back to you.
-3. Draw back up to your hand size.
+2. If your race power is awake, you may use it. This is once a game.
+3. Then weave **one spell** or **pass**. You can pass now and still weave later if the hex comes back to you.
+4. Draw back up to your hand size.
 
-**Swapping.** When you pass you may throw away one card and draw a replacement. It costs **2 life**, everyone sees the card you threw away, and you cannot do it with 2 life or less.
+When you pass you may also do **one** of these:
+
+- **Guard.** Set aside any card, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round. An arcana guards for 2. You can guard once a round, and the card is not replaced until the round is over.
+- **Swap.** Throw away a card and draw a new one. It costs **2 life**, everyone sees the card, and you cannot do it with 2 life or less.
 
 ## The seven strands
 
 Every spell woven is one strand, including the opener. Nobody can answer the 7th strand: it lands immediately. Count ahead. The player who weaves the 5th strand is often handing someone else the last word.
+
+## Awakening
+
+When you are at **half your starting life or less**, two things happen. You hold 1 more card, and your race power wakes. Using the power also heals 8, your turn continues afterwards, and it works once a game.
+
+| Race | Power | Effect |
+|---|---|---|
+| Emberkin | Immolate | The hex turns to Fire and grows by 5. |
+| Tidefolk | Undertow | Swap the targets: everyone who was aimed at is safe, and everyone else is a target. |
+| Stoneborn | Stand Firm | Gain 10 guard this round. |
+| Galewing | Slipstream | If you are a target, a rival of your choice takes your place. |
+| Dawnsworn | Absolution | Flip the hex between harm and healing, and wipe its brands. |
+| Umbral | Nightfall | Your next spell this turn is final. Nobody can answer it. |
 
 ## Omens
 
@@ -107,23 +140,25 @@ Arcana are skill cards in the same deck, two copies of each. **Rites** work at o
 | Mirror Skin | Seal, guard | When a hex harms you, half of it strikes the last weaver instead. |
 | Blood Bond | Rite, trick | Choose a rival. This round, whatever life the hex takes from you it takes from them too. |
 | Hush | Rite, trick | Break every rival's seal. Heal 2 for each one broken. |
+| Unravel | Rite, trick | Pull 2 strands out of the hex and strip its brands. |
+| Doom Bell | Rite, trick | The hex jumps 2 strands closer to the end, up to the 6th. |
 
 ## Races
 
 | Race | Boon | Flaw |
 |---|---|---|
-| Emberkin | Start with 2 more life. Fire cards have +2 power. | Water harms you for 1 more. |
-| Tidefolk | Hold 6 cards. | Start with 3 less life. Air harms you for 2 more. |
-| Stoneborn | Spells harm you for 1 less. | Start with 2 less life. You can never swap a card. |
-| Galewing | Shift cards match any hex. | Start with 9 less life. |
-| Dawnsworn | Start with 3 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
+| Emberkin | Start with 4 more life. Fire cards have +2 power. | Water harms you for 1 more. |
+| Tidefolk | Hold 6 cards. | Start with 4 less life. Air harms you for 2 more. |
+| Stoneborn | Spells harm you for 1 less. | You can never swap a card. |
+| Galewing | Shift cards match any hex. | Start with 8 less life. |
+| Dawnsworn | Start with 1 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
 | Umbral | Heal 1 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
 
 ## When the hex lands
 
 Work through it in this order:
 
-1. Work out each target's number: omen first, then race.
+1. Work out each target's number: omen first, then race, then guard.
 2. Seals answer. If several could steal or spoil the same healing, the last weaver's goes first, then clockwise. One seal answers one player's healing, starting with the biggest.
 3. Mirror Skin splits the harm, then Blood Bond copies what is left.
 4. Everyone gains or loses life. You cannot heal above your starting life. Being healed by a hex also puts out Burn.
@@ -136,12 +171,14 @@ If you are knocked out, you stay as a ghost. At the start of every round, before
 
 ## The storm
 
-From round 6, opening spells start 1 higher, and 1 higher again each round after that. Games end before they drag.
+From round 4, opening spells start 1 higher, and 1 higher again each round after that. Games end before they drag.
 
 ## Playing well
 
 - **Not being the target is not the same as being safe.** Look at who weaves after you.
 - **Harm can be a gift.** If a big hex is aimed at you, Invert keeps the number and turns it into your healing.
+- **Guard with what you can't use.** A strong card that doesn't match is still a shield.
+- **Leave the wounded alone, or finish them.** At half life they get an extra card and their power.
 - **Quench early, fuel late.** A small hex is cheap to ignore. A big one has to be answered.
 - **An unexplained seal changes the table.** Rivals who suspect Stolen Grace stop healing themselves.
 - **Watch the omens.** A ward makes you a safe target for a Shift, and an exposure doubles as a healing bonus.

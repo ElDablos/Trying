@@ -512,11 +512,22 @@ function judge(land, recap) {
 // ---------- other screens
 const SWITCH = { en: 'Lietuviškai', lt: 'In English' };   // each in the language it leads to
 function switchLang() { setup.lang = lang === 'lt' ? 'en' : 'lt'; setLang(setup.lang); document.documentElement.lang = lang; store.set('setup', setup); }
+// The Android app downloads and installs the update, and reports here how far it is.
+let updating = ['', 0];
+const updateText = () => ({
+  checking: T('Looking for an update'), loading: T('Downloading {0}%', updating[1]), latest: T('You have the latest version'),
+  allow: T('Allow Hexwake to install updates, then come back'), installing: T('Installing. The game will close, then open it again'), failed: T("That didn't work. Try again"),
+})[updating[0]] || T('Get the latest version');
+window.hexwakeUpdate = (state, percent) => {
+  const was = updating[0]; updating = [state, percent];
+  if (screen !== 'home') return;
+  if (state === 'failed' || was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
+};
 function home() {
   epoch++; lesson = -1; screen = 'home'; s = null;
   const g = store.get('game', null), ok = g && g.s.v === 3, taught = store.get('taught', false);
   app.innerHTML = `<div class="page home">${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p>
-    ${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : ''}${taught || ok ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">${T('New game')}</button>${taught || ok ? `<button class="btn" data-do="teach">${T('Lessons')}</button>` : ''}<button class="btn" data-do="cards">${T('See every card')}</button><button class="btn" data-do="rules">${T('Rulebook')}</button><div class="foot"><button data-do="lang" lang="${lang === 'lt' ? 'en' : 'lt'}">${SWITCH[lang]}</button>${VERSION ? `<a href="${LATEST}">${T('Get the latest version')}</a><small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div></div>`;
+    ${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : ''}${taught || ok ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">${T('New game')}</button>${taught || ok ? `<button class="btn" data-do="teach">${T('Lessons')}</button>` : ''}<button class="btn" data-do="cards">${T('See every card')}</button><button class="btn" data-do="rules">${T('Rulebook')}</button><div class="foot"><button data-do="lang" lang="${lang === 'lt' ? 'en' : 'lt'}">${SWITCH[lang]}</button>${VERSION ? `${window.HexwakeApp ? `<button id="update" data-do="update" aria-live="polite">${updateText()}</button>` : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div></div>`;
 }
 function showSetup() {
   epoch++; screen = 'setup'; s = null;
@@ -574,6 +585,7 @@ const DO = {
   dir(d) { if (sel !== null) perform(act(sel, { dir: +d.dir })); },
   pass() { perform({ type: 'pass' }); },
   swap() { if (canSwap()) perform({ type: 'pass', swap: sel }); },
+  update() { window.HexwakeApp?.update(); },
   zoom() { if (sel !== null) openSheet(bigCard(sel, E.isSpell(sel) ? E.powerOf(v.players[me], E.CARDS[sel]) : 0)); },
   guard() { if (sel !== null) perform({ type: 'pass', guard: sel }); },
   unaim() { aiming = false; render(); },

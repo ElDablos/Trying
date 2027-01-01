@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -15,10 +16,11 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.webkit.WebViewAssetLoader
 
-/** Hosts the game, which lives in assets/game and runs without a network connection. */
+/** Hosts the game, which lives in assets/game and runs without a network connection. Only [Updater] goes online. */
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
+    private lateinit var updater: Updater
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.textZoom = 100
+            settings.blockNetworkLoads = true   // the page itself stays offline
             isVerticalScrollBarEnabled = false
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
@@ -52,6 +55,11 @@ class MainActivity : Activity() {
                 }
             }
         }
+
+        updater = Updater(this) { state, percent ->
+            runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.hexwakeUpdate?.('$state', $percent)", null) }
+        }
+        web.addJavascriptInterface(Bridge(), "HexwakeApp")
 
         val root = FrameLayout(this).apply {
             setBackgroundColor(TABLE)
@@ -88,11 +96,19 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
+        updater.resume()
     }
 
     override fun onDestroy() {
+        updater.close()
         web.destroy()
         super.onDestroy()
+    }
+
+    /** What the page may ask of the app. */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun update() = runOnUiThread { updater.start() }
     }
 
     private companion object {

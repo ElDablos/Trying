@@ -28,8 +28,9 @@
     // Superellipse. o: n squareness, rot radians, on: only paint over this part id, tone: flat tone, sep: false to skip the inner line
     e(cx, cy, rx, ry, R, o = {}) {
       const { w, h, d, m } = this, n = o.n || 2.2, co = Math.cos(o.rot || 0), si = Math.sin(o.rot || 0), M = Math.max(rx, ry) + 2, id = o.on || ++this.part, sep = !o.on && o.sep !== false;
-      const x0 = Math.max(0, Math.floor(cx - M)), x1 = Math.min(w - 1, Math.ceil(cx + M)), y0 = Math.max(0, Math.floor(cy - M)), y1 = Math.min(h - 1, Math.ceil(cy + M));
-      const inside = (x, y, g) => { const a = x - cx, b = y - cy, u = (a * co + b * si) / (rx + g), v = (-a * si + b * co) / (ry + g); return Math.abs(u) ** n + Math.abs(v) ** n <= 1; };
+      const X = o.rot ? M : rx + 2, Y = o.rot ? M : ry + 2, x0 = Math.max(0, Math.floor(cx - X)), x1 = Math.min(w - 1, Math.ceil(cx + X)), y0 = Math.max(0, Math.floor(cy - Y)), y1 = Math.min(h - 1, Math.ceil(cy + Y));
+      // Most pixels are settled by the box around the shape or the plain ellipse inside it; only the rim needs the slow powers.
+      const inside = (x, y, g) => { const a = x - cx, b = y - cy, u = Math.abs((a * co + b * si) / (rx + g)), v = Math.abs((-a * si + b * co) / (ry + g)); return u > 1 || v > 1 ? false : n >= 2 && u * u + v * v < .9999 ? true : u ** n + v ** n <= 1; };
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const i = y * w + x;
         if (!inside(x, y, .2)) { if (sep && d[i] && m[i] !== id && inside(x, y, 1.1)) d[i] = R[1]; continue; }

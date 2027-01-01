@@ -1,6 +1,6 @@
 // The pet's mind: what it decides to do, how it learns words and tricks, and what it says.
 (() => {
-  const { clamp } = SIM, R = Math.random, any = a => a[Math.floor(R() * a.length)];
+  const { clamp } = SIM, R = Math.random, any = a => globalThis.VOICE ? VOICE.pick(a) : a[Math.floor(R() * a.length)];
   const T = DATA.TRICKS, N = T.length;
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9à-ÿ' ]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -67,7 +67,7 @@
       if (lo('cuddly') && ctx.room === 'living') U.read = .8; if (lo('energy')) U.nod += .7; if (hi('greedy') && ctx.room === 'kitchen' && ctx.snack) U.sneak = 2;
     }
     if (p.stage !== 'baby' && !p.sick && !p.brat) U.naughty = mischief(S, ctx.room)[1];
-    if (p.stage === 'elder') { U.sit += 1; U.dance *= .4; U.jump = 0; } if (p.sick && !SIM.mild(p)) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll', 'sweep', 'mud', 'flex', 'sneak']) U[k] = (U[k] || 0) * .2;
+    if (p.stage === 'elder') { U.sit += 1.4; U.dance *= .4; U.jump = U.spin = 0; U.chase *= .25; U.toy *= .3; U.nod += .5; U.look += .5; U.window += .4; U.walk *= .8; U.tail = 0; } if (p.sick && !SIM.mild(p)) for (const k of ['dance', 'jump', 'spin', 'walk', 'sing', 'draw', 'help', 'explore', 'dig', 'tail', 'topple', 'roll', 'sweep', 'mud', 'flex', 'sneak']) U[k] = (U[k] || 0) * .2;
     for (const k in U) if (U[k] > 0) U[k] *= Math.exp(clamp(B.habit[k] || 0, -1.6, .7)) * (ctx.fresh ? ctx.fresh(k) : 1);       // habits you praised or scolded
     if (ctx.last) U[ctx.last] = (U[ctx.last] || 0) * .3;
     let s = 0; for (const k in U) s += Math.max(0, U[k]) ** 1.4; let r = R() * s; for (const k in U) if ((r -= Math.max(0, U[k]) ** 1.4) <= 0) return k; return 'idle';
@@ -111,7 +111,7 @@
     ignore:  { child: ['La la la.'], teen: ['Not in the mood.'], adult: ['Maybe later.'], elder: ['In a minute.'] },
   };
   const BABBLE = { food: 'Nom?', sleep: 'Mimimi...', play: 'Bip! Bip!', love: 'Buh?', toilet: 'Eep!', brat: 'WAAA!', yum: 'Nyam!', fav: 'NYAAAM!', yuck: 'Pbbt!', full: 'Buh-uh.', scold: 'Wuh...', unfair: 'Wuh?!', confused: 'Buh?', mess: 'Hee.' };
-  function say(p, topic) { if (p.stage === 'baby') return BABBLE[topic] || any(['Bip!', 'Bubu!', 'Pip pip.', 'Hee!']); const l = LINES[topic] || LINES.happy; return any(l[p.stage] || l.adult); }
+  function say(p, topic) { if (p.stage === 'baby') return BABBLE[topic] || any(['Bip!', 'Bubu!', 'Pip pip.', 'Hee!']); const l = LINES[topic] || LINES.happy; const q = l[p.stage] || l.adult; return globalThis.VOICE ? VOICE.topic(LINES[topic] ? topic : 'happy', p.stage, q) : any(q); }
 
   // Something to say when nothing is wrong: memories, facts you told it, words it picked up.
   function musing(S) {
@@ -129,7 +129,7 @@
       tidy: [['I know exactly where everything is. It is on the floor.'], ['Somebody left a crumb. I have questions.', 'I straightened the rug. Twice.']], greedy: [['I am saving my appetite for something special.'], ['Is it second breakfast?', 'Do not count the cookies.']], brave: [['Was that a noise? I did not like that noise.', 'You go first.'], ['I would fight a goose. I would win.', 'Nothing scares me. Except Tuesdays.']] };
     if (big) for (const k in N) { const v = p.g[k]; if (v > 66 || v < 34) o.push(() => any(N[k][v > 66 ? 1 : 0])); }
     const w = SIM.weather(S.last); if (big && w.sky === 'rain') o.push(() => 'Rain! The garden is having a drink.'); if (w.sky === 'snow') o.push(() => big ? 'It is snowing. I would like to bite it.' : 'Snow!');
-    return any(o)();
+    let t; for (let i = 0; i < 7; i++) { t = any(o)(); if (!S.said?.includes(t)) break; } return t;   // something new, if there is anything
   }
   // A memory, said out loud. Null when there is nothing worth bringing up yet.
   function reminisce(S, now) {

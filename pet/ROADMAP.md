@@ -13,6 +13,7 @@
 | Growing up | Nine things it learns to do alone by doing them with you, shown with its stages and firsts on one page. Shows who it is becoming and why, and a height chart hangs in the bedroom |
 | Being left | Gentle (recommended): a neighbour takes it in before it comes to harm, and it forgives after three ordinary days. Classic: the real risk |
 | Mind | Understands and remembers plain facts you tell it, asks questions back; learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
+| Voice | Over 1,000 lines. Teenagers, grown-ups and elders each talk in their own way, and it remembers what it said, so it does not repeat itself |
 | Play | 5 minigames with 15 stars to earn, helpers and rising levels, hide and seek in ten places at home and seven in the village, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
 | World | 5 rooms, real day and night, seasons, weather, garden with 9 crops, 4 trips with postcards |
 | Firsts | A wobbly tooth you wiggle out, learning to ride a bike while you hold the saddle, a first letter, a breakfast it cooks for you. The bike stays in the garden |

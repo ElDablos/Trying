@@ -25,7 +25,7 @@
   const DUR = { tramp: 5.18, scribble: 6, bounce: 5.5, splash: 5, toss: 5, stomp: 5, sweep: 4.4, flex: 3, shy: 3.6, read: 4.6, sneeze: 1.7, faces: 4.2, juggle: 3.2, dig: 2.8, taste: 2.4, sway: 4, topple: 2.5, feet: 3.6, tail: 2.6, rasp: 1.4, nod: 6, idle: 4.2, sit: 7, look: 3.6, stretch: 1.8, spin: 1.8, jump: 1.8, celebrate: 2, dance: 4, roll: 2.4, sing: 3.4, flop: 3, wave: 1.8, eat: 1.7, refuse: 1.3, yuck: 1.4, cry: 2.6, sulk: 5, sad: 2.4, tantrum: 4, cross: 1.4, squirm: 2.6, love: 1.2, adore: 2, giggle: 1, dizzy: 2, yawn: 2.2, bored: 5, beg: 3, near: 3, scratch: 2, shiver: 3, babble: 1.6, window: 4.5, bath: .5, potty: 2.6, draw: 6, water: 1.8 };
   const setAct = (a, o = {}) => { if (!ACT[a]) a = 'idle'; Object.assign(A, { act: a, t: 0, d: o.d || DUR[a] || 2, then: o.then || null, tx: null, fxT: 0, fast: 0, busy: !!o.busy }); };
   // Walk (or run) somewhere, then do something.
-  const go = (x, a, o = {}) => { x = Math.max(26, Math.min(V.W - 26, x)); if (Math.abs(x - A.x) < 4) return setAct(a, o); Object.assign(A, { act: o.run ? 'run' : 'walk', t: 0, d: 99, tx: x, fast: o.fast || 0, busy: !!o.busy, then: () => setAct(a, o) }); };
+  const go = (x, a, o = {}) => { if (o.run && !o.fast && !o.busy && G.S.pet?.stage === 'elder') o = { ...o, run: false }; x = Math.max(26, Math.min(V.W - 26, x)); if (Math.abs(x - A.x) < 4) return setAct(a, o); Object.assign(A, { act: o.run ? 'run' : 'walk', t: 0, d: 99, tx: x, fast: o.fast || 0, busy: !!o.busy, then: () => setAct(a, o) }); };
   function update(dt, p, ctx) {
     A.t += dt; A.blink -= dt; if (A.blink < -.12) A.blink = 1.5 + R() * 4; A.lookT -= dt; if (A.lookT < 0) { A.lookT = 1 + R() * 3; A.look = R() < .5 ? [0, 0] : [Math.round(R() * 2 - 1), Math.round(R() * 2 - 1)]; }
     if (A.held) return;

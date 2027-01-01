@@ -29,7 +29,7 @@ new ResizeObserver(() => G.game || resize()).observe($('#hud'));   // the needs 
 addEventListener('resize', resize);
 
 // ---- speech bubble ----
-function talk(text, secs) { if (!text) return; text = FIRST.lisp(text); const b = $('#bubble'); b.innerHTML = '<div></div>'; b.firstChild.textContent = text; b.hidden = false; G.bub = G.t + (secs || 1.8 + text.length * .055); const p = G.S.pet; SND.voice(p, SIM.mood(p) < 35 ? 'sad' : 'talk', Math.min(6, 2 + text.length / 9 | 0)); }
+function talk(text, secs) { if (!text) return; VOICE.heard(text); text = FIRST.lisp(text); const b = $('#bubble'); b.innerHTML = '<div></div>'; b.firstChild.textContent = text; b.hidden = false; G.bub = G.t + (secs || 1.8 + text.length * .055); const p = G.S.pet; SND.voice(p, SIM.mood(p) < 35 ? 'sad' : 'talk', Math.min(6, 2 + text.length / 9 | 0)); }
 const hush = () => { $('#bubble').hidden = true; G.bub = 0; };
 function askJudge(what, secs = 9) { G.judge = { ...what, until: G.t + secs }; $('#judge').hidden = false; }
 const noJudge = () => { G.judge = null; $('#judge').hidden = true; };
@@ -71,7 +71,7 @@ function nextAct() {
   if (quiet && w && Math.random() < .4 && ['squirm', 'bored', 'yawn', 'scratch', 'shiver'].includes(act)) talk(BRAIN.say(p, { squirm: 'toilet', bored: 'play', yawn: 'sleep', scratch: 'wash', shiver: 'medicine' }[act]));
 }
 // It checks whether you are looking, and then does it anyway.
-const SMUG = { scribble: ['I make art!', ['The wall was boring.', 'It is called a mural.']], toss: ['Food fly!', ['Gravity test. For science.', 'The floor was hungry.']], splash: ['SPLASH!', ['The floor needed a bath too.', 'Tidal wave!']], bounce: ['Boing! Boing!', ['Beds are trampolines with a day job.', 'I can see the kitchen from up here.']], stomp: ['Stomp stomp!', ['The soil started it.', 'Making paths.']], rasp: ['Pbbbt!', ['Pbbbt! What are you going to do?', 'Pbbbt! No reason.']] };
+const SMUG = { scribble: ['I make art!', ['The wall was boring.', 'It is called a mural.', 'I am decorating. You are welcome.', 'It wanted to be drawn on.']], toss: ['Food fly!', ['Gravity test. For science.', 'The floor was hungry.']], splash: ['SPLASH!', ['The floor needed a bath too.', 'Tidal wave!']], bounce: ['Boing! Boing!', ['Beds are trampolines with a day job.', 'I can see the kitchen from up here.']], stomp: ['Stomp stomp!', ['The soil started it.', 'Making paths.', 'Somebody has to flatten it.']], rasp: ['Pbbbt!', ['Pbbbt! What are you going to do?', 'Pbbbt! No reason.']] };
 function naughty(k) {
   const S = G.S, p = S.pet, x = k === 'scribble' ? V.W * .4 : k === 'bounce' ? V.W * .36 : k === 'rasp' ? V.W / 2 : A.x + (Math.random() - .5) * 40, run = () => {
     if (!here()) return; const [kid, old] = SMUG[k]; talk(p.stage === 'child' ? kid : any(old)); askJudge({ act: 'bad-' + k, naughty: 1 }, 11); SND.voice(p, 'happy', 2); if (k === 'splash') p.clean = Math.min(100, p.clean + 4);
@@ -150,7 +150,7 @@ function heard(text) {
     if (r.act === 'near') ACTOR.go(V.W / 2, 'near', { run: true }); else if (r.act === 'toy') { G.ball = { x: V.W * .3, z: 60, vx: 30, vz: 0, live: true }; if (!['living', 'garden'].includes(G.room)) room('living'); ACTOR.setAct('jump', { d: .8 }); } else react(r.act === 'love' ? 'adore' : r.act);
   });
 }
-const any = a => a[Math.random() * a.length | 0];
+const any = a => VOICE.pick(a);
 
 // ---- garden watering ----
 function pourAt(i) { const S = G.S, r = WORLD.spot.plots?.[i]; if (!SIM.water(S, i)) return; if (r) G.pour = { x: r[0] + r[2] / 2, y: r[1], t: 0 }; fx('water'); buzz(15); changed(); }

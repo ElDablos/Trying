@@ -2,7 +2,7 @@
 // Also makes the furniture touchable, for you and for the pet.
 (() => {
   const R = Math.random, W = () => V.W, P = () => G.S.pet, baby = () => P().stage === 'baby', kid = () => baby() || P().stage === 'child';
-  const say = (b, k, o) => talk(baby() ? any([].concat(b)) : any([].concat(kid() ? k : o)));
+  const say = (b, k, o) => talk(VOICE.line(b, k, o));
   const cheer = (n = 5) => WORLD.puff('heart', A.x, V.ground - 50, n, { w: 34 });
   const M = { cur: null, wait: 22, last: '' };
   const LABEL = { hide: 'Hide and seek', five: 'High fives', hic: 'Curing hiccups', itch: 'Finding the itch', stare: 'Staring contests', gift: 'Little presents', bug: 'Butterfly watching', duet: 'Singing together', cook: 'Cooking together' };
@@ -82,7 +82,7 @@
     },
     hic: {
       w: () => .55, start(c) { c.next = .3; ACTOR.setAct('idle', { d: 99 }); },
-      step(c, dt) { if ((c.next -= dt) < 0) { c.next = 1.9 + R() * .8; if (!A.held && !A.z) { ACTOR.setAct('hic', { d: 99 }); talk('Hic!', .7); fx('pop'); } if (++c.hics === 3 || (c.hics ||= 1) === 3) UI.toast('love', 'Rub its tummy, or tap fast to say BOO.', 'Hiccups!'); } if (c.t > 45) { end(false); ACTOR.setAct('idle'); } },
+      step(c, dt) { if ((c.next -= dt) < 0) { c.next = 1.9 + R() * .8; if (!A.held && !A.z) { ACTOR.setAct('hic', { d: 99 }); talk('Hic!', .7); fx('pop'); } if (++c.hics === 3 || (c.hics ||= 1) === 3) UI.toast('love', 'Rub its tummy, or tap fast to say BOO.', 'Hiccups!'); } if (c.t > 26) { end(false); ACTOR.setAct('idle'); } },
       cure(c, boo) { end(true); hush(); react(boo ? 'dizzy' : 'adore', { d: 1.4, then: () => { react('love'); say('Bip!', 'All gone!', ['They stopped! You are a doctor now.', 'Cured. Nobody mention soup.']); } }); if (boo) { fx('hit'); buzz(50); } else fx('good'); cheer(5); },
       rub(c) { if (++c.n > 11) this.cure(c); }, tap(c, x, y, on) { if (!on) return false; c.boo = G.t - (c.bt || -9) < .6 ? (c.boo || 0) + 1 : 1; c.bt = G.t; fx('tap'); if (c.boo >= 4) { this.cure(c, true); return true; } return false; },
     },

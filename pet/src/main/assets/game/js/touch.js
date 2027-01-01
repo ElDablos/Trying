@@ -2,7 +2,7 @@
 // a gag: does something to the object (over = a short drawing on top of the room) and gives the pet something to do.
 (() => {
   const R = Math.random, W = () => V.W, F = () => V.floor, P = () => G.S.pet, C = ART.C, baby = () => P().stage === 'baby', kid = () => P().stage === 'child', at = WORLD.pb, INK = '#2a1a38';
-  const say = (b, k, o, s) => here() && talk(any([].concat(baby() ? b : kid() ? k : o)), s), dark = () => WORLD.skyAt(now()).dark > .5, wx = () => SIM.weather(now()).sky, puff = WORLD.puff;
+  const say = (b, k, o, s) => here() && talk(VOICE.line(b, k, o), s), dark = () => WORLD.skyAt(now()).dark > .5, wx = () => SIM.weather(now()).sky, puff = WORLD.puff;
   // ---- short drawings: k runs 0 to 1. back is behind the pet, front is over it. ----
   let O = []; const over = (d, draw, front, id) => { if (id) O = O.filter(o => o.id !== id); O.push({ t: 0, d, draw, front, id, room: front ? null : G.room }); };
   function paint(front, dt) { for (const o of O) if (!!o.front === !!front) { o.t += dt; if (o.t < o.d && (!o.room || o.room === G.room)) { cx.save(); o.draw(o.t / o.d, o.t); cx.restore(); } } O = O.filter(o => o.t < o.d && (!o.room || o.room === G.room)); }

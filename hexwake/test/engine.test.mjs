@@ -524,7 +524,6 @@ test('vows make you stronger, and never the boss weaker', () => {
 });
 test('souls: only winning pays, and harder wins pay more', () => {
   for (let k = 0; k < 7; k++) for (let n = 1; n < 6; n++) { const w = E.souls(k, n); assert.equal(E.souls(k, n, true), 2 * w); if (k) assert.ok(w > E.souls(k - 1, n)); if (n > 1) assert.ok(w > E.souls(k, n - 1)); }
-  assert.ok(E.gameSouls(2, 1) > E.gameSouls(0, 1) && E.gameSouls(0, 4) > E.gameSouls(0, 1));
   const s = duel(E.LAST), b = s.players[1]; assert.equal(E.wornDown(s), 0); b.life = 0; assert.ok(Math.abs(E.wornDown(s) - 2 / 3) < .01); b.risen = true; b.life = 0; assert.equal(E.wornDown(s), 1); b.life = 999; assert.equal(E.wornDown(s), 0);
 });
 test('every night is harder than the one before', () => {

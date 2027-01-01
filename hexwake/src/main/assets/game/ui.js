@@ -205,7 +205,7 @@ function peril() {
   const p = v.players[me], sp = v.spell, n = sp && p.alive ? -E.impact(v, sp, me) : 0;
   return Math.min(1, (E.stormBonus(v) ? .3 : 0) + (p.alive && E.awake(p) ? .35 : 0) + (n > 0 ? Math.min(.6, n / Math.max(1, p.life) * .8) : 0) + (E.living(v).length === 2 && v.players.length > 2 ? .2 : 0));
 }
-const embers = `<div class="embers">${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 9) % 97}%;animation-duration:${9 + i * 5 % 8}s;animation-delay:-${i * 2.3}s"></i>`).join('')}</div>`;
+const embers = `<div class="embers"><b></b><b></b><b></b>${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 9) % 97}%;animation-duration:${9 + i * 5 % 8}s;animation-delay:-${i * 2.3}s"></i>`).join('')}</div>`;
 // Who plays when, starting from whoever is playing now: first everyone who still has to answer the hex,
 // then the rest. Rooted players lose their turn, so they have no place in it.
 function queue() {
@@ -252,6 +252,7 @@ function render() {
   const moved = performance.now() - turnedAt < 420;   // the table may be drawn again before the cards have settled
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null, aimed = i => shown && shown.targets.includes(i) && v.players[i].alive ? shown.heal ? 'aided' : 'aimed' : '';
+  scene(s?.boss ? s.boss.k : -1); app.classList.remove('front');
   app.innerHTML = `<div class="table ${down ? 'waiting' : ''}">${embers}
     <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.toAnswer(v).length > 1 ? T(', lands in {0} passes', E.toAnswer(v).length) : T(', lands in 1 pass') : ''}${v.event >= 0 || v.coming >= 0 ? `<button class="ev ${v.event >= 0 ? 'on' : ''}" data-do="event">${v.event >= 0 ? E.EVENTS[v.event].name : T('Next round: {0}', E.EVENTS[v.coming].name)}</button>` : ''}</span><button data-do="log">${T('Log')}</button></div>
     <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${aimed(i)} ${((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life${digits(q.life)}">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
@@ -278,10 +279,12 @@ function beams() {
     const b = box(i); if (!b) return '';
     const mine = i === me, tx = mine ? x + (out ? -b.width * .3 : 0) : Math.min(Math.max(b.x + b.width / 2 - o.x + (out ? -b.width * .28 : 0), 14), o.width - 14), ty = mine ? b.y - o.y - 3 : b.bottom - o.y + (out ? 2 : 15);
     // It leaves from the edge of the hex, or from further in when the seat is right beside it.
-    const far = Math.hypot(tx - x, ty - y) || 1, k = Math.max(0, Math.min(1 / (Math.hypot((tx - x) / rx, (ty - y) / ry) || 1), 1 - 46 / far)), sx = x + (tx - x) * k, sy = y + (ty - y) * k;
-    if (out) return `<path d="M${tx} ${ty}L${sx} ${sy}" class="from"/>`;
+    const far = Math.hypot(tx - x, ty - y) || 1, k = Math.max(0, Math.min(1 / (Math.hypot((tx - x) / rx, (ty - y) / ry) || 1), 1 - (h.height < 130 ? 27 : 44) / far)), sx = x + (tx - x) * k, sy = y + (ty - y) * k;
+    if (out) return `<path d="M${tx} ${ty}L${sx} ${sy}" class="case thin"/><path d="M${tx} ${ty}L${sx} ${sy}" class="from"/>`;
     const a = Math.atan2(ty - sy, tx - sx), L = Math.min(20, Math.hypot(tx - sx, ty - sy) * .7), p = (r, t) => `${(tx - r * Math.cos(a) - t * Math.sin(a)).toFixed(1)} ${(ty - r * Math.sin(a) + t * Math.cos(a)).toFixed(1)}`;
-    return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)}L${p(L - 2, 0)}" class="shaft"/><path d="M${p(0, 0)}L${p(L, 11)}L${p(L, -11)}Z" class="tip"/>`;
+    // A dark casing keeps it clear of whatever lies behind, and light runs along it towards the target.
+    const d = `M${sx.toFixed(1)} ${sy.toFixed(1)}L${p(L - 3, 0)}`, tip = `M${p(-1, 0)}L${p(L + 3, 13)}L${p(L - 3, 0)}L${p(L + 3, -13)}Z`;
+    return `<path d="${d}" class="case"/><path d="${tip}" class="case tipc"/><path d="${d}" class="shaft"/><path d="${d}" class="run"/><path d="${tip}" class="tip"/>`;
   };
   el.style.setProperty('--a', hue);
   el.innerHTML = (sp.targets.includes(sp.last) ? '' : line(sp.last, true)) + sp.targets.map(i => line(i)).join('');
@@ -401,8 +404,8 @@ function medal(f, title = T('Achievement'), art = medalPic(f)) {
 // What lasts between campaign fights: souls gathered, vows sworn, hidden cards found, and how every boss has treated you.
 const soul = () => ({ gathered: 0, vows: E.VOWS.map(() => 0), lost: {}, best: {}, won: 0, found: [], secret: -1, ...store.get('soul', {}) });
 const keepSoul = x => store.set('soul', { ...soul(), ...x });
-const MEDAL = 5;   // souls for an achievement
-const allSouls = () => soul().gathered + MEDAL * medalsWon();
+const MEDAL = 5;   // souls for a campaign achievement. Nothing outside the campaign pays any.
+const allSouls = () => soul().gathered + MEDAL * F.FEATS.filter(f => f.g === 0 && book().done[f.id]).length;
 const spentSouls = () => soul().vows.reduce((n, r, k) => n + E.VOWS[k].cost.slice(0, r).reduce((a, b) => a + b, 0), 0);
 const purse = () => allSouls() - spentSouls();
 const beaten = (n, q = quest()) => n === 1 ? Math.min(7, q.beat) : q.nights?.[n] || 0;   // bosses beaten on night n
@@ -426,14 +429,16 @@ function catchUp() {
   const b = book(), q = store.get('quest', {}).beat || 0, w = record().wins;
   F.record(b, [...(q > 0 ? ['widow'] : []), ...(q > 3 ? ['crow'] : []), ...(q > 6 ? ['end'] : []), ...(w ? ['first', ['ten', w], ['fifty', w]] : [])]); store.set('feats', b);
   // Bosses and games won before there were souls are paid for too.
-  if (!store.get('soul', null)) { const n = Math.min(q, 7); keepSoul({ gathered: Array.from({ length: n }, (_, k) => E.souls(k, 1, true)).reduce((a, x) => a + x, 0) + Math.min(60, w * 3), won: n, found: n > E.CROWS ? [E.EYE] : [], secret: n > E.CROWS ? E.EYE : -1 }); }
+  if (!store.get('soul', null)) { const n = Math.min(q, 7); keepSoul({ gathered: Array.from({ length: n }, (_, k) => E.souls(k, 1, true)).reduce((a, x) => a + x, 0), apart: true, won: n, found: n > E.CROWS ? [E.EYE] : [], secret: n > E.CROWS ? E.EYE : -1 }); }
+  // Other achievements used to pay as well. What they paid stays yours.
+  if (!soul().apart) keepSoul({ apart: true, gathered: soul().gathered + MEDAL * F.FEATS.filter(f => f.g !== 0 && b.done[f.id]).length });
   tallySoul();
 }
 const medalsWon = () => Object.keys(book().done).length;
 function feats() {
   epoch++; s = null;
   const b = book(), n = medalsWon();
-  page('feats', `${head(T('Achievements'), `<span class="count">${n}/${F.FEATS.length}</span>`)}<i class="meter tall"><i style="width:${n / F.FEATS.length * 100}%"></i></i><p class="soft">${T('They count in games with one person at the table. Each one also pays {0} souls for the campaign.', MEDAL)}</p>
+  page('feats', `${head(T('Achievements'), `<span class="count">${n}/${F.FEATS.length}</span>`)}<i class="meter tall"><i style="width:${n / F.FEATS.length * 100}%"></i></i><p class="soft">${T('They count in games with one person at the table. Campaign achievements also pay {0} souls each.', MEDAL)}</p>
   ${F.GROUPS.map((g, k) => `<h3 class="group">${g}<small>${F.FEATS.filter(f => f.g === k && b.done[f.id]).length}/${F.FEATS.filter(f => f.g === k).length}</small></h3><div class="feats">${F.FEATS.filter(f => f.g === k).map(f => { const won = b.done[f.id], at = F.progress(b, f); return `<div class="feat ${won ? 'done' : ''}">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small>${f.goal && !won ? `<i class="meter"><i style="width:${at / f.goal * 100}%"></i></i>` : ''}</span><em>${won ? '✓' : f.goal ? `${at}/${f.goal}` : ''}</em></div>`; }).join('')}</div>`).join('')}`, 'feats-page');
 }
 
@@ -572,7 +577,7 @@ async function next() {
   if (s.phase === 'over') {
     // Only a game with one person at the table says anything about that person.
     if (s.boss) settleFight();
-    else if (humans().length === 1) { const r = record(), won = s.players[s.winner].human; run.pay = { n: won ? E.gameSouls(setup.level, s.players.length - 1) : 0 }; keepSoul({ gathered: soul().gathered + run.pay.n }); earned.push(...tallySoul().map(f => f.id)); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
+    else if (humans().length === 1) { const r = record(); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
     store.set('game', null); fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render(); results(); return;
   }
   const p = s.players[s.turn];
@@ -604,7 +609,7 @@ function payHTML() {
   const p = run.pay; if (!p) return '';
   const found = (run.found || []).map(k => `<div class="feat done dark">${secretPic(k)}<span><small>${T('Hidden card found')}</small><b>${E.SECRETS[k].name}</b><small>${E.SECRETS[k].text}</small></span></div>`).join('');
   const how = !s.boss || p.share === 1 ? '' : `<p>${T('You wore down {0}% of its strength.', Math.round(p.share * 100))}${p.closer ? ' <b>' + T('Closer than ever before.') + '</b>' : ''}</p><i class="meter tall"><i style="width:${p.share * 100}%"></i></i>`;
-  return `${how}${found ? `<div class="feats">${found}</div>` : ''}${p.n ? `<p class="souls">${SOUL}<b>+${p.n}</b> ${T('souls. You have {0} to spend on vows.', purse())}</p>` : s.boss ? `<p class="soft">${T('Only winning pays souls. Bosses you have beaten and games against bots pay too.')}</p>` : ''}`;
+  return `${how}${found ? `<div class="feats">${found}</div>` : ''}${p.n ? `<p class="souls">${SOUL}<b>+${p.n}</b> ${T('souls. You have {0} to spend on vows.', purse())}</p>` : s.boss ? `<p class="soft">${T('Only winning pays souls. You can beat the same boss again for more.')}</p>` : ''}`;
 }
 
 function start() {
@@ -714,9 +719,9 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Only winning pays souls now.</b> Tougher bosses, better bots and bigger tables pay more.',
-  '<b>A new riddle</b> for the first hidden card.',
-  '<b>Vows, hidden cards and five nights:</b> grow stronger in the campaign, and face harder bosses after Hexwake.',
+  '<b>A whole new cathedral,</b> and every boss has a hall of their own.',
+  '<b>Clearer arrows:</b> light runs along them to whoever the hex is aimed at.',
+  '<b>Progress stays in the campaign.</b> Other games pay no souls and play by the plain rules.',
 ];
 const ICON = {
   back: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -725,10 +730,14 @@ const ICON = {
   find: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 3.500a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15.800 15.800L21 21" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/></svg>',
 };
 // Every menu page: it slides in when you arrive, but stays put when something on it changes.
+// Every boss receives you in their own hall.
+function scene(k) { const url = k < 0 ? 'hall' : 'hall-' + k; if (app.dataset.hall !== url) { app.dataset.hall = url; app.style.backgroundImage = `url(art/${url}.webp)`; } }
 function page(name, html, cls = '') {
   const fresh = app.dataset.page !== name || screen !== name; app.dataset.page = name; screen = name; wasDown = true;
   if (fresh && name !== 'home') sfx('page', { vol: .6 });
   if (!s) Sound.scene('menu');
+  scene(-1);
+  app.classList.toggle('front', name === 'home');
   app.innerHTML = `<div class="page ${cls} ${fresh ? 'in' : ''}">${html}</div>`;
 }
 const head = (title, note = '', to = 'home') => `<div class="bar"><button class="round" data-do="${to}" aria-label="${T('Back')}">${ICON.back}</button><h2>${title}</h2>${note}</div>`;
@@ -762,13 +771,13 @@ function home() {
   epoch++; lesson = -1; s = null;
   const g = store.get('game', null), ok = g && g.s.v === 3, taught = store.get('taught', false), q = quest(), beat = Math.min(q.beat, 7);
   const tile = (to, name, text, art, cls = '') => `<button class="tile ${cls}" data-do="${to}">${art}<span><b>${name}</b><small>${text}</small></span></button>`, pic = n => `<img src="art/${n}.webp" alt="" draggable="false">`;
-  page('home', `<button class="round gear" data-do="settings" aria-label="${T('Settings')}">${ICON.gear}</button>
-    <header>${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p></header>
+  page('home', `${embers}<button class="round gear" data-do="settings" aria-label="${T('Settings')}">${ICON.gear}</button>
+    <header>${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p></header><i class="gap"></i>
     ${waiting ? updateButton('btn go') : ''}${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : taught ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}
     <nav class="tiles">${tile('setup', T('New game'), record().games ? recordText() : T('Two to five players, people or bots'), pic('fire-nova'))}
-    ${tile('quest', T('Campaign'), T('{0} of 7 bosses beaten', beat) + `<i class="meter"><i style="width:${beat / 7 * 100}%"></i></i>`, pic('boss-' + Math.min(beat, 6)))}
-    ${tile('feats', T('Achievements'), T('{0} of {1} earned', medalsWon(), F.FEATS.length) + `<i class="meter"><i style="width:${medalsWon() / F.FEATS.length * 100}%"></i></i>`, pic('arc-29'))}${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('twin-6'))}
-    ${taught || ok ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('light-judge')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('arc-18'), taught || ok ? '' : 'wide')}</nav>
+    ${tile('quest', T('Campaign'), T('{0} of 7 bosses beaten', beat) + `<i class="meter"><i style="width:${beat / 7 * 100}%"></i></i>`, pic('boss-' + Math.min(beat, 6)))}</nav>
+    <nav class="tiles small">${tile('feats', T('Achievements'), T('{0} of {1} earned', medalsWon(), F.FEATS.length) + `<i class="meter"><i style="width:${medalsWon() / F.FEATS.length * 100}%"></i></i>`, pic('arc-29'))}${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('twin-6'))}
+    ${taught || ok ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('light-judge')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('arc-18'))}</nav>
     <div class="foot">${VERSION ? `${waiting ? '' : window.HexwakeApp ? updateButton('') : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div>`, 'home');
   if (!looked) { looked = true; window.HexwakeApp?.look?.(); }
   // Once after each update, say what is new. Someone who has just installed the game has nothing to compare with.
@@ -811,7 +820,7 @@ function showQuest() {
   ${open > 1 ? `<div class="nights">${E.NIGHTS.slice(0, open).map((n, i) => `<button data-do="night" data-n="${i + 1}" aria-pressed="${i + 1 === night}">${n.name}</button>`).join('')}</div><p class="soft">${E.NIGHTS.slice(night > 1 ? 1 : 0, night).map(n => n.text).join(' ')}</p>` : ''}
   <div class="tiles two">${way('hero', 'race-' + q.race, T('Your hero'), r.name)}${q.beat ? way('charms', 'boss-' + Math.max(0, q.charm), T('Your charm'), q.charm < 0 ? T('Choose one') : [q.charm, two ? q.charm2 : -1].filter(c => c >= 0).map(c => E.CHARMS[c].name).join(', '), q.charm < 0) : way('charms', 'boss-0', T('Your charm'), T('Beat a boss to win one'))}
   ${way('vows', 'light-judge', T('Vows'), `${SOUL}${T('{0} souls', purse())}`, canSwear())}${way('secrets', 'twin-8', T('Hidden cards'), x.secret >= 0 ? E.SECRETS[x.secret].name : T('{0} of {1} found', x.found.length, E.SECRETS.length))}</div>
-  <h3>${T('Bosses')}</h3><div class="bosses">${E.BOSSES.map((b, k) => { const open = k <= beat, now = k === beat; return `<button data-do="boss" data-k="${k}" ${open ? '' : 'disabled'} class="${k < beat ? 'beaten' : now ? 'now' : ''}">${A.portrait('boss-' + k)}<span><b>${k + 1}. ${open ? b.name : T('Not yet')}</b><small>${k < beat ? T('Beaten') : open ? b.text : T('Beat the one before first.')}</small></span>${now ? `<em>${T('Fight')}</em>` : open ? ICON.next : ''}</button>`; }).join('')}</div>`, 'quest');
+  <h3>${T('Bosses')}</h3><div class="bosses">${E.BOSSES.map((b, k) => { const open = k <= beat, now = k === beat; return `<button data-do="boss" data-k="${k}" style="--hall:url(art/hall-${k}.webp)" ${open ? '' : 'disabled'} class="${k < beat ? 'beaten' : now ? 'now' : ''}">${A.portrait('boss-' + k)}<span><b>${k + 1}. ${open ? b.name : T('Not yet')}</b><small>${k < beat ? T('Beaten') : open ? b.text : T('Beat the one before first.')}</small></span>${now ? `<em>${T('Fight')}</em>` : open ? ICON.next : ''}</button>`; }).join('')}</div>`, 'quest');
 }
 function charms() {
   epoch++; s = null;
@@ -823,7 +832,7 @@ function charms() {
 function vows() {
   epoch++; s = null;
   const x = soul(), have = purse();
-  page('vows', `${head(T('Vows'), `<span class="count souls">${SOUL}${have}</span>`, 'quest')}<p>${T('Only winning pays souls: tougher bosses and better bots pay more, and so does every achievement. Vows make you stronger in the campaign for good. The bosses never get weaker.')}</p>
+  page('vows', `${head(T('Vows'), `<span class="count souls">${SOUL}${have}</span>`, 'quest')}<p>${T('Beating bosses and earning campaign achievements pays souls. Vows make you stronger for good, in the campaign only. The bosses never get weaker.')}</p>
   <div class="vows">${E.VOWS.map((w, k) => { const r = x.vows[k], top = r === w.cost.length, c = w.cost[r]; return `<div class="vow ${r ? 'sworn' : ''}"><img class="medal" src="art/${w.pic}.webp" alt=""><span><b>${w.name}</b><small>${w.text}</small><i class="pips" role="img" aria-label="${r}/${w.cost.length}">${w.cost.map((_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</i></span>${top ? '<em>✓</em>' : `<button class="btn ${c <= have ? 'go' : ''}" data-do="swear" data-k="${k}" ${c <= have ? '' : 'disabled'} aria-label="${w.name}, ${c}">${SOUL}${c}</button>`}</div>`; }).join('')}</div>
   ${x.vows.some(Boolean) ? `<button class="btn paper" data-do="unswear">${T('Take all souls back and choose again')}</button>` : ''}`, 'vows-page');
 }
@@ -835,7 +844,7 @@ function secrets() {
 }
 function bossSheet(k) {
   const q = quest(), x = soul(), night = Math.min(q.night, nightsOpen(q)), b = { ...E.BOSSES[k], ...E.foe(k, night) }, lost = x.lost[k] || 0, best = x.best[night + '-' + k];
-  openSheet(`<div class="who boss">${A.portrait('boss-' + k)}<div><h2>${b.name}</h2>${E.RACES[b.race].name}, ${T('{0} life', b.life)}</div></div><p><b>${T('Boss rule.')}</b> ${b.text}</p>${b.servants.length ? `<p>${b.servants.length > 1 ? T('Two servants fight at their side, with {0} life each. You start with {1} more life.', b.servant, b.extra) : T('One servant fights at their side, with {0} life. You start with {1} more life.', b.servant, b.extra)}</p>` : ''}${night > 1 ? `<p><b>${E.NIGHTS[night - 1].name}.</b> ${E.NIGHTS.slice(1, night).map(n => n.text).join(' ')}</p>` : ''}${q.beat > k ? '' : `<p class="evt"><b>${T('The prize: {0}.', E.CHARMS[k].name)}</b> ${E.CHARMS[k].text}</p>`}<p class="souls">${SOUL}${T('{0} souls for winning', E.souls(k, night, beaten(night, q) <= k))}</p>${lost ? `<p>${T('Fights lost here: {0}.', lost)}${best ? ' ' + T('At best you wore down {0}%.', Math.round(best * 100)) : ''}</p><p class="evt"><b>${T('Advice.')}</b> ${T(TIPS[k])}</p>` : ''}${carried(q, x).length ? `<p>${T('You carry {0}.', carried(q, x).join(', '))}</p>` : ''}${store.get('game', null) ? `<p>${T('This replaces your unfinished game.')}</p>` : ''}`, [[T('Fight'), 'go'], [T('Back')]]).then(i => { if (i === 0) fight(k, night); });
+  openSheet(`<i class="door" style="background-image:url(art/hall-${k}.webp)"></i><div class="who boss">${A.portrait('boss-' + k)}<div><h2>${b.name}</h2>${E.RACES[b.race].name}, ${T('{0} life', b.life)}</div></div><p><b>${T('Boss rule.')}</b> ${b.text}</p>${b.servants.length ? `<p>${b.servants.length > 1 ? T('Two servants fight at their side, with {0} life each. You start with {1} more life.', b.servant, b.extra) : T('One servant fights at their side, with {0} life. You start with {1} more life.', b.servant, b.extra)}</p>` : ''}${night > 1 ? `<p><b>${E.NIGHTS[night - 1].name}.</b> ${E.NIGHTS.slice(1, night).map(n => n.text).join(' ')}</p>` : ''}${q.beat > k ? '' : `<p class="evt"><b>${T('The prize: {0}.', E.CHARMS[k].name)}</b> ${E.CHARMS[k].text}</p>`}<p class="souls">${SOUL}${T('{0} souls for winning', E.souls(k, night, beaten(night, q) <= k))}</p>${lost ? `<p>${T('Fights lost here: {0}.', lost)}${best ? ' ' + T('At best you wore down {0}%.', Math.round(best * 100)) : ''}</p><p class="evt"><b>${T('Advice.')}</b> ${T(TIPS[k])}</p>` : ''}${carried(q, x).length ? `<p>${T('You carry {0}.', carried(q, x).join(', '))}</p>` : ''}${store.get('game', null) ? `<p>${T('This replaces your unfinished game.')}</p>` : ''}`, [[T('Fight'), 'go'], [T('Back')]]).then(i => { if (i === 0) fight(k, night); });
 }
 const carried = (q, x) => [q.charm >= 0 && E.CHARMS[q.charm].name, x.vows[E.OATH] && q.charm2 >= 0 && E.CHARMS[q.charm2].name, x.secret >= 0 && E.SECRETS[x.secret].name].filter(Boolean);
 function fight(k, night = 1) {

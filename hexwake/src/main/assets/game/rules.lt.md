@@ -284,9 +284,9 @@ Už kiekvieną įveiktą valdovą gauni **talismaną**. Į kiekvieną kovą gali
 
 ### Sielos ir įžadai
 
-Pergalė duoda **sielų**, pralaimėjimas neduoda nieko. Kuo vėlesnis valdovas, tuo daugiau sielų, o pirma pergalė prieš kiekvieną valdovą kiekvieną naktį duoda dvigubai. Tą patį valdovą gali įveikti dar kartą ir gauti daugiau. Kiekvienas pasiekimas duoda 5 sielas. Laimėtas žaidimas su botais duoda 3, 5 arba 8 sielas, žiūrint, kokie jie stiprūs, ir dar 2 už kiekvieną varžovą po pirmojo.
+Pergalė duoda **sielų**, pralaimėjimas neduoda nieko. Kuo vėlesnis valdovas, tuo daugiau sielų, o pirma pergalė prieš kiekvieną valdovą kiekvieną naktį duoda dvigubai. Tą patį valdovą gali įveikti dar kartą ir gauti daugiau. Kiekvienas kampanijos pasiekimas duoda 5 sielas.
 
-Už sielas duodi **įžadus**, kurie nuo tada sustiprina tave kiekvienoje kampanijos kovoje. Bet kada gali atsiimti visas sielas ir rinktis kitaip. Kituose žaidimuose įžadai neveikia, todėl jie lieka sąžiningi. Valdovai niekada nesilpnėja.
+Už sielas duodi **įžadus**, kurie nuo tada sustiprina tave kiekvienoje kampanijos kovoje. Bet kada gali atsiimti visas sielas ir rinktis kitaip. Įžadai, talismanai, slaptos kortos ir sielos priklauso tik kampanijai. Visuose kituose žaidimuose galioja paprastos taisyklės, todėl jie lieka sąžiningi. Valdovai niekada nesilpnėja.
 
 | Įžadas | Pakopos | Ką daro |
 |---|---|---|
@@ -325,7 +325,7 @@ Septynių kortų kaladėje nėra. Kiekviena laukia už savo mįslės, o rasi ją
 
 ## Pasiekimai
 
-Žaidime yra 41 pasiekimas: už kampaniją, gudrius ėjimus ir svarbius žingsnius. Jie skaičiuojami, kai prie stalo yra lygiai vienas žmogus, o kiti yra botai arba valdovai. Už kiekvieną gauni sielų kampanijai, o kitų žaidimų jie nekeičia.
+Žaidime yra 41 pasiekimas: už kampaniją, gudrius ėjimus ir svarbius žingsnius. Jie skaičiuojami, kai prie stalo yra lygiai vienas žmogus, o kiti yra botai arba valdovai. Už kampanijos pasiekimus dar gauni sielų. Kitų žaidimų jie nekeičia.
 
 ## Patarimai
 

@@ -288,8 +288,6 @@ export function wornDown(s) {
 }
 // Souls for beating a boss, double the first time on each night. Losing pays nothing.
 export const souls = (k, night, first) => Math.round((12 + 4 * k) * (first ? 2 : 1) * (1 + (night - 1) / 2));
-// And for winning any other game: more against better bots, and more at a bigger table.
-export const gameSouls = (level, rivals) => [3, 5, 8][level] + 2 * (rivals - 1);
 const ASH = 0, PEARL = 1, SHARD = 2, FEATHER = 3, TEAR = 4, NIGHT = 5, CROWNED = 6;
 // In the campaign the boss and the servants are on the same side.
 export const allies = (s, a, b) => !!s.boss && a !== b && a !== s.boss.hero && b !== s.boss.hero;

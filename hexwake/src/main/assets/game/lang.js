@@ -132,9 +132,9 @@ export const LT = {
   // achievements and the music room
   'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}',
   'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
-  '<b>Only winning pays souls now.</b> Tougher bosses, better bots and bigger tables pay more.': '<b>Sielų dabar duoda tik pergalės.</b> Stipresni valdovai, geresni botai ir didesnis stalas duoda daugiau.',
-  '<b>A new riddle</b> for the first hidden card.': '<b>Nauja mįslė</b> pirmajai slaptai kortai.',
-  '<b>Vows, hidden cards and five nights:</b> grow stronger in the campaign, and face harder bosses after Hexwake.': '<b>Įžadai, slaptos kortos ir penkios naktys:</b> stiprėk kampanijoje, o po Hexwake lauks dar sunkesni valdovai.',
+  '<b>A whole new cathedral,</b> and every boss has a hall of their own.': '<b>Visiškai nauja katedra,</b> o kiekvienas valdovas turi savo salę.',
+  '<b>Clearer arrows:</b> light runs along them to whoever the hex is aimed at.': '<b>Aiškesnės rodyklės:</b> jomis šviesa bėga link to, į ką taiko kerai.',
+  '<b>Progress stays in the campaign.</b> Other games pay no souls and play by the plain rules.': '<b>Pažanga lieka kampanijoje.</b> Kiti žaidimai sielų neduoda, o jų taisyklės paprastos.',
   // souls, vows, hidden cards and nights
   'Choose one': 'Pasirink', 'Beat a boss to win one': 'Įveik valdovą ir gausi', 'Every boss you beat for the first time leaves you a charm.': 'Kiekvienas pirmą kartą įveiktas valdovas palieka tau talismaną.',
   'Her Burn travels with the hex. Aim it back at her with a Bolt, and she is the one who burns.': 'Jos Nudegimas keliauja kartu su kerais. Nutaikyk juos strėle atgal į ją, ir degs ji pati.',
@@ -154,8 +154,8 @@ export const LT = {
   '{0} of {1} found': 'Rasta: {0} iš {1}',
   '{0} begins.': 'Prasideda {0}.',
   'You can carry two into a fight.': 'Į kovą gali neštis du.',
-  'Only winning pays souls: tougher bosses and better bots pay more, and so does every achievement. Vows make you stronger in the campaign for good. The bosses never get weaker.': 'Sielų duoda tik pergalės: stipresni valdovai ir botai duoda daugiau, duoda ir kiekvienas pasiekimas. Įžadai kampanijoje sustiprina tave visam laikui. Valdovai niekada nesilpnėja.',
-  'Only winning pays souls. Bosses you have beaten and games against bots pay too.': 'Sielų duoda tik pergalės. Jų gausi ir už jau įveiktus valdovus bei žaidimus su botais.',
+  'Beating bosses and earning campaign achievements pays souls. Vows make you stronger for good, in the campaign only. The bosses never get weaker.': 'Sielų gauni už įveiktus valdovus ir kampanijos pasiekimus. Įžadai sustiprina tave visam laikui, bet tik kampanijoje. Valdovai niekada nesilpnėja.',
+  'Only winning pays souls. You can beat the same boss again for more.': 'Sielų duoda tik pergalės. Tą patį valdovą gali įveikti dar kartą ir gauti daugiau.',
   'Take all souls back and choose again': 'Atsiimti visas sielas ir rinktis iš naujo',
   'Choose again?': 'Rinktis iš naujo?',
   'Every soul comes back. You lose nothing.': 'Visos sielos grįš. Nieko neprarasi.',
@@ -172,7 +172,7 @@ export const LT = {
   'Hidden card, once in a fight': 'Slapta korta, kartą per kovą',
   'Your turn continues afterwards.': 'Po to tavo ėjimas tęsiasi.',
   'Play it': 'Žaisti',
-  'They count in games with one person at the table. Each one also pays {0} souls for the campaign.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Už kiekvieną dar gauni sielų kampanijai: {0}.',
+  'They count in games with one person at the table. Campaign achievements also pay {0} souls each.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Už kiekvieną kampanijos pasiekimą dar gauni sielų: {0}.',
   '{0} souls': n => count(n, 'siela', 'sielos', 'sielų'), '{0} souls for winning': n => `Už pergalę: ${count(n, 'siela', 'sielos', 'sielų')}`,
   // menus
   'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',

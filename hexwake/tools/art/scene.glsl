@@ -1,5 +1,5 @@
 precision highp float;
-uniform vec2 res; uniform float el, two, form, seed, kind; // kind 0 spell, 1 relic (arcana), 2 hall, 3 portrait
+uniform vec2 res; uniform float el, two, form, seed, kind; // kind 0 spell, 1 relic (arcana), 3 portrait
 uniform sampler2D tex;   // relic / portrait height map: r = height, g = glow, b = mask
 uniform vec3 tint;
 #define PI 3.14159265
@@ -149,31 +149,8 @@ vec3 bust(vec2 uv,vec2 st){ vec3 D,M,H,C;pal(D,M,H,C); vec2 w=vec2(fbm(uv*1.6+se
  vec4 t=texture2D(tex,st); vec3 b=relief(st,uv,0.); float m=smoothstep(.3,.7,t.b);
  col=mix(col,b*mix(1.,.35,smoothstep(-.2,-1.1,uv.y)),m); col+=mix(H,C,smoothstep(.35,1.,t.g))*t.g*1.5; return col;}
 
-float arch(vec2 p,float w,float h){ p.x=abs(p.x); float top=length(p-vec2(-w,h))-2.*w; float body=max(p.x-w,p.y-h); return p.y<h?p.x-w:top;}
-vec3 hall(vec2 uv){ float y=uv.y; vec2 vp=vec2(0.,.30); vec3 col=vec3(.012,.014,.022);
- vec2 q=uv-vec2(0.,.70); float r=length(q),a=atan(q.y,q.x); float n=fbm(uv*vec2(6.,4.));
- // rose window
- float R=.37; float pet=abs(sin(a*6.)); float gl=smoothstep(R,R-.01,r); float lead=min(abs(r-.13),min(abs(r-.27),abs(r-R)));
- float sp=abs(sin(a*6.))*r; float tr=min(lead,min(sp*.22,abs(length(vec2(mod(a+PI/12.,PI/6.)-PI/12.,0.)*r*vec2(1.,1.)-vec2(0.,0.))-.052*smoothstep(.1,.4,r))));
- float hu=floor((a+PI)/(PI/6.))+floor(r/.134)*5.; vec3 gc=mix(vec3(.75,.05,.07),vec3(.12,.18,.55),step(.5,h1(vec2(hu,2.)))); gc=mix(gc,vec3(.95,.62,.22),step(.78,h1(vec2(hu,5.))));
- col+=gl*gc*(1.6+1.6*n)*smoothstep(.004,.013,tr);
- col+=vec3(.5,.10,.10)*.10/(r*r+.12)*(1.-gl)*(.5+n); col+=vec3(.05,.055,.08)*(1.-gl)*ridged(uv*vec2(8.,5.))*.5;
- // nave: nested pointed arches
- for(int i=0;i<6;i++){float fi=float(i),s=mix(.98,2.1,fi/5.); vec2 p=(uv-vp)/s; float d=arch(p+vec2(0.,.35),.47,.50); float m=smoothstep(-.004,.004,d);
-  float col1=abs(abs(p.x)-.53)-.045; float st=ridged(p*vec2(9.,3.)+fi*5.)*.5+n*.3; float edge=exp(-max(d,0.)*26.);
-  vec3 stn=mix(vec3(.05,.055,.075),vec3(.012,.013,.02),fi/5.)*(.6+st)+vec3(.55,.18,.13)*edge*mix(.30,.06,fi/5.)+vec3(.35,.4,.55)*exp(-abs(col1)*60.)*.07;
-  float mould=smoothstep(.012,.0,abs(d-.035))+smoothstep(.010,.0,abs(d-.075)); stn*=1.+mould*.9; col=mix(col,stn,m);}
- // light shafts and floor
- float sh=pow(fbm(vec2(a*7.,3.)),2.2)*smoothstep(2.4,.2,r)*smoothstep(.2,-.2,q.y); col+=vec3(.55,.22,.18)*sh*.42;
- float fl=smoothstep(-.95,-1.25,y); vec2 fp=vec2(uv.x/(-(y)-.6),1./(-(y)-.6)); float tile=max(smoothstep(.06,.0,abs(fract(fp.x*3.)-.5)*.6),smoothstep(.08,.0,abs(fract(fp.y*2.2)-.5)*.6));
- col=mix(col,vec3(.028,.024,.032)*(1.+n)+vec3(.35,.08,.07)*.16*exp(-abs(uv.x)*3.)-tile*.012,fl);
- for(int i=0;i<14;i++){float fi=float(i),s=mod(fi,2.)*2.-1.; vec2 c=vec2(s*(.5+.055*fi+.05*h1(vec2(fi,1.))),-.62-.055*fi+.06*h1(vec2(fi,8.))); vec2 g=(uv-c)*vec2(1.6,1.); float d2=dot(g,g);
-  col+=vec3(1.,.5,.16)*(.0011/(d2+.0006)*.45+.0045/(d2+.05)*.7); col+=vec3(.5,.45,.4)*smoothstep(.012,.008,abs(uv.x-c.x))*step(uv.y,c.y-.015)*smoothstep(c.y-.13,c.y-.12,uv.y)*.35;}
- col+=vec3(.10,.03,.04)*pow(fbm(uv*vec2(1.4,2.6)+4.),2.)*.8*smoothstep(-.2,-1.3,y);
- return col;}
-
 void main(){ vec2 st=gl_FragCoord.xy/res, uv=(gl_FragCoord.xy*2.-res)/res.x; vec3 c;
- if(kind<.5)c=spell(uv*vec2(.82)); else if(kind<1.5)c=relic(uv,st); else if(kind<2.5)c=hall(uv*vec2(.98)); else c=bust(uv,st);
+ if(kind<.5)c=spell(uv*vec2(.82)); else if(kind<1.5)c=relic(uv,st); else c=bust(uv,st);
  c=max(c,0.); c=c/(1.+c*.38); c=pow(c,vec3(.80)); 
  float lum=dot(c,vec3(.3,.55,.15)); c=mix(vec3(lum),c,1.08);
  vec2 v=st-.5; c*=1.-dot(v,v)*(kind<2.5&&kind>1.5?.5:1.05); c+=(h1(gl_FragCoord.xy)-.5)*.022;

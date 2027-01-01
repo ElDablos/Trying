@@ -284,9 +284,9 @@ Every boss you beat gives you a **charm**. You can carry one charm into each fig
 
 ### Souls and vows
 
-Winning pays **souls**, losing pays nothing. The later the boss, the more souls, and the first win over each boss on each night pays double. You can beat a boss again for more. Every achievement pays 5 souls. Winning a game against bots pays 3, 5 or 8 souls, depending on how good they are, and 2 more for every rival after the first.
+Winning pays **souls**, losing pays nothing. The later the boss, the more souls, and the first win over each boss on each night pays double. You can beat a boss again for more. Every campaign achievement pays 5 souls.
 
-Souls buy **vows**, which make you stronger in every campaign fight from then on. You can take all your souls back at any time and choose differently. Vows do nothing in other games, so those stay fair. The bosses never get weaker.
+Souls buy **vows**, which make you stronger in every campaign fight from then on. You can take all your souls back at any time and choose differently. Vows, charms, hidden cards and souls belong to the campaign. Every other game plays by the plain rules, so it stays fair. The bosses never get weaker.
 
 | Vow | Ranks | What it does |
 |---|---|---|
@@ -325,7 +325,7 @@ Beat Hexwake and the next night begins: the same seven bosses, but harder. What 
 
 ## Achievements
 
-There are 41 achievements: for the campaign, for clever plays and for milestones. They count in games with exactly one person at the table, against bots or bosses. Each one pays souls for the campaign, and changes nothing in other games.
+There are 41 achievements: for the campaign, for clever plays and for milestones. They count in games with exactly one person at the table, against bots or bosses. Campaign achievements also pay souls. None of them changes anything in other games.
 
 ## Playing well
 

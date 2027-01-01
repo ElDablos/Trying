@@ -3,7 +3,7 @@
   const SCENES = [['living', 'Living room'], ['kitchen', 'Kitchen'], ['bath', 'Bathroom'], ['bedroom', 'Bedroom'], ['garden', 'Garden'], ['park', 'Pocket Park', 'w'], ['beach', 'Pixel Beach', 'w'], ['woods', 'Whisper Woods', 'w'], ['ruins', 'Star Ruins', 'w'], ['burst', 'Superstar'], ['space', 'Outer space'], ['love', 'Valentine']];
   const POSES = [['Wave', { arms: 'wave', eye: 'happy', mouth: 'open' }], ['Hooray', { arms: 'up', eye: 'happy', mouth: 'open' }], ['In love', { arms: 'hold', eye: 'love', mouth: 'cat', blush: 1 }], ['Cheeky', { arms: 'out', eye: 'happy', mouth: 'tongue', blush: 1 }], ['Sit nicely', { sit: 1, eye: 'open', mouth: 'smile', arms: 'down' }], ['Wow', { arms: 'up', eye: 'wide', mouth: 'o' }], ['Grumpy', { arms: 'hold', eye: 'angry', mouth: 'frown' }], ['Dizzy', { arms: 'out', eye: 'dizzy', mouth: 'flat' }], ['Fast asleep', { sit: 1, eye: 'closed', mouth: 'flat', arms: 'down' }]];
   const FRAMES = ['Polaroid', 'Hearts', 'Stars', 'Film', 'None'], N = 144, fit = (v, a, b) => Math.max(a, Math.min(b, +v || 0)), at = (l, i) => l[((+i || 0) % l.length + l.length) % l.length];
-  const crew = () => { const S = G.S, l = [null]; if (S.mate) l.push({ name: S.mate.name, species: S.mate.species, g: S.mate.g, stage: S.mate.stage }); for (const f of S.friends) l.push({ name: f.name, species: f.species, g: f.g }); return l; };
+  const crew = () => { const S = G.S, l = [null]; if (S.mate) l.push({ name: S.mate.name, species: S.mate.species, g: S.mate.g, stage: S.mate.stage, hat: SIM.mateWear(S) }); for (const f of S.friends) l.push({ name: f.name, species: f.species, g: f.g }); return l; };
 
   function backdrop(x, k, w, t) {
     if (w) return WALK.backdrop(x, k, t, N, N);

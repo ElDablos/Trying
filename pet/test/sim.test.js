@@ -219,3 +219,12 @@ test('stars: paid once, fifteen in all', () => {
   const S = start(), c = S.coins; assert.equal(SIM.star(S, 'catch', 0, 60), 2); assert.equal(S.coins, c + 30); assert.equal(SIM.star(S, 'catch', 60, 60), 0); assert.equal(SIM.star(S, 'catch', 60, 500), 1);
   for (const k in DATA.STARS) { assert.ok(DATA.STARS[k][0] < DATA.STARS[k][1] && DATA.STARS[k][1] < DATA.STARS[k][2]); S.best[k] = 999; } assert.equal(SIM.allStars(S), 15);
 });
+
+test('the housemate: wishes, lessons, chores, naps and borrowed hats', () => {
+  const S = start(12); S.pet.stage = 'child'; S.pet.age = 2 * SIM.DAY; SIM.doorstep(S); const m = SIM.moveIn(S, 0, 'Pea'); assert.ok(DATA.WANTS[SIM.mateDay(S).want]); assert.notEqual(SIM.mateDay(S).want, 'trick', 'too little');
+  const c = S.coins, w = m.today.want; assert.equal(SIM.mateJoy(S, w, 1).want, true); assert.equal(S.coins, c + 12); assert.equal(SIM.mateJoy(S, w, 1).want, false); for (let i = 0; i < 50; i++) SIM.mateJoy(S, 'fetch', 2); assert.ok(m.you <= 10, 'days, not minutes'); m.you = 19.5; m.today.n = 0; assert.equal(SIM.mateJoy(S, 'fetch', 2).gift, 30);
+  assert.equal(SIM.mateTeach(S, 'roll'), 'no'); assert.equal(SIM.mateHelp(S), null); m.stage = 'child'; assert.equal(SIM.mateTeach(S, 'roll'), 'try'); assert.equal(SIM.mateTeach(S, 'roll'), 'try'); assert.equal(SIM.mateTeach(S, 'roll'), 'tired'); m.today = null; assert.equal(SIM.mateTeach(S, 'roll'), 'learned'); assert.deepEqual(SIM.mateKnows(S), ['roll']);
+  assert.ok(SIM.mateHelp(S).text.includes('coins')); assert.equal(SIM.mateHelp(S), null, 'once a day'); m.stage = 'adult'; m.today = null; S.pet.poops = [.1, .5]; assert.match(SIM.mateHelp(S).text, /cleaned/); assert.equal(S.pet.poops.length, 0);
+  assert.equal(SIM.mateWear(S), null); m.wear = { hat: 'party', face: 'gone' }; assert.deepEqual(SIM.mateWear(S), ['party']); S.pet.asleep = false; m.stage = 'adult'; assert.equal(SIM.mateNaps(S), false); S.pet.asleep = true; S.light = false; assert.equal(SIM.mateNaps(S), true);
+  m.today = { k: 'x', want: 'nonsense' }; assert.ok(SIM.mateDay(S).want !== 'nonsense'); m.stage = 'baby'; assert.equal(SIM.mateNext(m).stage, 'child'); assert.equal(S.use.nest, 'basket');
+});

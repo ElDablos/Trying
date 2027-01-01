@@ -15,7 +15,7 @@
 | Make | 23 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 31 keepsakes, trophies, family tree and breeding |
 | Events | 6 special days, meteor nights, weekly birthdays, three wishes and a present each day |
-| Friends | A housemate with its own character, friend codes, playdates, pairing |
+| Friends | A housemate with its own character, bed, wishes, games, tricks, outfits and daily chores, friend codes, playdates, pairing |
 | Phone | Notifications, home-screen widget, step counting, shake, speech, backup codes |
 
 ## To check on a real phone
@@ -31,6 +31,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Hearing you | Talk, then the microphone | Waiting |
 | Backup | Settings, Back up, Send it | Waiting |
 | Beat Bop timing | Do taps feel in time? | Waiting |
+| Housemate | Press its button. Play Fetch and Which box?, buy it a bed, see where it sleeps at night | Waiting |
 | Minigames | Play each one. Are the stars too easy or too hard to reach? Can you read all the words? | Waiting |
 | Big plans | Tell him "I have a test tomorrow". Does he ask about it the next day? | Waiting |
 | Mischief | Is it about the right amount? | Waiting |

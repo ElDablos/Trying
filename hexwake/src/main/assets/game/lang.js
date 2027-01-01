@@ -132,11 +132,9 @@ export const LT = {
   // achievements and the music room
   'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}',
   'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
-  '<b>Souls and vows:</b> every campaign fight now pays souls, even when you lose. Spend them on vows that make you stronger for good.': '<b>Sielos ir įžadai:</b> kiekviena kampanijos kova dabar duoda sielų, net jei pralaimi. Už jas duodi įžadus, kurie sustiprina visam laikui.',
-  '<b>Seven hidden cards,</b> each behind a riddle. Carry one into a boss fight and use it at the right moment.': '<b>Septynios slaptos kortos,</b> kiekviena už savo mįslės. Vieną gali neštis į kovą su valdovu ir panaudoti tinkamu metu.',
-  '<b>Five nights:</b> beat Hexwake, and the bosses come back harder, with more souls to win.': '<b>Penkios naktys:</b> įveik Hexwake, ir valdovai sugrįš stipresni, bet duos daugiau sielų.',
-  '<b>Ten new achievements,</b> and every achievement pays souls.': '<b>Dešimt naujų pasiekimų,</b> ir kiekvienas pasiekimas duoda sielų.',
-  '<b>Lost a fight?</b> You see how close you came, and the boss sheet gives you advice.': '<b>Pralaimėjai?</b> Pamatysi, kiek trūko, o prie valdovo rasi patarimą.',
+  '<b>Only winning pays souls now.</b> Tougher bosses, better bots and bigger tables pay more.': '<b>Sielų dabar duoda tik pergalės.</b> Stipresni valdovai, geresni botai ir didesnis stalas duoda daugiau.',
+  '<b>A new riddle</b> for the first hidden card.': '<b>Nauja mįslė</b> pirmajai slaptai kortai.',
+  '<b>Vows, hidden cards and five nights:</b> grow stronger in the campaign, and face harder bosses after Hexwake.': '<b>Įžadai, slaptos kortos ir penkios naktys:</b> stiprėk kampanijoje, o po Hexwake lauks dar sunkesni valdovai.',
   // souls, vows, hidden cards and nights
   'Choose one': 'Pasirink', 'Beat a boss to win one': 'Įveik valdovą ir gausi', 'Every boss you beat for the first time leaves you a charm.': 'Kiekvienas pirmą kartą įveiktas valdovas palieka tau talismaną.',
   'Her Burn travels with the hex. Aim it back at her with a Bolt, and she is the one who burns.': 'Jos Nudegimas keliauja kartu su kerais. Nutaikyk juos strėle atgal į ją, ir degs ji pati.',
@@ -156,7 +154,8 @@ export const LT = {
   '{0} of {1} found': 'Rasta: {0} iš {1}',
   '{0} begins.': 'Prasideda {0}.',
   'You can carry two into a fight.': 'Į kovą gali neštis du.',
-  'Every campaign fight pays souls, won or lost, and more the closer you came. Other games and achievements pay a few too. Vows make you stronger in the campaign for good. The bosses never get weaker.': 'Kiekviena kampanijos kova duoda sielų, laimėta ar ne. Kuo mažiau trūko, tuo daugiau. Šiek tiek jų duoda ir kiti žaidimai bei pasiekimai. Įžadai kampanijoje sustiprina tave visam laikui. Valdovai niekada nesilpnėja.',
+  'Only winning pays souls: tougher bosses and better bots pay more, and so does every achievement. Vows make you stronger in the campaign for good. The bosses never get weaker.': 'Sielų duoda tik pergalės: stipresni valdovai ir botai duoda daugiau, duoda ir kiekvienas pasiekimas. Įžadai kampanijoje sustiprina tave visam laikui. Valdovai niekada nesilpnėja.',
+  'Only winning pays souls. Bosses you have beaten and games against bots pay too.': 'Sielų duoda tik pergalės. Jų gausi ir už jau įveiktus valdovus bei žaidimus su botais.',
   'Take all souls back and choose again': 'Atsiimti visas sielas ir rinktis iš naujo',
   'Choose again?': 'Rinktis iš naujo?',
   'Every soul comes back. You lose nothing.': 'Visos sielos grįš. Nieko neprarasi.',
@@ -266,7 +265,7 @@ export function setLang(to) {
   const put = (id, o, k, lt) => { const e = english[id + k] ??= o[k]; o[k] = lang === 'lt' ? lt : e; };
   for (const [set, rows] of Object.entries(DATA)) rows.forEach((r, i) => { put(set + i, E[set][i], 'name', r[0]); if (r[1]) put(set + i, E[set][i], 'text', r[1]); });
   RACES.forEach((r, i) => ['name', 'boon', 'flaw'].forEach((k, n) => put('RACE' + i, E.RACES[i], k, r[n])));
-  E.SECRETS.forEach((c, i) => put('SECRET' + i, c, 'riddle', ['Krisk tris kartus. Žemė kai ką grąžins.', 'Leisk žvakei sudegti iki dešimties ir vis tiek laimėk.', 'Leisk valdovui tau smogti ir susižeisti į tavo odą arba dyglius.', 'Vienas didis smūgis valdovui, dvidešimt penkių stiprumo.', 'Pažadink, kas miega tavo kraujyje, ir įveik tuo valdovą.', 'Varnų karalius mato kiekvieną ranką. Atimk jo akį.', 'Kovoje su valdovu gesink kerus, kol iš jų nieko neliks.'][i]));
+  E.SECRETS.forEach((c, i) => put('SECRET' + i, c, 'riddle', ['Grįžk pas tą, kuris tave palaidojo, ir palaidok jį.', 'Leisk žvakei sudegti iki dešimties ir vis tiek laimėk.', 'Leisk valdovui tau smogti ir susižeisti į tavo odą arba dyglius.', 'Vienas didis smūgis valdovui, dvidešimt penkių stiprumo.', 'Pažadink, kas miega tavo kraujyje, ir įveik tuo valdovą.', 'Varnų karalius mato kiekvieną ranką. Atimk jo akį.', 'Kovoje su valdovu gesink kerus, kol iš jų nieko neliks.'][i]));
   F.FEATS.forEach((f, i) => ['name', 'text'].forEach((k, n) => put('FEAT' + i, f, k, FEATS[i][n])));
   F.GROUPS.forEach((g, i) => put('GROUP', F.GROUPS, i, ['Kampanija', 'Gudrūs ėjimai', 'Svarbūs žingsniai'][i]));
   SKILL.forEach((r, i) => ['name', 'text'].forEach((k, n) => put('LEVEL' + i, LEVELS[i], k, r[n])));

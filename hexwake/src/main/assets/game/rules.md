@@ -284,7 +284,7 @@ Every boss you beat gives you a **charm**. You can carry one charm into each fig
 
 ### Souls and vows
 
-Every campaign fight pays **souls**, even a lost one: the more of the boss you wore down, the more you get. Winning pays best, and the first win over each boss on each night pays double. Every achievement pays 5 souls, a game against bots 5 when you win it and 2 when you don't.
+Winning pays **souls**, losing pays nothing. The later the boss, the more souls, and the first win over each boss on each night pays double. You can beat a boss again for more. Every achievement pays 5 souls. Winning a game against bots pays 3, 5 or 8 souls, depending on how good they are, and 2 more for every rival after the first.
 
 Souls buy **vows**, which make you stronger in every campaign fight from then on. You can take all your souls back at any time and choose differently. Vows do nothing in other games, so those stay fair. The bosses never get weaker.
 

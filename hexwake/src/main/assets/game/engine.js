@@ -244,7 +244,7 @@ export const CHARMS = [
   { name: 'Night Veil', text: 'You start every round warded, never exposed.' },
   { name: 'Crown of Hexes', text: `You start with ${RULES.charmLife} more life.` },
 ];
-// Vows make you stronger for good, in the campaign only. They cost souls, which every fight pays, won or lost. One price for each rank.
+// Vows make you stronger for good, in the campaign only. They cost souls, which only winning pays. One price for each rank.
 export const VOWS = [
   { name: 'Stone Heart', pic: 'earth-swell', cost: [10, 15, 20, 30, 40], text: `You start with ${RULES.vowLife} more life for each rank.` },
   { name: 'Iron Vigil', pic: 'race-2', cost: [15, 30, 50], text: `You start every round with ${RULES.vowGuard} guard for each rank.` },
@@ -260,7 +260,7 @@ const wears = (p, k) => p.charm === k || p.charm2 === k;
 // Hidden cards: found by doing what the riddle asks, in the campaign. You carry one into a fight, beside your hand where nothing can
 // steal it. It works once in a fight and counts as your arcana for the round.
 export const SECRETS = [
-  { name: 'Grave Goods', pic: 'earth-trade', text: `Draw ${RULES.graveCards} extra cards.`, riddle: 'Fall three times. The ground gives something back.' },
+  { name: 'Grave Goods', pic: 'earth-trade', text: `Draw ${RULES.graveCards} extra cards.`, riddle: 'Go back to the one who buried you, and bury them.' },
   { name: 'Blood Debt', pic: 'fire-leech', text: 'Heal a third of all the life you have lost since the fight began.', riddle: 'Let your candle burn down to ten, and win all the same.' },
   { name: 'Black Mirror', pic: 'shadow-invert', needsHex: true, text: `Lose ${RULES.mirrorCost} life. The hex now aims only at whoever cast it.`, riddle: 'Let the boss strike you, and be cut by your skin or your thorns.' },
   { name: 'Black Mass', pic: 'shadow-nova', needsHex: true, text: 'Double the number of the hex, whoever it is aimed at.', riddle: 'One great blow on a boss, five and twenty strong.' },
@@ -286,8 +286,10 @@ export function wornDown(s) {
   const b = s.players[s.boss.seat], again = s.boss.k === LAST ? Math.ceil(b.max / 2) : 0;
   return Math.min(1, Math.max(0, 1 - (b.life + (again && !b.risen ? again : 0)) / (b.max + again)));
 }
-// Souls for a finished fight. Losing pays too, more the closer you came. The first win over a boss on each night pays double.
-export const souls = (k, night, won, share, first) => Math.round((won ? (12 + 4 * k) * (first ? 2 : 1) : 2 + (6 + 2 * k) * share) * (1 + (night - 1) / 2));
+// Souls for beating a boss, double the first time on each night. Losing pays nothing.
+export const souls = (k, night, first) => Math.round((12 + 4 * k) * (first ? 2 : 1) * (1 + (night - 1) / 2));
+// And for winning any other game: more against better bots, and more at a bigger table.
+export const gameSouls = (level, rivals) => [3, 5, 8][level] + 2 * (rivals - 1);
 const ASH = 0, PEARL = 1, SHARD = 2, FEATHER = 3, TEAR = 4, NIGHT = 5, CROWNED = 6;
 // In the campaign the boss and the servants are on the same side.
 export const allies = (s, a, b) => !!s.boss && a !== b && a !== s.boss.hero && b !== s.boss.hero;

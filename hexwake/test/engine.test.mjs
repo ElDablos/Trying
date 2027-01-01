@@ -522,8 +522,9 @@ test('vows make you stronger, and never the boss weaker', () => {
   assert.equal(me(E.newFight(0, { name: 'x', race: 4, charm: 1, charm2: 2 }, 5)).charm2, -1, 'two charms need the vow');
   for (const [n, life] of [[0, 0], [2, 12]]) { const s = duel(0, { vows: [0, 0, 0, 0, n, 0, 0] }); me(s).life = 3; hex(s, { last: 1, targets: [0], amt: 30 }); s.turn = 0; passAll(s); assert.equal(me(s).life, life); if (n) { me(s).life = 3; me(s).guard = me(s).burn = 0; hex(s, { last: 1, targets: [0], amt: 30 }); s.turn = 0; passAll(s); assert.equal(s.winner, 1, 'only once'); } }
 });
-test('souls: losing pays, coming closer pays more, winning most', () => {
-  for (let k = 0; k < 7; k++) for (let n = 1; n < 6; n++) { const a = [0, .5, 1].map(x => E.souls(k, n, false, x)), w = E.souls(k, n, true, 1), f = E.souls(k, n, true, 1, true); assert.ok(a[0] > 0 && a[1] > a[0] && a[2] > a[1] && w > a[2] && f > w); if (n > 1) assert.ok(w > E.souls(k, n - 1, true, 1)); }
+test('souls: only winning pays, and harder wins pay more', () => {
+  for (let k = 0; k < 7; k++) for (let n = 1; n < 6; n++) { const w = E.souls(k, n); assert.equal(E.souls(k, n, true), 2 * w); if (k) assert.ok(w > E.souls(k - 1, n)); if (n > 1) assert.ok(w > E.souls(k, n - 1)); }
+  assert.ok(E.gameSouls(2, 1) > E.gameSouls(0, 1) && E.gameSouls(0, 4) > E.gameSouls(0, 1));
   const s = duel(E.LAST), b = s.players[1]; assert.equal(E.wornDown(s), 0); b.life = 0; assert.ok(Math.abs(E.wornDown(s) - 2 / 3) < .01); b.risen = true; b.life = 0; assert.equal(E.wornDown(s), 1); b.life = 999; assert.equal(E.wornDown(s), 0);
 });
 test('every night is harder than the one before', () => {

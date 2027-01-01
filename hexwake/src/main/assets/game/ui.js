@@ -381,10 +381,10 @@ let run = {}, earned = [];
 const book = () => store.get('feats', { done: {}, got: {} });
 function award(before, a, ev) {
   if (lesson >= 0 || humans().length !== 1 || !s.players[me].human) return [];
-  const x = soul(), losses = Object.values(x.lost).reduce((n, y) => n + y, 0);
-  const found = F.discover(run, before, a, ev, s, me, { lost: losses }).filter(k => !x.found.includes(k));
+  const x = soul(), lost = s.boss ? x.lost[s.boss.k] || 0 : 0;
+  const found = F.discover(run, before, a, ev, s, me, { lost }).filter(k => !x.found.includes(k));
   if (found.length) { keepSoul({ found: [...x.found, ...found], secret: x.secret < 0 ? found[0] : x.secret }); (run.found ||= []).push(...found); }
-  const b = book(), got = F.watch(run, before, a, ev, s, me, { wins: record().wins + 1, level: level(), lost: s.boss ? x.lost[s.boss.k] || 0 : 0, fights: x.won + 1 });
+  const b = book(), got = F.watch(run, before, a, ev, s, me, { wins: record().wins + 1, level: level(), lost, fights: x.won + 1 });
   if (!got.length) return [];
   const fresh = F.record(b, got); store.set('feats', b); earned.push(...fresh.map(f => f.id));
   return s.phase === 'over' ? [] : fresh;   // the last ones are on the sheet with the result
@@ -415,7 +415,7 @@ function tallySoul() {
 // A fight is over: count it, pay for it, and remember how close it was.
 function settleFight() {
   const { k, hero, night = 1 } = s.boss, q = quest(), x = soul(), won = s.winner === hero, share = E.wornDown(s), had = beaten(night, q), first = won && had <= k, key = night + '-' + k;
-  const n = E.souls(k, night, won, share, first), was = x.best[key] || 0;
+  const n = won ? E.souls(k, night, first) : 0, was = x.best[key] || 0;
   if (won) store.set('quest', { ...q, ...(night === 1 ? { beat: Math.max(q.beat, k + 1) } : { nights: { ...q.nights, [night]: Math.max(had, k + 1) } }), fresh: first && night === 1, opened: first && k === E.LAST && night < E.NIGHTS.length ? night + 1 : 0 });
   keepSoul({ gathered: x.gathered + n, won: x.won + won, lost: won ? x.lost : { ...x.lost, [k]: (x.lost[k] || 0) + 1 }, best: won ? x.best : { ...x.best, [key]: Math.max(was, share) } });
   earned.push(...tallySoul().map(f => f.id));
@@ -426,7 +426,7 @@ function catchUp() {
   const b = book(), q = store.get('quest', {}).beat || 0, w = record().wins;
   F.record(b, [...(q > 0 ? ['widow'] : []), ...(q > 3 ? ['crow'] : []), ...(q > 6 ? ['end'] : []), ...(w ? ['first', ['ten', w], ['fifty', w]] : [])]); store.set('feats', b);
   // Bosses and games won before there were souls are paid for too.
-  if (!store.get('soul', null)) { const n = Math.min(q, 7); keepSoul({ gathered: Array.from({ length: n }, (_, k) => E.souls(k, 1, true, 1, true)).reduce((a, x) => a + x, 0) + Math.min(60, w * 3), won: n, found: n > E.CROWS ? [E.EYE] : [], secret: n > E.CROWS ? E.EYE : -1 }); }
+  if (!store.get('soul', null)) { const n = Math.min(q, 7); keepSoul({ gathered: Array.from({ length: n }, (_, k) => E.souls(k, 1, true)).reduce((a, x) => a + x, 0) + Math.min(60, w * 3), won: n, found: n > E.CROWS ? [E.EYE] : [], secret: n > E.CROWS ? E.EYE : -1 }); }
   tallySoul();
 }
 const medalsWon = () => Object.keys(book().done).length;
@@ -572,7 +572,7 @@ async function next() {
   if (s.phase === 'over') {
     // Only a game with one person at the table says anything about that person.
     if (s.boss) settleFight();
-    else if (humans().length === 1) { const r = record(), won = s.players[s.winner].human; run.pay = { n: won ? 5 : 2 }; keepSoul({ gathered: soul().gathered + run.pay.n }); earned.push(...tallySoul().map(f => f.id)); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
+    else if (humans().length === 1) { const r = record(), won = s.players[s.winner].human; run.pay = { n: won ? E.gameSouls(setup.level, s.players.length - 1) : 0 }; keepSoul({ gathered: soul().gathered + run.pay.n }); earned.push(...tallySoul().map(f => f.id)); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
     store.set('game', null); fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render(); results(); return;
   }
   const p = s.players[s.turn];
@@ -604,7 +604,7 @@ function payHTML() {
   const p = run.pay; if (!p) return '';
   const found = (run.found || []).map(k => `<div class="feat done dark">${secretPic(k)}<span><small>${T('Hidden card found')}</small><b>${E.SECRETS[k].name}</b><small>${E.SECRETS[k].text}</small></span></div>`).join('');
   const how = !s.boss || p.share === 1 ? '' : `<p>${T('You wore down {0}% of its strength.', Math.round(p.share * 100))}${p.closer ? ' <b>' + T('Closer than ever before.') + '</b>' : ''}</p><i class="meter tall"><i style="width:${p.share * 100}%"></i></i>`;
-  return `${how}${found ? `<div class="feats">${found}</div>` : ''}<p class="souls">${SOUL}<b>+${p.n}</b> ${T('souls. You have {0} to spend on vows.', purse())}</p>`;
+  return `${how}${found ? `<div class="feats">${found}</div>` : ''}${p.n ? `<p class="souls">${SOUL}<b>+${p.n}</b> ${T('souls. You have {0} to spend on vows.', purse())}</p>` : s.boss ? `<p class="soft">${T('Only winning pays souls. Bosses you have beaten and games against bots pay too.')}</p>` : ''}`;
 }
 
 function start() {
@@ -714,11 +714,9 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Souls and vows:</b> every campaign fight now pays souls, even when you lose. Spend them on vows that make you stronger for good.',
-  '<b>Seven hidden cards,</b> each behind a riddle. Carry one into a boss fight and use it at the right moment.',
-  '<b>Five nights:</b> beat Hexwake, and the bosses come back harder, with more souls to win.',
-  '<b>Ten new achievements,</b> and every achievement pays souls.',
-  '<b>Lost a fight?</b> You see how close you came, and the boss sheet gives you advice.',
+  '<b>Only winning pays souls now.</b> Tougher bosses, better bots and bigger tables pay more.',
+  '<b>A new riddle</b> for the first hidden card.',
+  '<b>Vows, hidden cards and five nights:</b> grow stronger in the campaign, and face harder bosses after Hexwake.',
 ];
 const ICON = {
   back: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -825,7 +823,7 @@ function charms() {
 function vows() {
   epoch++; s = null;
   const x = soul(), have = purse();
-  page('vows', `${head(T('Vows'), `<span class="count souls">${SOUL}${have}</span>`, 'quest')}<p>${T('Every campaign fight pays souls, won or lost, and more the closer you came. Other games and achievements pay a few too. Vows make you stronger in the campaign for good. The bosses never get weaker.')}</p>
+  page('vows', `${head(T('Vows'), `<span class="count souls">${SOUL}${have}</span>`, 'quest')}<p>${T('Only winning pays souls: tougher bosses and better bots pay more, and so does every achievement. Vows make you stronger in the campaign for good. The bosses never get weaker.')}</p>
   <div class="vows">${E.VOWS.map((w, k) => { const r = x.vows[k], top = r === w.cost.length, c = w.cost[r]; return `<div class="vow ${r ? 'sworn' : ''}"><img class="medal" src="art/${w.pic}.webp" alt=""><span><b>${w.name}</b><small>${w.text}</small><i class="pips" role="img" aria-label="${r}/${w.cost.length}">${w.cost.map((_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</i></span>${top ? '<em>✓</em>' : `<button class="btn ${c <= have ? 'go' : ''}" data-do="swear" data-k="${k}" ${c <= have ? '' : 'disabled'} aria-label="${w.name}, ${c}">${SOUL}${c}</button>`}</div>`; }).join('')}</div>
   ${x.vows.some(Boolean) ? `<button class="btn paper" data-do="unswear">${T('Take all souls back and choose again')}</button>` : ''}`, 'vows-page');
 }
@@ -837,7 +835,7 @@ function secrets() {
 }
 function bossSheet(k) {
   const q = quest(), x = soul(), night = Math.min(q.night, nightsOpen(q)), b = { ...E.BOSSES[k], ...E.foe(k, night) }, lost = x.lost[k] || 0, best = x.best[night + '-' + k];
-  openSheet(`<div class="who boss">${A.portrait('boss-' + k)}<div><h2>${b.name}</h2>${E.RACES[b.race].name}, ${T('{0} life', b.life)}</div></div><p><b>${T('Boss rule.')}</b> ${b.text}</p>${b.servants.length ? `<p>${b.servants.length > 1 ? T('Two servants fight at their side, with {0} life each. You start with {1} more life.', b.servant, b.extra) : T('One servant fights at their side, with {0} life. You start with {1} more life.', b.servant, b.extra)}</p>` : ''}${night > 1 ? `<p><b>${E.NIGHTS[night - 1].name}.</b> ${E.NIGHTS.slice(1, night).map(n => n.text).join(' ')}</p>` : ''}${q.beat > k ? '' : `<p class="evt"><b>${T('The prize: {0}.', E.CHARMS[k].name)}</b> ${E.CHARMS[k].text}</p>`}<p class="souls">${SOUL}${T('{0} souls for winning', E.souls(k, night, true, 1, beaten(night, q) <= k))}</p>${lost ? `<p>${T('Fights lost here: {0}.', lost)}${best ? ' ' + T('At best you wore down {0}%.', Math.round(best * 100)) : ''}</p><p class="evt"><b>${T('Advice.')}</b> ${T(TIPS[k])}</p>` : ''}${carried(q, x).length ? `<p>${T('You carry {0}.', carried(q, x).join(', '))}</p>` : ''}${store.get('game', null) ? `<p>${T('This replaces your unfinished game.')}</p>` : ''}`, [[T('Fight'), 'go'], [T('Back')]]).then(i => { if (i === 0) fight(k, night); });
+  openSheet(`<div class="who boss">${A.portrait('boss-' + k)}<div><h2>${b.name}</h2>${E.RACES[b.race].name}, ${T('{0} life', b.life)}</div></div><p><b>${T('Boss rule.')}</b> ${b.text}</p>${b.servants.length ? `<p>${b.servants.length > 1 ? T('Two servants fight at their side, with {0} life each. You start with {1} more life.', b.servant, b.extra) : T('One servant fights at their side, with {0} life. You start with {1} more life.', b.servant, b.extra)}</p>` : ''}${night > 1 ? `<p><b>${E.NIGHTS[night - 1].name}.</b> ${E.NIGHTS.slice(1, night).map(n => n.text).join(' ')}</p>` : ''}${q.beat > k ? '' : `<p class="evt"><b>${T('The prize: {0}.', E.CHARMS[k].name)}</b> ${E.CHARMS[k].text}</p>`}<p class="souls">${SOUL}${T('{0} souls for winning', E.souls(k, night, beaten(night, q) <= k))}</p>${lost ? `<p>${T('Fights lost here: {0}.', lost)}${best ? ' ' + T('At best you wore down {0}%.', Math.round(best * 100)) : ''}</p><p class="evt"><b>${T('Advice.')}</b> ${T(TIPS[k])}</p>` : ''}${carried(q, x).length ? `<p>${T('You carry {0}.', carried(q, x).join(', '))}</p>` : ''}${store.get('game', null) ? `<p>${T('This replaces your unfinished game.')}</p>` : ''}`, [[T('Fight'), 'go'], [T('Back')]]).then(i => { if (i === 0) fight(k, night); });
 }
 const carried = (q, x) => [q.charm >= 0 && E.CHARMS[q.charm].name, x.vows[E.OATH] && q.charm2 >= 0 && E.CHARMS[q.charm2].name, x.secret >= 0 && E.SECRETS[x.secret].name].filter(Boolean);
 function fight(k, night = 1) {

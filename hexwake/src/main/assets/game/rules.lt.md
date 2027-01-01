@@ -284,7 +284,7 @@ Už kiekvieną įveiktą valdovą gauni **talismaną**. Į kiekvieną kovą gali
 
 ### Sielos ir įžadai
 
-Kiekviena kampanijos kova duoda **sielų**, net pralaimėta: kuo daugiau valdovo jėgų įveikei, tuo daugiau jų gauni. Daugiausia duoda pergalė, o pirma pergalė prieš kiekvieną valdovą kiekvieną naktį duoda dvigubai. Kiekvienas pasiekimas duoda 5 sielas, žaidimas su botais 5, jei laimi, ir 2, jei ne.
+Pergalė duoda **sielų**, pralaimėjimas neduoda nieko. Kuo vėlesnis valdovas, tuo daugiau sielų, o pirma pergalė prieš kiekvieną valdovą kiekvieną naktį duoda dvigubai. Tą patį valdovą gali įveikti dar kartą ir gauti daugiau. Kiekvienas pasiekimas duoda 5 sielas. Laimėtas žaidimas su botais duoda 3, 5 arba 8 sielas, žiūrint, kokie jie stiprūs, ir dar 2 už kiekvieną varžovą po pirmojo.
 
 Už sielas duodi **įžadus**, kurie nuo tada sustiprina tave kiekvienoje kampanijos kovoje. Bet kada gali atsiimti visas sielas ir rinktis kitaip. Kituose žaidimuose įžadai neveikia, todėl jie lieka sąžiningi. Valdovai niekada nesilpnėja.
 

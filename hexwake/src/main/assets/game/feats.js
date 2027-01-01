@@ -105,13 +105,13 @@ export function watch(run, before, a, ev, s, me, { wins = 1, level = 0, lost = 0
   return out;
 }
 
-// Hidden cards found with this move: the deeds behind the riddles in E.SECRETS. Only boss fights count. `lost` is how many were lost before.
+// Hidden cards found with this move: the deeds behind the riddles in E.SECRETS. Only boss fights count. `lost` is how often this boss has beaten you.
 export function discover(run, before, a, ev, s, me, { lost = 0 } = {}) {
   const out = []; if (!s.boss) return out;
   const boss = s.boss.seat, now = s.players[me], won = s.phase === 'over' && s.winner === me, land = ev.find(e => e.t === 'land');
   if (now.alive && now.life <= 10) run.candle = true;
   if (before.turn === me && a.type === 'power') run.woke = true;
-  if (s.phase === 'over' && !won && lost >= 2) out.push(E.GOODS);
+  if (won && lost) out.push(E.GOODS);
   if (won && run.candle) out.push(E.DEBT);
   if (ev.some(e => e.t === 'seal' && e.p === me && [E.MIRROR, E.THORNS].includes(e.id) && e.victim === boss)) out.push(E.GLASS);
   if (land && !land.spell.heal && land.spell.last === me && land.hits.some(h => h.p === boss && h.n <= -25)) out.push(E.MASS);

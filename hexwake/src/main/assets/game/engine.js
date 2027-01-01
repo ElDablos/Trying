@@ -4,7 +4,7 @@
 export const RULES = {
   life: { 2: 40, 3: 45, 4: 50, 5: 55 },   // no upper limit on healing; bigger tables hit harder, so everyone starts tougher
   hand: 5,           // everyone draws back up to this at the end of their turn
-  swapCost: 2,       // life paid to swap a card when passing; the card is also shown
+  swapCost: 2,       // life paid to swap a card, once a round; the card is also shown
   openBonus: 3,      // an opening spell starts at card power + this
   neutralGain: 1,    // weaving in an unrelated element
   strands: 7,        // the 7th strand can't be answered
@@ -436,7 +436,7 @@ function startRound(s, ev) {
     const p = s.players[i];
     p.haunted = false;
     p.omen = { kind: j % 2 ? 'exposed' : 'warded', el: els[j] };
-    p.used = p.guarded = p.nightfall = p.haste = false; p.bond = -1; p.guard = 0; p.shield = -1; p.passed = 0;
+    p.used = p.swapped = p.guarded = p.nightfall = p.haste = false; p.bond = -1; p.guard = 0; p.shield = -1; p.passed = 0;
     p.rooted = p.rootNext; p.dazzled = p.dazzleNext; p.chill = Math.min(2, p.chillNext);
     p.rootNext = p.dazzleNext = false; p.chillNext = 0;
     if (s.eye >= 0 && rivals(s, i, s.eye)) p.dazzled = true;
@@ -659,6 +659,11 @@ export function blocked(s, id) {
   return '';
 }
 
+// Why the player whose turn it is can't swap a card, or '' if they can.
+export function swapBlocked(s) {
+  const p = s.players[s.turn];
+  return p.race === STONE ? 'stone' : p.swapped ? 'used' : p.life <= RULES.swapCost ? 'weak' : s.deck.length + s.discard.length + (s.ash || []).length ? '' : 'empty';
+}
 export function isLegal(s, a) {
   if (s.phase === 'over') return false;
   if (a.type === 'rest') return s.phase === 'haunt';
@@ -671,8 +676,9 @@ export function isLegal(s, a) {
     return a.target === undefined && (p.race !== TIDE || s.spell.targets.length < living(s).length);
   }
   if (a.type === 'secret') return (p.secret ?? -1) >= 0 && !p.told && !secretBlocked(s);
-  if (a.type === 'pass' && a.guard !== undefined) return a.swap === undefined && canGuard(s) && p.hand.includes(a.guard);
-  if (a.type === 'pass') return s.phase === 'weave' && (a.swap === undefined || (p.race !== STONE && p.life > RULES.swapCost && p.hand.includes(a.swap)));
+  if (a.type === 'pass' && a.guard !== undefined) return canGuard(s) && p.hand.includes(a.guard);
+  if (a.type === 'pass') return s.phase === 'weave';
+  if (a.type === 'swap') return !swapBlocked(s) && p.hand.includes(a.card);
   if (a.type === 'arcana') {
     const k = c && ARCANA[c.arcana];
     if (!k || !p.hand.includes(a.card) || blocked(s, a.card)) return false;
@@ -706,6 +712,12 @@ export function apply(s, a) {
   }
   if (a.type === 'arcana') { playArcana(s, i, a, ev); return ev; }   // your turn continues
   if (a.type === 'secret') { playSecret(s, i, ev); return ev; }
+  if (a.type === 'swap') {   // your turn continues, whatever you draw
+    p.swapped = true; p.life -= RULES.swapCost; p.hand.splice(p.hand.indexOf(a.card), 1);
+    draw(s, p); s.discard.push(a.card);   // in this order, or an empty deck could hand the same card back
+    ev.push({ t: 'swap', p: i, card: a.card, got: p.hand.at(-1), n: RULES.swapCost });
+    return ev;
+  }
   if (a.type === 'cast') {
     const c = CARDS[a.card], before = s.spell, rel = before ? relation(before, c) : 'open';
     s.spell = weave(s, i, a);
@@ -737,11 +749,10 @@ export function apply(s, a) {
     // 1: passed, out until the next round. 2: only missed a turn. 3: passed in the campaign, which only lasts until the
     // hex changes, or a boss with servants could weave on with nobody left to answer. Declining to change your own hex is not a pass.
     if (s.spell.last !== i) p.passed = s.boss ? 3 : 1;
-    if (a.swap !== undefined) { p.hand.splice(p.hand.indexOf(a.swap), 1); s.discard.push(a.swap); p.life -= RULES.swapCost; }
     if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); (s.ash ||= []).push(a.guard); stops = guardValue(p, a.guard); p.guard += stops; p.guarded = true; p.shield = a.guard; gains = raise(s, i); }
     p.nightfall = p.haste = false;
     refill(s, p);
-    ev.push({ t: 'pass', p: i, swap: a.swap, guard: a.guard, stops, ...gains });
+    ev.push({ t: 'pass', p: i, guard: a.guard, stops, ...gains });
     const due = s.toll >= 0 && (p.passed === 1 || p.passed === 3) && rivals(s, s.toll, i) ? Math.min(RULES.toll, p.life - 1) : 0;
     if (due) { p.life -= due; ev.push({ t: 'toll', p: i, n: due }); }
   }

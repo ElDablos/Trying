@@ -110,7 +110,7 @@ When you pass you may also do **one** of these:
 | Light | Holy shield | You are no longer exposed, and no brand of the hex touches you. |
 | Shadow | Hungry shield | You take 2 life from whoever cast the hex last. |
 
-- **Swap.** Throw away a card and draw a new one. It costs **2 life**, everyone sees the card, and you cannot do it with 2 life or less.
+- **Swap.** On your turn, throw away a card and draw a new one. It costs **2 life** and everyone sees the card you threw away, but your turn goes on, so you can play the new card at once. You can swap once a round, and not with 2 life or less.
 
 ### Who has done what
 
@@ -332,6 +332,20 @@ Beat Hexwake and the next night begins: the same seven bosses, but harder. What 
 | Night III | The boss starts every round with 2 more guard. |
 | Night IV | The boss holds 1 more card. |
 | Night V | The boss's spells are 1 stronger. |
+
+## Playing with friends
+
+Everyone can play on their own phone, for free and without an account. All of you need a connection and the same version of the game.
+
+1. One of you opens **Play with friends** and hosts a room. That gives a code of 5 letters and digits.
+2. The others type the code in, or are invited from the friends list. Up to 5 can sit at the table, and the host can fill seats with bots.
+3. The host picks the length and the extras, then deals the cards.
+
+- **Two at the table** play one on one, without the cards that move seats or need a third player. **Three or more** play with the whole deck. Bots count as players.
+- **Keep the game open.** The host's phone runs the game. If the host leaves for a moment, everybody waits.
+- **Lost the connection?** Open the game again and go back to the room. Meanwhile the host may let a bot play for you.
+- **Friends** are everyone you have shared a room with. An invitation only reaches somebody who has the game open.
+- Souls, vows, charms, hidden cards and achievements play no part here. Everyone starts equal.
 
 ## Achievements
 

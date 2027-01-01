@@ -13,7 +13,7 @@ set('charm', 200, [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [4, 0, [1, .1
 set('vow', 210, [[2, 2], [5, 3, [.35, .62, 1]], [0, 0, [1, .10, .10]], [4, 4], [3, 3], [4, 4, [.25, .95, .60]], [5, 5]]);
 set('secret', 220, [[2, 2, [.95, .72, .25]], [4, 0, [1, .06, .12]], [5, 5], [0, 0], [3, 4, [1, .62, .18]], [3, 3], [5, 1, [.38, .52, 1]]]);
 set('event', 230, [[5, 0], [1, 1], [3, 3], [4, 5, [.55, .60, .75]], [5, 2, [.70, .95, .20]], [0, 0], [4, 4], [3, 4], [5, 5]]);
-set('menu', 240, [[4, 4], [5, 5], [2, 0, [1, .62, .22]], [4, 5]]);
+set('menu', 240, [[4, 4], [5, 5], [2, 0, [1, .62, .22]], [4, 5], [5, 0, [1, .30, .16]]]);
 jobs.push({ name: 'logo', form: 250, place: 4, el: 0, own: [1, .13, .09], side: 0, seed: 9, cut: true }, { name: 'icon', form: 250, place: 4, el: 0, own: [1, .13, .09], side: 0, seed: 9 });
 const todo = jobs.filter(j => !process.argv[2] || new RegExp(process.argv[2]).test(j.name));
 const cards = readFileSync(new URL('cards.glsl', here), 'utf8'), a = cards.indexOf('float hero(vec3 p){'), z = cards.indexOf('float map(vec3 p){');

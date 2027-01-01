@@ -191,6 +191,8 @@ export function fizzle(el, hex, n) {
   motes(260, p.x, p.y, HEAL, 12, .8); if (n) number(420, p.x, p.y, '+' + n, true);
   return 1100;
 }
+// Life paid for something: a small dark burst where it is taken from.
+export function pay(at, n) { if (still()) return; const p = mid(at); burst(0, p.x, p.y, 5, 120); motes(60, p.x, p.y, 5, 10, .8); number(80, p.x, p.y, '-' + n, false); }
 // Arcana, hidden cards and seals: their own sigil, and what their kind does.
 const KIND = { heal: [HEAL, '#3dffa0'], guard: [1, '#7cc4ff'], antiheal: [5, '#ff2f5c'], trick: [5, '#b06cff'] };
 export function arcana(n, group, at, to) {

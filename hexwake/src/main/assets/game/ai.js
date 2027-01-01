@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, shieldsOf, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
+import { GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, shieldsOf, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave, swapBlocked } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -132,23 +132,23 @@ export function quickMove(s, noise = 1) {
     if (v > top) { top = v; best = a; }
   }
   best = rite || best;
-  return best.type === 'pass' && best.guard === undefined && stuck(s) ? swapMove(s) : best;
+  return best.type === 'pass' && best.guard === undefined && stuck(s) ? swapMove(s) || best : best;
 }
 
 // Swapping costs life, so only do it with a hand that can't answer and life to spare.
-const stuck = s => { const p = s.players[s.turn]; return p.life > p.max / 2 && !p.hand.some(id => matches(s, s.turn, id)) && rand(s) < 0.35; };
+const stuck = s => { const p = s.players[s.turn]; return p.life > p.max / 2 && !p.hand.some(id => matches(s, s.turn, id)) && rand(s) < 0.5; };
 
-// Pass and throw back the least useful card.
+// Throw back the least useful card. The turn goes on with the new one.
 function swapMove(s) {
+  if (swapBlocked(s)) return null;
   const p = s.players[s.turn];
-  if (p.race === 2 || p.life <= RULES.swapCost) return { type: 'pass' };
   let swap, low = Infinity;
   for (const id of p.hand) {
     const c = CARDS[id];
     const v = !isSpell(id) ? (c.arcana === HUSH ? 2 : 5) : powerOf(p, c) + (matches(s, s.turn, id) ? 3 : 0);
     if (v < low) { low = v; swap = id; }
   }
-  return { type: 'pass', swap };
+  return swap === undefined ? null : { type: 'swap', card: swap };
 }
 
 function copy(s) {
@@ -190,7 +190,7 @@ export function deepMove(s, samples = 40, closer = 0) {
   // Only the two best guards are worth thinking about.
   const all = legalActions(s), good = g => guardValue(s.players[me], g) + shieldWorth(s, me, g), guards = all.filter(a => a.guard !== undefined).sort((a, b) => good(b.guard) - good(a.guard)).slice(0, 2);
   const acts = [...all.filter(a => a.guard === undefined), ...guards];
-  if (s.phase === 'weave') { const w = swapMove(s); if (w.swap !== undefined) acts.push(w); }
+  if (s.phase === 'weave') { const w = swapMove(s); if (w) acts.push(w); }
   if (acts.length === 1) return acts[0];
   if (acts.length > 14) samples = Math.ceil(samples * 14 / acts.length);
   const sums = acts.map(() => 0), seed = (rand({ rng: s.rng ^ 0x5bd1e995 }) * 2 ** 31) | 0;

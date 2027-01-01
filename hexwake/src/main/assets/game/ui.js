@@ -4,6 +4,7 @@ import * as A from './art.js';
 import * as Sound from './audio.js';
 import * as F from './feats.js';
 import * as FX from './fx.js';
+import { create, tidyCode, CODE, SEATS, RELAYS } from './net.js';
 import { T, lang, setLang, spellName, describeLT } from './lang.js';
 
 const $ = q => document.querySelector(q), app = $('#app'), sheet = $('#sheet');
@@ -30,7 +31,9 @@ let lesson = -1;     // which lesson is on the table, or -1
 let busy = false, say = '', log = [], screen = 'home', epoch = 0, sheetDone = null, fast = false;
 // 0 quick, 1 relaxed, 2 every move waits for a tap
 const pace = () => { const k = setup.pace ?? (setup.quick ? 0 : 1); return lesson >= 0 ? Math.min(k, 1) : k; };
-const wait = ms => new Promise(r => setTimeout(r, fast ? 0 : pace() ? ms : ms * .45));
+const wait = ms => new Promise(r => setTimeout(r, fast ? 0 : (pace() ? ms : ms * .45) * (net && Net.count - at > 4 ? .3 : 1)));   // hurry when the others are well ahead
+let net = false, at = 0;   // playing with friends, and how many moves of that game have been shown here
+let born = -1;   // the card just drawn by a swap
 let stepping = null;   // set while a move waits for the player's tap
 const face = p => A.portrait(p.art || p.race);
 const level = () => s.boss ? E.foe(s.boss.k, s.boss.night).level : setup.level;
@@ -69,7 +72,7 @@ const brandsOf = c => [c.el, c.el2].filter(b => b !== undefined).map(b => `<b>${
 const typeOf = k => k.relic ? k.kind === 'seal' ? T('Relic seal, set face down') : T('Relic, works at once') : k.kind === 'seal' ? T('Seal, set face down') : T('Rite, works at once');
 function cardHTML(id, playable) {   // the small card in your hand
   const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], gem = spell ? GEM[c.el] : A.ARC_HUE[k.group];
-  return `<button class="card ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''}" data-card="${id}" style="--g:${gem};background-image:url(art/frame-s${spell ? '' : '-arc'}.webp),url(${A.cardImage(id)})" aria-label="${spell ? cardName(id) : k.name}">${spell
+  return `<button class="card ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''} ${born === id ? 'born' : ''}" data-card="${id}" style="--g:${gem};background-image:url(art/frame-s${spell ? '' : '-arc'}.webp),url(${A.cardImage(id)})" aria-label="${spell ? cardName(id) : k.name}">${spell
     ? `<span class="gem num">${E.powerOf(v.players[me], c)}</span><span class="gem el">${A.elemIcon(c.el, '#fff')}</span>${second(c)}<span class="ft">${E.FORMS[c.form].name}</span>`
     : `<span class="gem el">${A.arcIcon(c.arcana, '#fff')}</span><span class="ft two">${k.name}</span>`}</button>`;
 }
@@ -130,7 +133,7 @@ function foresee() {
 const resting = () => screen === 'table' && v.phase !== 'over' && !canAct() && !haunting();
 const act = (id, extra = {}) => ({ type: E.isSpell(id) ? 'cast' : 'arcana', card: id, ...extra });
 
-const canSwap = () => sel !== null && E.isLegal(s, { type: 'pass', swap: sel });
+const canSwap = () => sel !== null && E.isLegal(s, { type: 'swap', card: sel });
 
 function hint() {
   if (haunting()) return `<div>${T('<b>You are a ghost.</b> Tap a player to flip their omen, from warded to exposed or back.')}</div>`;
@@ -168,13 +171,22 @@ function preview() {
   else if (!needsTarget(sel) && c.form !== E.SHIFT) out += T(' for {0}', esc(who(sp.targets)));
   return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${out}.${s.spell && E.relation(s.spell, c) === 'fuel' ? ` <b>${spark.name}:</b> ${spark.text}` : ''}${sp.strands === E.finalStrand(s) ? T(' Final strand!') : ''}</span></div>`;
 }
+// Throw away the chosen card for a new one and play on. Stoneborn never can, so they never see the button.
+function swapButton(out) {
+  const why = E.swapBlocked(s); if (sel === null || why === 'stone' || why === 'empty') return;
+  out.push(`<button class="btn" data-do="swap" ${why ? 'disabled' : ''}><span>${T('Swap')}<small>${why === 'used' ? T('once a round') : T('for {0} life', E.RULES.swapCost)}</small></span></button>`);
+}
+// With friends at the table, the end can only be skipped to once it has been played.
+const canSkip = () => humans().every(p => !p.alive) && (!net || Net.over);
 function actions() {
   if (stepping) return `<button class="btn go" data-do="step">${T('Continue')}</button>`;
   if (v.phase === 'over') return `<button class="btn go" data-do="results">${T('See the result')}</button>`;
-  if (haunting()) return `<button class="btn paper" data-do="rest">${T('Rest this round')}</button>${humans().every(p => !p.alive) ? `<button class="btn" data-do="skip">${T('Skip to the end')}</button>` : ''}`;
-  if (humans().every(p => !p.alive)) return `<button class="btn" data-do="skip">${T('Skip to the end')}</button>`;
+  if (haunting()) return `<button class="btn paper" data-do="rest">${T('Rest this round')}</button>${canSkip() ? `<button class="btn" data-do="skip">${T('Skip to the end')}</button>` : ''}`;
+  if (canSkip()) return `<button class="btn" data-do="skip">${T('Skip to the end')}</button>`;
   if (!canAct()) {
-    const q = v.players[v.turn], text = v.landing ? T('The hex is landing') : q.alive && v.turn !== me ? T('{0} is thinking', esc(named(q.name))) : '', gone = v.landing ? 0 : v.players[me].passed;
+    const q = v.players[v.turn], text = v.landing ? T('The hex is landing') : v.turn === me ? '' : q.alive ? T('{0} is thinking', esc(named(q.name))) : v.phase === 'haunt' ? T('{0} is choosing', esc(named(q.name))) : '', gone = v.landing ? 0 : v.players[me].passed;
+    const odd = net && !v.landing && trouble1();
+    if (odd) return `<div class="waits">${face(q)}<span><b>${odd.text}</b></span></div>${odd.help ? `<button class="btn" data-do="standin">${T('Let a bot play')}</button>` : ''}`;
     return `<div class="waits">${text && !v.landing ? face(q) : ''}<span><b>${text}${text ? '<i class="dots"><i></i><i></i><i></i></i>' : ''}</b>${gone === 1 || gone === 3 ? `<small>${gone === 1 ? T('You are out until the next round') : T('You can answer again if the hex changes')}</small>` : ''}</span></div>`;
   }
   if (aiming) return `<button class="btn" data-do="unaim">${T('Never mind')}</button>`;
@@ -187,16 +199,18 @@ function actions() {
   }
   if (s.phase === 'weave') {
     if (sel !== null && E.canGuard(s, me)) out.push(`<button class="btn shieldbtn" data-do="guard"><span>${T('Guard {0}', E.guardValue(s.players[me], sel))}${E.isSpell(sel) ? `<small>${E.SHIELDS[E.CARDS[sel].el].short}</small>` : ''}</span></button>`);
-    if (canSwap()) out.push(`<button class="btn" data-do="swap">${T('Swap, {0} life', E.RULES.swapCost)}</button>`);
+    swapButton(out);
     out.push(   // always there, whatever is selected
       `<button class="btn paper" data-do="pass"><span>${T('Pass')}<small>${E.toAnswer(s).every(i => i === me || s.players[i].rooted) ? T('the hex lands') : s.boss ? T('for now') : T('for the round')}</small></span></button>`);
-  } else if (!out.length) out.push(`<button class="btn" disabled>${T('Choose a card')}</button>`);
+  } else { swapButton(out); if (!out.length) out.push(`<button class="btn" disabled>${T('Choose a card')}</button>`); }
   return out.join('');
 }
 
 // ---------- table
 let lastKey = '', wasDown = true, turnedAt = -1e4;
+let sameTurn = false;   // after a swap or an arcana it still is your turn, so nobody needs telling
 function yourTurn() {
+  if (sameTurn) return;
   sfx('turn'); buzz(18);
   $('.yours')?.remove();
   const d = document.createElement('div'); d.className = 'yours'; d.innerHTML = `<b>${humans().length > 1 ? esc(named(s.players[me].name)) : T('Your turn')}</b>`;
@@ -345,7 +359,8 @@ function describe(e) {   // one line for each event, used by the log and the res
       return `<b>${k.name}:</b> ${[`the hex flares ${E.RULES.flare} higher`, `${nm(e.p)} ${verb(e.p, 'heals', 'heal')} ${e.n}`, `${nm(e.p)} ${verb(e.p, 'gains', 'gain')} ${E.RULES.bulwark} guard`, `${V} ${verb(e.victim, 'loses', 'lose')} a card`, 'older brands are gone', `${e.n} life taken from ${V}`][e.el]}.`; }
     case 'power': return `<b>${P()} ${verb(e.p, 'awakens', 'awaken')}: ${E.POWERS[e.race].name}!</b> ${E.POWERS[e.race].text}${e.n ? ` ${P()} ${verb(e.p, 'heals', 'heal')} ${e.n}.` : ''}`;
     case 'pass': if (e.guard !== undefined) return `${P()} ${verb(e.p, 'guards', 'guard')} with ${cardName(e.guard)}: ${e.stops} blocked${e.healed ? `, ${e.healed} healed` : ''}${e.took ? `, ${e.took} life taken` : ''}.`;
-      return `${P()} ${verb(e.p, 'passes', 'pass')}${e.swap !== undefined ? `, ${verb(e.p, 'pays', 'pay')} ${E.RULES.swapCost} life and ${verb(e.p, 'throws', 'throw')} away ${cardName(e.swap)}` : ''}.`;
+      return `${P()} ${verb(e.p, 'passes', 'pass')}.`;
+    case 'swap': return `${P()} ${verb(e.p, 'pays', 'pay')} ${e.n} life, ${verb(e.p, 'throws', 'throw')} away ${cardName(e.card)} and ${verb(e.p, 'draws', 'draw')} a new card.`;
     case 'rooted': return `${P()} ${verb(e.p, 'is', 'are')} rooted and can't reply.`;
     case 'arcana': { const k = E.ARCANA[e.id];
       if (k.kind === 'seal') return `${P()} ${verb(e.p, 'sets', 'set')} a seal face down.`;
@@ -387,7 +402,7 @@ function showPlays() {
 let run = {}, earned = [];
 const book = () => store.get('feats', { done: {}, got: {} });
 function award(before, a, ev) {
-  if (lesson >= 0 || humans().length !== 1 || !s.players[me].human) return [];
+  if (lesson >= 0 || net || humans().length !== 1 || !s.players[me].human) return [];
   const x = soul(), lost = s.boss ? x.lost[s.boss.k] || 0 : 0;
   const found = F.discover(run, before, a, ev, s, me, { lost }).filter(k => !x.found.includes(k));
   if (found.length) { keepSoul({ found: [...x.found, ...found], secret: x.secret < 0 ? found[0] : x.secret }); (run.found ||= []).push(...found); }
@@ -465,7 +480,7 @@ const recordText = () => T('You have won {0} of {1}', record().wins, record().ga
 
 // ---------- game loop
 const clone = x => JSON.parse(JSON.stringify(x));
-function save() { if (lesson < 0) store.set('game', s && s.phase !== 'over' ? { s, me, tally, run, earned, plays, log: log.slice(-80), level: setup.level } : null); }
+function save() { if (lesson < 0 && !net) store.set('game', s && s.phase !== 'over' ? { s, me, tally, run, earned, plays, log: log.slice(-80), level: setup.level } : null); }
 
 // A guarding card turns into a shield in front of its owner.
 async function shield(i, id) {
@@ -480,11 +495,11 @@ async function shield(i, id) {
   FX.shield(E.CARDS[id].el ?? 1, seatBox(i) || b);
 }
 // The played card travels from its owner's seat to the hex.
-async function fly(from, id) {
+async function fly(from, id, note = '') {
   const a = $(`[data-seat="${from}"]`)?.getBoundingClientRect(), b = $('.hex')?.getBoundingClientRect();
   if (fast || !a || !b || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const box = document.createElement('div');
-  box.className = 'fly'; box.innerHTML = `<b class="whose">${esc(Nm(from))}</b>` + bigCard(id, E.isSpell(id) ? E.powerOf(s.players[from], E.CARDS[id]) : 0);
+  box.className = 'fly'; box.innerHTML = `<b class="whose">${esc(Nm(from))}${note && `<small>${note}</small>`}</b>` + bigCard(id, E.isSpell(id) ? E.powerOf(s.players[from], E.CARDS[id]) : 0);
   document.body.append(box); sfx('fly');
   const at = (q, k, o) => ({ transform: `translate(${q.x + q.width / 2 - 85}px,${q.y + q.height / 2 - 118}px) scale(${k})`, opacity: o });
   try { await box.animate([at(a, .3, .3), { ...at(b, 1.22, 1), offset: .2 }, { ...at(b, 1.28, 1), offset: .88 }, at(b, .8, 0)], { duration: pace() ? s.players[from].human ? 950 : 1900 : s.players[from].human ? 420 : 900, easing: 'ease-out' }).finished; } catch { /* skipped */ }
@@ -535,14 +550,20 @@ function show(e, a) {
   else if (e.t === 'secret') FX.arcana(A.SIGN.arcana, 'trick', hex, seat);
   else if (e.t === 'broken') seat && FX.arcana(A.SIGN.seal, 'antiheal', seat);
   else if (e.t === 'power') seat && setTimeout(FX.power, 250, E.RACES[e.race].el, seat);
+  else if (e.t === 'swap') seat && FX.pay(seat, e.n);
   else if (e.t === 'haunt') seat && seatBox(e.target) && FX.haunt(seat, seatBox(e.target));
 }
 
-async function perform(a) {
+async function perform(a, told = false) {
   if (!E.isLegal(s, a)) return;
+  if (net) {   // the same move on every phone: first it goes to the others, unless it came from them
+    if (!told) { playing = true; const ok = Net.play(at, a); playing = false; if (!ok) { const other = Net.act(at); if (other) perform(other, true); else render(); return; } }
+    at++;
+  }
   const my = epoch, before = clone(s);
-  busy = true; sel = null; aiming = false;
+  busy = true; sel = null; born = -1; aiming = false;
   const ev = E.apply(s, a);
+  sameTurn = ['swap', 'arcana', 'secret', 'power'].includes(a.type);
   count(ev);
   const won = award(before, a, ev);
   save();
@@ -566,20 +587,21 @@ async function perform(a) {
     if (line) log.push(line);
     if (e.t === 'round') plays = [];
     if (e.t === 'spark' || e.t === 'toll') continue;   // told together with its spell or pass
-    if (['cast', 'pass', 'rooted', 'arcana', 'secret', 'broken', 'haunt', 'power'].includes(e.t)) {
+    if (['cast', 'pass', 'rooted', 'arcana', 'secret', 'broken', 'haunt', 'power', 'swap'].includes(e.t)) {
       say = line;
       const sp = e.t === 'cast' ? ev.find(x => x.t === 'spark') : e.t === 'pass' && ev.find(x => x.t === 'toll');
       if (sp) say += ' ' + describe(sp);
-      if (e.p !== undefined && e.t !== 'broken') plays.push({ by: e.p, line: say, card: e.t === 'cast' ? e.card : e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite' ? a.card : undefined });
+      if (e.p !== undefined && e.t !== 'broken') plays.push({ by: e.p, line: say, card: e.t === 'cast' || e.t === 'swap' ? e.card : e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite' ? a.card : undefined });
       if (e.t === 'power') { sfx('power'); buzz(120); wakeUp(e); }
       if (e.t === 'secret') { sfx('arcana'); buzz(60); }
       if (e.t === 'pass') sfx(e.guard !== undefined ? 'guard' : 'pass');
       if (e.t === 'pass' && e.guard !== undefined) { await shield(e.p, e.guard); if (my !== epoch) return; }
       if (e.t === 'pass' && sp) sfx('toll', { at: .25, vol: .7 });
       if (e.t === 'broken') sfx('break'); if (e.t === 'haunt') sfx('haunt');
-      if (e.t === 'cast' || e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite') await fly(before.turn, a.card);
+      if (e.t === 'cast' || e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite' || e.t === 'swap') await fly(before.turn, a.card, e.t === 'swap' ? T('Thrown away') : '');
       if (my !== epoch) return;
       if (e.t === 'cast') sfx('cast-' + v.spell.el, { rate: 1 + .03 * (v.spell.strands - 1) });   // a little higher with every strand
+      if (e.t === 'swap') { sfx('deal', { vol: .7 }); born = e.p === me && s.players[me].human ? e.got : -1; if (born >= 0) sel = born; }   // the new card is picked up, so you see what it does
       if (e.t === 'arcana') sfx(E.ARCANA[e.id].kind === 'seal' ? 'seal' : e.id === E.BELL || e.id === E.TOLL ? 'toll' : 'arcana');
       render();
       if (!fast) show(e, a);
@@ -617,7 +639,7 @@ function resultSheet(land, recap, before) {
   const over = s.phase === 'over';
   if (!over) sfx(ev ? 'event' : 'round', { at: .9, vol: .7 });
   if (!over && E.stormBonus(s) && !E.stormBonus(before)) sfx('storm', { at: .3 });
-  return openSheet(`<h2>${sp ? T(sp.heal ? '{0} {1} healing lands' : '{0} {1} harm lands', sp.amt, E.ELEMENTS[sp.el].name) : T('The hex fizzles out')}</h2>${sp ? `<p>${T('Aimed at {0}.', esc(who(sp.targets)))}</p>` : ''}<ul>${rows}</ul>${notes.length ? `<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${over ? '' : eventHTML(ev ? describe(ev) : '')}`, [[lesson >= 0 ? T('Continue') : over ? T('See who won') : T('Next round'), 'go']]);
+  return brief(`<h2>${sp ? T(sp.heal ? '{0} {1} healing lands' : '{0} {1} harm lands', sp.amt, E.ELEMENTS[sp.el].name) : T('The hex fizzles out')}</h2>${sp ? `<p>${T('Aimed at {0}.', esc(who(sp.targets)))}</p>` : ''}<ul>${rows}</ul>${notes.length ? `<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${over ? '' : eventHTML(ev ? describe(ev) : '')}`, [[lesson >= 0 ? T('Continue') : over ? T('See who won') : T('Next round'), 'go']]);
 }
 
 async function next() {
@@ -625,13 +647,22 @@ async function next() {
   if (s.phase === 'over') {
     // Only a game with one person at the table says anything about that person.
     if (s.boss) settleFight();
+    else if (net) Net.settle(s.winner);
     else if (humans().length === 1) { const r = record(); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
-    store.set('game', null); fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render();
+    if (!net) store.set('game', null);
+    fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render();
     const won = s.boss ? s.winner === s.boss.hero : s.players[s.winner].human || !humans().length, at = seatBox(s.winner);
     if (at) { await wait(FX.finale(at, won, E.RACES[s.players[s.winner].race].el) * .8); if (my !== epoch) return; }
     results(); return;
   }
   const p = s.players[s.turn];
+  if (net) {
+    const known = Net.act(at);
+    if (p.human && !known) { render(); return; }
+    busy = true; render(); await wait(400); if (my !== epoch) return;
+    const a = known || await Net.next(at); if (my === epoch && a) perform(a, true);
+    return;
+  }
   if (lesson >= 0 && !p.human) { busy = true; render(); await wait(500); if (my === epoch) perform({ type: 'pass' }); return; }
   if (p.human) {
     if (s.turn !== me) {
@@ -651,8 +682,8 @@ function results() {
   const w = s.winner, r = E.RACES[s.players[w].race], best = a => a.indexOf(Math.max(...a)), h = tally?.hit;
   const line = (i, name, n) => `<li>${face(s.players[i])}<span>${esc(name)}</span><span class="num">${n}</span></li>`;
   const deeds = !tally ? '' : `<ul>${[['harm', T('Most harm')], ['heal', T('Most healing')]].map(([k, t]) => { const i = best(tally[k]); return tally[k][i] ? line(i, `${t}: ${Nm(i)}`, tally[k][i]) : ''; }).join('')}${h ? line(h.by, `${T('Hardest blow')}: ${Nm(h.by)} → ${Nm(h.p)}`, h.n) : ''}</ul>`;
-  openSheet(`<div class="who">${face(s.players[w])}<div><h2>${esc(Nm(w))} ${lang === 'lt' ? 'laimi' : verb(w, 'wins', 'win')}</h2>${s.round === 1 ? T('{0}, {1} life left after a single round', r.name, s.players[w].life) : T('{0}, {1} life left after {2} rounds', r.name, s.players[w].life, s.round)}</div></div>${deeds}${earned.length ? `<div class="feats">${F.FEATS.filter(f => earned.includes(f.id)).map(f => `<div class="feat done">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small></span><em>✓</em></div>`).join('')}</div>` : ''}${s.boss ? prize() : humans().length === 1 ? `<p>${recordText()}</p>` : ''}${payHTML()}`, s.boss ? s.winner === s.boss.hero ? [[T('Back to the campaign'), 'go']] : [[T('Try again'), 'go'], [canSwear() ? T('Swear a vow') : T('Vows')], [T('Back to the campaign')]] : [[T('Play again'), 'go'], [T('Change players')], [T('Home')]])
-    .then(i => i < 0 ? null : s.boss ? s.winner === s.boss.hero || i === 2 ? showQuest() : i ? vows() : fight(s.boss.k, s.boss.night) : i === 0 ? start() : i === 1 ? showSetup() : home());
+  openSheet(`<div class="who">${face(s.players[w])}<div><h2>${esc(Nm(w))} ${lang === 'lt' ? 'laimi' : verb(w, 'wins', 'win')}</h2>${s.round === 1 ? T('{0}, {1} life left after a single round', r.name, s.players[w].life) : T('{0}, {1} life left after {2} rounds', r.name, s.players[w].life, s.round)}</div></div>${deeds}${earned.length ? `<div class="feats">${F.FEATS.filter(f => earned.includes(f.id)).map(f => `<div class="feat done">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small></span><em>✓</em></div>`).join('')}</div>` : ''}${s.boss ? prize() : !net && humans().length === 1 ? `<p>${recordText()}</p>` : ''}${payHTML()}`, net ? [...(Net.host ? [[T('Play again'), 'go']] : []), [T('Back to the room'), Net.host ? '' : 'go'], [T('Leave the room')]] : s.boss ? s.winner === s.boss.hero ? [[T('Back to the campaign'), 'go']] : [[T('Try again'), 'go'], [canSwear() ? T('Swear a vow') : T('Vows')], [T('Back to the campaign')]] : [[T('Play again'), 'go'], [T('Change players')], [T('Home')]])
+    .then(i => i < 0 ? null : net ? (i + !Net.host === 0 ? Net.start() || showRoom() : i + !Net.host === 1 ? (Net.lobby(), showRoom()) : (Net.leave(), home())) : s.boss ? s.winner === s.boss.hero || i === 2 ? showQuest() : i ? vows() : fight(s.boss.k, s.boss.night) : i === 0 ? start() : i === 1 ? showSetup() : home());
 }
 
 const canSwear = () => soul().vows.some((r, k) => r < E.VOWS[k].cost.length && E.VOWS[k].cost[r] <= purse());
@@ -664,6 +695,7 @@ function payHTML() {
 }
 
 function start() {
+  if (Net.room) { alone(start); return; }
   epoch++; lesson = -1; fast = false; tally = null; run = {}; earned = []; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
   // Random seats draw from the races nobody picked, while there are any left.
   const left = E.shuffle({ rng: (Math.random() * 2 ** 31) | 0 }, E.RACES.map((_, k) => k).filter(k => !setup.seats.some(x => x.race === k)));
@@ -674,12 +706,16 @@ function start() {
   store.set('tune', (store.get('tune', -1) + 1) % 3); Sound.finale('start', 4.6);
   const fate = setup.seats.flatMap((x, i) => x.race < 0 ? [i] : []);
   if (!fate.length) { next(); return; }
+  drawn1(fate);
+}
+function drawn1(fate) {
   // Show what the draw gave before anyone has to act.
   busy = true; render();
-  openSheet(`<h2>${T('Fate has chosen')}</h2>${fate.map(i => { const p = s.players[i], r = E.RACES[p.race]; return `<div class="who">${face(p)}<div><b>${esc(Nm(i))}</b><br>${r.name}</div></div>${p.human ? `<p><b>${T('Boon.')}</b> ${r.boon} <b>${T('Flaw.')}</b> ${r.flaw} <b>${T('Power.')}</b> ${E.POWERS[p.race].text}</p>` : ''}`; }).join('')}`, [[T('Begin'), 'go']])
+  brief(`<h2>${T('Fate has chosen')}</h2>${fate.map(i => { const p = s.players[i], r = E.RACES[p.race]; return `<div class="who">${face(p)}<div><b>${esc(Nm(i))}</b><br>${r.name}</div></div>${p.human ? `<p><b>${T('Boon.')}</b> ${r.boon} <b>${T('Flaw.')}</b> ${r.flaw} <b>${T('Power.')}</b> ${E.POWERS[p.race].text}</p>` : ''}`; }).join('')}`, [[T('Begin'), 'go']])
     .then(i => { if (i < 0) return; busy = false; next(); });
 }
 function resume(g) {
+  if (Net.room) { alone(() => resume(g)); return; }
   epoch++; lesson = -1; fast = false; s = g.s; v = s; me = g.me; log = g.log; tally = g.tally || null; run = g.run || { arcana: true }; earned = g.earned || []; plays = g.plays || []; stepping = null; setup.level = g.level; say = ''; sel = null; busy = false; screen = 'table'; next();
 }
 
@@ -709,6 +745,7 @@ const LESSONS = [
     ok: (l, r) => r.some(e => e.t === 'fall' && e.p === 1), tip: 'Tap Immolate beside your life, use it, then pass.' },
 ];
 function teach(n) {
+  if (Net.room) { alone(() => teach(n)); return; }
   const L = LESSONS[n];
   epoch++; lesson = n; fast = false; log = []; say = ''; sel = null; busy = false; lastKey = ''; me = 0;
   s = E.newGame([{ name: 'You', race: 0, human: true }, { name: 'Moss', race: 1 }, { name: 'Kael', race: 3 }], 7 + n);
@@ -773,10 +810,10 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Every form strikes in its own way.</b> Lightning, comets, chains and pillars of light, in the colours of the element. Seals, arcana and powers have effects too.',
-  '<b>New art everywhere.</b> Races, bosses, charms, vows, categories and menus are redrawn, and every picture is sharper.',
-  '<b>A guard is now a sacrifice.</b> The card you guard with is destroyed, so choose it well.',
-  '<b>More polish.</b> Winning and losing have a moment of their own, the rulebook is illustrated, and a failed update says plainly what stopped it.',
+  '<b>Play with friends.</b> Host a room, send the code, and everyone plays on their own phone. Free, without an account.',
+  '<b>One on one or a full table.</b> Up to five at the table, friends and bots together. The deck changes to suit.',
+  '<b>Swap works properly.</b> It costs 2 life and works once a round, but your turn goes on with the new card.',
+  '<b>Friends list.</b> Everyone you share a room with is kept there. You see who has the game open and can invite them.',
 ];
 const ICON = {
   back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),
@@ -820,14 +857,16 @@ let playTune = null;
 const settings = () => openSheet(`<h2>${T('Settings')}</h2>${settingsHTML()}`);
 
 function home() {
-  epoch++; lesson = -1; s = null;
+  epoch++; lesson = -1; s = null; net = false;
   const g = store.get('game', null), ok = g && g.s.v === 3, taught = store.get('taught', false), q = quest(), beat = Math.min(q.beat, 7);
   const tile = (to, name, text, art, cls = '') => `<button class="tile ${cls}" data-do="${to}">${art}<span><b>${name}</b><small>${text}</small></span></button>`, pic = n => `<img src="art/${n}.webp" alt="" draggable="false">`;
   page('home', `${embers}<button class="round gear" data-do="settings" aria-label="${T('Settings')}">${ICON.gear}</button>
     <header>${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p></header><i class="gap"></i>
     ${waiting ? updateButton('btn go') : ''}${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : taught ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}
+    ${Net.room || Net.saved() ? `<button class="btn go" data-do="back">${T('Back to the room {0}', (Net.room || Net.saved().room).code)}</button>` : ''}
     <nav class="tiles">${tile('setup', T('New game'), record().games ? recordText() : T('Two to five players, people or bots'), pic('fire-nova'))}
-    ${tile('quest', T('Campaign'), T('{0} of 7 bosses beaten', beat) + `<i class="meter"><i style="width:${beat / 7 * 100}%"></i></i>`, pic('boss-' + Math.min(beat, 6)))}</nav>
+    ${tile('quest', T('Campaign'), T('{0} of 7 bosses beaten', beat) + `<i class="meter"><i style="width:${beat / 7 * 100}%"></i></i>`, pic('boss-' + Math.min(beat, 6)))}
+    ${tile('friends', T('Play with friends'), T('Everyone on their own phone'), pic('menu-4'), 'wide')}</nav>
     <nav class="tiles small">${tile('feats', T('Achievements'), T('{0} of {1} earned', medalsWon(), F.FEATS.length) + `<i class="meter"><i style="width:${medalsWon() / F.FEATS.length * 100}%"></i></i>`, pic('menu-0'))}${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('menu-1'))}
     ${taught || ok ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('menu-2')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('menu-3'))}</nav>
     <div class="foot">${VERSION ? `${waiting ? '' : window.HexwakeApp ? updateButton('') : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div>`, 'home');
@@ -900,6 +939,7 @@ function bossSheet(k) {
 }
 const carried = (q, x) => [q.charm >= 0 && E.CHARMS[q.charm].name, x.vows[E.OATH] && q.charm2 >= 0 && E.CHARMS[q.charm2].name, x.secret >= 0 && E.SECRETS[x.secret].name].filter(Boolean);
 function fight(k, night = 1) {
+  if (Net.room) { alone(() => fight(k, night)); return; }
   epoch++; lesson = -1; fast = false; tally = null; run = {}; earned = []; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
   const q = quest(), x = soul();
   s = E.newFight(k, { name: setup.seats.find(x => x.human)?.name.trim() || 'You', race: q.race, charm: q.charm, charm2: q.charm2, vows: x.vows, secret: x.secret, night, servant: T('Servant') }, (Math.random() * 2 ** 31) | 0);
@@ -1031,8 +1071,110 @@ function markdown(t) {   // just enough for rules.md
 
 function menu() {
   if (lesson >= 0) { openSheet(`<h2>${T('Paused')}</h2>`, [[T('Back to the lesson'), 'go'], [T('Leave the lessons')]]).then(i => { if (i === 1) home(); }); return; }
-  openSheet(`<h2>${T('Paused')}</h2>${settingsHTML()}`, [[T('Back to the game'), 'go'], [T('Rulebook')], [T('Save and leave')]]).then(i => { if (i === 1) rules('resume'); if (i === 2) home(); });
+  openSheet(`<h2>${T('Paused')}</h2>${settingsHTML()}`, [[T('Back to the game'), 'go'], [T('Rulebook')], [net ? T('Leave the room') : T('Save and leave')]]).then(i => { if (i === 1) rules('resume'); if (i === 2) net ? quit() : home(); });
 }
+
+// ---------- playing with friends: every phone holds the game, and net.js keeps them in step
+let playing = false, briefs = 0, lookedFor = 0;
+const Net = create({
+  store, version: VERSION || '', relays: new URLSearchParams(location.search).get('relay')?.split(',') || RELAYS, bot: (x, k) => LEVELS[k].move(x),
+  on: {
+    room() { window.HexwakeApp?.awake?.(!!Net.room); if (screen === 'room') showRoom(); else waitLine(); },
+    link() { if (screen === 'room') showRoom(); else if (screen === 'friends') pals(); else waitLine(); },
+    game(x, n) { if (net || !s) sitDown(x, n); },
+    act(n) { if (net && !playing && !busy && n === at && s.phase !== 'over') perform(Net.act(n), true); },   // a bot played for you while you were away
+    came(x) { if (screen !== 'table') sfx('event', { vol: .6 }); medal({ name: x.name }, T('Joined the room'), coin(x.race < 0 ? 'race-x' : 'race-' + x.race)); },
+    friends() { if (screen === 'friends') pals(); },
+    out(why, v) {
+      const was = screen; window.HexwakeApp?.awake?.(false); if (was !== 'room' && !net) return; showFriends();
+      openSheet(`<h2>${T('You cannot join this room')}</h2><p>${{ version: T('The two phones have different versions of the game ({0} and {1}). Both need the newest one.', esc(VERSION || '?'), esc(v || '?')), playing: T('They are in the middle of a game. Try again when it is over.'), full: T('All five seats are taken.'), kicked: T('The host has closed your seat.') }[why] || ''}</p>`);
+    },
+    ask(x) {
+      if (Net.room?.code === x.code) return;
+      if (s || !sheet.hidden) { medal({ name: x.name }, T('Invites you to a room'), coin('menu-4')); return; }
+      sfx('event'); buzz(60); openSheet(`<div class="who"><img class="face" src="art/menu-4.webp" alt=""><div><h2>${esc(x.name)}</h2>${T('Invites you to a room')}</div></div>`, [[T('Join'), 'go'], [T('Not now')]]).then(i => { if (i === 0) enterRoom(x.code); });
+    },
+  },
+});
+// Sheets that would hold up the others close by themselves after a while.
+function brief(html, actions) {
+  const k = ++briefs, shown = openSheet(html + (net ? `<i hidden data-brief="${k}"></i>` : ''), actions);
+  if (net) setTimeout(() => { if (sheet.querySelector(`[data-brief="${k}"]`)) sheetDone?.(0); }, 20000);
+  return shown;
+}
+// Why nothing happens, when it is not just somebody thinking.
+function trouble1() {
+  const r = Net.room, x = r?.seats[v.turn]; if (!r || !x) return null;
+  const help = Net.host && x.pid && !x.gone && at === Net.count && v.turn !== me && (x.off || Net.idle > (v.phase === 'haunt' ? 20000 : 45000));
+  if (!Net.up) return { text: T('No connection. Trying again') };
+  if (Net.hostLost) return { text: T('Waiting for the phone of {0}', esc(r.seats.find(y => y.pid === r.host)?.name || '?')) };
+  return x.off && !x.gone ? { text: T('{0} has lost the connection', esc(x.name)), help } : help ? { text: T('{0} is taking a while', esc(x.name)), help } : null;
+}
+function waitLine() { const el = net && screen === 'table' && !stepping && v.phase !== 'over' && !canAct() && !haunting() && $('.acts'); if (el) { const h = actions(); if (el.dataset.now !== h) { el.dataset.now = h; el.innerHTML = h; } } }
+function sitDown(x, n) {
+  epoch++; lesson = -1; sheetDone?.(-1); FX.clear(); fast = false; tally = null; run = {}; earned = []; plays = []; stepping = null; log = []; say = ''; sel = null; busy = false; lastKey = '';
+  net = true; at = n; me = Net.mine; s = x; s.players.forEach((p, i) => { p.human = i === me; }); v = s; screen = 'table';
+  if (n || s.phase === 'over') { next(); return; }
+  sfx('deal'); store.set('tune', (store.get('tune', -1) + 1) % 3); Sound.finale('start', 4.6);
+  const fate = Net.room.seats.flatMap((y, i) => y.race < 0 ? [i] : []);
+  if (fate.length) drawn1(fate); else next();
+}
+// A game without friends cannot run next to one with them.
+function alone(go) { openSheet(`<h2>${T('Leave the room?')}</h2><p>${Net.host ? T('You are the host, so the room closes for everyone.') : T('A bot takes your seat if a game is going on.')}</p>`, [[T('Stay'), 'go'], [T('Leave the room')]]).then(i => { if (i === 1) { Net.leave(); window.HexwakeApp?.awake?.(false); go(); } else if (i === 0 && screen !== 'table') goBack(); }); }
+const quit = () => alone(home);
+function goBack() { if (!Net.room && !Net.restore()) { home(); return; } if (Net.state && Net.room.phase !== 'lobby') { if (!net) sitDown(Net.state, Net.count); } else showRoom(); }
+const invitation = () => T('Play Hexwake with me! Room code: {0}', Net.room.code) + '\n' + T('Get the game: {0}', LATEST.replace('tag', 'download') + '/Hexwake.apk');
+
+const linkLine = () => `<p class="link ${Net.up ? 'up' : ''}"><i></i>${Net.up ? T('Connected') : T('Connecting')}</p>`;
+function friendRows(invite) {
+  const all = Net.friends().map(f => ({ ...f, here: Net.isHere(f.id) })).filter(f => !invite || !Net.room.seats.some(x => x.pid === f.id)).sort((a, b) => b.here - a.here);
+  return all.map(f => `<div class="seatrow pal ${f.here ? 'here' : ''}">${A.portrait(f.race)}<span><b>${esc(f.name)}</b><small>${f.here ? T('Has the game open') : T('Away')}${f.games ? '. ' + T('You won {0} of {1} together', f.wins, f.games) : ''}</small></span>${invite ? `<button class="chip" data-do="invite" data-id="${f.id}" ${asked.has(f.id) ? 'disabled' : ''}>${asked.has(f.id) ? T('Invited') : T('Invite')}</button>` : `<button class="x" data-do="unfriend" data-id="${f.id}" aria-label="${T('Remove {0}', esc(f.name))}">×</button>`}</div>`).join('');
+}
+const asked = new Set();
+function pals() { const el = $('#pals'); if (!el) return; el.innerHTML = friendRows() || `<p class="soft">${T('Everyone you share a room with is added here. After that you can invite them without a code.')}</p>`; $('.link').outerHTML = linkLine(); }
+function showFriends() {
+  epoch++; s = null; net = false; Net.wake(); Net.ping();
+  page('friends', `${head(T('Play with friends'))}
+    <h3>${T('Your name')}</h3><label class="find"><input id="myname" maxlength="12" autocomplete="off" placeholder="${T('So they know who you are')}" value="${esc(Net.me().name)}"></label>
+    <h3>${T('Start a room')}</h3><p class="soft">${T('You get a short code. Your friends type it in on their phones.')}</p><button class="btn go" data-do="hostroom">${T('Host a room')}</button>
+    <h3>${T('Join a room')}</h3><div class="join"><label class="find"><input id="code" maxlength="${CODE + 2}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${T('Code')}" aria-label="${T('Room code')}"></label><button class="btn" data-do="joinroom">${T('Join')}</button></div>
+    <h3>${T('Friends')}</h3><div class="seats" id="pals"></div>${linkLine()}<p class="soft">${T('Free, without an account. Everyone needs the same version of the game and a connection.')}</p>`, 'friends');
+  pals();
+}
+function withName(go) {
+  const n = $('#myname')?.value.trim() || Net.me().name;
+  if (!n) { openSheet(`<h2>${T('What is your name?')}</h2><p>${T('Type it at the top, so your friends can see who you are.')}</p>`).then(() => $('#myname')?.focus()); return; }
+  Net.setMe({ name: n.slice(0, 12) }); go();
+}
+function enterRoom(code) { withName(() => { lookedFor = Date.now(); asked.clear(); Net.join(code); showRoom(); }); }
+function showRoom() {
+  const r = Net.room; if (!r) { showFriends(); return; }
+  if (screen !== 'room') { epoch++; s = null; net = false; Net.wake(); Net.ping(); }
+  const letters = `<div class="code" aria-label="${T('Room code')}">${[...r.code].map(c => `<b>${c}</b>`).join('')}</div>`;
+  if (r.phase === 'joining') {
+    const long = Date.now() - lookedFor > 12000;
+    draw(`${head(T('Room'))}${letters}<div class="waits seek"><span><b>${Net.up ? T('Looking for the room') : T('Connecting')}<i class="dots"><i></i><i></i><i></i></i></b></span></div>${long ? `<p class="soft mid1">${Net.up ? T('Nobody answers. Check the code, and ask the host to keep the game open.') : T('No way through to the internet. Check your connection.')}</p>` : ''}<div class="dock"><button class="btn" data-do="leaveroom">${T('Cancel')}</button></div>`); return;
+  }
+  const n = r.seats.length, o = r.opts, mine = Net.mine, host = Net.host, life = k => E.maxLife(k, Math.max(2, n), o.short), playing = r.phase === 'play' && !Net.over;
+  const seat = (x, i) => { const own = i === mine, can = own || host && x.bot; return `<div class="seatrow ${x.off ? 'off' : ''} ${own ? 'own' : ''}"><button class="pic" ${can ? `data-do="roomrace" data-i="${i}"` : 'disabled'} aria-label="${T('Choose a race')}">${A.portrait(x.race)}</button>
+    <span class="nm1"><b>${esc(x.name)}</b><small>${x.bot ? T('Bot') : x.off ? T('No connection') : x.pid === r.host ? own ? T('You, the host') : T('Host') : own ? T('You') : T('Here')}</small></span>${host && !own ? `<button class="x" data-do="kick" data-i="${i}" aria-label="${T('Remove {0}', esc(x.name))}">×</button>` : '<span></span>'}
+    <div class="duo"><${can ? `button class="which" data-do="roomrace" data-i="${i}"` : 'span class="which"'}><b>${x.race < 0 ? T('Random') : E.RACES[x.race].name}</b><small>${x.race < 0 ? T('A surprise') : T('{0} life', life(x.race))}</small></${can ? 'button' : 'span'}></div></div>`; };
+  const friendsHere = friendRows(true);
+  draw(`${head(T('Room'), `<button class="chip" data-do="leaveroom">${T('Leave')}</button>`)}${letters}
+    <button class="btn ${n < 2 ? 'go' : ''}" data-do="share">${T('Send the code')}</button>${linkLine()}
+    <h3>${T("Who's playing?")} <small>${n}/${SEATS}</small></h3><div class="seats">${r.seats.map(seat).join('')}</div>
+    ${host && n < SEATS ? `<button class="more" data-do="addbot">+ ${T('Add a bot')}</button>` : ''}
+    <p class="soft">${n < 2 ? T('Waiting for somebody to join. You can also add bots.') : n === 2 ? T('One on one: the cards that move seats or need a third player are left out of the deck.') : T('A full table: the whole deck is in play, with the cards that change seats and the turn order.')}</p>
+    ${friendsHere ? `<h3>${T('Friends')}</h3><div class="seats">${friendsHere}</div>` : ''}
+    ${host ? `${r.seats.some(x => x.bot) ? `<h3>${T('Bot skill')}</h3>${choice(o.level, LEVELS.map((l, i) => [i, l.name, l.text]), v => `data-do="roomset" data-k="level" data-v="${v}"`)}` : ''}
+    <h3>${T('Length')}</h3>${choice(!!o.short, [[false, T('Full game'), T('About {0} life each', E.RULES.life[Math.max(2, n)])], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="roomset" data-k="short" data-v="${+v}"`)}
+    <h3>${T('Extras')}</h3>${toggle(o.events !== false, T('Round events'), T('Every third round has its own rule'), 'data-do="roomset" data-k="events"')}${n > 2 ? toggle(o.ghosts !== false, T('Ghosts'), T('Fallen players keep haunting'), 'data-do="roomset" data-k="ghosts"') : ''}`
+    : `<p class="soft">${[o.short ? T('Short game') : T('Full game'), ...(o.events !== false ? [T('Round events')] : []), ...(o.ghosts !== false && n > 2 ? [T('Ghosts')] : [])].join(', ')}</p>`}
+    <div class="dock">${host ? `<button class="btn go" data-do="deal" ${n < 2 || r.seats.some(x => x.off) ? 'disabled' : ''}>${T('Deal the cards')}</button>` : `<div class="waits"><span><b>${Net.hostLost ? T('Waiting for the phone of {0}', esc(r.seats.find(y => y.pid === r.host)?.name || '?')) : playing ? T('The cards are on their way') : T('Waiting for the host to deal')}<i class="dots"><i></i><i></i><i></i></i></b></span></div>`}</div>`);
+}
+// The room is told about every two seconds. It is only drawn again when something has changed.
+let drawnRoom = '';
+function draw(html) { if (screen === 'room' && drawnRoom === html) return; const y = screen === 'room' ? $('.page').scrollTop : 0; drawnRoom = html; page('room', html, 'setup room'); $('.page').scrollTop = y; }
 
 const again = show => { const y = $('.page').scrollTop; show(); $('.page').scrollTop = y; };
 const DO = {
@@ -1058,13 +1200,13 @@ const DO = {
   step() { stepping?.(); },
   event() { openSheet(eventHTML(v.event >= 0 ? `<b>${E.EVENTS[v.event].name}.</b> ${E.EVENTS[v.event].text}` : '')); },
   strand(d) { const c = v.chain[d.k]; if (!c) return; const x = plays.findLast(y => y.card === c.card && y.by === c.by); cardSheet(c.card, x?.line, [[T('Everything this round')]]).then(i => { if (i === 1) showPlays(); }); }, results, rules: () => rules('home'),
-  resume() { const g = store.get('game', null); g ? resume(g) : home(); },
+  resume() { if (net && s) { v = s; busy = false; say = ''; screen = 'table'; next(); return; } const g = store.get('game', null); g ? resume(g) : home(); },
   ready() { me = s.turn; busy = false; screen = 'table'; render(); },
   log() { openSheet(`<h2>${T('What happened')}</h2><ul class="notes">${log.slice(-40).reverse().map(x => `<li>${x}</li>`).join('')}</ul>`); },
   play() { if (sel !== null) perform(act(sel)); },
   dir(d) { if (sel !== null) perform(act(sel, { dir: +d.dir })); },
   pass() { perform({ type: 'pass' }); },
-  swap() { if (canSwap()) perform({ type: 'pass', swap: sel }); },
+  swap() { if (canSwap()) perform({ type: 'swap', card: sel }); },
   update(d) { if (updating[0] === 'failed' && !d?.again) whyFailed(); else window.HexwakeApp?.update(); },
   zoom() { if (sel !== null) openSheet(bigCard(sel, E.isSpell(sel) ? E.powerOf(v.players[me], E.CARDS[sel]) : 0)); },
   guard() { if (sel !== null) perform({ type: 'pass', guard: sel }); },
@@ -1076,7 +1218,7 @@ const DO = {
       if (w.target) { aiming = true; sel = null; render(); } else perform({ type: 'power' });
     });
   },
-  skip() { fast = true; epoch++; while (s.phase !== 'over') { const ev = E.apply(s, LEVELS[1].move(s)); count(ev); log.push(...ev.map(describe)); } v = s; busy = false; next(); },
+  skip() { if (net) { const x = Net.state; if (x?.phase === 'over') sitDown(x, Net.count); return; } fast = true; epoch++; while (s.phase !== 'over') { const ev = E.apply(s, LEVELS[1].move(s)); count(ev); log.push(...ev.map(describe)); } v = s; busy = false; next(); },
   events() { setup.events = setup.events === false; keep(); },
   length(d) { setup.short = !!d.v; keep(); },
   kind(d) { setup.seats[d.i].human = !!d.v; keep(); },
@@ -1084,7 +1226,22 @@ const DO = {
   add() { const used = setup.seats.map(x => x.race), names = setup.seats.map(x => x.name); setup.seats.push({ name: BOTS.find(b => !names.includes(b)) || T('Mage'), race: [0, 1, 2, 3, 4, 5].find(r => !used.includes(r)) ?? 0, human: false }); keep(); },
   race(d) { const x = setup.seats[d.i]; pickRace(x.race, k => E.maxLife(k, setup.seats.length, setup.short), true).then(r => { if (r !== undefined) { x.race = r; keep(); } }); },
   hero() { pickRace(quest().race).then(r => { if (r !== undefined) { const y = $('.page').scrollTop; store.set('quest', { ...quest(), race: r }); showQuest(); $('.page').scrollTop = y; } }); },
-  settings, lessons, cards,
+  settings, lessons, cards, friends: showFriends, back: goBack,
+  hostroom() { withName(() => { asked.clear(); Net.hostRoom({ level: setup.level, short: !!setup.short, events: setup.events !== false, ghosts: setup.ghosts !== false }); showRoom(); }); },
+  joinroom() { const c = tidyCode($('#code').value); if (c.length < CODE) { openSheet(`<h2>${T('Room code')}</h2><p>${T('A code has {0} letters and digits. The host sees it at the top of their screen.', CODE)}</p>`).then(() => $('#code')?.focus()); return; } enterRoom(c); },
+  leaveroom() { if (Net.room?.phase === 'joining') { Net.leave(true); showFriends(); } else alone(showFriends); },
+  share() {
+    const text = invitation(), app = window.HexwakeApp;
+    if (app?.share) app.share(text); else if (navigator.share) navigator.share({ text }).catch(() => {}); else navigator.clipboard?.writeText(text).then(() => openSheet(`<h2>${T('Copied')}</h2><p>${T('Paste it into a message to your friends.')}</p>`), () => {});
+  },
+  invite(d) { Net.invite(d.id); asked.add(d.id); showRoom(); setTimeout(() => { asked.delete(d.id); if (screen === 'room') showRoom(); }, 15000); },
+  unfriend(d) { const f = Net.friends().find(x => x.id === d.id); openSheet(`<h2>${T('Remove {0}', esc(f.name))}?</h2><p>${T('They come back to the list when you share a room again.')}</p>`, [[T('Keep'), 'go'], [T('Remove')]]).then(i => { if (i === 1) Net.unfriend(d.id); }); },
+  addbot() { Net.edit(r => { const names = r.seats.map(x => x.name), used = r.seats.map(x => x.race); r.seats.push({ bot: true, name: BOTS.find(b => !names.includes(b)) || T('Mage'), race: [0, 1, 2, 3, 4, 5].find(k => !used.includes(k)) ?? 0 }); }); },
+  kick(d) { Net.edit(() => {}); Net.kick(+d.i); },
+  roomset(d) { Net.edit(r => { const o = r.opts; if (d.k === 'level') o.level = +d.v; else if (d.k === 'short') o.short = !!+d.v; else o[d.k] = o[d.k] === false; }); },
+  roomrace(d) { const i = +d.i, x = Net.room.seats[i], n = Math.max(2, Net.room.seats.length); pickRace(x.race, k => E.maxLife(k, n, Net.room?.opts.short), true).then(k => { if (k === undefined || !Net.room) return; if (i === Net.mine) Net.setMe({ race: k }); else Net.edit(r => { r.seats[i].race = k; }); }); },
+  deal() { Net.start(); },
+  standin() { if (trouble1()?.help) { Net.standIn(v.turn); waitLine(); } },
   filter(d) {
     const f = filter, n = +d.v;
     if (d.k === 'type') filter = { ...none(), q: f.q, type: d.v, ...(['all', 'spell', 'twin'].includes(d.v) ? { els: f.els, forms: f.forms } : {}) };
@@ -1124,6 +1281,7 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('change', e => {
   const d = e.target.dataset;
+  if (e.target.id === 'myname') Net.setMe({ name: e.target.value.trim().slice(0, 12) });
   if (d.name !== undefined) { setup.seats[d.name].name = e.target.value; store.set('setup', setup); }
 });
 app.addEventListener('input', e => { if (e.target.id === 'find') { filter.q = e.target.value.trim(); refilter(false); } });
@@ -1137,6 +1295,8 @@ window.hexwakeBack = () => {
   return true;
 };
 document.documentElement.lang = lang;
-catchUp(); Sound.setup(musicLevel(), setup.sound); window.hexwakeHide = Sound.hide;
+catchUp(); Sound.setup(musicLevel(), setup.sound); window.hexwakeHide = x => { Sound.hide(x); if (!x) Net.show(); };
+addEventListener('online', () => Net.show());
+if (Net.friends().length) { Net.wake(); setTimeout(Net.ping, 2500); }   // so that friends can reach you
 home();
 A.preload(); FX.preload();

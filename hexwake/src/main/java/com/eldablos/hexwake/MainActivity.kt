@@ -9,6 +9,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -16,9 +17,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
 import org.json.JSONObject
 
-/** Hosts the game, which lives in assets/game and runs without a network connection. Only [Updater] goes online. */
+/** Hosts the game, which lives in assets/game. Only [Updater] and playing with friends (net.js) go online. */
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
@@ -39,11 +41,13 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false   // the menu music starts with the game
             settings.textZoom = 100
-            settings.blockNetworkLoads = true   // the page itself stays offline
             isVerticalScrollBarEnabled = false
             webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                // The page comes from the app alone. Anything else it might ask for is refused; the line to friends is a
+                // WebSocket, which does not pass through here.
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse =
                     assets.shouldInterceptRequest(request.url)
+                        ?: WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
                 // The game never leaves its own page. Its one outside link, to the newest version, opens in the browser.
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -123,6 +127,23 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun fix(reason: String) = runOnUiThread { updater.fix(reason) }
+
+        /** Lets the player pick how to send the code of their room. */
+        @JavascriptInterface
+        fun share(text: String) = runOnUiThread {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            try {
+                startActivity(Intent.createChooser(send, null))
+            } catch (e: ActivityNotFoundException) {
+                // Nothing on this phone can send text. The code is on the screen too.
+            }
+        }
+
+        /** While friends are at the table the screen stays on, because a sleeping phone loses its connection. */
+        @JavascriptInterface
+        fun awake(on: Boolean) = runOnUiThread {
+            if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
     }
 
     private companion object {

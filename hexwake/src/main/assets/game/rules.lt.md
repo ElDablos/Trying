@@ -110,7 +110,7 @@ Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
 | Šviesa | Šventas skydas | Nebeturi silpnybės, o kerų žymės tavęs neliečia. |
 | Šešėlis | Alkanas skydas | Iš paskutinio kerus metusio atimi 2 gyvybes. |
 
-- **Keitimas.** Išmesk kortą ir paimk naują. Tai kainuoja **2 gyvybes**, kortą pamato visi, o turint 2 gyvybes ar mažiau keisti negalima.
+- **Keitimas.** Savo ėjimu išmesk kortą ir paimk naują. Tai kainuoja **2 gyvybes**, išmestą kortą pamato visi, bet tavo ėjimas tęsiasi, todėl naują kortą gali iškart žaisti. Keisti galima kartą per raundą ir tik turint daugiau nei 2 gyvybes.
 
 ### Kas ką padarė
 
@@ -332,6 +332,20 @@ Septynių kortų kaladėje nėra. Kiekviena laukia už savo mįslės, o rasi ją
 | III naktis | Valdovas kiekvieną raundą pradeda su 2 stipresniu skydu. |
 | IV naktis | Valdovas rankoje laiko 1 korta daugiau. |
 | V naktis | Valdovo burtai 1 stipresni. |
+
+## Žaidimas su draugais
+
+Kiekvienas gali žaisti savo telefone, nemokamai ir be paskyros. Visiems reikia interneto ir tos pačios žaidimo versijos.
+
+1. Vienas iš jūsų atidaro **Žaisti su draugais** ir sukuria kambarį. Jis gauna kodą iš 5 raidžių ir skaičių.
+2. Kiti įveda kodą arba gauna kvietimą iš draugų sąrašo. Prie stalo telpa iki 5 žaidėjų, o laisvas vietas šeimininkas gali užpildyti botais.
+3. Šeimininkas pasirenka žaidimo trukmę ir priedus, tada išdalija kortas.
+
+- **Dviese** žaidžiama vienas prieš vieną, be kortų, kurios keičia vietas arba kurioms reikia trečio žaidėjo. **Trise ir daugiau** žaidžiama visa kalade. Botai irgi skaičiuojami kaip žaidėjai.
+- **Neuždaryk žaidimo.** Viskas vyksta šeimininko telefone. Jei šeimininkas trumpam išeina, visi laukia.
+- **Dingo ryšys?** Vėl atidaryk žaidimą ir grįžk į kambarį. Kol tavęs nėra, šeimininkas gali leisti už tave žaisti botui.
+- **Draugai** yra visi, su kuriais buvai viename kambaryje. Kvietimas pasiekia tik tą, kas atsidaręs žaidimą.
+- Sielos, įžadai, amuletai, slaptos kortos ir pasiekimai čia negalioja. Visi pradeda vienodai.
 
 ## Pasiekimai
 

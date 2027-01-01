@@ -101,16 +101,26 @@ test('hands refill to 5 at the end of a turn, and chill lowers that for a round'
   assert.equal(s.players[1].hand.length, 4);
 });
 
-test('swapping costs 2 life, shows the card, and is refused when it would kill', () => {
-  const s = table(); hex(s, {}); s.turn = 2;
-  const id = s.players[2].hand[0], [e] = E.apply(s, { type: 'pass', swap: id });
-  assert.equal(e.swap, id);
-  assert.equal(s.players[2].life, 23);
-  assert.equal(s.players[2].hand.length, 5);
-  s.players[3].life = 2;
-  assert.ok(!E.isLegal(s, { type: 'pass', swap: s.players[3].hand[0] }));
-  s.players[3].life = 25; s.players[3].race = 2;
-  assert.ok(!E.isLegal(s, { type: 'pass', swap: s.players[3].hand[0] }), 'Stoneborn cannot swap');
+test('swapping costs 2 life, shows the card, always gives a new one, and the turn goes on', () => {
+  const s = table(); hex(s, {}); s.turn = 2; const p = s.players[2], id = p.hand[0], n = p.hand.length, life = p.life;
+  const ev = E.apply(s, { type: 'swap', card: id });
+  assert.deepEqual(ev, [{ t: 'swap', p: 2, card: id, got: p.hand.at(-1), n: 2 }]);
+  assert.equal(p.life, life - 2); assert.equal(p.hand.length, n); assert.ok(!p.hand.includes(id) && s.discard.includes(id));
+  assert.equal(s.turn, 2); assert.equal(p.passed, 0);
+  assert.equal(E.swapBlocked(s), 'used'); assert.ok(!E.isLegal(s, { type: 'swap', card: p.hand[0] }), 'once a round');
+  assert.ok(E.isLegal(s, { type: 'pass' }));
+  // a hand with extra cards gets its card too, and an empty deck never gives the same card back
+  p.swapped = false; p.hand.push(s.deck.pop(), s.deck.pop()); s.discard = s.deck.splice(0); const more = p.hand.length, out = p.hand[1];
+  E.apply(s, { type: 'swap', card: out }); assert.equal(p.hand.length, more); assert.ok(!p.hand.includes(out));
+  s.turn = 3; s.players[3].life = 2; assert.equal(E.swapBlocked(s), 'weak');
+  s.players[3].life = 25; s.players[3].race = 2; assert.equal(E.swapBlocked(s), 'stone');
+});
+
+test('a swap comes back every round, and can be made before opening', () => {
+  const s = E.newGame([{ name: 'a', race: 0 }, { name: 'b', race: 1 }], 5), i = s.turn;
+  assert.equal(s.phase, 'open'); E.apply(s, { type: 'swap', card: s.players[i].hand[0] }); assert.equal(s.phase, 'open'); assert.equal(s.turn, i);
+  const r = s.round; let k = 0; while (s.round === r && k++ < 200) E.apply(s, E.legalActions(s).find(a => a.type === 'cast') || { type: 'pass' });
+  assert.ok(!s.players[i].swapped);
 });
 
 test('one arcana a round, and the turn continues after it', () => {

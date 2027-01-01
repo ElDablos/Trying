@@ -33,7 +33,7 @@ let busy = false, say = '', log = [], screen = 'home', epoch = 0, sheetDone = nu
 const pace = () => { const k = setup.pace ?? (setup.quick ? 0 : 1); return lesson >= 0 ? Math.min(k, 1) : k; };
 const wait = ms => new Promise(r => setTimeout(r, fast ? 0 : (pace() ? ms : ms * .45) * (net && Net.count - at > 4 ? .3 : 1)));   // hurry when the others are well ahead
 let net = false, at = 0;   // playing with friends, and how many moves of that game have been shown here
-let born = -1;   // the card just drawn by a swap
+let born = [];   // cards that have just come into your hand
 let stepping = null;   // set while a move waits for the player's tap
 const face = p => A.portrait(p.art || p.race);
 const level = () => s.boss ? E.foe(s.boss.k, s.boss.night).level : setup.level;
@@ -72,7 +72,7 @@ const brandsOf = c => [c.el, c.el2].filter(b => b !== undefined).map(b => `<b>${
 const typeOf = k => k.relic ? k.kind === 'seal' ? T('Relic seal, set face down') : T('Relic, works at once') : k.kind === 'seal' ? T('Seal, set face down') : T('Rite, works at once');
 function cardHTML(id, playable) {   // the small card in your hand
   const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], gem = spell ? GEM[c.el] : A.ARC_HUE[k.group];
-  return `<button class="card ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''} ${born === id ? 'born' : ''}" data-card="${id}" style="--g:${gem};background-image:url(art/frame-s${spell ? '' : '-arc'}.webp),url(${A.cardImage(id)})" aria-label="${spell ? cardName(id) : k.name}">${spell
+  return `<button class="card ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''} ${born.includes(id) ? 'born' : ''}" data-card="${id}" style="--g:${gem};background-image:url(art/frame-s${spell ? '' : '-arc'}.webp),url(${A.cardImage(id)})" aria-label="${spell ? cardName(id) : k.name}">${spell
     ? `<span class="gem num">${E.powerOf(v.players[me], c)}</span><span class="gem el">${A.elemIcon(c.el, '#fff')}</span>${second(c)}<span class="ft">${E.FORMS[c.form].name}</span>`
     : `<span class="gem el">${A.arcIcon(c.arcana, '#fff')}</span><span class="ft two">${k.name}</span>`}</button>`;
 }
@@ -151,7 +151,7 @@ function whyNot(id) {
   return ({
     used: T('You can play one arcana a round.'), still: T('Still Hall: nobody can play arcana this round.'), silence: T('Iron Silence: no arcana until the round ends.'), seal: T('You already have a seal in place.'),
     few: T('There are not enough players left for it.'), hex: T('There is no hex yet. Open the round with a spell first.'), weak: T('You need more than {0} life to pay for it.', E.RULES.veil), aim: T('The hex is not aimed at you, or it is your own.'),
-    all: T('The hex is already aimed at every rival.'), first: T('There is only one strand and no brand to undo.'), last: T('The next strand is already the final one.'), echo: T('That spell is no longer in the discards.'), crown: T('You open the next round anyway.'),
+    hands: T('No rival has any cards to throw away.'), all: T('The hex is already aimed at every rival.'), first: T('There is only one strand and no brand to undo.'), last: T('The next strand is already the final one.'), echo: T('That spell is no longer in the discards.'), crown: T('You open the next round anyway.'),
   })[E.blocked(s, id)] || T("It can't be used right now.");
 }
 function preview() {
@@ -161,7 +161,7 @@ function preview() {
     return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${whyNot(sel)}</span>`}</div>`;
   }
   const f = E.FORMS[c.form], text = (c.form === E.BRAND ? c.el2 === undefined ? brandsOf(c) : `${E.BRANDS[c.el].name}, ${E.BRANDS[c.el2].name}.` : f.text) + (c.el2 === undefined ? '' : ' ' + T('Match one of its elements and the hex becomes the other.'));
-  if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div>${T("<b>{0}</b> doesn't match, but it can shield you:", c.name)}<br><span class="sub">${T('you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')} ${T('The card will be destroyed.')}</span></div>`; }
+  if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T('No match. As a guard it is destroyed, and you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')}</span></div>`; }
   if (!usable(sel)) return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T("It doesn't match {0} or {1}.", E.ELEMENTS[s.spell.el].name, E.FORMS[s.spell.form].name)}</span></div>`;
   const sp = E.weave(s, me, act(sel, { target: me, dir: 1 })), from = s.spell ? s.spell.amt : null;
   const rel = s.spell ? { fuel: T('Same element'), quench: T('Opposite element'), neutral: T('New element') }[E.relation(s.spell, c)] : T('Opens'), spark = E.SPARKS[E.sides(s.spell, c)[0]];
@@ -364,7 +364,7 @@ function describe(e) {   // one line for each event, used by the log and the res
     case 'rooted': return `${P()} ${verb(e.p, 'is', 'are')} rooted and can't reply.`;
     case 'arcana': { const k = E.ARCANA[e.id];
       if (k.kind === 'seal') return `${P()} ${verb(e.p, 'sets', 'set')} a seal face down.`;
-      return `${P()} ${verb(e.p, 'plays', 'play')} <b>${k.name}</b>${e.target !== undefined ? ' on ' + esc(nm(e.target)) : ''}${e.n ? ` and ${verb(e.p, 'heals', 'heal')} ${e.n}` : ''}${e.id === E.ECHO ? `, taking back ${cardName(e.took)}` : ''}.`; }
+      return `${P()} ${verb(e.p, 'plays', 'play')} <b>${k.name}</b>${e.target !== undefined ? ' on ' + esc(nm(e.target)) : ''}${e.n ? ` and ${verb(e.p, 'heals', 'heal')} ${e.n}` : ''}${e.id === E.ECHO ? `, taking back ${cardName(e.took)}` : ''}.${e.id === E.PLAGUE ? ' Every rival has a new hand.' : e.id === E.DOLL ? ` ${Nm(e.target)} ${verb(e.target, 'has', 'have')} a new hand.` : ''}`; }
     case 'toll': return `The Death Toll takes ${e.n} life from ${esc(nm(e.p))}.`;
     case 'broken': return `The seal of ${esc(nm(e.p))} breaks. It was ${E.ARCANA[e.id].name}.`;
     case 'seal': return `<b>${E.ARCANA[e.id].name}</b> (${esc(nm(e.p))}): ${{ [E.PHOENIX]: `back up with ${E.RULES.phoenix} life`, [E.MIRROR]: e.victim === e.p ? 'half the harm is shrugged off' : `half the harm strikes ${esc(nm(e.victim))}`, [E.THIEF]: `steals the healing meant for ${esc(nm(e.victim))}`, [E.CUP]: `the healing for ${esc(nm(e.victim))} turns to poison`, [E.THORNS]: `blocks ${E.RULES.thorns}, and ${esc(nm(e.victim))} ${verb(e.victim, 'loses', 'lose')} ${E.RULES.thorns}`, [E.BREATH]: `${esc(nm(e.victim))} ${verb(e.victim, 'loses', 'lose')} ${E.RULES.lastBreath} life` }[e.id]}.`;
@@ -561,7 +561,7 @@ async function perform(a, told = false) {
     at++;
   }
   const my = epoch, before = clone(s);
-  busy = true; sel = null; born = -1; aiming = false;
+  busy = true; sel = null; born = []; aiming = false;
   const ev = E.apply(s, a);
   sameTurn = ['swap', 'arcana', 'secret', 'power'].includes(a.type);
   count(ev);
@@ -601,7 +601,8 @@ async function perform(a, told = false) {
       if (e.t === 'cast' || e.t === 'arcana' && E.ARCANA[e.id].kind === 'rite' || e.t === 'swap') await fly(before.turn, a.card, e.t === 'swap' ? T('Thrown away') : '');
       if (my !== epoch) return;
       if (e.t === 'cast') sfx('cast-' + v.spell.el, { rate: 1 + .03 * (v.spell.strands - 1) });   // a little higher with every strand
-      if (e.t === 'swap') { sfx('deal', { vol: .7 }); born = e.p === me && s.players[me].human ? e.got : -1; if (born >= 0) sel = born; }   // the new card is picked up, so you see what it does
+      if (e.t === 'swap') { sfx('deal', { vol: .7 }); if (e.p === me && s.players[me].human) { born = [e.got]; sel = e.got; } }   // the new card is picked up, so you see what it does
+      if (e.t === 'arcana' && (e.id === E.PLAGUE || e.id === E.DOLL)) { const old = before.players[me].hand; born = s.players[me].hand.filter(id => !old.includes(id)); if (e.p === me) born = []; else if (born.length) { sfx('deal', { at: .3 }); buzz(50); } }
       if (e.t === 'arcana') sfx(E.ARCANA[e.id].kind === 'seal' ? 'seal' : e.id === E.BELL || e.id === E.TOLL ? 'toll' : 'arcana');
       render();
       if (!fast) show(e, a);
@@ -788,7 +789,7 @@ const trouble = () => ({
   cut: [T('The download broke off'), T('Stay on a steady connection and try again.')],
   broken: [T('The downloaded file is damaged'), T('Try again. The game downloads a new copy.')],
   space: [T('Not enough free space'), T('Free up some space on the phone, then try again.'), T('Open storage settings')],
-  permission: [T('Android needs your permission'), T('Open the setting and switch on “Allow from this source” for Hexwake. Then come back, and the update carries on by itself. If the game has closed, open it and press update again.'), T('Open the setting')],
+  permission: [T('Android needs your permission'), `${T('Open the setting and switch on “Allow from this source” for Hexwake. Then come back, and the update carries on by itself. If the game has closed, open it and press update again.')}</p><p><b>${T('No such switch on your phone?')}</b> ${/samsung/i.test(updating[3]) ? T('Look under Settings, Security and privacy, More security settings, Install unknown apps. If it is greyed out, switch off Auto Blocker on the same page first.') : /xiaomi|redmi|poco/i.test(updating[3]) ? T('Look under Settings, Apps, Permissions, Special app access, Install unknown apps.') : T('Search the settings for “unknown apps”, or look under Apps, Special app access.')} ${T('Or update through the browser: it downloads the game, and you open the file. Your progress stays.')}`, T('Open the setting')],
   forbidden: [T('This phone does not allow it'), T('A work profile, parental controls or the owner of the phone forbid installing apps from outside the store. Only they can change that.')],
   autoblock: [T('Samsung Auto Blocker stopped the update'), T('You did nothing wrong. Auto Blocker stops every app that is not from the Play Store or the Galaxy Store. Open Settings, Security and privacy, Auto Blocker and switch it off. Come back and press “Try again”. Once the game has updated you can switch it on again.'), T('Open security settings')],
   blocked: [T('Android blocked the update'), T('This is usually Play Protect. Press “Try again”. If it asks, choose “More details”, then “Install anyway”.'), T('Open security settings')],
@@ -801,7 +802,7 @@ const trouble = () => ({
 function whyFailed() {
   const [title, text, fix] = trouble(), why = updating[2], detail = updating[3];
   const go = [...(fix ? [[fix, 'go', () => window.HexwakeApp?.fix?.(why)]] : []), ...(['signature', 'unsupported', 'forbidden'].includes(why) ? [] : [[T('Try again'), fix ? '' : 'go', () => DO.update({ again: 1 })]])];
-  openSheet(`<h2>${title}</h2><p>${text}</p>${detail ? `<p class="detail"><small>${T('What Android said:')}</small>${esc(detail)}</p>` : ''}${why === 'permission' ? '' : `<p><a href="${LATEST}">${T('Download it in the browser')}</a></p>`}`, [...go, [T('Close')]]).then(i => go[i]?.[2]());
+  openSheet(`<h2>${title}</h2><p>${text}</p>${detail ? `<p class="detail"><small>${why === 'permission' ? T('This phone:') : T('What Android said:')}</small>${esc(detail)}</p>` : ''}${why === 'unsupported' ? '' : `<a class="btn" href="${LATEST.replace('tag', 'download')}/Hexwake.apk">${T('Update through the browser')}</a>`}`, [...go, [T('Close')]]).then(i => go[i]?.[2]());
 }
 window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'ready') { waiting = true; if (screen === 'home' && !updating[0]) home(); return; }
@@ -810,11 +811,10 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Play with friends.</b> Host a room, send the code, and everyone plays on their own phone. Free, without an account.',
-  '<b>One on one or a full table.</b> Up to five at the table, friends and bots together. The deck changes to suit.',
-  '<b>Swap works properly.</b> It costs 2 life and works once a round, but your turn goes on with the new card.',
-  '<b>Clearer room codes.</b> Plain letters, and no two that look alike.',
-  '<b>Friends list.</b> Everyone you share a room with is kept there. You see who has the game open and can invite them.',
+  '<b>Hold a card to look at it closely.</b> And a card that does not match now says what it does, so you know what you swap or guard with.',
+  '<b>Two new relics.</b> Plague Doctor gives every rival a new hand, and Cursed Doll does it to one you choose.',
+  '<b>Updates explain the permission better.</b> If your phone has no switch for it, you can update through the browser with one tap.',
+  '<b>A tidier home screen.</b> Everything fits without scrolling, and no label hides behind a picture.',
 ];
 const ICON = {
   back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),
@@ -863,13 +863,13 @@ function home() {
   const tile = (to, name, text, art, cls = '') => `<button class="tile ${cls}" data-do="${to}">${art}<span><b>${name}</b><small>${text}</small></span></button>`, pic = n => `<img src="art/${n}.webp" alt="" draggable="false">`;
   page('home', `${embers}<button class="round gear" data-do="settings" aria-label="${T('Settings')}">${ICON.gear}</button>
     <header>${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p></header><i class="gap"></i>
-    ${waiting ? updateButton('btn go') : ''}${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : taught ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}
-    ${Net.room || Net.saved() ? `<button class="btn go" data-do="back">${T('Back to the room {0}', (Net.room || Net.saved().room).code)}</button>` : ''}
+    <div class="calls">${waiting ? updateButton('btn go') : ''}${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : taught || record().games || Net.friends().length ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}
+    ${Net.room || Net.saved() ? `<button class="btn go" data-do="back">${T('Back to the room {0}', (Net.room || Net.saved().room).code)}</button>` : ''}</div>
     <nav class="tiles">${tile('setup', T('New game'), record().games ? recordText() : T('Two to five players, people or bots'), pic('fire-nova'))}
     ${tile('quest', T('Campaign'), T('{0} of 7 bosses beaten', beat) + `<i class="meter"><i style="width:${beat / 7 * 100}%"></i></i>`, pic('boss-' + Math.min(beat, 6)))}
     ${tile('friends', T('Play with friends'), T('Everyone on their own phone'), pic('menu-4'), 'wide')}</nav>
     <nav class="tiles small">${tile('feats', T('Achievements'), T('{0} of {1} earned', medalsWon(), F.FEATS.length) + `<i class="meter"><i style="width:${medalsWon() / F.FEATS.length * 100}%"></i></i>`, pic('menu-0'))}${tile('cards', T('Cards'), T('{0} different cards', KINDS.length), pic('menu-1'))}
-    ${taught || ok ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('menu-2')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('menu-3'))}</nav>
+    ${taught || ok || record().games || Net.friends().length ? tile('lessons', T('Lessons'), T('{0} quick puzzles', LESSONS.length), pic('menu-2')) : ''}${tile('rules', T('Rulebook'), T('Every rule, by chapter'), pic('menu-3'))}</nav>
     <div class="foot">${VERSION ? `${waiting ? '' : window.HexwakeApp ? updateButton('') : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div>`, 'home');
   if (!looked) { looked = true; window.HexwakeApp?.look?.(); }
   // Once after each update, say what is new. Someone who has just installed the game has nothing to compare with.
@@ -1037,6 +1037,21 @@ function turnPage(d) {
   $('#sheet .viewer .big').animate([{ transform: `translateX(${d * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 let swipe = null;
+// Hold a card in your hand to look at it closely, whoever's turn it is.
+let held = 0, holding = null;
+const letGo = () => { clearTimeout(holding?.timer); holding = null; };
+function closer(id) {
+  const c = E.CARDS[id], spell = E.isSpell(id), guards = spell ? E.shieldsOf(id).map(el => `<b>${E.SHIELDS[el].name}.</b> ${E.SHIELDS[el].text}`).join(' ') : '', p = v.players[me];
+  openSheet(`${bigCard(id, spell ? E.powerOf(p, c) : 0)}<p class="soft">${E.guardValue(p, id) ? T('As a guard it blocks {0}.', E.guardValue(p, id)) + ' ' : ''}${guards}</p>`);
+}
+app.addEventListener('pointerdown', e => {
+  letGo(); const c = e.target.closest?.('.hand [data-card]'); if (!c) return;
+  holding = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { held = performance.now(); letGo(); buzz(15); sfx('pick'); closer(+c.dataset.card); }, 380) };
+});
+app.addEventListener('pointermove', e => { if (holding && Math.hypot(e.clientX - holding.x, e.clientY - holding.y) > 12) letGo(); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { letGo(); if (held) held = performance.now(); });
+addEventListener('click', e => { if (held && performance.now() - held < 350) { e.stopPropagation(); e.preventDefault(); } held = 0; }, true);   // letting go is not a tap
+addEventListener('contextmenu', e => { if (e.target.closest?.('.card, .big')) e.preventDefault(); });
 sheet.addEventListener('touchstart', e => { swipe = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
 sheet.addEventListener('touchend', e => { if (!swipe) return; const x = e.changedTouches[0].clientX - swipe[0], y = e.changedTouches[0].clientY - swipe[1]; swipe = null; if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) turnPage(x < 0 ? 1 : -1); });
 

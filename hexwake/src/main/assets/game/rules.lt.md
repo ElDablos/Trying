@@ -12,7 +12,7 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 
 ## Pasiruošimas
 
-Žaidžia nuo 2 iki 5 žaidėjų. Kiekvienas pasirenka rasę ir gauna 5 kortas iš vienos bendros 156 kortų kaladės. Kuo daugiau žaidėjų, tuo stipresni smūgiai, todėl visi pradeda su daugiau gyvybių. Tai tik pradžia: **gydymas neturi ribos**, ir gyvybių gali sukaupti tiek, kiek pavyks.
+Žaidžia nuo 2 iki 5 žaidėjų. Kiekvienas pasirenka rasę ir gauna 5 kortas iš vienos bendros 158 kortų kaladės. Kuo daugiau žaidėjų, tuo stipresni smūgiai, todėl visi pradeda su daugiau gyvybių. Tai tik pradžia: **gydymas neturi ribos**, ir gyvybių gali sukaupti tiek, kiek pavyks.
 
 | Žaidėjai | Pradinės gyvybės |
 |---|---|
@@ -21,12 +21,12 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 | 4 | 50 |
 | 5 | 55 |
 
-Kaladėje yra 114 burtų ir 42 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos. Skydu sudegintos kortos į žaidimą nebegrįžta, nebent nebėra ko daugiau traukti.
+Kaladėje yra 114 burtų ir 44 arkanos. Kai ji baigiasi, sumaišomos išmestos kortos. Skydu sudegintos kortos į žaidimą nebegrįžta, nebent nebėra ko daugiau traukti.
 
 Kai kurios kortos turi prasmę tik prie didesnio stalo, todėl kitur jos nedalijamos:
 
 - **Vietų kortoms** reikia bent trijų žaidėjų, kurių kiekvienas žaidžia už save. Tai Poslinkis, Grandinė, Mainai, Ištrėmimas, Pašaukimas, Karuselė ir Prieš laikrodį. Žaidžiant dviese ir kampanijoje jų nebūna.
-- **Teismui ir Spąstams** reikia, kad būtų likę bent trys žaidėjai.
+- **Teismui, Spąstams ir Maro gydytojui** reikia, kad būtų likę bent trys žaidėjai.
 - Kai didesniame žaidime lieka paskutiniai du, visos šios kortos iškeliauja iš kaladės. Kas tokią turi rankoje, vietoj jos paima kitą.
 
 ## Burtai
@@ -110,7 +110,7 @@ Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
 | Šviesa | Šventas skydas | Nebeturi silpnybės, o kerų žymės tavęs neliečia. |
 | Šešėlis | Alkanas skydas | Iš paskutinio kerus metusio atimi 2 gyvybes. |
 
-- **Keitimas.** Savo ėjimu išmesk kortą ir paimk naują. Tai kainuoja **2 gyvybes**, išmestą kortą pamato visi, bet tavo ėjimas tęsiasi, todėl naują kortą gali iškart žaisti. Keisti galima kartą per raundą ir tik turint daugiau nei 2 gyvybes.
+- **Keitimas.** Savo ėjimu išmesk kortą ir paimk naują. Tai kainuoja **2 gyvybes**, išmestą kortą pamato visi, bet tavo ėjimas tęsiasi, todėl naują kortą gali iškart žaisti. Keisti galima kartą per raundą ir tik turint daugiau nei 2 gyvybes. Palaikyk kortą pirštu ir pirma pamatysi, ką ji daro.
 
 ### Kas ką padarė
 
@@ -215,6 +215,8 @@ Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėj
 | Karuselė | Apeiga, gudrybė | Visi varžovai atsitiktinai apsikeičia vietomis. |
 | Pagreitis | Apeiga, gudrybė | Po kito savo burto šį ėjimą iškart žaisi dar kartą. |
 | Pavogta karūna | Apeiga, gudrybė | Kitą raundą pradedi tu. |
+| Maro gydytojas | Apeiga, gudrybė | Visi varžovai išmeta savo kortas ir paima naujas. |
+| Prakeikta lėlė | Apeiga, gudrybė | Pasirink varžovą. Jis išmeta savo kortas ir paima naujas. |
 
 ## Rasės
 

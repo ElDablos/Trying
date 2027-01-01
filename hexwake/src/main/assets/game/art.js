@@ -11,7 +11,7 @@ export const HUE = [
   ['#3a2450', '#6c4a8c', '#d9b8ec', '#150a22'],
 ];
 // The carved sigils all lie on one sheet, eight to a row: elements, forms, arcana, and the signs below. tools/art/sigils.mjs makes it.
-export const SIGN = Object.fromEntries(['all', 'spell', 'twin', 'arcana', 'relic', 'heal', 'guard', 'antiheal', 'trick', 'order', 'seal', 'gear', 'back', 'find', 'next', 'warded', 'exposed', 'soul', 'blank'].map((k, i) => [k, 47 + i]));
+export const SIGN = Object.fromEntries(['all', 'spell', 'twin', 'arcana', 'relic', 'heal', 'guard', 'antiheal', 'trick', 'order', 'seal', 'gear', 'back', 'find', 'next', 'warded', 'exposed', 'soul', 'blank'].map((k, i) => [k, 49 + i]));
 export const sigil = (n, cls = '') => `<i class="sig ${cls}" style="background-position:${(n % 8 / 7 * 100).toFixed(2)}% ${((n / 8 | 0) / 8 * 100).toFixed(2)}%" aria-hidden="true"></i>`;
 export const elemIcon = e => sigil(e), formIcon = f => sigil(6 + f), arcIcon = k => sigil(17 + k), sign = (k, cls) => sigil(SIGN[k], cls);
 

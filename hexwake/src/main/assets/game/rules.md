@@ -12,7 +12,7 @@ There is only ever one spell on the table: **the hex**. Each player in turn may 
 
 ## Setup
 
-Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 156. Bigger tables hit harder, so everyone starts tougher. This is only where you begin: **healing has no limit**, and your life can climb as high as you can take it.
+Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuffled deck of 158. Bigger tables hit harder, so everyone starts tougher. This is only where you begin: **healing has no limit**, and your life can climb as high as you can take it.
 
 | Players | Starting life |
 |---|---|
@@ -21,12 +21,12 @@ Play with 2 to 5 players. Everyone picks a race and draws 5 cards from one shuff
 | 4 | 50 |
 | 5 | 55 |
 
-The deck holds 114 spells and 42 arcana. When it runs out, shuffle the discards. Cards burnt as a guard stay out of the game, and return only when there is nothing else left to draw.
+The deck holds 114 spells and 44 arcana. When it runs out, shuffle the discards. Cards burnt as a guard stay out of the game, and return only when there is nothing else left to draw.
 
 Some cards only make sense at a bigger table, so they are not dealt where they don't:
 
 - **Cards about seats** need at least three players who each play for themselves: Shift, Chain, Trade, Banish, Beckon, Carousel and Widdershins. They are never in a game for two or in the campaign.
-- **Verdict and Snare** need at least three players left.
+- **Verdict, Snare and Plague Doctor** need at least three players left.
 - When a bigger game comes down to the last two, all of these leave the deck. Whoever holds one draws another card for it.
 
 ## Spells
@@ -110,7 +110,7 @@ When you pass you may also do **one** of these:
 | Light | Holy shield | You are no longer exposed, and no brand of the hex touches you. |
 | Shadow | Hungry shield | You take 2 life from whoever cast the hex last. |
 
-- **Swap.** On your turn, throw away a card and draw a new one. It costs **2 life** and everyone sees the card you threw away, but your turn goes on, so you can play the new card at once. You can swap once a round, and not with 2 life or less.
+- **Swap.** On your turn, throw away a card and draw a new one. It costs **2 life** and everyone sees the card you threw away, but your turn goes on, so you can play the new card at once. You can swap once a round, and not with 2 life or less. Hold a card to see everything it does first.
 
 ### Who has done what
 
@@ -215,6 +215,8 @@ Relics are arcana too, and follow the same rules, but there is only **one of eac
 | Carousel | Rite, trick | All your rivals change seats at random. |
 | Quickening | Rite, trick | After your next spell this turn, you play again. |
 | Stolen Crown | Rite, trick | You open the next round. |
+| Plague Doctor | Rite, trick | Every rival throws away their hand and draws a new one. |
+| Cursed Doll | Rite, trick | Choose a rival. They throw away their hand and draw a new one. |
 
 ## Races
 

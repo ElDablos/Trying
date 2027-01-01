@@ -21,16 +21,16 @@ const hex = (s, o) => { s.phase = 'weave'; s.spell = { el: 1, form: 3, amt: 6, h
 const find = (ev, t) => ev.filter(e => e.t === t);
 const passAll = s => { const r = s.round; let ev = []; while (s.round === r && s.phase !== 'over') ev = ev.concat(E.apply(s, { type: 'pass' })); return ev; };
 
-test('the deck is 156 cards and every common pairing appears twice', () => {
-  assert.equal(E.CARDS.length, 156);
+test('the deck is 158 cards and every common pairing appears twice', () => {
+  assert.equal(E.CARDS.length, 158);
   assert.equal(E.CARDS.filter(c => E.isSpell(c.id)).length, 114);
   assert.deepEqual([...new Set(E.CARDS.slice(0, 72).map(c => c.power))].sort(), [1, 2, 3, 4, 5]);
 });
 
 test('no two cards share a picture or, among spells, a name', () => {
   const pics = E.CARDS.map(c => cardImage(c.id)), names = E.CARDS.filter(c => E.isSpell(c.id)).map(c => c.name);
-  assert.equal(new Set(pics).size, 156); assert.equal(new Set(names).size, 114);
-  const bytes = pics.map(p => readFileSync(new URL('../src/main/assets/game/' + p, import.meta.url)).toString('base64')); assert.equal(new Set(bytes).size, 156);
+  assert.equal(new Set(pics).size, 158); assert.equal(new Set(names).size, 114);
+  const bytes = pics.map(p => readFileSync(new URL('../src/main/assets/game/' + p, import.meta.url)).toString('base64')); assert.equal(new Set(bytes).size, 158);
 });
 
 test('spells match on element or form only', () => {
@@ -278,7 +278,7 @@ test('full games always finish with every card accounted for', () => {
       assert.ok(guard--, 'game never ended');
       E.apply(s, LEVELS[g % 10 ? 0 : 1].move(s));
       const all = [...(s.out || []), ...s.deck, ...s.discard, ...s.ash, ...s.players.flatMap(p => [...p.hand, ...(p.seal >= 0 ? [p.seal] : [])])];
-      assert.equal(new Set(all).size, n > 2 ? 156 : DUEL); assert.equal(all.length, n > 2 ? 156 : DUEL);
+      assert.equal(new Set(all).size, n > 2 ? 158 : DUEL); assert.equal(all.length, n > 2 ? 158 : DUEL);
       if (E.living(s).length < 3 && s.phase !== 'over') assert.ok(!all.some(id => !s.out?.includes(id) && !E.fits(E.CARDS[id], 2)), 'cards about seats are gone once two are left');
       for (const p of s.players) assert.ok(p.life >= 0 && p.alive === p.life > 0);
     }
@@ -301,7 +301,7 @@ test('the rulebook quotes the real numbers', () => {
 });
 
 // ---- rare forms, twins and relics
-const rare = (el, form) => 126 + el * 5 + form - 6, twin = k => 114 + k, relic = k => 84 + k;
+const rare = (el, form) => 126 + el * 5 + form - 6, twin = k => 114 + k, relic = k => k < 30 ? 84 + k : 126 + k;
 const weave = (s, i, id, x = {}) => E.weave(s, i, { card: id, target: 0, dir: 1, ...x });
 
 test('card ids are where the tests and lessons expect them', () => {
@@ -417,6 +417,21 @@ test('however seats move, everyone answers a hex exactly once', () => {
   }
 });
 
+test('Plague Doctor and Cursed Doll give rivals a new hand', () => {
+  for (const k of [E.PLAGUE, E.DOLL]) {
+    const s = table(4, [1, 0, 3, 4]); hex(s, { last: 1, targets: [0] }); s.turn = 0; const card = E.CARDS.find(c => c.arcana === k).id;
+    for (const q of [s.deck, ...s.players.map(p => p.hand)]) if (q.includes(card)) q.splice(q.indexOf(card), 1);
+    s.players[0].hand.push(card); s.players[2].hand.pop(); const was = s.players.map(p => p.hand.slice());
+    E.apply(s, { type: 'arcana', card, ...(k === E.DOLL ? { target: 2 } : {}) });
+    s.players.forEach((p, i) => { const hit = k === E.PLAGUE ? i > 0 : i === 2;
+      if (i === 0) assert.deepEqual(p.hand, was[0].filter(c => c !== card), 'your own hand stays');
+      else if (hit) { assert.equal(p.hand.length, was[i].length, 'as many cards as before'); assert.ok(!p.hand.some(c => was[i].includes(c))); assert.ok(was[i].every(c => s.discard.includes(c))); }
+      else assert.deepEqual(p.hand, was[i]); });
+    assert.equal(s.turn, 0, 'the turn goes on');
+  }
+  assert.ok(!E.fits(E.CARDS.find(c => c.arcana === E.PLAGUE), 2) && E.fits(E.CARDS.find(c => c.arcana === E.DOLL), 2), 'a duel needs only one of them');
+});
+
 test('Snare, Quickening and Stolen Crown', () => {
   let s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 0; act(s, E.SNARE, { target: 1 }); E.apply(s, { type: 'pass' });
   assert.deepEqual([s.turn, s.players[1].passed], [2, 2]);
@@ -490,7 +505,7 @@ test('cards about seats stay out of duels and the campaign', () => {
 });
 
 test('an arcana that would do nothing cannot be played, and every refusal has a reason', () => {
-  const look = s => JSON.stringify([s.spell, s.ring, s.dir, s.silence, s.toll, s.crown >= 0 ? s.crown : E.nextSeat(s, s.leader), s.players.map(p => [p.life, p.omen, p.seal, p.guard, p.bond, p.blight, p.bloom, p.haste, p.rooted, p.hand.length])]);
+  const look = s => JSON.stringify([s.spell, s.ring, s.dir, s.silence, s.toll, s.crown >= 0 ? s.crown : E.nextSeat(s, s.leader), s.players.map(p => [p.life, p.omen, p.seal, p.guard, p.bond, p.blight, p.bloom, p.haste, p.rooted, p.hand])]);
   const why = new Set();
   for (let g = 0; g < 90; g++) {
     const s = g % 3 ? E.newGame(Array.from({ length: 2 + g % 4 }, (_, i) => ({ name: 'x', race: (g + i) % 6 })), g, { events: true }) : E.newFight(g % 7, { name: 'x', race: g % 6 }, g);

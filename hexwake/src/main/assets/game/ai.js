@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, shieldsOf, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave, swapBlocked } from './engine.js';
+import { PLAGUE, DOLL, GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, shieldsOf, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave, swapBlocked } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -55,6 +55,8 @@ function arcanaWorth(s, a, me) {
     case SNARE: return 0.9;
     case BANISH: case BECKON: return 0.3;   // the deeper bots work out when it helps
     case CAROUSEL: return 0.5;
+    case PLAGUE: return 0.9;
+    case DOLL: return 0.6 + Math.min(s.players[a.target].hand.length, 6) * 0.1;   // the more cards, the more plans it spoils
     case QUICK: return p.hand.filter(id => matches(s, me, id)).length > 1 ? 1.5 : -1;
     case CROWN: return 1;
     case TOLL: return sp.strands < 5 ? 1.5 : 0;

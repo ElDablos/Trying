@@ -129,20 +129,24 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
             if (newest() <= installed()) {
                 activity.runOnUiThread { end("latest") }
             } else {
-                // Ask for the permission first: no point in a download that can't be used.
-                activity.runOnUiThread { if (allowed()) fetch() }
+                activity.runOnUiThread { if (!forbidden()) fetch() }
             }
         }
     }
 
-    private fun allowed(): Boolean {
-        if (activity.packageManager.canRequestPackageInstalls()) return true
+    private fun trusted() = activity.packageManager.canRequestPackageInstalls()
+
+    private fun forbidden(): Boolean {
+        if (trusted()) return false
+        // Not every phone shows the permission in the same place, and some don't list it for the app at all. So don't stop here:
+        // Android's own question leads straight to the right switch. It can't be skipped then, so don't try.
+        quiet = false
         val limits = activity.getSystemService(UserManager::class.java)
         val forbidden = limits.hasUserRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES) ||
             limits.hasUserRestriction(UserManager.DISALLOW_INSTALL_APPS) ||
             Build.VERSION.SDK_INT >= 29 && limits.hasUserRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)
-        fail(if (forbidden) "forbidden" else "permission")
-        return false
+        if (forbidden) fail("forbidden")
+        return forbidden
     }
 
     private fun fetch() = work {
@@ -155,7 +159,7 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
     fun fix(reason: String) {
         val self = Uri.parse("package:" + activity.packageName)
         val pages = when (reason) {
-            "permission" -> listOf(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, self), Intent(Settings.ACTION_SECURITY_SETTINGS))
+            "permission" -> listOf(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, self), Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES), Intent(Settings.ACTION_SECURITY_SETTINGS))
             "space" -> listOf(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
             "offline" -> listOf(Intent(Settings.ACTION_WIRELESS_SETTINGS))
             else -> listOf(Intent(Settings.ACTION_SECURITY_SETTINGS))
@@ -181,7 +185,7 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
         if (confirm != null) ask()
         if (!waitingForPermission) return
         waitingForPermission = false
-        if (activity.packageManager.canRequestPackageInstalls()) start() else fail("permission")
+        if (trusted()) start() else fail("permission")
     }
 
     private fun ask() {
@@ -202,7 +206,12 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
 
     private fun fail(reason: String, detail: String = "") {
         busy = false
-        tell("failed", 0, reason, detail)
+        // Whatever Android calls it, without the permission that is the thing to fix.
+        if (reason in listOf("cancelled", "interrupted", "blocked", "restricted", "unknown", "permission") && !trusted()) {
+            tell("failed", 0, "permission", listOf("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}", detail).filter { it.isNotEmpty() }.joinToString(". "))
+        } else {
+            tell("failed", 0, reason, detail)
+        }
     }
 
     /** Runs a step off the main thread and turns whatever goes wrong into a reason. */

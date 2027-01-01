@@ -116,7 +116,7 @@ for (let el = 0; el < 6; el++) for (let form = 0; form < 6; form++) for (let c =
   CARDS.push({ id: CARDS.length, el, form, power: 1 + ((el + form) % 3) + c * 2, name: (c ? NAMES_B : NAMES)[el][form] });
 }
 
-// 42 arcana: 12 skills x 2 copies and 18 relics, one of each. Rites work at once.
+// 44 arcana: 12 skills x 2 copies and 20 relics, one of each. Rites work at once.
 // Seals wait face down until something sets them off.
 export const ARCANA = [
   { id: 'wind', name: 'Second Wind', kind: 'rite', group: 'heal',
@@ -180,11 +180,16 @@ export const ARCANA = [
     text: 'After your next spell this turn, you play again.' },
   { id: 'crown', name: 'Stolen Crown', kind: 'rite', group: 'trick', relic: true,
     text: 'You open the next round.' },
+  // relics that meddle with other people's hands. In a duel one of them is enough.
+  { id: 'plague', name: 'Plague Doctor', kind: 'rite', group: 'trick', relic: true, table: 3,
+    text: 'Every rival throws away their hand and draws a new one.' },
+  { id: 'doll', name: 'Cursed Doll', kind: 'rite', group: 'trick', target: true, relic: true,
+    text: 'Choose a rival. They throw away their hand and draw a new one.' },
 ];
 export const WIND = 0, PRICE = 1, BLOOM = 2, PHOENIX = 3, MIRROR = 4, BLIGHT = 5, THIEF = 6, CUP = 7, BOND = 8, HUSH = 9, UNRAVEL = 10, BELL = 11,
   TITHE = 12, RAIN = 13, VEIL = 14, THORNS = 15, BREATH = 16, WIDDER = 17, FATES = 18, ECHO = 19, GOAT = 20, SILENCE = 21, WILD = 22, TOLL = 23,
-  SNARE = 24, BANISH = 25, BECKON = 26, CAROUSEL = 27, QUICK = 28, CROWN = 29;
-for (const relic of [false, true]) for (let k = 0; k < ARCANA.length; k++) if (!!ARCANA[k].relic === relic) for (let c = 0; c < (relic ? 1 : 2); c++) CARDS.push({ id: CARDS.length, arcana: k, name: ARCANA[k].name });
+  SNARE = 24, BANISH = 25, BECKON = 26, CAROUSEL = 27, QUICK = 28, CROWN = 29, PLAGUE = 30, DOLL = 31;
+for (const relic of [false, true]) for (let k = 0; k < PLAGUE; k++) if (!!ARCANA[k].relic === relic) for (let c = 0; c < (relic ? 1 : 2); c++) CARDS.push({ id: CARDS.length, arcana: k, name: ARCANA[k].name });
 // 12 twin spells, one of each: every pair of elements that are not opposites.
 // Matched by one of their elements, they turn the hex into the other.
 export const TWINS = [
@@ -195,6 +200,7 @@ export const TWINS = [
 TWINS.forEach(([el, el2, form, power, name], twin) => CARDS.push({ id: CARDS.length, el, el2, form, power, name, twin }));
 // 30 rare spells: the last five forms, one of each element.
 for (let el = 0; el < 6; el++) for (let form = CHAIN; form <= TRADE; form++) CARDS.push({ id: CARDS.length, el, form, power: 2 + ((el + form) % 3), name: NAMES[el][form] });
+for (let k = PLAGUE; k < ARCANA.length; k++) CARDS.push({ id: CARDS.length, arcana: k, name: ARCANA[k].name });   // at the end, so that a game saved earlier keeps its cards
 // [the element a card meets this hex with, the element it leaves behind]
 export const sides = (spell, c) => c.el2 === undefined || !spell ? [c.el, c.el] : spell.el === c.el ? [c.el, c.el2] : spell.el === c.el2 ? [c.el2, c.el] : [c.el, c.el];
 export const isSpell = id => CARDS[id].arcana === undefined;
@@ -388,6 +394,12 @@ export function refill(s, p, extra = 0) {
   while (p.hand.length < handSize(p) + extra - (p.guarded && !wardOf(p, AIR) ? 1 : 0)) {
     if (!draw(s, p)) break;
   }
+}
+// These players throw their hands away and draw as many cards again. They draw first, so nobody gets an old card back while there are others.
+function redeal(s, seats) {
+  const old = seats.map(j => { const q = s.players[j], h = q.hand; q.hand = []; for (const _ of h) draw(s, q); return h; });
+  s.discard.push(...old.flat());
+  seats.forEach((j, k) => { const q = s.players[j]; while (q.hand.length < old[k].length && draw(s, q)); });
 }
 // Once only two are left, the cards that need more players leave the game. Whoever held one draws another.
 function trim(s, ev) {
@@ -656,6 +668,7 @@ export function blocked(s, id) {
   if (n === BELL && sp.strands >= finalStrand(s) - 1) return 'last';
   if (n === ECHO && echoOf(s) < 0) return 'echo';
   if (n === CROWN && opensNext(s) === i) return 'crown';
+  if ((n === PLAGUE || n === DOLL) && living(s).every(x => !rivals(s, x, i) || !s.players[x].hand.length)) return 'hands';
   return '';
 }
 
@@ -684,6 +697,7 @@ export function isLegal(s, a) {
     if (!k || !p.hand.includes(a.card) || blocked(s, a.card)) return false;
     if (c.arcana === SNARE && (s.players[a.target]?.rooted || s.players[a.target]?.passed === 1)) return false;
     if ((c.arcana === BANISH || c.arcana === BECKON) && (!s.players[a.target]?.alive || nextSeat(s, s.turn, c.arcana === BECKON ? s.dir : -s.dir) === a.target)) return false;
+    if (c.arcana === DOLL && !s.players[a.target]?.hand.length) return false;
     if (c.arcana === GOAT && s.spell.targets.includes(a.target)) return false;
     return !k.target || (rivals(s, a.target, s.turn) && !!s.players[a.target]?.alive);
   }
@@ -815,6 +829,7 @@ function playArcana(s, i, a, ev) {
     while (foes.join() === was) shuffle(s, foes);
     s.ring = s.ring.map(x => x !== i && s.players[x].alive ? foes.shift() : x);
   }
+  else if (id === PLAGUE || id === DOLL) redeal(s, id === DOLL ? [a.target] : living(s).filter(j => rivals(s, j, i)));
   else if (id === QUICK) p.haste = true;
   else if (id === CROWN) s.crown = i;
   else if (id === WILD) { s.discard.push(...p.hand); p.hand = []; refill(s, p, 1); }

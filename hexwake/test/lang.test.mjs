@@ -6,7 +6,7 @@ import { LEVELS, quickMove } from '../src/main/assets/game/ai.js';
 import { LT, T, count, describeLT, setLang } from '../src/main/assets/game/lang.js';
 
 const read = f => readFileSync(new URL('../src/main/assets/game/' + f, import.meta.url), 'utf8');
-const sets = () => [...E.ELEMENTS, ...E.SPARKS, ...E.FORMS, ...E.BRANDS, ...E.ARCANA, ...E.RACES, ...E.POWERS, ...E.CARDS, ...LEVELS];
+const sets = () => [...E.ELEMENTS, ...E.SPARKS, ...E.FORMS, ...E.BRANDS, ...E.ARCANA, ...E.RACES, ...E.POWERS, ...E.CARDS, ...E.EVENTS, ...E.BOSSES, ...E.CHARMS, ...LEVELS];
 
 test('every sentence in the game has a Lithuanian version', () => {
   const ui = read('ui.js'), keys = new Set();
@@ -23,7 +23,7 @@ test('every sentence in the game has a Lithuanian version', () => {
 test('switching language changes every name and text, and back again', () => {
   const words = () => sets().flatMap(x => [x.name, x.text, x.boon, x.flaw]), en = words();
   setLang('lt'); const lt = words();
-  en.forEach((w, i) => { if (w && w !== 'Nova') assert.notEqual(lt[i], w); });
+  en.forEach((w, i) => { if (w && w !== 'Nova' && w !== 'Hexwake') assert.notEqual(lt[i], w); });
   assert.equal(new Set(E.RACES.map(r => r.name)).size, 6);
   setLang('en'); assert.deepEqual(words(), en);
 });
@@ -41,7 +41,7 @@ test('the Lithuanian rulebook quotes the same numbers and names', () => {
   const a = nums(en), b = nums(lt);
   a.forEach((n, i) => assert.equal(b[i], n, lt.split(/\n\s*\n/)[i].slice(0, 80)));
   setLang('lt');
-  for (const x of [...E.ARCANA, ...E.RACES, ...E.FORMS, ...E.BRANDS, ...E.SPARKS, ...E.POWERS]) assert.ok(lt.includes(`| ${x.name} |`), x.name);
+  for (const x of [...E.EVENTS, ...E.BOSSES, ...E.CHARMS, ...E.ARCANA, ...E.RACES, ...E.FORMS, ...E.BRANDS, ...E.SPARKS, ...E.POWERS]) assert.ok(lt.includes(`| ${x.name} |`), x.name);
   setLang('en');
 });
 

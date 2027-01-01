@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/main/assets/game/engine.js';
-import { LEVELS } from '../src/main/assets/game/ai.js';
+import { LEVELS, quickMove } from '../src/main/assets/game/ai.js';
 
 const card = (el, form, high = 0) => (el * 6 + form) * 2 + high;
 const arc = k => 72 + k * 2;
@@ -193,14 +193,15 @@ test('ghosts with nobody left to haunt are skipped', () => {
   E.apply(s, { type: 'haunt', target: 1 }); assert.equal(s.phase, 'open'); assert.equal(s.turn, 0);
 });
 
-test('a pass is remembered, and goes stale when the hex changes', () => {
+test('a pass lasts for the round, a missed turn only until the hex changes', () => {
   const s = table(4, [1, 1, 1, 1]), seen = () => s.players.map(p => p.passed).join('');
   hex(s, { el: 0, form: E.NOVA }); s.turn = 1;
   E.apply(s, { type: 'pass' }); assert.equal(seen(), '0100');
   s.players[3].rooted = true; give(s, 2, card(2, E.NOVA)); E.apply(s, { type: 'cast', card: card(2, E.NOVA) });
-  assert.equal(seen(), '0201', 'the old pass is stale, the rooted player counts as passing now');
-  assert.equal(s.turn, 0); E.apply(s, { type: 'pass' }); assert.equal(seen(), '1201');
-  E.apply(s, { type: 'pass' }); assert.equal(seen(), '0000', 'a new round starts clean');
+  assert.equal(seen(), '0102', 'still out, and the rooted player misses this turn');
+  assert.equal(s.turn, 0); give(s, 0, card(3, E.NOVA)); E.apply(s, { type: 'cast', card: card(3, E.NOVA) });
+  assert.equal(seen(), '0100', 'the rooted player is back'); assert.equal(s.turn, 2, 'whoever passed is not asked again');
+  E.apply(s, { type: 'pass' }); E.apply(s, { type: 'pass' }); assert.equal(seen(), '0000', 'a new round starts clean');
 });
 
 test('Unravel and Doom Bell move the countdown', () => {
@@ -248,7 +249,7 @@ test('the rulebook quotes the real numbers', () => {
   for (const [n, life] of Object.entries(E.RULES.life)) assert.match(md, new RegExp(`\\| ${n} \\| ${life} \\|`));
   assert.ok(md.includes(`plus ${E.RULES.openBonus}`) && md.includes(`costs **${E.RULES.swapCost} life**`));
   assert.ok(md.includes(`does ${E.RULES.exposed} more`) && md.includes(`From round ${E.RULES.stormRound}`));
-  for (const x of [...E.ARCANA, ...E.RACES, ...E.FORMS, ...E.BRANDS, ...E.SPARKS, ...E.POWERS]) assert.ok(md.includes(`| ${x.name} |`), x.name);
+  for (const x of [...E.EVENTS, ...E.BOSSES, ...E.CHARMS, ...E.ARCANA, ...E.RACES, ...E.FORMS, ...E.BRANDS, ...E.SPARKS, ...E.POWERS]) assert.ok(md.includes(`| ${x.name} |`), x.name);
 });
 
 // ---- rare forms, twins and relics
@@ -370,10 +371,10 @@ test('however seats move, everyone answers a hex exactly once', () => {
 
 test('Snare, Quickening and Stolen Crown', () => {
   let s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 0; act(s, E.SNARE, { target: 1 }); E.apply(s, { type: 'pass' });
-  assert.deepEqual([s.turn, s.players[1].passed], [2, 1]);
+  assert.deepEqual([s.turn, s.players[1].passed], [2, 2]);
   s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 0; act(s, E.QUICK);
   E.apply(s, { type: 'cast', card: card(1, 3) }); assert.equal(s.turn, 0, 'plays again');
-  const r = s.round; E.apply(s, { type: 'pass' }); assert.deepEqual([s.turn, s.passes], [1, 0], 'leaving your own hex alone is not a pass');
+  const r = s.round; E.apply(s, { type: 'pass' }); assert.deepEqual([s.turn, E.toAnswer(s).length], [1, 3], 'leaving your own hex alone is not a pass');
   for (let k = 0; k < 3; k++) { assert.equal(s.round, r); E.apply(s, { type: 'pass' }); } assert.equal(s.round, r + 1);
   s = table(4, [1, 1, 1, 1]); hex(s, { last: 3 }); s.turn = 2; act(s, E.CROWN); passAll(s); assert.equal(s.leader, 2); assert.equal(s.crown, -1);
 });
@@ -383,4 +384,49 @@ test('a short game starts with less life and an earlier storm', () => {
   a.players.forEach((p, i) => assert.equal(b.players[i].max, Math.round(p.max * E.RULES.short.life)));
   assert.equal(E.stormBonus(a), 0);
   assert.equal(E.stormBonus({ ...b, round: 2 }), E.stormBonus({ ...a, round: 2 + E.RULES.short.storm }));
+});
+
+const seats5 = [0, 1, 2, 3, 4].map(r => ({ name: 'x', race: r }));
+const untilEvent = id => { for (let g = 0; g < 400; g++) { const s = E.newGame(seats5, g, { events: true }); while (s.phase !== 'over' && s.event !== id) E.apply(s, quickMove(s, 2)); if (s.event === id) return s; } throw Error('never came'); };
+
+test('round events come every third round and are announced one round ahead', () => {
+  const s = E.newGame(seats5, 8, { events: true }); let told = -1, round = 0;
+  while (s.phase !== 'over') {
+    if (s.round !== round) { round = s.round; assert.equal(s.event >= 0, round % E.RULES.eventEvery === 0); assert.equal(s.coming >= 0, (round + 1) % E.RULES.eventEvery === 0); if (s.event >= 0) assert.equal(s.event, told); told = s.coming; }
+    E.apply(s, quickMove(s, 1));
+  }
+  assert.ok(round > 5);
+  const off = E.newGame(seats5, 8); while (off.phase !== 'over') { assert.equal(off.event, -1); E.apply(off, quickMove(off, 1)); }
+});
+
+test('what each event does', () => {
+  let s = untilEvent(E.ILL); assert.ok(E.living(s).every(i => s.players[i].omen.kind === 'exposed'));
+  s = untilEvent(E.OPEN); assert.ok(E.living(s).every(i => s.players[i].dazzled));
+  s = untilEvent(E.STILL); assert.ok(!E.legalActions(s).some(a => a.type === 'arcana'));
+  s = untilEvent(E.FUSE); assert.equal(E.finalStrand(s), E.RULES.fuse);
+  s = untilEvent(E.UPSIDE); { const a = E.legalActions(s).find(a => a.type === 'cast' && E.CARDS[a.card].form !== E.INVERT); assert.equal(E.weave(s, s.turn, a).heal, true); }
+  const t = table(4, [1, 1, 1, 1]), sp = { el: 0, form: E.NOVA, amt: 6, heal: false, targets: [1], brands: [], last: 0, strands: 1 };
+  assert.equal(E.impact({ ...t, event: E.MOON }, sp, 1), E.impact(t, sp, 1) - E.RULES.moon);
+  assert.equal(E.impact({ ...t, event: E.SPRING }, { ...sp, heal: true }, 1), 2 * E.impact(t, { ...sp, heal: true }, 1));
+});
+
+test('bosses keep their rules and charms work', () => {
+  const at = (k, charm = -1) => E.newFight(k, { name: 'You', race: 1, charm }, 11), me = s => s.players[0], boss = s => s.players[1];
+  let s = at(E.WIDOW); assert.equal(s.players.length, 2); { const c = boss(s).hand.find(E.isSpell); assert.ok(E.weave(s, 1, { card: c, target: 0, dir: 1 }).brands.includes(0)); }
+  s = at(E.DROWNER); assert.equal(E.handSize(me(s)), E.handSize(boss(s)) - 1);
+  assert.equal(boss(at(E.GARGOYLE)).guard, E.RULES.bossGuard);
+  s = at(E.MOTHER); assert.deepEqual([me(s).omen.kind, boss(s).omen.kind], ['exposed', 'warded']);
+  assert.ok(at(E.LAST).event >= 0);
+  assert.equal(E.handSize(me(at(0, 1))), E.handSize(me(at(0))) + 1);
+  assert.equal(me(at(0, 2)).guard, E.RULES.charmGuard); assert.equal(E.wakesAt(me(at(0, 3))), Math.floor(me(at(0)).max * .75));
+  assert.equal(me(at(0, 4)).life, me(at(0)).life + E.RULES.charmHeal); assert.equal(me(at(E.MOTHER, 5)).omen.kind, 'warded'); assert.equal(me(at(0, 6)).life, me(at(0)).life + E.RULES.charmLife);
+});
+
+test('a fight ends when you or the boss falls, and the last boss rises once', () => {
+  const end = (k, hit, seed = 3) => { const s = E.newFight(k, { name: 'You', race: 1 }, seed); s.phase = 'weave'; for (const i of hit) s.players[i].life = 1; s.players.forEach(p => { p.omen = { kind: 'warded', el: 5 }; p.hand = []; p.guard = 0; });
+    s.spell = { el: 0, form: E.NOVA, amt: 30, heal: false, targets: hit, brands: [], last: hit.includes(0) ? 1 : 0, strands: 1 }; s.turn = hit.includes(0) ? 0 : 1; let g = 9; const r = s.round; while (s.phase !== 'over' && s.round === r && g--) E.apply(s, { type: 'pass' }); return s; };
+  let s = end(E.CROWS, [1]); assert.deepEqual([s.phase, s.winner], ['over', 0], 'the servants still stand');
+  s = end(E.CROWS, [0]); assert.deepEqual([s.phase, s.winner], ['over', 1]);
+  s = end(E.LAST, [1]); assert.equal(s.phase, 'open'); assert.ok(s.players[1].alive && s.players[1].risen);
+  for (let k = 0; k < 7; k++) for (let g = 0; g < 6; g++) { const f = E.newFight(k, { name: 'x', race: g, charm: g }, g * 31 + k); let n = 4000; while (f.phase !== 'over') { assert.ok(n--); E.apply(f, quickMove(f, 1)); } assert.ok(f.winner < 2); }
 });

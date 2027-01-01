@@ -6,7 +6,7 @@ There is only ever one spell on the table: **the hex**. Each player in turn may 
 
 1. The leader opens a hex. It is aimed at someone.
 2. Going clockwise, you either **weave** (play a spell that matches the hex's element or form, and change it) or **pass**. When you pass you may set a card aside to **guard** yourself.
-3. The hex lands when every other player passes in a row, or the moment a **7th strand** is woven.
+3. The hex lands when every other player has passed, or the moment a **7th strand** is woven.
 4. Draw back up to 5 cards at the end of your turn. The lead moves one seat clockwise each round.
 5. At half your life, your race's **power awakens**. Use it once to turn things around.
 
@@ -88,7 +88,7 @@ If the leader holds no spells, they discard their hand and draw a new one.
 
 1. You may play **one arcana**. This is once a round and does not use a strand.
 2. If your race power is awake, you may use it. This is once a game.
-3. Then weave **one spell** or **pass**. You can pass now and still weave later if the hex comes back to you.
+3. Then weave **one spell** or **pass**. If you pass you are out until the next round, whatever happens to the hex, so be sure you can live with that.
 4. Draw back up to your hand size.
 
 When you pass you may also do **one** of these:
@@ -101,16 +101,18 @@ When you pass you may also do **one** of these:
 Every player has a seat and stays in it. The label under each one says when they play: **Now**, **Next**, then 3, 4 and 5. Only a card can move a player to another seat. The band on a portrait tells you how close the hex is to landing:
 
 - **Cast**, in gold: they made the last change to the hex. It lands when everyone else passes.
-- **Passed**, bright: they passed on the hex as it is now.
-- **Passed**, faded: they passed earlier this round, but the hex has changed since. That pass no longer counts.
+- **Passed**: they are out until the next round.
+- **Stuck**: they miss this turn, but may answer again once the hex changes.
 
-Small faces on the strands show who played each card, and the number on the little card beside a portrait is how many cards that player holds.
+Arrows point at everyone the hex is aimed at, and a dotted gold line comes from whoever cast it last. Small faces on the strands show who played each card. Tap a strand to see its card, or the text below the strands to see everything played this round. In the menu you can make the bots wait for your tap after every move.
+
+The number on the little card beside a portrait is how many cards that player holds.
 
 ### Changing the order
 
 Some cards move players to new seats, skip them or turn the order around. A new seat is kept for the rest of the game, until another card changes it.
 
-- Everyone still gets one answer to each hex. Whoever has passed on it, or cast it, is not asked again until it changes, wherever they sit.
+- Everyone who has not passed still gets one answer to each hex, wherever they sit. Whoever cast it is not asked again until it changes.
 - **Trade** swaps the danger too. If the hex is aimed at you and not at your rival, it is aimed at them after the trade.
 - Shift and Chain follow the seats as they are now, so a move can change who they reach.
 - With only two players left, cards that just change the order do nothing, but they still work as a guard.
@@ -191,7 +193,7 @@ Relics are arcana too, and follow the same rules, but there is only **one of eac
 | Iron Silence | Rite, trick | Rivals cannot play arcana until the round ends. |
 | Wild Fate | Rite, trick | Throw away your hand and draw a new one with 1 extra card. |
 | Death Toll | Rite, trick | Until the round ends, a rival who passes loses 2 life. It cannot finish them. |
-| Snare | Rite, trick | A rival misses their next turn this round. It counts as a pass. |
+| Snare | Rite, trick | A rival misses their next turn this round. |
 | Banish | Rite, trick | A rival moves to the seat behind you, so they play last. |
 | Beckon | Rite, trick | A rival moves to the seat after yours, so they play next. |
 | Carousel | Rite, trick | All your rivals change seats at random. |
@@ -205,9 +207,9 @@ Relics are arcana too, and follow the same rules, but there is only **one of eac
 | Emberkin | Start with 12 more life. Fire cards have +2 power. | Water harms you for 1 more. |
 | Tidefolk | Hold 6 cards. | Start with 10 less life. Air harms you for 2 more. |
 | Stoneborn | Spells harm you for 2 less. | You can never swap a card. |
-| Galewing | Shift cards match any hex. | Start with 16 less life. |
+| Galewing | Shift cards match any hex. | Start with 14 less life. |
 | Dawnsworn | Start with 1 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
-| Umbral | Start with 2 more life. Heal 3 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
+| Umbral | Start with 1 more life. Heal 3 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
 
 ## When the hex lands
 
@@ -229,6 +231,48 @@ If you are knocked out, you stay as a ghost. At the start of every round, before
 From round 4, opening spells start 1 higher, and 1 higher again each round after that. From round 8 the storm rages and grows by 3 every round. However much life you have saved up, it will not last forever.
 
 In a **short game** everyone starts with 60% of the usual life, and the storm comes 4 rounds sooner. Choose it when you set up a game.
+
+## Round events
+
+Rounds 3, 6, 9 and so on each have a rule of their own, which lasts for that round. The top of the table tells you one round ahead, so you can prepare. You can turn events off when you set up a game.
+
+| Event | What happens |
+|---|---|
+| Blood Moon | Harm spells do 3 more to everyone they hit. |
+| Living Spring | All healing is doubled. |
+| Turning Tables | Everyone hands all their cards to the next player. |
+| Still Hall | Nobody can play arcana. |
+| Ill Omens | Nobody is warded. Everyone is exposed to something. |
+| Short Fuse | Strand 5 is the final one. |
+| Open Hands | All hands lie face up. Tap a player to see theirs. |
+| Great Scales | The player with the most life gives up to 8 to the one with the least. |
+| Upside-Down Night | The opening spell heals instead of harming. |
+
+## The campaign
+
+You alone against seven bosses. Each breaks one rule. Some bring servants, who are on the boss's side, and then you start with more life. You win the moment the boss falls, and lose if you fall. There are no ghosts, and only the last boss has round events.
+
+| Boss | Rule |
+|---|---|
+| The Ashen Widow | Every harmful spell she casts also carries Burn. |
+| The Drowner | Everyone else holds 1 card fewer. |
+| The Gargoyle | Starts every round with 4 guard. |
+| The Crow King | All seats are shuffled at the start of every round. |
+| The Pale Abbess | Heals 3 at the start of every round. |
+| The Nightmother | You are always exposed, and she is always warded. |
+| Hexwake | There is an event every round. When it falls for the first time, it rises again with half its life. |
+
+Every boss you beat gives you a **charm**. You can carry one charm into each fight, also against bosses you have beaten before.
+
+| Charm | What it does |
+|---|---|
+| Widow's Ash | Your opening spells are 4 stronger. |
+| Black Pearl | You hold 1 more card. |
+| Gargoyle Shard | You start every round with 3 guard. |
+| Crow Feather | Your race power wakes at three quarters of your life. |
+| Abbess's Tear | You heal 3 at the start of every round. |
+| Night Veil | You are always warded, never exposed. |
+| Crown of Hexes | You start with 15 more life. |
 
 ## Playing well
 

@@ -6,7 +6,7 @@ Ant stalo visada yra tik vieni **kerai**. Žaidėjai iš eilės juos keičia, ž
 
 1. Raundą pradedantis žaidėjas sukuria kerus. Jie nutaikyti į kurį nors žaidėją.
 2. Eilė eina pagal laikrodžio rodyklę. Savo ėjimu **mesk burtą**, kuris sutampa su kerų stichija arba forma, ir taip juos pakeisk, arba **pasuok**. Pasuodamas gali atidėti kortą kaip **skydą**.
-3. Kerai suveikia, kai visi kiti žaidėjai iš eilės pasuoja arba kai įpinama **7-oji gija**.
+3. Kerai suveikia, kai visi kiti žaidėjai pasuoja arba kai įpinama **7-oji gija**.
 4. Ėjimo pabaigoje pasipildyk ranką iki 5 kortų. Kiekvieną raundą pradeda kitas žaidėjas pagal laikrodžio rodyklę.
 5. Kai lieka pusė gyvybių, **pabunda tavo rasės galia**. Panaudok ją vieną kartą ir pakeisk žaidimo eigą.
 
@@ -88,7 +88,7 @@ Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir g
 
 1. Gali žaisti **vieną arkaną**. Tai galima kartą per raundą, ir gijos ji nenaudoja.
 2. Jei tavo rasės galia pabudusi, gali ją panaudoti. Tai galima kartą per žaidimą.
-3. Tada mesk **vieną burtą** arba **pasuok**. Gali pasuoti dabar, o burtą mesti vėliau, jei eilė vėl ateis iki tavęs.
+3. Tada mesk **vieną burtą** arba **pasuok**. Pasavęs nebežaidi iki kito raundo, kad ir kas nutiktų kerams, todėl pirma pagalvok, ar tai ištversi.
 4. Pasipildyk ranką.
 
 Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
@@ -101,16 +101,18 @@ Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
 Kiekvienas žaidėjas turi savo vietą ir joje lieka. Užrašas po kiekvienu rodo, kada jo eilė: **Dabar**, **Toliau**, tada 3, 4 ir 5. Į kitą vietą žaidėją gali perkelti tik korta. Juostelė ant portreto rodo, kaip greitai kerai suveiks:
 
 - **Metė**, auksinė: šis žaidėjas paskutinis pakeitė kerus. Jie suveiks, kai visi kiti pasuos.
-- **Pasas**, ryškus: žaidėjas pasavo dėl dabartinių kerų.
-- **Pasas**, blankus: žaidėjas pasavo anksčiau šį raundą, bet kerai nuo tada pasikeitė. Tas pasas nebegalioja.
+- **Pasas**: žaidėjas nebežaidžia iki kito raundo.
+- **Įstrigo**: žaidėjas praleidžia šį ėjimą, bet galės atsakyti, kai kerai pasikeis.
 
-Maži veidai ant gijų rodo, kas kurią kortą žaidė, o skaičius ant kortelės prie portreto rodo, kiek kortų žaidėjas turi rankoje.
+Rodyklės rodo į visus, į kuriuos taiko kerai, o taškuota auksinė linija eina nuo to, kas juos metė paskutinis. Maži veidai ant gijų rodo, kas kurią kortą žaidė. Paliesk giją ir pamatysi jos kortą. Palietęs tekstą po gijomis matysi viską, kas sužaista šį raundą. Meniu gali pasirinkti, kad botai po kiekvieno ėjimo lauktų tavo paspaudimo.
+
+Skaičius ant kortelės prie portreto rodo, kiek kortų žaidėjas turi rankoje.
 
 ### Eilės keitimas
 
 Kai kurios kortos perkelia žaidėjus į kitas vietas, praleidžia jų ėjimą arba apsuka eilę. Nauja vieta lieka iki žaidimo pabaigos, kol jos nepakeičia kita korta.
 
-- Į kiekvienus kerus visi vis tiek atsako po kartą. Kas dėl jų pasavo arba juos metė, tas vėl klausiamas tik tada, kai kerai pasikeičia, kad ir kur sėdėtų.
+- Visi, kas dar nepasavo, į kiekvienus kerus vis tiek atsako po kartą, kad ir kur sėdėtų. Kas juos metė, tas vėl klausiamas tik tada, kai kerai pasikeičia.
 - **Mainai** apkeičia ir pavojų. Jei kerai taiko į tave, o į varžovą ne, po mainų jie taiko į varžovą.
 - Poslinkis ir Grandinė žiūri į dabartines vietas, todėl persėdimas gali pakeisti, ką jie pasieks.
 - Kai lieka tik du žaidėjai, vien eilę keičiančios kortos nieko nedaro, bet vis tiek tinka skydui.
@@ -191,7 +193,7 @@ Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėj
 | Geležinė tyla | Apeiga, gudrybė | Iki raundo pabaigos varžovai negali žaisti arkanų. |
 | Laukinis likimas | Apeiga, gudrybė | Išmesk visą ranką ir paimk naują, 1 korta didesnę. |
 | Mirties rinkliava | Apeiga, gudrybė | Iki raundo pabaigos kiekvienas pasuojantis varžovas praranda 2 gyvybes. Pribaigti ji negali. |
-| Spąstai | Apeiga, gudrybė | Pasirinktas varžovas šį raundą praleidžia kitą savo ėjimą. Tai laikoma pasu. |
+| Spąstai | Apeiga, gudrybė | Pasirinktas varžovas šį raundą praleidžia kitą savo ėjimą. |
 | Ištrėmimas | Apeiga, gudrybė | Pasirinktas varžovas persėda į vietą prieš tave, todėl žais paskutinis. |
 | Pašaukimas | Apeiga, gudrybė | Pasirinktas varžovas persėda iškart po tavęs, todėl žais kitas. |
 | Karuselė | Apeiga, gudrybė | Visi varžovai atsitiktinai apsikeičia vietomis. |
@@ -205,9 +207,9 @@ Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėj
 | Žarijonis | Pradeda su 12 gyvybių daugiau. Ugnies kortos 2 stipresnės. | Vanduo žeidžia 1 stipriau. |
 | Mariūnas | Rankoje laiko 6 kortas. | Pradeda su 10 gyvybių mažiau. Oras žeidžia 2 stipriau. |
 | Akmengimis | Burtai žeidžia 2 silpniau. | Niekada negali keisti kortos. |
-| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. | Pradeda su 16 gyvybių mažiau. |
+| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. | Pradeda su 14 gyvybių mažiau. |
 | Aušrininkas | Pradeda su 1 gyvybe daugiau. Gydantys burtai duoda 5 daugiau. | Šešėlis žeidžia 1 stipriau. |
-| Šešėlininkas | Pradeda su 2 gyvybėmis daugiau. Pasigydo 3, kai kerai padaro žalos, o paskutinė gija buvo jo. | Gydantys burtai gydo perpus silpniau. |
+| Šešėlininkas | Pradeda su 1 gyvybe daugiau. Pasigydo 3, kai kerai padaro žalos, o paskutinė gija buvo jo. | Gydantys burtai gydo perpus silpniau. |
 
 ## Kai kerai suveikia
 
@@ -229,6 +231,48 @@ Iškritęs žaidėjas lieka vaiduokliu. Kiekvieno raundo pradžioje kiekvienas v
 Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą dar 1 stipresni. Nuo 8 raundo audra įsisiautėja ir kas raundą sustiprėja 3. Kad ir kiek gyvybių sukaupsi, amžinai jų neužteks.
 
 **Trumpame žaidime** visi pradeda su 60 % įprastų gyvybių, o audra ateina 4 raundais anksčiau. Pasirink jį kurdamas naują žaidimą.
+
+## Įvykiai
+
+3, 6, 9 ir taip toliau raundai turi po savo taisyklę, kuri galioja tą raundą. Ją pamatysi stalo viršuje prieš raundą, tad gali pasiruošti. Kurdamas žaidimą įvykius gali išjungti.
+
+| Įvykis | Kas vyksta |
+|---|---|
+| Kraujo mėnulis | Žalos kerai kiekvieną auką sužeidžia 3 stipriau. |
+| Gyvasis šaltinis | Visas gydymas dvigubas. |
+| Apversti stalai | Visi atiduoda visas savo kortas kitam žaidėjui. |
+| Tylos menė | Niekas negali žaisti arkanų. |
+| Blogi ženklai | Apsaugų nėra. Kiekvienas turi kokią nors silpnybę. |
+| Trumpa dagtis | Paskutinė yra 5-oji gija. |
+| Atviros kortos | Visų kortos atverstos. Paliesk žaidėją ir pamatysi jo ranką. |
+| Didžiosios svarstyklės | Daugiausia gyvybių turintis žaidėjas iki 8 iš jų atiduoda mažiausiai turinčiam. |
+| Atvirkščia naktis | Pradinis raundo burtas ne žeidžia, o gydo. |
+
+## Kampanija
+
+Tu vienas prieš septynis valdovus. Kiekvienas laužo po vieną taisyklę. Kai kurie atsiveda tarnų, kurie yra valdovo pusėje, ir tada pradedi su daugiau gyvybių. Laimi iškart, kai krinta valdovas, o pralaimi, jei krinti pats. Vaiduoklių čia nėra, o įvykiai vyksta tik kovoje su paskutiniu valdovu.
+
+| Valdovas | Taisyklė |
+|---|---|
+| Pelenų našlė | Kiekvienas jos žeidžiantis burtas dar ir nudegina. |
+| Skandintojas | Visi kiti turi 1 korta mažiau. |
+| Gargulija | Kiekvieną raundą pradeda su skydu 4. |
+| Varnų karalius | Kiekvieno raundo pradžioje visi susodinami iš naujo. |
+| Blyškioji abatė | Kiekvieno raundo pradžioje pasigydo 3. |
+| Nakties motina | Tu visada turi silpnybę, o ji visada turi apsaugą. |
+| Hexwake | Įvykis vyksta kiekvieną raundą. Kritęs pirmą kartą, jis atsikelia su puse gyvybių. |
+
+Už kiekvieną įveiktą valdovą gauni **talismaną**. Į kiekvieną kovą gali pasiimti po vieną, taip pat ir prieš jau įveiktus valdovus.
+
+| Talismanas | Ką daro |
+|---|---|
+| Našlės pelenai | Tavo pradiniai raundo burtai 4 stipresni. |
+| Juodasis perlas | Rankoje laikai 1 korta daugiau. |
+| Gargulijos šukė | Kiekvieną raundą pradedi su skydu 3. |
+| Varno plunksna | Tavo rasės galia pabunda likus trims ketvirčiams gyvybių. |
+| Abatės ašara | Kiekvieno raundo pradžioje pasigydai 3. |
+| Nakties šydas | Visada turi apsaugą ir niekada silpnybės. |
+| Kerų karūna | Pradedi su 15 gyvybių daugiau. |
 
 ## Patarimai
 

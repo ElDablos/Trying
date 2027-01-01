@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
+import { allies, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -15,7 +15,7 @@ function worth(s, sp, me) {
       if (p.life + n <= 0) w -= 10;
       if (!sp.heal) w -= 1.3 * sp.brands.length;
     }
-    v += i === me ? w * 1.15 : -w * (foes === 1 ? 1 : 0.5);
+    v += i === me ? w * 1.15 : allies(s, i, me) ? w * 0.5 : -w * (foes === 1 ? 1 : 0.5);
   }
   if (!sp.heal && sp.last === me && sp.form === LEECH && !s.players[me].blight) v += bite >> 1;
   if (!sp.heal && sp.last === me) v += 1.5 * sp.brands.filter(b => b === SHADOW).length;
@@ -91,6 +91,7 @@ export function quickMove(s, noise = 1) {
   for (const a of legalActions(s)) {
     let v;
     if (a.type === 'arcana') {
+      if (a.target !== undefined && allies(s, a.target, me)) continue;
       v = arcanaWorth(s, a, me) + (rand(s) - 0.5) * 2 * noise;
       if (v > riteTop) { riteTop = v; rite = a; }
       continue;
@@ -107,7 +108,7 @@ export function quickMove(s, noise = 1) {
     else {
       const sp = weave(s, me, a);
       const sparkle = s.spell && relation(s.spell, CARDS[a.card]) === 'fuel' ? ([WATER, AIR, SHADOW].includes(sides(s.spell, CARDS[a.card])[0]) ? 1 : 0.5) : 0;
-      v = sparkle + (sp.amt ? worth(s, sp, me) * (sp.strands >= RULES.strands || s.players[me].nightfall ? 1 : 0.8) - thrift : 0.5);
+      v = sparkle + (sp.amt ? worth(s, sp, me) * (sp.strands >= finalStrand(s) || s.players[me].nightfall ? 1 : 0.8) - thrift : 0.5);
     }
     v += (rand(s) - 0.5) * 2 * noise;
     if (v > top) { top = v; best = a; }
@@ -158,7 +159,7 @@ function score(s, start, me) {
       - (p.spent && !b.spent ? 3 : 0) + 2.5 * ((p.seal >= 0) - (b.seal >= 0))
       + 1.7 * (p.bloom - b.bloom) - 1.5 * (p.blight - b.blight);
     if (p.life < 6) d -= (6 - p.life) * 0.4;
-    if (i === me) v += d; else { foeV += d; foes++; }
+    if (i === me) v += d; else if (allies(s, i, me)) v += d * 0.5; else { foeV += d; foes++; }
   });
   return v - 0.75 * foeV / Math.max(1, foes) * (foes > 1 ? 1.2 : 1);
 }

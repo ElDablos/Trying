@@ -132,12 +132,8 @@ export const LT = {
   // achievements and the music room
   'Achievement': 'Pasiekimas', 'Achievements': 'Pasiekimai', '{0} of {1} earned': 'Pelnyta: {0} iš {1}', 'They count in games with one person at the table, and change nothing in the rules.': 'Skaičiuojami žaidimuose, kur prie stalo yra vienas žmogus. Taisyklių jie nekeičia.',
   'Listen to the music': 'Klausytis muzikos', '{0} pieces, one for every boss': n => `${count(n, 'kūrinys', 'kūriniai', 'kūrinių')}, kiekvienam valdovui savas`, 'The Waltz of the Menu': 'Meniu valsas', 'The Long Game': 'Ilgas lošimas', 'The Cloister': 'Vienuolynas', 'Nocturne': 'Noktiurnas',
-  '<b>Achievements:</b> 31 of them, for the campaign, for clever plays and for milestones.': '<b>Pasiekimai:</b> jų 31, už kampaniją, gudrius ėjimus ir svarbius žingsnius.',
-  '<b>Every boss has its own music,</b> and so has the table: a new piece each game. Hear them all under Settings.': '<b>Kiekvienas valdovas turi savo muziką,</b> o prie stalo kas žaidimą skamba kitas kūrinys. Visus išgirsi nustatymuose.',
-  '<b>Cards that make sense:</b> cards that move seats are no longer dealt in the campaign or to two players, and a card that would do nothing tells you why.': '<b>Logiškos kortos:</b> vietas keičiančios kortos nebedalijamos kampanijoje ir žaidžiant dviese, o korta, kuri nieko nepadarytų, pasako kodėl.',
-  '<b>A boss and the servants are one side now.</b> They no longer hurt, rob or block each other.': '<b>Valdovas ir tarnai dabar yra viena pusė.</b> Jie vienas kito nebežeidžia, neapvagia ir nestabdo.',
-  '<b>The Crow King</b> has a new rule, and the bosses are balanced again.': '<b>Varnų karalius</b> turi naują taisyklę, o valdovų jėgos vėl subalansuotos.',
-  '<b>If an update fails,</b> the game says why and how to fix it.': '<b>Jei atnaujinti nepavyksta,</b> žaidimas pasako kodėl ir kaip tai sutvarkyti.',
+  '<b>Achievements:</b> every group now shows how many you have earned.': '<b>Pasiekimai:</b> prie kiekvienos grupės matyti, kiek jau pelnei.',
+  '<b>Updates:</b> from now on, if one ever fails, the game says why and how to fix it.': '<b>Atnaujinimai:</b> jei nuo šiol kuris nepavyks, žaidimas pasakys kodėl ir kaip tai sutvarkyti.',
   // menus
   'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',
   'Two to five players, people or bots': 'Nuo dviejų iki penkių žaidėjų: žmonės ar botai', '{0} of 7 bosses beaten': 'Įveikta valdovų: {0} iš 7', 'Cards': 'Kortos',

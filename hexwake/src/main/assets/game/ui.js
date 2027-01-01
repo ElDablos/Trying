@@ -402,7 +402,7 @@ function feats() {
   epoch++; s = null;
   const b = book(), n = medalsWon();
   page('feats', `${head(T('Achievements'), `<span class="count">${n}/${F.FEATS.length}</span>`)}<i class="meter tall"><i style="width:${n / F.FEATS.length * 100}%"></i></i><p class="soft">${T('They count in games with one person at the table, and change nothing in the rules.')}</p>
-  ${F.GROUPS.map((g, k) => `<h3>${g}</h3><div class="feats">${F.FEATS.filter(f => f.g === k).map(f => { const won = b.done[f.id], at = F.progress(b, f); return `<div class="feat ${won ? 'done' : ''}">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small>${f.goal && !won ? `<i class="meter"><i style="width:${at / f.goal * 100}%"></i></i>` : ''}</span><em>${won ? '✓' : f.goal ? `${at}/${f.goal}` : ''}</em></div>`; }).join('')}</div>`).join('')}`, 'feats-page');
+  ${F.GROUPS.map((g, k) => `<h3 class="group">${g}<small>${F.FEATS.filter(f => f.g === k && b.done[f.id]).length}/${F.FEATS.filter(f => f.g === k).length}</small></h3><div class="feats">${F.FEATS.filter(f => f.g === k).map(f => { const won = b.done[f.id], at = F.progress(b, f); return `<div class="feat ${won ? 'done' : ''}">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small>${f.goal && !won ? `<i class="meter"><i style="width:${at / f.goal * 100}%"></i></i>` : ''}</span><em>${won ? '✓' : f.goal ? `${at}/${f.goal}` : ''}</em></div>`; }).join('')}</div>`).join('')}`, 'feats-page');
 }
 
 let tally = null;   // { harm, heal: one total per player, hit: the hardest single blow { by, p, n } }
@@ -673,12 +673,8 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Achievements:</b> 31 of them, for the campaign, for clever plays and for milestones.',
-  '<b>Every boss has its own music,</b> and so has the table: a new piece each game. Hear them all under Settings.',
-  '<b>Cards that make sense:</b> cards that move seats are no longer dealt in the campaign or to two players, and a card that would do nothing tells you why.',
-  '<b>A boss and the servants are one side now.</b> They no longer hurt, rob or block each other.',
-  '<b>The Crow King</b> has a new rule, and the bosses are balanced again.',
-  '<b>If an update fails,</b> the game says why and how to fix it.',
+  '<b>Achievements:</b> every group now shows how many you have earned.',
+  '<b>Updates:</b> from now on, if one ever fails, the game says why and how to fix it.',
 ];
 const ICON = {
   back: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',

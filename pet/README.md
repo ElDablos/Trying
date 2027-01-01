@@ -3,12 +3,14 @@
 A free virtual pet for Android in 16-bit pixel art. It hatches in your phone, lives in real time, learns from how
 you treat it, grows into one of 18 forms and has babies that take after both parents.
 
-No ads, no purchases, no accounts. The app does not have Android's internet permission, so it cannot connect to anything.
+No ads, no purchases, no accounts. It goes online only when you press **Check for updates** in Settings, and only to fetch new game files.
 
 ## Install
 
 On your phone, open this repo's **Releases** page, download `Blipkin.apk` from **Blipkin (latest build)** and open it.
-Android asks you to allow installs from your browser the first time.
+Android asks you to allow installs from your browser the first time. After that, use Settings, **Check for updates**.
+
+Releasing: raise the version in `build.gradle.kts`, then run `node pet/tools/stamp.mjs "What is new"`.
 
 ## The idea
 

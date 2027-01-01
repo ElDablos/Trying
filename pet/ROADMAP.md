@@ -1,6 +1,6 @@
 # Blipkin roadmap
 
-**The promise:** a small creature that lives in your phone, learns from you, and is missed when you are away. Free, no ads, no purchases, no internet.
+**The promise:** a small creature that lives in your phone, learns from you, and is missed when you are away. Free, no ads, no purchases. Online only when you press Check for updates.
 
 **The test for every idea:** does it make the pet feel more alive, or the player more fond of it? If not, it waits.
 
@@ -31,6 +31,7 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Hearing you | Talk, then the microphone | Waiting |
 | Backup | Settings, Back up, Send it | Waiting |
 | Beat Bop timing | Do taps feel in time? | Waiting |
+| Updates | Settings, Check for updates. Does the new version open with your pet just as it was? | Waiting |
 | Housemate | Press its button. Play Fetch and Which box?, buy it a bed, see where it sleeps at night | Waiting |
 | Minigames | Play each one. Are the stars too easy or too hard to reach? Can you read all the words? | Waiting |
 | Big plans | Tell him "I have a test tomorrow". Does he ask about it the next day? | Waiting |

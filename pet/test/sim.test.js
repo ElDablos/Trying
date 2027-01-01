@@ -228,3 +228,9 @@ test('the housemate: wishes, lessons, chores, naps and borrowed hats', () => {
   assert.equal(SIM.mateWear(S), null); m.wear = { hat: 'party', face: 'gone' }; assert.deepEqual(SIM.mateWear(S), ['party']); S.pet.asleep = false; m.stage = 'adult'; assert.equal(SIM.mateNaps(S), false); S.pet.asleep = true; S.light = false; assert.equal(SIM.mateNaps(S), true);
   m.today = { k: 'x', want: 'nonsense' }; assert.ok(SIM.mateDay(S).want !== 'nonsense'); m.stage = 'baby'; assert.equal(SIM.mateNext(m).stage, 'child'); assert.equal(S.use.nest, 'basket');
 });
+
+test('version.json matches the game files and the app version', () => {
+  const fs = require('node:fs'), dir = path.join(__dirname, '../src/main/assets/game'), v = JSON.parse(fs.readFileSync(path.join(dir, 'version.json'), 'utf8')), g = fs.readFileSync(path.join(__dirname, '../build.gradle.kts'), 'utf8'), K = fs.readFileSync(path.join(__dirname, '../src/main/java/com/eldablos/blipkin/MainActivity.kt'), 'utf8');
+  const why = 'run node pet/tools/stamp.mjs'; assert.deepEqual(DATA.VERSION, [v.name, v.code], why); assert.ok(g.includes(`versionCode = ${v.code}\n`) && g.includes(`"${v.name}"`), why); assert.ok(K.includes(`SHELL = ${v.shell}\n`));
+  for (const [f, h] of Object.entries(v.files)) assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex'), h, f + ': ' + why); for (const f of fs.readdirSync(path.join(dir, 'js'))) assert.ok(v.files['js/' + f], f);
+});

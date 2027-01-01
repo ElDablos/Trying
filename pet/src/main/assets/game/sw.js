@@ -3,7 +3,7 @@ const NAME = 'blipkin', FILES = ['./', 'index.html', 'style.css', 'manifest.webm
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope) || e.request.url.includes('version.json')) return;
   e.respondWith(caches.open(NAME).then(async c => {
     const old = () => c.match(e.request, { ignoreSearch: true });
     try { const r = await fetch(e.request, { cache: 'no-cache', signal: AbortSignal.timeout?.(4000) }); if (r.ok) c.put(e.request, r.clone()); return r.ok ? r : await old() || r; } catch (_) { return await old() || Response.error(); }

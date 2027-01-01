@@ -12,6 +12,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -33,11 +34,14 @@ import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 import kotlin.math.sqrt
 
 /**
@@ -51,6 +55,11 @@ class MainActivity : Activity(), SensorEventListener {
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("shell", Context.MODE_PRIVATE) }
     private val saveFile by lazy { AtomicFile(File(filesDir, "save.json")) }
+    private val updater by lazy {
+        Updater(File(filesDir, "update"), UPDATES) { try { assets.open("game/$it") } catch (e: java.io.IOException) { null } }
+    }
+    private val updating = AtomicBoolean()
+    @Volatile private var started = false
     private var ready = false
     private var recognizer: SpeechRecognizer? = null
     private var stepsWaiting = 0
@@ -75,6 +84,17 @@ class MainActivity : Activity(), SensorEventListener {
             settings.textZoom = 100
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+                // The page itself never reaches the internet: it gets game files from this phone, and nothing else.
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    val u = request.url
+                    if (u.scheme != "https" && u.scheme != "http") return null
+                    val path = if (u.host == HOME) u.path?.removePrefix("/game/") else null
+                    val file = path?.let { updater.open(it) }
+                        ?: return WebResourceResponse("text/plain", "utf-8", 404, "Not here", emptyMap(), ByteArray(0).inputStream())
+                    val type = when (path.substringAfterLast('.')) { "html" -> "text/html"; "js" -> "text/javascript"; "css" -> "text/css"; "png" -> "image/png"; else -> "application/json" }
+                    return WebResourceResponse(type, "utf-8", 200, "OK", mapOf("Cache-Control" to "no-store"), file)
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     ready = true
                     view.requestApplyInsets()
@@ -98,7 +118,49 @@ class MainActivity : Activity(), SensorEventListener {
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
         fitScreen(root)
-        web.loadUrl("file:///android_asset/game/index.html")
+        loadGame()
+    }
+
+    /** Opens the downloaded game if it is newer than the one inside the app. */
+    private fun loadGame() {
+        ready = false
+        started = false
+        val code = updater.code()
+        main.removeCallbacks(rescue)
+        if (code > appCode()) {
+            web.loadUrl("https://$HOME/game/index.html")
+            main.postDelayed(rescue, 20_000)
+        } else {
+            if (code > 0) updater.clear()   // a newer app was installed since
+            web.loadUrl("file:///android_asset/game/index.html")
+        }
+    }
+
+    /** An update that never gets going is thrown away, and the game inside the app takes over again. */
+    private val rescue: Runnable = object : Runnable {
+        override fun run() {
+            if (started || isDestroyed) return
+            if (!visible) { main.postDelayed(this, 20_000); return }
+            Log.w("Blipkin", "Update did not start, going back")
+            updater.clear()
+            prefs.edit().putBoolean("updateFailed", true).apply()
+            loadGame()
+        }
+    }
+
+    private fun appCode() = packageManager.getPackageInfo(packageName, 0).let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode.toInt() else @Suppress("DEPRECATION") it.versionCode }
+
+    private fun tellUpdate(o: JSONObject) { main.post { js("Phone.update($o)") } }
+
+    /** Does one update job at a time, off the main thread. */
+    private fun updateJob(work: () -> Unit) {
+        if (!updating.compareAndSet(false, true)) return
+        thread {
+            try { work() } catch (e: Exception) {
+                Log.w("Blipkin", "Update", e)
+                tellUpdate(JSONObject().put("s", "error"))
+            } finally { updating.set(false) }
+        }
     }
 
     /** Draws edge to edge, tells the page how much the notch and gesture bar cover, and makes room for the keyboard. */
@@ -164,6 +226,7 @@ class MainActivity : Activity(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(rescue)
         recognizer?.destroy()
         web.destroy()
         super.onDestroy()
@@ -307,6 +370,34 @@ class MainActivity : Activity(), SensorEventListener {
             }
         }
 
+        // ---- updates: only ever when the player presses the button ----
+
+        @JavascriptInterface fun started() {
+            started = true
+            if (prefs.getBoolean("updateFailed", false)) {
+                prefs.edit().remove("updateFailed").apply()
+                tellUpdate(JSONObject().put("s", "undone"))
+            }
+        }
+
+        @JavascriptInterface fun updateCheck() = updateJob {
+            val v = updater.check()
+            tellUpdate(JSONObject().put("s", "found").put("v", JSONObject(v.text).apply { remove("files") }).put("full", v.shell > SHELL))
+        }
+
+        @JavascriptInterface fun updateGet() = updateJob {
+            val v = updater.check()
+            if (v.shell > SHELL || v.code <= appCode()) throw java.io.IOException("Nothing to take")
+            updater.install(v) { n, all -> tellUpdate(JSONObject().put("s", "busy").put("n", n).put("all", all)) }
+            // Save first, then start the page again with the new files.
+            main.post { if (ready) js("Phone.pause()") { web.clearCache(true); loadGame() } else loadGame() }
+        }
+
+        /** For the rare update that needs a new app: opens its download page in the browser. */
+        @JavascriptInterface fun updatePage() {
+            main.post { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD))) } catch (e: android.content.ActivityNotFoundException) { tellUpdate(JSONObject().put("s", "error")) } }
+        }
+
         @JavascriptInterface fun share(text: String) {
             main.post { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
         }
@@ -315,6 +406,12 @@ class MainActivity : Activity(), SensorEventListener {
     companion object {
         @Volatile var visible = false
         private var lastGone = -60_000L
+        /** What this app can do for the game. Keep in step with pet/tools/stamp.mjs. */
+        private const val SHELL = 1
+        private const val UPDATES = "https://eldablos.github.io/Trying/pet/src/main/assets/game/"
+        private const val DOWNLOAD = "https://github.com/ElDablos/Trying/releases/tag/blipkin-latest"
+        /** A made-up address reserved by Android for pages that live inside an app. */
+        private const val HOME = "appassets.androidplatform.net"
         private const val ASK_MIC = 1
         private const val ASK_STEPS = 2
         private const val ASK_NOTIFY = 3

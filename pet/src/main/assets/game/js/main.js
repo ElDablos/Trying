@@ -347,7 +347,7 @@ function seen(k) { const s = G.S.seen ||= {}; if (!s[k]) { s[k] = now(); G.dirty
 globalThis.Phone = {
   pause() { save(true); SND.pause(); }, resume() { SND.resume(); G.last = performance.now(); if (G.S && NATIVE) Phone.steps(NATIVE.steps()); },
   back() { if (G.sheet) { UI.close(); return true; } if (G.game) { endGame(true); return true; } if (G.sub) { UI.sub(null); return true; } return false; },
-  asked(ok) { UI.checked(ok); },
+  asked(ok) { UI.checked(ok); }, update(o) { UI.updated(o); },
   shake() { if (!G.S || G.t - G.shakeT < 2) return; G.shakeT = G.t; seen('shake'); if (G.sheet) return; if (G.S.egg) return warm(10); if (!here()) { if (alive() && G.S.pet.asleep) bed(); return; } MOMENTS.cancel(); react('dizzy'); fx('hit'); talk(any(['Whoa! Earthquake!', 'Woooah!', 'My brain is soup.'])); changed(); },
   heard(t) { UI.listening(false); if (t) { seen('heard'); UI.toast('mic', `"${t}"`); heard(t); } else UI.toast('mic', 'I did not catch that.'); },
   steps(n) { if (n > 0 && G.S) seen('steps'); if (n > 0 && G.S && !G.S.egg) { const c = SIM.steps(G.S, n); if (n > 150) UI.toast('steps', `${n.toLocaleString()} steps together, +${c} coins`); changed(); } },

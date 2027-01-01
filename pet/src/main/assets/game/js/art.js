@@ -299,6 +299,10 @@
   // ---------------------------------------------------------------- icons, 16 by 16
   const heart = (B, R) => { B.e(5, 6, 3.4, 3.4, R); const i = B.part; B.part--; B.e(10, 6, 3.4, 3.4, R, { sep: false }); B.p([[1.6, 7], [13.6, 7], [7.6, 14]], R, { sep: false }); B.box(4, 4, 2, 2, R[5]); };
   const ICONS = {
+    // firsts
+    'k-bike': B => { B.e(3.6, 11, 3.2, 3.2, C.grey); B.e(12, 11, 3.2, 3.2, C.grey); B.e(3.6, 11, 1.4, 1.4, C.white, { sep: false }); B.e(12, 11, 1.4, 1.4, C.white, { sep: false }); B.l(3.6, 11, 6, 6, .8, C.red); B.l(6, 6, 11, 6, .8, C.red); B.l(6, 6, 8, 11, .8, C.red); B.l(8, 11, 11, 6, .8, C.red); B.l(12, 11, 10.6, 3, .8, C.red); B.box(4, 4, 4, 2, C.brown[1]); B.box(8, 2, 4, 1, C.brown[1]); },
+    'k-letter': B => { B.box(1, 3, 14, 10, C.cream[3]); B.l(1, 3, 7.5, 9, .7, C.tan); B.l(14, 3, 7.5, 9, .7, C.tan); B.e(7.5, 9, 2, 2, C.red); },
+    'k-toast': B => { B.e(5, 4.6, 3.6, 3, C.brown); B.e(10, 4.6, 3.6, 3, C.brown, { sep: false }); B.box(2, 5, 11, 9, C.brown[2]); B.box(4, 6, 7, 6, C.tan[3]); B.box(6, 7, 4, 3, C.yellow[3]); },
     // callings
     'c-paint': B => { B.e(7, 8.5, 6.6, 5.6, C.tan); B.e(9.6, 11, 1.4, 1.2, C.dark); for (const [x, y, c] of [[3.4, 7.6, C.red], [6, 5.2, C.yellow], [9.6, 5.2, C.leaf], [4.4, 10.8, C.blue]]) B.e(x, y, 1.3, 1.3, c, { sep: false, tone: 4 }); B.l(10, 9, 15, 1, .9, C.brown); B.box(13, 0, 3, 3, C.red[3]); },
     'c-music': B => { B.box(5, 2, 2, 10, C.purple[2]); B.box(12, 1, 2, 9, C.purple[2]); B.box(5, 1, 9, 3, C.purple[3]); B.e(4.4, 12.4, 2.8, 2.2, C.purple); B.e(11.4, 10.6, 2.8, 2.2, C.purple); },

@@ -59,7 +59,7 @@
     else if (calls()) { const X = Math.max(3, Math.min(V.W - 27, A.x - 36)) | 0, Y = (G.petTop || V.ground - 50) - 20 + (Math.sin(G.t * 4) > 0 ? 1 : 0) | 0; px(cx, INK, X, Y, 24, 24); px(cx, '#2bb3a3', X + 2, Y + 2, 20, 20); px(cx, INK, X + 21, Y + 24, 5, 4); cx.drawImage(ART.icon(icon()), X + 3, Y + 3); }
   }
   const icon = () => { const c = P().call; return c ? K[c.k].icon : 'star'; };
-  const calls = () => here() && !AGES.q && !G.guest && !G.sheet && !G.tool && !G.sub && !MOMENTS.busy() && MOMENTS.hidden() === false && A.tx === null && !A.busy && G.S.tut >= 3 && SIM.callNext(G.S, now());
+  const calls = () => here() && !AGES.q && !FIRST.due() && !G.guest && !G.sheet && !G.tool && !G.sub && !MOMENTS.busy() && MOMENTS.hidden() === false && A.tx === null && !A.busy && G.S.tut >= 3 && SIM.callNext(G.S, now());
   function tap(x, y) { if (tapJob(x, y)) return true; if (calls()) { const X = Math.max(3, Math.min(V.W - 27, A.x - 36)), Y = (G.petTop || V.ground - 50) - 20; if (x > X - 4 && x < X + 28 && y > Y - 5 && y < Y + 30) { next(); return true; } } if (G.room === 'bedroom' && hung() && !G.tool && !P().asleep) { const [a, b] = at(); if (x > a && x < a + 40 && y > b && y < b + 32) { replay(hung()); return true; } } return false; }
 
   // ---- over the bed ----

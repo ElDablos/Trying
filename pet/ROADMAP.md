@@ -12,6 +12,7 @@
 | Mind | Understands and remembers plain facts you tell it, asks questions back; learns tricks, words, tastes, habits and your hours; remembers and retells real events; dreams, diary, drawings, a guessing game that studies you |
 | Play | 5 minigames with 15 stars to earn, helpers and rising levels, hide and seek in ten places at home and seven in the village, 7 shared moments, fetch and other toys; everything in the house reacts when pressed, 102 surprises, every food with its own reaction, snacks caught from the air; presses queue and never cut an animation short |
 | World | 5 rooms, real day and night, seasons, weather, garden with 9 crops, 4 trips with postcards |
+| Firsts | A wobbly tooth you wiggle out, learning to ride a bike while you hold the saddle, a first letter, a breakfast it cooks for you. The bike stays in the garden |
 | Callings | A grown-up picks what it wants to be: painter, musician, cook, inventor or dancer. Five daily steps with real pictures, tunes, dishes, machines and dances you make together, a bad day to talk through, a night on stage, then work for the neighbours |
 | Make | 23 dishes from a cookbook, hats, wallpaper, floors, furniture, rugs, quilts |
 | Long goals | Star map story (9 pages), Blipdex, 31 keepsakes, trophies, family tree and breeding |
@@ -32,7 +33,8 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Hearing you | Talk, then the microphone | Waiting |
 | Backup | Settings, Back up, Send it | Waiting |
 | Beat Bop timing | Do taps feel in time? | Waiting |
-| Updates | Settings, Check for updates. Does the new version open with your pet just as it was? | Waiting |
+| Updates | Settings, Check for updates. Does the new version open with your pet just as it was? | Confirmed on the phone |
+| Firsts | With a child or teenager, press the pink bubble. Is the bike clear: hold, then let go? Is the tooth easy to wiggle? | Waiting |
 | A calling | With an adult, press the green bubble. Is one step a day the right pace? Does the tune you tapped in sound right on the big night? | Waiting |
 | Housemate | Press its button. Play Fetch and Which box?, buy it a bed, see where it sleeps at night | Waiting |
 | Minigames | Play each one. Are the stars too easy or too hard to reach? Can you read all the words? | Waiting |

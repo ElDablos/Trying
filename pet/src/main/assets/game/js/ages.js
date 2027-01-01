@@ -37,7 +37,7 @@
   let Q = null;   // the question in the air
   const left = () => { const L = ASK[stage()] || [], h = P().asked ||= {}; return L.filter(q => !h[q[0]]); };
   function wonder(force) {
-    const p = P(); if (Q || !ASK[p.stage] || !left().length || (!force && (now() - (p.askedAt || 0) < 4 * HOUR || p.age < 2 * HOUR || G.S.tut < 3 || G.sub || G.tool || G.judge || G.guest))) return false;
+    const p = P(); if (Q || FIRST.due() || !ASK[p.stage] || !left().length || (!force && (now() - (p.askedAt || 0) < 4 * HOUR || p.age < 2 * HOUR || G.S.tut < 3 || G.sub || G.tool || G.judge || G.guest))) return false;
     Q = { q: any(left()), t: 0 }; hush(); ACTOR.go(V.W / 2, 'babble', { busy: true, d: 1.6, then: () => { talk(p.stage === 'child' ? 'I have question!' : p.stage === 'teen' ? 'Can I ask you something? It is nothing.' : p.stage === 'elder' ? 'Come and sit. I was wondering.' : 'I have been thinking.', 3); ACTOR.setAct('look', { d: 3 }); } }); return true;
   }
   function answer() {

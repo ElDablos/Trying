@@ -238,7 +238,7 @@ test('version.json matches the game files and the app version', () => {
 test('a calling takes one step a day, ends on a stage, and then the neighbours ask', () => {
   for (const k of Object.keys(DATA.CALLS)) {
     const S = start(5); let day = T0; const p = S.pet, K = DATA.CALLS[k], next = () => { day += SIM.DAY; S.last = day; }, parts = () => { const o = K.parts.map(q => Object.keys(q[1])); return k === 'cook' || k === 'dance' ? o[0].slice(0, 3) : o.map(x => x[0]); }, w = l => ({ k, l, p: parts(), ...(k === 'music' ? { t: [0, 1, 2, 3, 4, 3, 2, 1] } : {}) });
-    assert.equal(SIM.callNext(S, day), null); p.stage = 'adult'; p.stageAge = 1; assert.equal(SIM.callNext(S, day), null); p.stageAge = 3; assert.equal(SIM.callNext(S, day), 'pick'); assert.equal(new Set(SIM.callIdeas(S)).size, 5);
+    assert.equal(SIM.callNext(S, day), null); p.stage = 'adult'; p.stageAge = SIM.HOUR; assert.equal(SIM.callNext(S, day), null); p.stageAge = 3 * SIM.HOUR; assert.equal(SIM.callNext(S, day), 'pick'); assert.equal(new Set(SIM.callIdeas(S)).size, 5);
     SIM.callPick(S, k); for (const want of ['make', 'doubt', 'make', 'make', 'show']) {
       assert.equal(SIM.callNext(S, day), want); if (want === 'make') { const x = SIM.callWork(S, w(SIM.callLevel(p.call)), day); assert.ok(x.n && !/undefined/.test(x.n), x.n); } else if (want === 'doubt') SIM.callDoubt(S, K.doubt[1][0], day); else { const c = S.coins; SIM.callShow(S, 9, day); assert.ok(S.coins > c); assert.equal(SIM.callShow(S, 9, day), 0); }
       assert.equal(SIM.callNext(S, day), null, 'one a day'); next(); if (want === 'doubt') { day += 9 * SIM.DAY; S.last = day; }
@@ -247,5 +247,15 @@ test('a calling takes one step a day, ends on a stage, and then the neighbours a
     for (let i = 0; i < 20; i++) { assert.equal(SIM.callNext(S, day), 'ask'); const o = SIM.callOrder(S, day); assert.equal(SIM.callOrder(S, day), o); assert.notEqual(o.who, who); who = o.who; assert.ok(!/undefined/.test(SIM.orderText(o, k))); const x = w(2); if (k === 'cook' || k === 'dance') x.p = [o.v, ...x.p.filter(q => q !== o.v)].slice(0, 3); else x.p[o.i] = o.v; assert.ok(SIM.orderDone(S, x, day).hit); assert.equal(SIM.callNext(S, day), null); next(); }
     assert.ok(p.call.works.length <= 15 && p.call.works.filter(x => !x.who).length === 3); assert.ok(S.ach.calling && S.ach.orders); SIM.upgrade(JSON.parse(JSON.stringify(S)));
     SIM.sayGoodbye(S, 'brave'); SIM.nextGeneration(S); assert.equal(S.album[0].call, k);
+  }
+});
+
+test('firsts come one a day, and yesterday\'s are answered', () => {
+  for (const hit of [0, 3]) {
+    const S = start(9); let day = T0; const p = S.pet, n = () => SIM.firstNext(S, day), done = (k, x) => { assert.equal(n(), k); const r = SIM.firstDone(S, k, day, x); assert.equal(SIM.firstDone(S, k, day, x), 0); return r; }, next = () => { day += SIM.DAY; S.last = day; };
+    p.asleep = false; p.stageAge = 30 * SIM.HOUR; assert.equal(n(), null, 'babies have none'); p.stage = 'child'; p.stageAge = SIM.HOUR; assert.equal(n(), null); p.stageAge = 4 * SIM.HOUR;
+    done('tooth'); SIM.toothTo(S, 'bed', day); p.stageAge = 20 * SIM.HOUR; assert.equal(n(), null); next(); const c = S.coins; done('mouse'); assert.equal(S.coins, c + 15); done('bike'); p.bike = 'red'; assert.equal(n(), null);
+    p.stage = 'teen'; p.stageAge = 30 * SIM.HOUR; assert.equal(n(), null); next(); const x = SIM.crush(S); assert.equal(SIM.crush(S), x); assert.notEqual(x.name, p.name); done('letter', hit); assert.equal(n(), null); next();
+    const f = S.friends.length; done('reply'); assert.equal(S.friends.length, f + 1); assert.equal(S.friends[0].name, x.name); assert.ok(S.friends[0].rel >= 15); done('toast', ['', '', 'brave', 5, 'honest about toast']); assert.ok(S.ach.firsts); next(); assert.equal(n(), null); p.stage = 'adult'; assert.equal(n(), null); SIM.upgrade(JSON.parse(JSON.stringify(S)));
   }
 });

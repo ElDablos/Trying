@@ -307,10 +307,10 @@ test('relics do what they say', () => {
   let [s, ev] = play(E.TITHE, s => { s.players[3].life = 28; s.players[1].life = 10; });
   assert.deepEqual([s.players[3].life, s.players[1].life, ev[0].target], [25, 13, 3]);
   [s] = play(E.RAIN, s => Object.assign(s.players[1], { life: 10, burn: 4, blight: 2, rooted: true })); assert.deepEqual([s.players[1].life, s.players[1].burn, s.players[1].blight, s.players[1].rooted], [13, 0, 0, false]);
-  [s] = play(E.VEIL); assert.deepEqual([s.spell.targets, s.players[1].life], [[0], 22]);
+  [s] = play(E.VEIL); assert.deepEqual([s.spell.targets, s.players[1].life], [[0], 20]);
   [s] = play(E.VEIL, s => { s.spell.targets = [1, 2]; }); assert.deepEqual(s.spell.targets, [2]);
   assert.throws(() => play(E.VEIL, s => { s.spell.targets = [2]; }), /Illegal/);
-  assert.throws(() => play(E.VEIL, s => { s.players[1].life = 3; }), /Illegal/);
+  assert.throws(() => play(E.VEIL, s => { s.players[1].life = E.RULES.veil; }), /Illegal/);
   [s] = play(E.WIDDER); E.apply(s, { type: 'pass' }); assert.equal(s.turn, 3, 'skips the weaver'); passAll(s); assert.equal(s.dir, 1, 'back to normal next round');
   [s] = play(E.FATES, s => { s.players[2].omen = { kind: 'exposed', el: 3 }; }, { target: 2 }); assert.equal(s.players[1].omen.kind, 'exposed'); assert.equal(s.players[2].omen.kind, 'warded');
   [s] = play(E.GOAT, undefined, { target: 3 }); assert.deepEqual(s.spell.targets, [1, 3]);

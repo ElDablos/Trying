@@ -109,6 +109,9 @@ class MainActivity : Activity() {
     private inner class Bridge {
         @JavascriptInterface
         fun update() = runOnUiThread { updater.start() }
+
+        @JavascriptInterface
+        fun look() = updater.look()
     }
 
     private companion object {

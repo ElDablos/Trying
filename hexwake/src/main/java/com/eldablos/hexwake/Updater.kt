@@ -16,10 +16,11 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 /**
- * Downloads the newest build and hands it to Android to install over this one. Runs only when the player asks.
+ * Downloads the newest build and hands it to Android to install over this one. Runs only when the player asks;
+ * [look] just checks whether there is one.
  * Android itself refuses anything that isn't signed with the same key as this app.
  *
- * [tell] reports how it is going: checking, loading (with a percentage), allow, installing, latest or failed.
+ * [tell] reports how it is going: ready (a newer one is out), checking, loading (with a percentage), allow, installing, latest or failed.
  */
 class Updater(private val activity: Activity, private val tell: (state: String, percent: Int) -> Unit) {
 
@@ -54,6 +55,29 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
     }
 
     fun close() = activity.unregisterReceiver(result)
+
+    /** Asks quietly, once per start of the app, whether a newer version is out. Offline, nothing happens. */
+    fun look() {
+        thread {
+            try {
+                val link = URL(VERSION).openConnection() as HttpURLConnection
+                link.connectTimeout = 8_000
+                link.readTimeout = 8_000
+                val newest = try {
+                    check(link.responseCode == 200)
+                    link.inputStream.bufferedReader().use { it.readText() }.trim().toInt()
+                } finally {
+                    link.disconnect()
+                }
+                if (newest > installed()) tell("ready", 0)
+            } catch (e: Exception) {
+                // No connection. The button still works later.
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun installed() = activity.packageManager.getPackageInfo(activity.packageName, 0).versionCode
 
     fun start() {
         if (busy) return
@@ -118,7 +142,7 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
         val packages = activity.packageManager
         val fresh = checkNotNull(packages.getPackageArchiveInfo(file.path, 0))
         check(fresh.packageName == activity.packageName)
-        return fresh.versionCode > packages.getPackageInfo(activity.packageName, 0).versionCode
+        return fresh.versionCode > installed()
     }
 
     private fun askThenInstall() {
@@ -167,6 +191,8 @@ class Updater(private val activity: Activity, private val tell: (state: String, 
     }
 
     private companion object {
-        const val APK = "https://github.com/ElDablos/Trying/releases/download/hexwake-latest/Hexwake.apk"
+        const val RELEASE = "https://github.com/ElDablos/Trying/releases/download/hexwake-latest"
+        const val APK = "$RELEASE/Hexwake.apk"
+        const val VERSION = "$RELEASE/version.txt"
     }
 }

@@ -537,26 +537,30 @@ function judge(land, recap) {
 const SWITCH = { en: 'Lietuviškai', lt: 'In English' };   // each in the language it leads to
 function switchLang() { setup.lang = lang === 'lt' ? 'en' : 'lt'; setLang(setup.lang); document.documentElement.lang = lang; store.set('setup', setup); }
 // The Android app downloads and installs the update, and reports here how far it is.
-let updating = ['', 0];
+let updating = ['', 0], waiting = false, looked = false;   // waiting: a newer version is out
 const updateText = () => ({
   checking: T('Looking for an update'), loading: T('Downloading {0}%', updating[1]), latest: T('You have the latest version'),
   allow: T('Allow Hexwake to install updates, then come back'), installing: T('Installing. The game will close, then open it again'), failed: T("That didn't work. Try again"),
-})[updating[0]] || T('Get the latest version');
+})[updating[0]] || (waiting ? T('A new version is ready. Update') : T('Get the latest version'));
+const updateButton = c => `<button id="update" class="${c}" data-do="update" aria-live="polite">${updateText()}</button>`;
 window.hexwakeUpdate = (state, percent) => {
+  if (state === 'ready') { waiting = true; if (screen === 'home' && !updating[0]) home(); return; }
   const was = updating[0]; updating = [state, percent];
   if (screen !== 'home') return;
   if (state === 'failed' || was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  'Short game: choose it when you set up a game. It takes a little over half the time.',
-  'The end of a game shows who did the most harm and healing, and the hardest blow.',
-  'Your wins are counted when you play alone against bots.',
+  'The home screen tells you when a new version is ready.',
+  'All six races are evenly matched, in short games too. Galewing and Umbral are a little tougher, Dawnsworn a little less.',
+  'Veil now costs 5 life.',
+  'You see how much life each race starts with when you set up a game.',
 ];
 function home() {
   epoch++; lesson = -1; screen = 'home'; s = null;
   const g = store.get('game', null), ok = g && g.s.v === 3, taught = store.get('taught', false);
   app.innerHTML = `<div class="page home">${A.logo()}<h1>Hexwake</h1><p>${T('One spell on the table. Everyone rewrites it. Nobody wants to be under it.')}</p>
-    ${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : ''}${taught || ok ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">${T('New game')}</button>${taught || ok ? `<button class="btn" data-do="teach">${T('Lessons')}</button>` : ''}<button class="btn" data-do="cards">${T('See every card')}</button><button class="btn" data-do="rules">${T('Rulebook')}</button>${record().games ? `<p>${recordText()}</p>` : ''}<div class="foot"><button data-do="lang" lang="${lang === 'lt' ? 'en' : 'lt'}">${SWITCH[lang]}</button>${VERSION ? `${window.HexwakeApp ? `<button id="update" data-do="update" aria-live="polite">${updateText()}</button>` : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div></div>`;
+    ${waiting ? updateButton('btn go') : ''}${ok ? `<button class="btn go" data-do="resume">${T('Continue your game')}</button>` : ''}${taught || ok ? '' : `<button class="btn go" data-do="teach">${T('Learn in {0} quick puzzles', LESSONS.length)}</button>`}<button class="btn ${ok || !taught ? '' : 'go'}" data-do="setup">${T('New game')}</button>${taught || ok ? `<button class="btn" data-do="teach">${T('Lessons')}</button>` : ''}<button class="btn" data-do="cards">${T('See every card')}</button><button class="btn" data-do="rules">${T('Rulebook')}</button>${record().games ? `<p>${recordText()}</p>` : ''}<div class="foot"><button data-do="lang" lang="${lang === 'lt' ? 'en' : 'lt'}">${SWITCH[lang]}</button>${VERSION ? `${waiting ? '' : window.HexwakeApp ? updateButton('') : `<a href="${LATEST}">${T('Get the latest version')}</a>`}${updating[0] === 'failed' ? `<a href="${LATEST}">${T('Download it in the browser')}</a>` : ''}<small>${T('Version {0}', esc(VERSION))}</small>` : ''}</div></div>`;
+  if (!looked) { looked = true; window.HexwakeApp?.look?.(); }
   // Once after each update, say what is new. Someone who has just installed the game has nothing to compare with.
   const seen = store.get('seen', null);
   if (VERSION && seen !== VERSION) {
@@ -568,7 +572,7 @@ function showSetup() {
   epoch++; screen = 'setup'; s = null;
   app.innerHTML = `<div class="page"><div class="bar"><h2>${T("Who's playing?")}</h2><button class="btn" data-do="home">${T('Back')}</button></div>
   ${setup.seats.map((x, i) => { const r = E.RACES[x.race], rnd = x.race < 0; return `<div class="seatrow">${A.portrait(x.race)}<div class="f"><input id="name-${i}" aria-label="${T('Name')}" maxlength="12" value="${esc(named(x.name))}" data-name="${i}"><select id="race-${i}" aria-label="${T('Race')}" data-race="${i}"><option value="-1" ${rnd ? 'selected' : ''}>${T('Random')}</option>${E.RACES.map((q, k) => `<option value="${k}" ${k === x.race ? 'selected' : ''}>${q.name}</option>`).join('')}</select><button class="kind" data-do="kind" data-i="${i}">${x.human ? T('Person (tap to change)') : T('Bot (tap to change)')}</button></div>
-    ${setup.seats.length > 2 ? `<button class="x" data-do="drop" data-i="${i}" aria-label="${T('Remove {0}', esc(named(x.name)))}">×</button>` : '<span></span>'}<p>${rnd ? T('A surprise. You find out when the cards are dealt, and nobody gets a race someone else picked.') : `<b>${T('Boon.')}</b> ${r.boon} <b>${T('Flaw.')}</b> ${r.flaw} <b>${T('Power.')}</b> ${E.POWERS[x.race].text}`}</p></div>`; }).join('')}
+    ${setup.seats.length > 2 ? `<button class="x" data-do="drop" data-i="${i}" aria-label="${T('Remove {0}', esc(named(x.name)))}">×</button>` : '<span></span>'}<p>${rnd ? T('A surprise. You find out when the cards are dealt, and nobody gets a race someone else picked.') : `<b>${T('Boon.')}</b> ${r.boon} <b>${T('Flaw.')}</b> ${r.flaw} <b>${T('Power.')}</b> ${E.POWERS[x.race].text} <b>${T('Starts with {0} life.', E.maxLife(x.race, setup.seats.length, setup.short))}</b>`}</p></div>`; }).join('')}
   ${setup.seats.length < 5 ? `<button class="btn wide" data-do="add">${T('Add a player')}</button>` : ''}
   <h3 style="font-size:26px;margin-top:22px">${T('Bot skill')}</h3><div class="seg">${LEVELS.map((l, i) => `<button data-do="level" data-i="${i}" aria-pressed="${i === setup.level}"><b>${l.name}</b><small>${l.text}</small></button>`).join('')}</div>
   <button class="btn wide" data-do="ghosts" aria-pressed="${setup.ghosts !== false}">${setup.ghosts !== false ? T('Ghosts: on. Fallen players keep haunting') : T('Ghosts: off')}</button>

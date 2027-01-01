@@ -181,7 +181,7 @@ Relics are arcana too, and follow the same rules, but there is only **one of eac
 |---|---|---|
 | Tithe | Rite, healing | Take 3 life from the rival who has the most. |
 | Cleansing Rain | Rite, healing | Wash off Burn, Chill, Root, Dazzle and Blight. Then heal 3. |
-| Veil | Rite, guard | Lose 3 life and step out of the hex. If it was aimed only at you, it turns on the last weaver. |
+| Veil | Rite, guard | Lose 5 life and step out of the hex. If it was aimed only at you, it turns on the last weaver. |
 | Coat of Thorns | Seal, guard | When a hex harms you, take 3 less. The last weaver loses 3 life. |
 | Last Breath | Seal, guard | When a hex fells you, the last weaver loses 8 life. |
 | Widdershins | Rite, trick | Turns run the other way around the table until the round ends. |
@@ -205,9 +205,9 @@ Relics are arcana too, and follow the same rules, but there is only **one of eac
 | Emberkin | Start with 12 more life. Fire cards have +2 power. | Water harms you for 1 more. |
 | Tidefolk | Hold 6 cards. | Start with 10 less life. Air harms you for 2 more. |
 | Stoneborn | Spells harm you for 2 less. | You can never swap a card. |
-| Galewing | Shift cards match any hex. | Start with 18 less life. |
-| Dawnsworn | Start with 3 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
-| Umbral | Heal 3 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
+| Galewing | Shift cards match any hex. | Start with 16 less life. |
+| Dawnsworn | Start with 1 more life. Healing spells give you 5 more. | Shadow harms you for 1 more. |
+| Umbral | Start with 2 more life. Heal 3 when the hex lands harm and yours was the last strand. | Healing spells heal you for half. |
 
 ## When the hex lands
 

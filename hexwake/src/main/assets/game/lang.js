@@ -81,9 +81,11 @@ export const LT = {
   // other screens
   'One spell on the table. Everyone rewrites it. Nobody wants to be under it.': 'Ant stalo vieni kerai. Visi juos keičia. Niekas nenori po jais pakliūti.', 'Continue your game': 'Tęsti žaidimą', 'Learn in {0} quick puzzles': n => `Išmok per ${count(n, 'trumpą galvosūkį', 'trumpus galvosūkius', 'trumpų galvosūkių')}`, 'New game': 'Naujas žaidimas', 'Lessons': 'Pamokos', 'See every card': 'Visos kortos', 'Rulebook': 'Taisyklės', 'Most harm': 'Daugiausia žalos', 'Most healing': 'Daugiausia gydymo', 'Hardest blow': 'Stipriausias smūgis', 'You have won {0} of {1}': 'Tavo pergalės: {0} iš {1}',
   'Full game': 'Ilgas žaidimas', 'Short game: less life, and the storm comes sooner': 'Trumpas žaidimas: mažiau gyvybių ir ankstesnė audra', 'New in version {0}': 'Kas naujo {0} versijoje',
-  'Short game: choose it when you set up a game. It takes a little over half the time.': 'Trumpas žaidimas: pasirink jį kurdamas naują žaidimą. Jis trunka kiek ilgiau nei pusę įprasto laiko.',
-  'The end of a game shows who did the most harm and healing, and the hardest blow.': 'Žaidimo pabaigoje matysi, kas padarė daugiausia žalos, kas daugiausia gydėsi ir koks smūgis buvo stipriausias.',
-  'Your wins are counted when you play alone against bots.': 'Kai žaidi vienas prieš botus, skaičiuojamos tavo pergalės.',
+  'The home screen tells you when a new version is ready.': 'Pradžios ekranas praneša, kai pasirodo nauja versija.',
+  'All six races are evenly matched, in short games too. Galewing and Umbral are a little tougher, Dawnsworn a little less.': 'Visos šešios rasės vienodai stiprios, net ir trumpame žaidime. Vėjasparnis ir Šešėlininkas truputį ištvermingesni, Aušrininkas truputį silpnesnis.',
+  'Veil now costs 5 life.': 'Šydas dabar kainuoja 5 gyvybes.',
+  'You see how much life each race starts with when you set up a game.': 'Kurdamas žaidimą matai, su kiek gyvybių pradeda kiekviena rasė.',
+  'A new version is ready. Update': 'Yra nauja versija. Atnaujinti', 'Starts with {0} life.': n => `Pradeda su ${count(n, 'gyvybe', 'gyvybėmis', 'gyvybių')}.`,
   'Get the latest version': 'Atnaujinti žaidimą', 'Looking for an update': 'Ieškoma naujinio', 'Downloading {0}%': 'Atsisiunčiama {0}%', 'You have the latest version': 'Jau turi naujausią versiją', 'Allow Hexwake to install updates, then come back': 'Leisk Hexwake diegti naujinius, tada grįžk', 'Installing. The game will close, then open it again': 'Diegiama. Žaidimas užsidarys, tada atverk jį iš naujo', "That didn't work. Try again": 'Nepavyko. Bandyk dar kartą', 'Download it in the browser': 'Atsisiųsti naršyklėje', 'Version {0}': 'Versija {0}',
   "Who's playing?": 'Kas žaidžia?', 'Name': 'Vardas', 'Race': 'Rasė', 'Random': 'Atsitiktinė', 'Person (tap to change)': 'Žmogus (paliesk ir pakeisi)', 'Bot (tap to change)': 'Botas (paliesk ir pakeisi)', 'Remove {0}': 'Pašalinti: {0}',
   'A surprise. You find out when the cards are dealt, and nobody gets a race someone else picked.': 'Staigmena. Sužinosi, kai bus išdalytos kortos. Kito žaidėjo pasirinktos rasės negausi.',
@@ -126,9 +128,9 @@ const RACES = [
   ['Žarijonis', 'Pradedi su 12 gyvybių daugiau, o tavo Ugnies kortos stipresnės 2.', 'Vanduo tave žeidžia 1 stipriau.'],
   ['Mariūnas', 'Rankoje laikai 6 kortas.', 'Pradedi su 10 gyvybių mažiau, o Oras tave žeidžia 2 stipriau.'],
   ['Akmengimis', `Burtai tave žeidžia ${R.stoneSkin} silpniau.`, 'Niekada negali keisti kortos.'],
-  ['Vėjasparnis', 'Tavo poslinkio kortos tinka bet kokiems kerams.', 'Pradedi su 18 gyvybių mažiau.'],
-  ['Aušrininkas', `Pradedi su 3 gyvybėmis daugiau, o gydantys burtai tau duoda ${R.dawnHeal} daugiau.`, 'Šešėlis tave žeidžia 1 stipriau.'],
-  ['Šešėlininkas', `Pasigydai ${R.umbralHeal}, kai kerai padaro žalos, o paskutinė gija buvo tavo.`, 'Gydantys burtai tave gydo perpus silpniau.'],
+  ['Vėjasparnis', 'Tavo poslinkio kortos tinka bet kokiems kerams.', 'Pradedi su 16 gyvybių mažiau.'],
+  ['Aušrininkas', `Pradedi su 1 gyvybe daugiau, o gydantys burtai tau duoda ${R.dawnHeal} daugiau.`, 'Šešėlis tave žeidžia 1 stipriau.'],
+  ['Šešėlininkas', `Pradedi su 2 gyvybėmis daugiau. Pasigydai ${R.umbralHeal}, kai kerai padaro žalos, o paskutinė gija buvo tavo.`, 'Gydantys burtai tave gydo perpus silpniau.'],
 ];
 const SPELLS = [
   ['Žarijų ietis', 'Gaisras', 'Šokanti žarija', 'Dumplės', 'Fenikso virsmas', 'Deginanti žymė', 'Bėganti liepsna', 'Lydyta adata', 'Alkana ugnis', 'Išbandymas ugnimi', 'Žarijų valsas'],

@@ -34,7 +34,10 @@ jobs:
       - name: Build
         run: ./gradlew --no-daemon :hexwake:assembleDebug
 
-      - run: cp hexwake/build/outputs/apk/debug/hexwake-debug.apk Hexwake.apk
+      # version.txt lets installed copies see that a newer version is out.
+      - run: |
+          cp hexwake/build/outputs/apk/debug/hexwake-debug.apk Hexwake.apk
+          grep -oP 'versionCode = \K\d+' hexwake/build.gradle.kts > version.txt
 
       - uses: actions/upload-artifact@v4
         with:
@@ -49,4 +52,6 @@ jobs:
           name: Hexwake (latest build)
           target_commitish: ${{ github.sha }}
           prerelease: true
-          files: Hexwake.apk
+          files: |
+            Hexwake.apk
+            version.txt

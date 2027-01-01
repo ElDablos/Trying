@@ -24,7 +24,7 @@ export const RULES = {
   arcanaGuard: 2,    // what an arcana is worth as a guard
   flare: 2, mist: 2, bulwark: 2, siphon: 1,     // element sparks
   immolate: 5, standFirm: 10, awakenHeal: 8,                    // race powers
-  tithe: 3, rain: 3, veil: 3, thorns: 3, lastBreath: 8, toll: 2,         // relics
+  tithe: 3, rain: 3, veil: 5, thorns: 3, lastBreath: 8, toll: 2,         // relics
   windBase: 3, priceHeal: 6, priceGrow: 3, bloom: 3, bloomRounds: 4, phoenix: 5,
 };
 
@@ -179,12 +179,12 @@ export const RACES = [
     boon: 'You hold 6 cards.', flaw: 'You start with 10 less life, and Air harms you for 2 more.' },
   { id: 'stoneborn', name: 'Stoneborn', el: EARTH, life: 0,
     boon: `Spells harm you for ${RULES.stoneSkin} less.`, flaw: 'You can never swap a card.' },
-  { id: 'galewing', name: 'Galewing', el: AIR, life: -18,
-    boon: 'Your Shift cards match any hex.', flaw: 'You start with 18 less life.' },
-  { id: 'dawnsworn', name: 'Dawnsworn', el: LIGHT, life: 3,
-    boon: `You start with 3 more life, and healing spells give you ${RULES.dawnHeal} more.`, flaw: 'Shadow harms you for 1 more.' },
-  { id: 'umbral', name: 'Umbral', el: SHADOW, life: 0,
-    boon: `Heal ${RULES.umbralHeal} when the hex lands harm and yours was the last strand.`, flaw: 'Healing spells heal you for half.' },
+  { id: 'galewing', name: 'Galewing', el: AIR, life: -16,
+    boon: 'Your Shift cards match any hex.', flaw: 'You start with 16 less life.' },
+  { id: 'dawnsworn', name: 'Dawnsworn', el: LIGHT, life: 1,
+    boon: `You start with 1 more life, and healing spells give you ${RULES.dawnHeal} more.`, flaw: 'Shadow harms you for 1 more.' },
+  { id: 'umbral', name: 'Umbral', el: SHADOW, life: 2,
+    boon: `You start with 2 more life, and heal ${RULES.umbralHeal} when the hex lands harm and yours was the last strand.`, flaw: 'Healing spells heal you for half.' },
 ];
 // Each race has one power. It awakens at half life or less and works once a game.
 export const POWERS = [

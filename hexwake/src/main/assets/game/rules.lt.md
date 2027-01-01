@@ -181,7 +181,7 @@ Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėj
 |---|---|---|
 | Dešimtinė | Apeiga, gydo | Atimk 3 gyvybes iš varžovo, kuris jų turi daugiausia, ir pasiimk sau. |
 | Apvalantis lietus | Apeiga, gydo | Nusiplauk Nudegimą, Šaltį, Šaknis, Akinimą ir Marą. Tada pasigydyk 3. |
-| Šydas | Apeiga, gina | Prarask 3 gyvybes ir pasitrauk iš kerų. Jei jie taikė tik į tave, taikiniu tampa paskutinis juos pakeitęs žaidėjas. |
+| Šydas | Apeiga, gina | Prarask 5 gyvybes ir pasitrauk iš kerų. Jei jie taikė tik į tave, taikiniu tampa paskutinis juos pakeitęs žaidėjas. |
 | Dyglių apsiaustas | Antspaudas, gina | Kai kerai tave sužeidžia, žala 3 mažesnė, o paskutinis juos pakeitęs žaidėjas praranda 3 gyvybes. |
 | Paskutinis atodūsis | Antspaudas, gina | Kai kerai tave pribaigia, paskutinis juos pakeitęs žaidėjas praranda 8 gyvybes. |
 | Prieš laikrodį | Apeiga, gudrybė | Iki raundo pabaigos eilė eina į priešingą pusę. |
@@ -205,9 +205,9 @@ Relikvijos irgi yra arkanos ir joms galioja tos pačios taisyklės, bet kaladėj
 | Žarijonis | Pradeda su 12 gyvybių daugiau. Ugnies kortos 2 stipresnės. | Vanduo žeidžia 1 stipriau. |
 | Mariūnas | Rankoje laiko 6 kortas. | Pradeda su 10 gyvybių mažiau. Oras žeidžia 2 stipriau. |
 | Akmengimis | Burtai žeidžia 2 silpniau. | Niekada negali keisti kortos. |
-| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. | Pradeda su 18 gyvybių mažiau. |
-| Aušrininkas | Pradeda su 3 gyvybėmis daugiau. Gydantys burtai duoda 5 daugiau. | Šešėlis žeidžia 1 stipriau. |
-| Šešėlininkas | Pasigydo 3, kai kerai padaro žalos, o paskutinė gija buvo jo. | Gydantys burtai gydo perpus silpniau. |
+| Vėjasparnis | Poslinkio kortos tinka bet kokiems kerams. | Pradeda su 16 gyvybių mažiau. |
+| Aušrininkas | Pradeda su 1 gyvybe daugiau. Gydantys burtai duoda 5 daugiau. | Šešėlis žeidžia 1 stipriau. |
+| Šešėlininkas | Pradeda su 2 gyvybėmis daugiau. Pasigydo 3, kai kerai padaro žalos, o paskutinė gija buvo jo. | Gydantys burtai gydo perpus silpniau. |
 
 ## Kai kerai suveikia
 

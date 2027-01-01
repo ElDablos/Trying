@@ -221,4 +221,18 @@ export function power(el, rect) { if (still()) return; const p = mid(rect); pill
 export function fall(rect) { if (still()) return; const p = mid(rect); add(0, 1500, t => { for (let i = 0; i < 7; i++) put(5, PUFF, p.x + sin(i * 2.3) * 50, p.y + 30 - 90 * t + cos(i) * 20, 110 + 60 * t, fade(t, .2, .4) * .8, i + t); put(WHITE, SKULL, p.x, p.y - 60 * ease(t), 120 + 50 * t, fade(t, .15, .5), 0, 1, 1, '#c98bff'); }); motes(200, p.x, p.y, 5, 9, 1.3); }
 export function rise(rect) { if (still()) return; const p = mid(rect); pillar(0, p.x, rect.y + rect.height + 10, 0, 180, 250, 1200); burst(150, p.x, p.y, 4, 220); motes(200, p.x, p.y, 0, 26, 1.4); }
 export function haunt(a, b) { if (still()) return; const p = mid(a), q = mid(b); comet(0, p, q, 5, 120, 560, .5); add(480, 900, t => put(WHITE, SKULL, q.x, q.y - 30 * t, 90 + 50 * t, fade(t, .2, .4), 0, 1, 1, '#a9c8ff')); }
+// The last moment of a game: light and embers for a winner, smoke and bats when somebody else has won.
+export function finale(rect, won, el) {
+  if (still()) return 0;
+  const p = mid(rect), x = innerWidth / 2, y = innerHeight * .42;
+  if (won) {
+    glare(0, 4, .7); for (let i = 0; i < 5; i++) pillar(i * 110, innerWidth * (i + .5) / 5, innerHeight + 20, i % 2 ? 4 : el, 190, innerHeight * (.55 + .12 * (i % 3)), 1500);
+    add(0, 1900, t => { put(WHITE, RUNES, x, y, 330 * ease(min(1, t * 2)), fade(t, .15, .6), t * 2, 1, 1, LINE[4][0]); put(WHITE, RUNES, x, y, 215, fade(t, .3, .6) * .8, -t * 3, 1, 1, LINE[el][0]); put(WHITE, FLARE, x, y, 560 * ease(t), (1 - t) * .8, t, 1, 1, LINE[4][1]); });
+    for (let i = 0; i < 4; i++) { const a = innerWidth * (.15 + .7 * random()), b = innerHeight * (.15 + .45 * random()); burst(250 + i * 260, a, b, i % 2 ? 4 : el, 190); motes(250 + i * 260, a, b, i % 2 ? 4 : el, 22, 1.7, 1.2); }
+  } else {
+    add(0, 1800, t => { for (let i = 0; i < 12; i++) put(5, PUFF, innerWidth * ((i * .37) % 1), innerHeight * (1.05 - .55 * t - .08 * (i % 3)), 260 + 90 * t, fade(t, .2, .5) * .7, i + t); put(WHITE, SKULL, x, y - 40 * t, 210 + 70 * t, fade(t, .25, .55), 0, 1, 1, '#b48cff'); });
+    motes(300, x, y, 5, 26, 2.4, 1.5); burst(200, p.x, p.y, el, 200);
+  }
+  return 1900;
+}
 export function trail(a, b, el, dur) { if (still()) return; comet(0, mid(a), mid(b), el, 110, dur, .12); }

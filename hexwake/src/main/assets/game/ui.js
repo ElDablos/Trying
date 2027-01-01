@@ -319,15 +319,15 @@ sheet.addEventListener('click', e => {
 
 function seatInfo(i) {
   const p = v.players[i], r = E.RACES[p.race], o = p.omen, notes = [];
-  if (o) notes.push(o.kind === 'warded' ? T('<b>Warded against {0}:</b> a hex of that element does nothing to them, harm or healing.', E.ELEMENTS[o.el].name) : T('<b>Exposed to {0}:</b> a hex of that element does {1} more, harm or healing.', E.ELEMENTS[o.el].name, E.RULES.exposed));
-  if (p.seal >= 0) notes.push(i === me ? T('<b>Your seal, {0}:</b> {1}', E.CARDS[p.seal].name, E.ARCANA[E.sealOf(p)].text) : T('<b>A face-down seal</b> waits for the hex to land.'));
+  if (o) notes.push(A.elemIcon(o.el) + (o.kind === 'warded' ? T('<b>Warded against {0}:</b> a hex of that element does nothing to them, harm or healing.', E.ELEMENTS[o.el].name) : T('<b>Exposed to {0}:</b> a hex of that element does {1} more, harm or healing.', E.ELEMENTS[o.el].name, E.RULES.exposed)));
+  if (p.seal >= 0) notes.push(A.sign('seal') + (i === me ? T('<b>Your seal, {0}:</b> {1}', E.CARDS[p.seal].name, E.ARCANA[E.sealOf(p)].text) : T('<b>A face-down seal</b> waits for the hex to land.')));
   if (p.alive && v.spell) {
     if (v.spell.last === i) notes.push(T('<b>Cast:</b> made the last change to the hex. It lands when everyone else passes.'));
     else if (p.passed) notes.push(p.passed === 1 ? T('<b>Passed:</b> out until the next round.') : p.passed === 3 ? T('<b>Passed:</b> may answer again once the hex changes.') : T('<b>Stuck:</b> misses this turn, but may answer again once the hex changes.'));
   }
-  if (p.guard) notes.push(T('<b>Guard {0}:</b> takes that much off any harm this round.', p.guard));
-  if (p.guarded && (p.shield ?? -1) >= 0) for (const el of E.shieldsOf(p.shield)) notes.push(`<b>${E.SHIELDS[el].name}:</b> ${E.SHIELDS[el].text}`);
-  if (p.bloom) notes.push(T('<b>Slow Bloom:</b> heals {0} at the start of the next {1} rounds, until a hex harms them.', E.RULES.bloom, p.bloom));
+  if (p.guard) notes.push(A.sign('guard') + T('<b>Guard {0}:</b> takes that much off any harm this round.', p.guard));
+  if (p.guarded && (p.shield ?? -1) >= 0) for (const el of E.shieldsOf(p.shield)) notes.push(`${A.elemIcon(el)}<b>${E.SHIELDS[el].name}:</b> ${E.SHIELDS[el].text}`);
+  if (p.bloom) notes.push(A.sign('heal') + T('<b>Slow Bloom:</b> heals {0} at the start of the next {1} rounds, until a hex harms them.', E.RULES.bloom, p.bloom));
   if (p.blight) notes.push(T('<b>Blight:</b> cannot heal.'));
   if (p.burn) notes.push(T('<b>Burn:</b> loses {0} life when the next round starts.', p.burn));
   if (p.chill || p.chillNext) notes.push(T('<b>Chill:</b> {0}', E.BRANDS[1].text));
@@ -626,7 +626,10 @@ async function next() {
     // Only a game with one person at the table says anything about that person.
     if (s.boss) settleFight();
     else if (humans().length === 1) { const r = record(); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
-    store.set('game', null); fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render(); results(); return;
+    store.set('game', null); fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render();
+    const won = s.boss ? s.winner === s.boss.hero : s.players[s.winner].human || !humans().length, at = seatBox(s.winner);
+    if (at) { await wait(FX.finale(at, won, E.RACES[s.players[s.winner].race].el) * .8); if (my !== epoch) return; }
+    results(); return;
   }
   const p = s.players[s.turn];
   if (lesson >= 0 && !p.human) { busy = true; render(); await wait(500); if (my === epoch) perform({ type: 'pass' }); return; }
@@ -648,7 +651,7 @@ function results() {
   const w = s.winner, r = E.RACES[s.players[w].race], best = a => a.indexOf(Math.max(...a)), h = tally?.hit;
   const line = (i, name, n) => `<li>${face(s.players[i])}<span>${esc(name)}</span><span class="num">${n}</span></li>`;
   const deeds = !tally ? '' : `<ul>${[['harm', T('Most harm')], ['heal', T('Most healing')]].map(([k, t]) => { const i = best(tally[k]); return tally[k][i] ? line(i, `${t}: ${Nm(i)}`, tally[k][i]) : ''; }).join('')}${h ? line(h.by, `${T('Hardest blow')}: ${Nm(h.by)} → ${Nm(h.p)}`, h.n) : ''}</ul>`;
-  openSheet(`<div class="who">${face(s.players[w])}<div><h2>${esc(Nm(w))} ${lang === 'lt' ? 'laimi' : verb(w, 'wins', 'win')}</h2>${T('{0}, {1} life left after {2} rounds', r.name, s.players[w].life, s.round)}</div></div>${deeds}${earned.length ? `<div class="feats">${F.FEATS.filter(f => earned.includes(f.id)).map(f => `<div class="feat done">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small></span><em>✓</em></div>`).join('')}</div>` : ''}${s.boss ? prize() : humans().length === 1 ? `<p>${recordText()}</p>` : ''}${payHTML()}`, s.boss ? s.winner === s.boss.hero ? [[T('Back to the campaign'), 'go']] : [[T('Try again'), 'go'], [canSwear() ? T('Swear a vow') : T('Vows')], [T('Back to the campaign')]] : [[T('Play again'), 'go'], [T('Change players')], [T('Home')]])
+  openSheet(`<div class="who">${face(s.players[w])}<div><h2>${esc(Nm(w))} ${lang === 'lt' ? 'laimi' : verb(w, 'wins', 'win')}</h2>${s.round === 1 ? T('{0}, {1} life left after a single round', r.name, s.players[w].life) : T('{0}, {1} life left after {2} rounds', r.name, s.players[w].life, s.round)}</div></div>${deeds}${earned.length ? `<div class="feats">${F.FEATS.filter(f => earned.includes(f.id)).map(f => `<div class="feat done">${medalPic(f)}<span><b>${f.name}</b><small>${f.text}</small></span><em>✓</em></div>`).join('')}</div>` : ''}${s.boss ? prize() : humans().length === 1 ? `<p>${recordText()}</p>` : ''}${payHTML()}`, s.boss ? s.winner === s.boss.hero ? [[T('Back to the campaign'), 'go']] : [[T('Try again'), 'go'], [canSwear() ? T('Swear a vow') : T('Vows')], [T('Back to the campaign')]] : [[T('Play again'), 'go'], [T('Change players')], [T('Home')]])
     .then(i => i < 0 ? null : s.boss ? s.winner === s.boss.hero || i === 2 ? showQuest() : i ? vows() : fight(s.boss.k, s.boss.night) : i === 0 ? start() : i === 1 ? showSetup() : home());
 }
 
@@ -773,6 +776,7 @@ const NEWS = [   // rewrite this list for every release
   '<b>Every form strikes in its own way.</b> Lightning, comets, chains and pillars of light, in the colours of the element. Seals, arcana and powers have effects too.',
   '<b>New art everywhere.</b> Races, bosses, charms, vows, categories and menus are redrawn, and every picture is sharper.',
   '<b>A guard is now a sacrifice.</b> The card you guard with is destroyed, so choose it well.',
+  '<b>More polish.</b> Winning and losing have a moment of their own, the rulebook is illustrated, and a failed update says plainly what stopped it.',
 ];
 const ICON = {
   back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),
@@ -914,7 +918,7 @@ function showSetup() {
     <button class="pic" data-do="race" data-i="${i}" aria-label="${T('Choose a race')}">${A.portrait(x.race)}</button>
     <input id="name-${i}" aria-label="${T('Name')}" maxlength="12" value="${esc(named(x.name))}" data-name="${i}">
     ${n > 2 ? `<button class="x" data-do="drop" data-i="${i}" aria-label="${T('Remove {0}', esc(named(x.name)))}">×</button>` : '<span></span>'}
-    <div class="duo"><button class="which" data-do="race" data-i="${i}"><b>${x.race < 0 ? T('Random') : E.RACES[x.race].name}</b><small>${x.race < 0 ? T('A surprise') : T('{0} life', life(x.race))}</small></button>${choice(x.human, [[true, T('Person')], [false, T('Bot')]], v => `data-do="kind" data-i="${i}" data-v="${v ? 1 : ''}"`)}</div></div>`).join('')}</div>
+    <div class="duo"><button class="which" data-do="race" data-i="${i}"><b>${x.race < 0 ? T('Random') : E.RACES[x.race].name}</b><small>${x.race < 0 ? T('A surprise') : T('{0} life', life(x.race))}</small></button>${choice(!!x.human, [[true, T('Person')], [false, T('Bot')]], v => `data-do="kind" data-i="${i}" data-v="${v ? 1 : ''}"`)}</div></div>`).join('')}</div>
   ${n < 5 ? `<button class="more" data-do="add">+ ${T('Add a player')}</button>` : ''}
   ${setup.seats.every(x => x.human) ? '' : `<h3>${T('Bot skill')}</h3>${choice(setup.level, LEVELS.map((l, i) => [i, l.name, l.text]), v => `data-do="level" data-i="${v}"`)}`}
   <h3>${T('Length')}</h3>${choice(!!setup.short, [[false, T('Full game'), T('About {0} life each', E.RULES.life[n])], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="length" data-v="${v ? 1 : ''}"`)}
@@ -1004,13 +1008,21 @@ async function rules(back) {
     <nav class="toc">${names.map((n, i) => `<button class="chip" data-do="chapter" data-i="${i}">${esc(n)}</button>`).join('')}</nav>
     ${parts.slice(1).map((x, i) => `<section id="ch-${i}">${markdown(x)}</section>`).join('')}<button class="round up" data-do="top" aria-label="${T('Back to the top')}">${ICON.back}</button>`, 'md');
 }
+// The name of an element, a form, a card, a race or a boss brings its picture along into the tables of the rulebook.
+function pictured() {
+  const m = new Map(), put = (list, pic) => list.forEach((x, k) => m.has(x.name) || m.set(x.name, pic(k))), img = n => `<img class="face" src="art/${n}.webp" alt="" loading="lazy">`;
+  put(E.ELEMENTS, A.elemIcon); put(E.FORMS, A.formIcon); put(E.ARCANA, A.arcIcon); put(E.RACES, k => img('race-' + k)); put(E.BOSSES, k => img('boss-' + k));
+  put(E.CHARMS, k => img('charm-' + k)); put(E.VOWS, k => coin('vow-' + k)); put(E.SECRETS, k => coin('secret-' + k)); put(E.EVENTS, k => img('event-' + k));
+  return m;
+}
 function markdown(t) {   // just enough for rules.md
+  const icons = pictured();
   const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/&#42;&#42;(.+?)&#42;&#42;/g, '<strong>$1</strong>');
   return t.trim().split(/\n\s*\n/).map(b => {
     const L = b.split('\n');
     if (/^#+ /.test(b)) { const n = b.match(/^#+/)[0].length; return `<h${n}>${inl(b.slice(n + 1))}</h${n}>`; }
     if (b[0] === '|') { const R = L.filter(l => !/^\|[\s:|-]+$/.test(l)).map(l => l.split('|').slice(1, -1).map(c => inl(c.trim())));
-      return `<div class="scroll"><table><tr>${R[0].map(c => `<th>${c}</th>`).join('')}</tr>${R.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`; }
+      return `<div class="scroll"><table><tr>${R[0].map(c => `<th>${c}</th>`).join('')}</tr>${R.slice(1).map(r => `<tr>${r.map((c, k) => `<td>${k ? '' : icons.get(c) || ''}${c}</td>`).join('')}</tr>`).join('')}</table></div>`; }
     if (/^- /.test(b)) return `<ul>${L.map(l => `<li>${inl(l.slice(2))}</li>`).join('')}</ul>`;
     if (/^\d+\. /.test(b)) return `<ol>${L.map(l => `<li>${inl(l.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`;
     return `<p>${inl(L.join(' '))}</p>`;

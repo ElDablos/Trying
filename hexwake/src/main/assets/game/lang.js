@@ -64,7 +64,7 @@ export const LT = {
   '{0} {1} healing lands': (n, el) => `${gen(el)} gydymas: ${n}`, '{0} {1} harm lands': (n, el) => `${gen(el)} žala: ${n}`, 'The hex fizzles out': 'Kerai užgęsta', 'Aimed at {0}.': 'Taikinys: {0}.',
   '{0} to {1} life': 'Gyvybės: {0} → {1}', 'Continue': 'Tęsti', 'See who won': 'Kas laimėjo?', 'Next round': 'Kitas raundas',
   'Pass the phone to {0}': 'Perduok telefoną. Eilė: {0}', 'Your hand is hidden until you tap.': 'Tavo kortos paslėptos, kol nepaliesi.', "I'm {0}": 'Čia aš, {0}',
-  '{0}, {1} life left after {2} rounds': (r, n, k) => `${r}. Liko ${lives(n)}, sužaista ${count(k, 'raundas', 'raundai', 'raundų')}`, 'Play again': 'Žaisti vėl', 'Change players': 'Keisti žaidėjus', 'Home': 'Pradžia',
+  '{0}, {1} life left after a single round': (r, n) => `${r}, liko ${lives(n)}, vos vienas raundas`, '{0}, {1} life left after {2} rounds': (r, n, k) => `${r}. Liko ${lives(n)}, sužaista ${count(k, 'raundas', 'raundai', 'raundų')}`, 'Play again': 'Žaisti vėl', 'Change players': 'Keisti žaidėjus', 'Home': 'Pradžia',
   'Fate has chosen': 'Likimas parinko', 'Begin': 'Pradėti',
   // lessons
   'Not me': 'Tik ne aš', 'A Fire hex is aimed at you. Match its element or its type to rewrite it. Send it at someone else with your Bolt.': 'Į tave nutaikyti Ugnies kerai. Pakeisk juos tos pačios stichijos arba formos korta. Savo strėle nusiųsk juos kitam.', 'Tap the Fire Bolt, then tap a rival.': 'Paliesk Ugnies strėlę, tada varžovą.',
@@ -139,6 +139,7 @@ export const LT = {
   '<b>Every form strikes in its own way.</b> Lightning, comets, chains and pillars of light, in the colours of the element. Seals, arcana and powers have effects too.': '<b>Kiekviena forma smogia savaip.</b> Žaibai, kometos, grandinės ir šviesos stulpai stichijos spalvomis. Savo efektus turi ir antspaudai, arkanos bei galios.',
   '<b>New art everywhere.</b> Races, bosses, charms, vows, categories and menus are redrawn, and every picture is sharper.': '<b>Visur nauji piešiniai.</b> Perpieštos rasės, valdovai, amuletai, įžadai, kategorijos ir meniu, o visi paveikslai ryškesni.',
   '<b>A guard is now a sacrifice.</b> The card you guard with is destroyed, so choose it well.': '<b>Skydas dabar yra auka.</b> Korta, kuria giniesi, sunaikinama, tad rinkis apgalvotai.',
+  '<b>More polish.</b> Winning and losing have a moment of their own, the rulebook is illustrated, and a failed update says plainly what stopped it.': '<b>Daugiau blizgesio.</b> Pergalė ir pralaimėjimas turi savo akimirką, taisyklės iliustruotos, o nepavykęs atnaujinimas aiškiai pasako, kas sutrukdė.',
   "<b>{0}</b> doesn't match, but it can shield you:": '<b>{0}</b> netinka, bet gali tapti skydu:', 'The card will be destroyed.': 'Korta bus sunaikinta.', 'you lose {0} life instead of {1}.': (a, b) => `prarasi ${lives(a)}, o ne ${b}.`,
   // souls, vows, hidden cards and nights
   'Choose one': 'Pasirink', 'Beat a boss to win one': 'Įveik valdovą ir gausi', 'Every boss you beat for the first time leaves you a charm.': 'Kiekvienas pirmą kartą įveiktas valdovas palieka tau talismaną.',

@@ -288,3 +288,10 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 @media(max-width:380px){.chip{border-width:6px 14px;padding:0 3px}.elems button>i:not(.sig){width:46px;height:46px}.feat,.vow{gap:9px}}
 :lang(lt) .which b{font-size:15px;letter-spacing:-.3px}
 @media(max-width:380px){:lang(lt) .which{border-width:6px 11px}:lang(lt) .which b{font-size:14px;letter-spacing:-.5px}}
+/* ---- big buttons show the whole picture on the right, with the words on the left */
+.tiles:not(.small) .tile img{left:auto;right:0;width:68%;object-position:50% 22%;-webkit-mask:linear-gradient(90deg,transparent,#000 48%);mask:linear-gradient(90deg,transparent,#000 48%)}.tiles:not(.small) .tile{background-color:#0b090e}.tiles:not(.small) .tile>span{background:linear-gradient(90deg,#0a090dcc 20%,transparent 78%),linear-gradient(transparent,#0a090db0);padding:10px 10px 8px}.tiles:not(.small) .tile>span>small{max-width:72%;text-shadow:0 1px 3px #000,0 0 5px #000}.tiles:not(.small) .tile .meter{width:138%}
+/* what is not won yet can still be made out */
+.feat:not(.done) .medal::before,.vow:not(.sworn) .medal::before{filter:brightness(1.55) contrast(1.05)}.feat:not(.done) .medal,.vow:not(.sworn) .medal{filter:grayscale(.75) brightness(.72)}
+/* the rulebook is illustrated */
+.md td{vertical-align:middle}.md td .sig{width:34px;height:34px;margin:-5px 7px -5px -3px;vertical-align:middle}.md td .face,.md td .medal{display:inline-block;width:44px;height:44px;margin:0 9px 0 0;vertical-align:middle;object-fit:cover;filter:none}.md td:first-child{min-width:132px;font-weight:700}
+#sheet li>.sig{width:26px;height:26px;margin:-5px 7px -3px -2px;vertical-align:-7px}

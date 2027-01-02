@@ -262,6 +262,12 @@ A black sun at the top of the table shows how dark it is, and warns you one roun
 
 In a **short game** everyone starts with 60% of the usual life, and the storm comes 4 rounds sooner. Choose it when you set up a game.
 
+## Custom games
+
+Choose **Custom** when you set up a game or a room, and set the rules yourself on sliders: starting life, cards in hand, the price of a swap, the strength of a new hex, the longest strand, when the storm comes, how often it grows darker and how much harder that makes every hit, and how often a round has an event. You can also leave out the arcana and relics, or the race powers.
+
+The storm or the darkness always stays, or healing could keep a game going forever. Custom games do not count towards achievements or your wins.
+
 ## Round events
 
 Rounds 3, 6, 9 and so on each have a rule of their own, which lasts for that round. The top of the table tells you one round ahead, so you can prepare. You can turn events off when you set up a game.

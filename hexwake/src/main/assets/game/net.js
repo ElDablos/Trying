@@ -197,7 +197,7 @@ export function create({ store, bot, version = '', relays = RELAYS, Socket = glo
     const o = room.opts, seats = room.seats.map(x => ({ name: x.name, race: x.race < 0 ? left.pop() ?? 0 : x.race }));
     room.seats.forEach(x => { x.gone = false; });
     room.gid = hex(some(4)); room.phase = 'play'; room.names = seats;
-    deal(E.newGame(seats, some(4).reduce((a, x) => a * 256 + x, 0) | 0, { ghosts: o.ghosts !== false, short: !!o.short, events: o.events !== false }), 0);
+    deal(E.newGame(seats, some(4).reduce((a, x) => a * 256 + x, 0) | 0, { ghosts: o.ghosts !== false, short: !!o.short, events: o.events !== false, house: o.house || null }), 0);
     say(wire, { t: 'game', room: shownRoom(), n: 0, s: truth }); tell(); think(); return true;
   }
   function lobby() { if (!isHost()) return; room.phase = 'lobby'; room.gid = 0; reset(); room.seats = room.seats.filter(x => !x.gone); changed(); }

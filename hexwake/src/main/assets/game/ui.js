@@ -194,7 +194,7 @@ function preview() {
 // Throw away the chosen card for a new one and play on. Stoneborn never can, so they never see the button.
 function swapButton(out) {
   const why = E.swapBlocked(s); if (sel === null || why === 'stone' || why === 'empty') return;
-  out.push(`<button class="btn" data-do="swap" ${why ? 'disabled' : ''}><span>${T('Swap')}<small>${why === 'used' ? T('once a round') : T('for {0} life', E.RULES.swapCost)}</small></span></button>`);
+  out.push(`<button class="btn" data-do="swap" ${why ? 'disabled' : ''}><span>${T('Swap')}<small>${why === 'used' ? T('once a round') : E.rule(s, 'swapCost') ? T('for {0} life', E.rule(s, 'swapCost')) : T('for free')}</small></span></button>`);
 }
 // With friends at the table, the end can only be skipped to once it has been played.
 const canSkip = () => humans().every(p => !p.alive) && (!net || Net.over);
@@ -303,7 +303,7 @@ function roll(el, key, to, ms = 700) {
 // Darkness: how deep it is, or that it deepens next round. A tap tells the rest.
 const deeper = g => E.darkness({ ...g, round: g.round + 1 }) > E.darkness(g);
 const darkHTML = () => E.darkness(v) || deeper(v) ? `<button class="ev dusk ${E.darkness(v) ? 'on' : ''}" data-do="dark" aria-label="${T('Darkness')} ${E.darkness(v)}"><img src="art/dark.webp" alt="">${E.darkness(v) || ''}${deeper(v) ? '<i>▲</i>' : ''}</button>` : '';
-const darkText = (g, round = g.round) => { const x = { ...g, round }; return T('<b>Darkness {0}.</b> Every hit is {1} harder, and everyone loses {2} life at the start of each round, but never their last.', E.darkness(x), E.RULES.darkHarm * E.darkness(x), E.bite(x)); };
+const darkText = (g, round = g.round) => { const x = { ...g, round }; return T('<b>Darkness {0}.</b> Every hit is {1} harder, and everyone loses {2} life at the start of each round, but never their last.', E.darkness(x), E.rule(x, 'darkHarm') * E.darkness(x), E.bite(x)); };
 const darkRow = (text, when, on) => `<p class="evt dusk ${on ? 'on' : ''}"><img class="sign" src="art/dark.webp" alt=""><span><small>${when}</small>${text}</span></p>`;
 const darkSoon = g => deeper(g) ? darkRow(darkText(g, g.round + 1), T('Later, in round {0}', g.round + 1)) : '';
 // A word that is too long for its place gets smaller until it fits, in any language and on any phone.
@@ -526,7 +526,7 @@ function showPlays() {
 let run = {}, earned = [];
 const book = () => store.get('feats', { done: {}, got: {} });
 function award(before, a, ev) {
-  if (lesson >= 0 || net || humans().length !== 1 || !s.players[me].human) return [];
+  if (lesson >= 0 || net || s.house || humans().length !== 1 || !s.players[me].human) return [];
   const x = soul(), lost = s.boss ? x.lost[s.boss.k] || 0 : 0;
   const found = F.discover(run, before, a, ev, s, me, { lost }).filter(k => !x.found.includes(k));
   if (found.length) { keepSoul({ found: [...x.found, ...found], secret: x.secret < 0 ? found[0] : x.secret }); (run.found ||= []).push(...found); }
@@ -591,7 +591,7 @@ function note(before, a, ev) {
 function chronicle() {
   if (lesson >= 0 || !trace.length || trace.kept) return;
   const people = humans().length, mine = !net && !s.boss && people !== 1 ? null : s.winner === (s.boss ? s.boss.hero : me);
-  const game = { t: Date.now(), m: s.boss ? 'boss' : net ? 'online' : people > 1 ? 'hot' : 'table', k: s.boss?.k, short: !!s.short, me, w: s.winner, won: mine, r: s.round, n: tally && { harm: tally.harm, heal: tally.heal },
+  const game = { t: Date.now(), m: s.boss ? 'boss' : net ? 'online' : people > 1 ? 'hot' : 'table', k: s.boss?.k, short: !!s.short, c: s.house ? 1 : undefined, me, w: s.winner, won: mine, r: s.round, n: tally && { harm: tally.harm, heal: tally.heal },
     p: s.players.map(p => ({ n: p.name, race: p.race, art: p.art, l: p.life, s: p.max })), x: trace };
   trace.kept = true;
   const all = [game, ...store.get('games', [])];
@@ -639,7 +639,7 @@ const partyHTML = g => `${g.n ? `<div class="party">${g.p.map((p, j) => `<div cl
 function showGame(i, tab = 'replay', k = 0) {
   const g = store.get('games', [])[i]; if (!g) { games(); return; }
   if (!g.x) {   // an old one: the result without the moves
-    page('pastgame', `${head(verdict(g), '', 'history')}<p class="soft">${MODES()[g.m]}${g.short ? ', ' + T('Short game') : ''}. ${g.r === 1 ? T('1 round') : T('{0} rounds', g.r)}. ${dayOf(g.t)}</p>${partyHTML(g)}<p class="soft">${T('The moves are kept for the last {0} games.', KEEP)}</p>`, 'pastgame'); return;
+    page('pastgame', `${head(verdict(g), '', 'history')}<p class="soft">${MODES()[g.m]}${g.short ? ', ' + T('Short game') : g.c ? ', ' + T('Custom game') : ''}. ${g.r === 1 ? T('1 round') : T('{0} rounds', g.r)}. ${dayOf(g.t)}</p>${partyHTML(g)}<p class="soft">${T('The moves are kept for the last {0} games.', KEEP)}</p>`, 'pastgame'); return;
   }
   replay = { i, k, tab, who: -1, g };
   const rounds = [...new Set(g.x.map(x => x.r))]; let was = g.p.map(p => p.s), worst = null;
@@ -647,7 +647,7 @@ function showGame(i, tab = 'replay', k = 0) {
   const turn = (x, n) => { const gone = x.l.map((v, j) => [j, v - was[j]]).filter(([, d]) => d); was = x.l;
     return `<div class="step ${x.e ? 'end' : ''}"><button data-do="watch" data-k="${n}" aria-label="${T('Show this move')}">${face(g.p[x.p])}</button><div>${x.x.map(l => `<p>${l}</p>`).join('')}${x.h && x.a !== 'pass' && x.a !== 'guard' ? hexLine(g, x.h) : ''}${gone.length ? `<span class="gone">${gone.map(([j, d]) => `<span>${esc(callIt(g, j))} <b class="${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</b> = ${x.l[j]}</span>`).join('')}</span>` : ''}</div>${x.c !== undefined ? `<button class="pic1" data-do="bare" data-c="${x.c}" aria-label="${E.CARDS[x.c].name}"><img src="${A.cardImage(x.c)}" alt="" loading="lazy"></button>` : ''}</div>`; };
   const key = (by, icon, name) => `<button class="round ${by < 0 ? '' : 'fwd'} ${Math.abs(by) > 1 ? 'far' : ''}" data-do="stepby" data-by="${by}" aria-label="${name}">${icon}</button>`;
-  page('pastgame', `${head(verdict(g), '', 'history')}<p class="soft">${MODES()[g.m]}${g.short ? ', ' + T('Short game') : ''}. ${g.r === 1 ? T('1 round') : T('{0} rounds', g.r)}. ${dayOf(g.t)}</p>
+  page('pastgame', `${head(verdict(g), '', 'history')}<p class="soft">${MODES()[g.m]}${g.short ? ', ' + T('Short game') : g.c ? ', ' + T('Custom game') : ''}. ${g.r === 1 ? T('1 round') : T('{0} rounds', g.r)}. ${dayOf(g.t)}</p>
     ${choice(tab, [['replay', T('Replay')], ['log', T('Full log')]], v => `data-do="gametab" data-v="${v}"`)}
     ${tab === 'replay' ? `${lifeChart(g)}<div id="replay"></div>${worst ? `<p class="soft">${T('Your hardest blow came in round {0}: {1} life.', worst[0], -worst[1])}</p>` : ''}
       <div class="dock player"><input id="scrub" type="range" min="0" max="${g.x.length - 1}" value="${k}" aria-label="${T('Move')}"><div>${key(-999, ICON.back, T('To the start'))}${key(-1, ICON.back, T('One move back'))}<b id="where"></b>${key(1, ICON.next, T('One move on'))}${key(999, ICON.next, T('To the end'))}</div></div>`
@@ -869,7 +869,7 @@ async function next() {
     // Only a game with one person at the table says anything about that person.
     if (s.boss) settleFight();
     else if (net) Net.settle(s.winner);
-    else if (humans().length === 1) { const r = record(); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
+    else if (humans().length === 1 && !s.house) { const r = record(); store.set('record', { games: r.games + 1, wins: r.wins + (s.players[s.winner].human ? 1 : 0) }); }
     chronicle(); if (!net) store.set('game', null);
     fast = false; Sound.finale(s.boss ? s.winner === s.boss.hero ? 'win' : 'lose' : s.players[s.winner].human || !humans().length ? 'win' : 'lose'); render();
     const won = s.boss ? s.winner === s.boss.hero : s.players[s.winner].human || !humans().length, at = seatBox(s.winner);
@@ -921,7 +921,7 @@ function start() {
   // Random seats draw from the races nobody picked, while there are any left.
   const left = E.shuffle({ rng: (Math.random() * 2 ** 31) | 0 }, E.RACES.map((_, k) => k).filter(k => !setup.seats.some(x => x.race === k)));
   const drawn = setup.seats.map(x => x.race < 0 ? left.pop() : x.race);
-  s = E.newGame(setup.seats.map((x, i) => ({ ...x, race: drawn[i], name: x.name.trim() || T('Mage') })), (Math.random() * 2 ** 31) | 0, { ghosts: setup.ghosts !== false, short: !!setup.short, events: setup.events !== false });
+  s = E.newGame(setup.seats.map((x, i) => ({ ...x, race: drawn[i], name: x.name.trim() || T('Mage') })), (Math.random() * 2 ** 31) | 0, { ghosts: setup.ghosts !== false, short: !!setup.short, events: setup.events !== false, house: houseOf(setup) });
   me = Math.max(0, s.players.findIndex(p => p.human));
   v = s; screen = 'table'; save(); sfx('deal');
   store.set('tune', (store.get('tune', -1) + 1) % 3); Sound.finale('start', 4.6);
@@ -1031,12 +1031,12 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
+  '<b>Your own rules.</b> Choose Custom when you start a game and set everything on sliders: life, cards in hand, when the storm comes, how fast it gets harder and more. It works in rooms with friends too.',
   '<b>Who is thinking.</b> The box at the bottom is gone. Fire runs round the card of whoever is playing, and runes turn on it round an hourglass.',
   '<b>Turn the hex.</b> Two great blades stand beside it: one turns every target clockwise, the other counterclockwise. The hex spins with them, and fire carries the targets to their new seats.',
   '<b>Forged arrows.</b> Harm flies as a thorned spear, healing as a green leaf, and a golden chain leads to whoever cast last. Labels, switches and frames match them.',
   '<b>Your life card moves with your hand.</b> While others play it slides down onto your cards, so no room is wasted, and it rises again when it is your turn.',
   '<b>When it is aimed at you.</b> All the text now stands over the buttons, so nothing covers the arrow. Your row pulses, and the number stays bright even after you have passed.',
-  '<b>Stronger magic.</b> Cards turn in the air and burn into the hex, heavy blows shake the hall, and every element leaves its mark on whoever it hits.',
 ];
 const ICON = {
   cross: '<svg class="cross" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4L30 18L44 44L18 30Z"/><path d="M44 4L30 30L4 44L18 18Z"/><circle cx="24" cy="24" r="3"/></svg>',
@@ -1175,9 +1175,49 @@ function fight(k, night = 1) {
   openSheet(eventHTML(`<b>${E.EVENTS[s.event].name}.</b> ${E.EVENTS[s.event].text}`), [[T('Begin'), 'go']]).then(i => { if (i < 0) return; busy = false; next(); });
 }
 
+// ---------- a custom game: every number the table may set, on a slider. Only what differs from the standard game is kept.
+const often = v => !v ? T('Never') : v === 1 ? T('Every round') : T('Every {0} rounds', v);
+const DIALS = () => ({
+  life: [T('Starting life'), T('Each race still adds or takes its own'), v => v],
+  hand: [T('Cards in hand'), T('Everyone draws back up to this'), v => v],
+  swapCost: [T('Price of a swap'), T('Life paid for a new card'), v => v || T('Free')],
+  openBonus: [T('Strength of a new hex'), T('Added to the power of the first card'), v => '+' + v],
+  strands: [T('Longest strand'), T('The last card after which the hex lands'), v => v],
+  stormRound: [T('The storm'), T('From then on every new hex is stronger'), v => v ? T('From round {0}', v) : T('Never')],
+  darkEvery: [T('Darkness'), T('How often the whole game gets harder'), often],
+  darkHarm: [T('Weight of the darkness'), T('How much harder every hit gets each time'), v => '+' + v],
+  eventEvery: [T('Round events'), T('How often a round has its own rule'), often],
+});
+const GROUPS = () => [[T('Players'), ['life', 'hand', 'swapCost']], [T('The hex'), ['openBonus', 'strands']], [T('How it gets harder'), ['stormRound', 'darkEvery', 'darkHarm', 'eventEvery']]];
+const dialOf = k => E.HOUSE.find(h => h.k === k), lastOf = h => h.max + (h.never ? h.step : 0);
+const sayDial = (k, v) => DIALS()[k][2](v);
+function dialsHTML(house, n) {
+  const h = E.tidyHouse(house, n), usual = E.usualHouse(n), D = DIALS(), flags = [['arcana', T('Arcana and relics'), T('The cards that are not spells')], ['powers', T('Race powers'), T('They awaken at half life')]];
+  const dial = k => { const d = dialOf(k), v = h[k] || (d.never ? lastOf(d) : 0); return `<label class="dial ${h[k] !== usual[k] ? 'own' : ''}"><span><b>${D[k][0]}</b><small>${D[k][1]}</small></span><output>${sayDial(k, h[k])}</output><input type="range" data-dial="${k}" min="${d.min}" max="${lastOf(d)}" step="${d.step}" value="${v}" style="--p:${((v - d.min) / (lastOf(d) - d.min) * 100).toFixed(1)}%"></label>`; };
+  return `<div class="dials">${GROUPS().map(([name, ks]) => `<h4>${name}</h4>${ks.map(dial).join('')}`).join('')}<p class="soft">${T('The storm or the darkness always stays. Without both, healing would keep a game going forever.')}</p>${flags.map(([k, name, text]) => toggle(h[k], name, text, `data-do="houseflag" data-k="${k}"`)).join('')}<button class="btn" data-do="usual">${T('Back to the standard values')}</button><p class="soft">${T('Custom games do not count towards achievements or your wins.')}</p></div>`;
+}
+// What a custom game has changed, in one line.
+function houseLine(house, n) {
+  const h = E.tidyHouse(house, n), usual = E.usualHouse(n), D = DIALS();
+  const own = E.HOUSE.filter(d => h[d.k] !== usual[d.k]).map(d => `${D[d.k][0]}: ${String(sayDial(d.k, h[d.k])).replace(/\.$/, '')}`);
+  if (!h.arcana) own.push(T('No arcana or relics')); if (!h.powers) own.push(T('No race powers'));
+  return own.length ? own.join('. ') + '.' : T('Everything as in a full game.');
+}
+// Sets one of them. The storm and the darkness cannot both be off, so the other one comes back at its latest.
+function setHouse(house, n, k, v) {
+  const o = { ...house }, d = dialOf(k); o[k] = d?.never && v > d.max ? 0 : v;
+  const h = E.tidyHouse({ ...o, [k === 'darkEvery' ? 'stormRound' : 'darkEvery']: 5 }, n), twin = k === 'darkEvery' ? 'stormRound' : 'darkEvery', now = o[twin] ?? E.usualHouse(n)[twin];
+  o[k] = h[k]; if ((k === 'darkEvery' || k === 'stormRound') && !o[k] && !now) o[twin] = dialOf(twin).max;
+  if (o[k] === E.usualHouse(n)[k]) delete o[k];
+  return o;
+}
+const modeOf = o => o.house && o.custom !== false ? 'custom' : o.short ? 'short' : 'full';
+const lengthHTML = (mode, n, attr) => `<h3>${T('Rules of the game')}</h3>${choice(mode, [['full', T('Standard')], ['short', T('Short')], ['custom', T('Custom')]], attr)}<p class="soft how">${mode === 'custom' ? T('You set the rules yourself.') : mode === 'short' ? T('Less life, and the storm comes sooner') + '.' : T('About {0} life each, and darker every {1} rounds', E.RULES.life[Math.max(2, n)], E.RULES.darkEvery) + '.'}</p>`;
+const houseOf = o => modeOf(o) === 'custom' ? o.house : null;
+
 function showSetup() {
   epoch++; s = null;
-  const n = setup.seats.length, life = k => E.maxLife(k, n, setup.short);
+  const n = setup.seats.length, mode = modeOf(setup), own = houseOf(setup), life = k => E.maxLife(k, n, mode === 'short', own && E.tidyHouse(own, n));
   page('setup', `${head(T('New game'))}
   <h3>${T("Who's playing?")} <small>${n}/5</small></h3>
   <div class="seats">${setup.seats.map((x, i) => `<div class="seatrow">
@@ -1187,8 +1227,8 @@ function showSetup() {
     <div class="duo"><button class="which" data-do="race" data-i="${i}"><b>${x.race < 0 ? T('Random') : E.RACES[x.race].name}</b><small>${x.race < 0 ? T('A surprise') : T('{0} life', life(x.race))}</small></button>${choice(!!x.human, [[true, A.sign('person')], [false, A.sign('bot')]], v => `data-do="kind" data-i="${i}" data-v="${v ? 1 : ''}" aria-label="${v ? T('Person') : T('Bot')}"`)}</div></div>`).join('')}</div>
   ${n < 5 ? `<button class="more" data-do="add">+ ${T('Add a player')}</button>` : ''}
   ${setup.seats.every(x => x.human) ? '' : `<h3>${T('Bot skill')}</h3>${choice(setup.level, LEVELS.map((l, i) => [i, l.name, l.text]), v => `data-do="level" data-i="${v}"`)}`}
-  <h3>${T('Length')}</h3>${choice(!!setup.short, [[false, T('Full game'), T('About {0} life each, and darker every {1} rounds', E.RULES.life[n], E.RULES.darkEvery)], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="length" data-v="${v ? 1 : ''}"`)}
-  <h3>${T('Extras')}</h3>${toggle(setup.events !== false, T('Round events'), T('Every third round has its own rule'), 'data-do="events"')}${toggle(setup.ghosts !== false, T('Ghosts'), T('Fallen players keep haunting'), 'data-do="ghosts"')}
+  ${lengthHTML(mode, n, v => `data-do="length" data-v="${v}"`)}${own ? dialsHTML(own, n) : ''}
+  <h3>${T('Extras')}</h3>${own ? '' : toggle(setup.events !== false, T('Round events'), T('Every third round has its own rule'), 'data-do="events"')}${toggle(setup.ghosts !== false, T('Ghosts'), T('Fallen players keep haunting'), 'data-do="ghosts"')}
   <div class="dock"><button class="btn go" data-do="start">${T('Deal the cards')}</button></div>`, 'setup');
 }
 
@@ -1313,7 +1353,7 @@ function markdown(t) {   // just enough for rules.md
 
 function menu() {
   if (lesson >= 0) { openSheet(`<h2>${T('Paused')}</h2>`, [[T('Back to the lesson'), 'go'], [T('Leave the lessons')]]).then(i => { if (i === 1) home(); }); return; }
-  openSheet(`<h2>${T('Paused')}</h2>${settingsHTML()}`, [[T('Back to the game'), 'go'], [T('Rulebook')], [net ? T('Leave the room') : T('Save and leave')]]).then(i => { if (i === 1) rules('resume'); if (i === 2) net ? quit() : home(); });
+  openSheet(`<h2>${T('Paused')}</h2>${s.house ? `<p class="soft"><b>${T('Custom game')}.</b> ${houseLine(s.house, s.players.length)}</p>` : ''}${settingsHTML()}`, [[T('Back to the game'), 'go'], [T('Rulebook')], [net ? T('Leave the room') : T('Save and leave')]]).then(i => { if (i === 1) rules('resume'); if (i === 2) net ? quit() : home(); });
 }
 
 // ---------- playing with friends: every phone holds the game, and net.js keeps them in step
@@ -1397,7 +1437,7 @@ function showRoom() {
     const long = Date.now() - lookedFor > 12000;
     draw(`${head(T('Room'))}${letters}<div class="waits seek"><span><b>${Net.up ? T('Looking for the room') : T('Connecting')}<i class="dots"><i></i><i></i><i></i></i></b></span></div>${long ? `<p class="soft mid1">${Net.up ? T('Nobody answers. Check the code, and ask the host to keep the game open.') : T('No way through to the internet. Check your connection.')}</p>` : ''}<div class="dock"><button class="btn" data-do="leaveroom">${T('Cancel')}</button></div>`); return;
   }
-  const n = r.seats.length, o = r.opts, mine = Net.mine, host = Net.host, life = k => E.maxLife(k, Math.max(2, n), o.short), playing = r.phase === 'play' && !Net.over;
+  const n = r.seats.length, o = r.opts, mine = Net.mine, host = Net.host, mode = modeOf(o), own = houseOf(o), life = k => E.maxLife(k, Math.max(2, n), mode === 'short', own && E.tidyHouse(own, n)), playing = r.phase === 'play' && !Net.over;
   const seat = (x, i) => { const own = i === mine, can = own || host && x.bot; return `<div class="seatrow ${x.off ? 'off' : ''} ${own ? 'own' : ''}"><button class="pic" ${can ? `data-do="roomrace" data-i="${i}"` : 'disabled'} aria-label="${T('Choose a race')}">${A.portrait(x.race)}</button>
     <span class="nm1"><b>${esc(x.name)}</b><small>${x.bot ? T('Bot') : x.off ? T('No connection') : x.pid === r.host ? own ? T('You, the host') : T('Host') : own ? T('You') : T('Here')}</small></span>${host && !own ? `<button class="x" data-do="kick" data-i="${i}" aria-label="${T('Remove {0}', esc(x.name))}">${ICON.cross}</button>` : '<span></span>'}
     <div class="duo"><${can ? `button class="which" data-do="roomrace" data-i="${i}"` : 'span class="which"'}><b>${x.race < 0 ? T('Random') : E.RACES[x.race].name}</b><small>${x.race < 0 ? T('A surprise') : T('{0} life', life(x.race))}</small></${can ? 'button' : 'span'}></div></div>`; };
@@ -1409,9 +1449,9 @@ function showRoom() {
     <p class="soft">${n < 2 ? T('Waiting for somebody to join. You can also add bots.') : n === 2 ? T('One on one: the cards that move seats or need a third player are left out of the deck.') : T('A full table: the whole deck is in play, with the cards that change seats and the turn order.')}</p>
     ${friendsHere ? `<h3>${T('Friends')}</h3><div class="seats">${friendsHere}</div>` : ''}
     ${host ? `${r.seats.some(x => x.bot) ? `<h3>${T('Bot skill')}</h3>${choice(o.level, LEVELS.map((l, i) => [i, l.name, l.text]), v => `data-do="roomset" data-k="level" data-v="${v}"`)}` : ''}
-    <h3>${T('Length')}</h3>${choice(!!o.short, [[false, T('Full game'), T('About {0} life each, and darker every {1} rounds', E.RULES.life[Math.max(2, n)], E.RULES.darkEvery)], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="roomset" data-k="short" data-v="${+v}"`)}
-    <h3>${T('Extras')}</h3>${toggle(o.events !== false, T('Round events'), T('Every third round has its own rule'), 'data-do="roomset" data-k="events"')}${n > 2 ? toggle(o.ghosts !== false, T('Ghosts'), T('Fallen players keep haunting'), 'data-do="roomset" data-k="ghosts"') : ''}`
-    : `<p class="soft">${[o.short ? T('Short game') : T('Full game'), ...(o.events !== false ? [T('Round events')] : []), ...(o.ghosts !== false && n > 2 ? [T('Ghosts')] : [])].join(', ')}</p>`}
+    ${lengthHTML(mode, n, v => `data-do="roomset" data-k="mode" data-v="${v}"`)}${own ? dialsHTML(own, n) : ''}
+    <h3>${T('Extras')}</h3>${own ? '' : toggle(o.events !== false, T('Round events'), T('Every third round has its own rule'), 'data-do="roomset" data-k="events"')}${n > 2 ? toggle(o.ghosts !== false, T('Ghosts'), T('Fallen players keep haunting'), 'data-do="roomset" data-k="ghosts"') : ''}`
+    : `<p class="soft">${[own ? T('Custom game') : o.short ? T('Short game') : T('Full game'), ...(!own && o.events !== false ? [T('Round events')] : []), ...(o.ghosts !== false && n > 2 ? [T('Ghosts')] : [])].join(', ')}</p>${own ? `<p class="soft">${houseLine(own, n)}</p>` : ''}`}
     <div class="dock">${host ? `<button class="btn go" data-do="deal" ${n < 2 || r.seats.some(x => x.off) ? 'disabled' : ''}>${T('Deal the cards')}</button>` : `<div class="waits"><span><b>${Net.hostLost ? T('Waiting for the phone of {0}', esc(r.seats.find(y => y.pid === r.host)?.name || '?')) : playing ? T('The cards are on their way') : T('Waiting for the host to deal')}<i class="dots"><i></i><i></i><i></i></i></b></span></div>`}</div>`);
 }
 // The room is told about every two seconds. It is only drawn again when something has changed.
@@ -1440,7 +1480,7 @@ const DO = {
     openSheet(`<div class="secret-card"><img src="art/${c.pic}.webp" alt=""><small>${T('Hidden card, once in a fight')}</small><h2>${c.name}</h2><p>${c.text}</p></div><p class="soft">${why ? text : T('Your turn continues afterwards.')}</p>`, why ? [[T('Close'), 'go']] : [[T('Play it'), 'go'], [T('Save it')]]).then(i => { if (i === 0 && !why && canAct()) perform({ type: 'secret' }); });
   },
   step() { stepping?.(); },
-  dark() { openSheet((E.darkness(v) ? darkRow(darkText(v), T('Round {0}, now', v.round), true) : '') + darkSoon(v) + `<p class="soft">${T('It grows darker after every {0} rounds, so a full game cannot go on forever.', E.RULES.darkEvery)}</p>`); },
+  dark() { openSheet((E.darkness(v) ? darkRow(darkText(v), T('Round {0}, now', v.round), true) : '') + darkSoon(v) + `<p class="soft">${T('It grows darker after every {0} rounds, so a full game cannot go on forever.', E.rule(v, 'darkEvery') || E.RULES.darkEvery)}</p>`); },
   event() { openSheet(eventHTML(v.event >= 0 ? `<b>${E.EVENTS[v.event].name}.</b> ${E.EVENTS[v.event].text}` : '', v)); },
   strand(d) { const c = v.chain[d.k]; if (!c) return; const x = plays.findLast(y => y.card === c.card && y.by === c.by); cardSheet(c.card, x?.line ?? esc(named(v.players[c.by].name)), [[T('Everything this round')]]).then(i => { if (i === 1) showPlays(); }); }, results, rules: () => rules('home'),
   resume() { if (net && s) { v = s; busy = false; say = ''; screen = 'table'; next(); return; } const g = store.get('game', null); g ? resume(g) : home(); },
@@ -1463,14 +1503,16 @@ const DO = {
   },
   skip() { if (net) { const x = Net.state; if (x?.phase === 'over') sitDown(x, Net.count); return; } fast = true; epoch++; while (s.phase !== 'over') { const was = clone(s), a = LEVELS[1].move(s), ev = E.apply(s, a); count(ev); note(was, a, ev); log.push(...ev.map(describe)); } v = s; busy = false; next(); },
   events() { setup.events = setup.events === false; keep(); },
-  length(d) { setup.short = !!d.v; keep(); },
+  length(d) { setup.short = d.v === 'short'; setup.custom = d.v === 'custom'; if (setup.custom) setup.house ||= {}; keep(); },
+  houseflag(d) { changeHouse((h, n) => { const o = { ...h }; if (E.tidyHouse(h, n)[d.k]) o[d.k] = false; else delete o[d.k]; return o; }); },
+  usual() { changeHouse(() => ({})); },
   kind(d) { setup.seats[d.i].human = !!d.v; keep(); },
   drop(d) { setup.seats.splice(+d.i, 1); keep(); },
   add() { const used = setup.seats.map(x => x.race), names = setup.seats.map(x => x.name); setup.seats.push({ name: BOTS.find(b => !names.includes(b)) || T('Mage'), race: [0, 1, 2, 3, 4, 5].find(r => !used.includes(r)) ?? 0, human: false }); keep(); },
-  race(d) { const x = setup.seats[d.i]; pickRace(x.race, k => E.maxLife(k, setup.seats.length, setup.short), true).then(r => { if (r !== undefined) { x.race = r; keep(); } }); },
+  race(d) { const x = setup.seats[d.i]; pickRace(x.race, k => lifeIn(setup, setup.seats.length, k), true).then(r => { if (r !== undefined) { x.race = r; keep(); } }); },
   hero() { pickRace(quest().race).then(r => { if (r !== undefined) { const y = $('.page').scrollTop; store.set('quest', { ...quest(), race: r }); showQuest(); $('.page').scrollTop = y; } }); },
   settings, lessons, cards, friends: showFriends, back: goBack,
-  hostroom() { withName(() => { asked.clear(); Net.hostRoom({ level: setup.level, short: !!setup.short, events: setup.events !== false, ghosts: setup.ghosts !== false }); showRoom(); }); },
+  hostroom() { withName(() => { asked.clear(); Net.hostRoom({ level: setup.level, house: houseOf(setup), short: !!setup.short, events: setup.events !== false, ghosts: setup.ghosts !== false }); showRoom(); }); },
   joinroom() { const c = tidyCode($('#code').value); if (c.length < CODE) { openSheet(`<h2>${T('Room code')}</h2><p>${T('A code has {0} letters and digits. The host sees it at the top of their screen.', CODE)}</p>`).then(() => $('#code')?.focus()); return; } enterRoom(c); },
   leaveroom() { if (Net.room?.phase === 'joining') { Net.leave(true); showFriends(); } else alone(showFriends); },
   share() {
@@ -1481,8 +1523,8 @@ const DO = {
   unfriend(d) { const f = Net.friends().find(x => x.id === d.id); openSheet(`<h2>${T('Remove {0}', esc(f.name))}?</h2><p>${T('They come back to the list when you share a room again.')}</p>`, [[T('Keep'), 'go'], [T('Remove')]]).then(i => { if (i === 1) Net.unfriend(d.id); }); },
   addbot() { Net.edit(r => { const names = r.seats.map(x => x.name), used = r.seats.map(x => x.race); r.seats.push({ bot: true, name: BOTS.find(b => !names.includes(b)) || T('Mage'), race: [0, 1, 2, 3, 4, 5].find(k => !used.includes(k)) ?? 0 }); }); },
   kick(d) { Net.edit(() => {}); Net.kick(+d.i); },
-  roomset(d) { Net.edit(r => { const o = r.opts; if (d.k === 'level') o.level = +d.v; else if (d.k === 'short') o.short = !!+d.v; else o[d.k] = o[d.k] === false; }); },
-  roomrace(d) { const i = +d.i, x = Net.room.seats[i], n = Math.max(2, Net.room.seats.length); pickRace(x.race, k => E.maxLife(k, n, Net.room?.opts.short), true).then(k => { if (k === undefined || !Net.room) return; if (i === Net.mine) Net.setMe({ race: k }); else Net.edit(r => { r.seats[i].race = k; }); }); },
+  roomset(d) { Net.edit(r => { const o = r.opts; if (d.k === 'level') o.level = +d.v; else if (d.k === 'mode') { o.short = d.v === 'short'; o.house = d.v === 'custom' ? o.house || setup.house || {} : null; } else o[d.k] = o[d.k] === false; }); },
+  roomrace(d) { const i = +d.i, x = Net.room.seats[i], n = Math.max(2, Net.room.seats.length); pickRace(x.race, k => lifeIn(Net.room?.opts || {}, n, k), true).then(k => { if (k === undefined || !Net.room) return; if (i === Net.mine) Net.setMe({ race: k }); else Net.edit(r => { r.seats[i].race = k; }); }); },
   deal() { Net.start(); },
   standin() { if (trouble1()?.help) { Net.standIn(v.turn); waitLine(); } },
   filter(d) {
@@ -1505,6 +1547,11 @@ const DO = {
   ghosts() { setup.ghosts = setup.ghosts === false; keep(); },
   level(d) { setup.level = +d.i; keep(); },
 };
+const lifeIn = (o, n, k) => { const h = houseOf(o); return E.maxLife(k, n, modeOf(o) === 'short', h && E.tidyHouse(h, n)); };
+function changeHouse(f) {
+  if (screen === 'room') Net.edit(r => { r.opts.house = f(r.opts.house || {}, r.seats.length); setup.house = r.opts.house; store.set('setup', setup); });
+  else { setup.house = f(setup.house || {}, setup.seats.length); keep(); }
+}
 function keep() { store.set('setup', setup); const y = $('.page')?.scrollTop; showSetup(); $('.page').scrollTop = y; }
 
 app.addEventListener('click', e => {
@@ -1528,11 +1575,15 @@ app.addEventListener('click', e => {
 app.addEventListener('change', e => {
   const d = e.target.dataset;
   if (e.target.id === 'myname') Net.setMe({ name: e.target.value.trim().slice(0, 12) });
+  if (d.dial) { changeHouse((h, n) => setHouse(h, n, d.dial, +e.target.value)); sfx('pick'); return; }
   if (d.name !== undefined) { setup.seats[d.name].name = e.target.value; store.set('setup', setup); }
 });
 app.addEventListener('click', e => { const c = e.target.closest('.lives'); if (c && replay.g) { const b = c.getBoundingClientRect(); stepTo(Math.round(((e.clientX - b.x) / b.width * 320 - 8) / 304 * replay.g.x.length) - 1); } });
 addEventListener('keydown', e => { if (screen === 'pastgame' && e.target.id !== 'scrub' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) stepTo(replay.k + (e.key === 'ArrowLeft' ? -1 : 1)); });
-app.addEventListener('input', e => { if (e.target.id === 'scrub') { stepTo(+e.target.value); return; } if (e.target.id === 'find') { filter.q = e.target.value.trim(); refilter(false); } });
+app.addEventListener('input', e => {
+  const k = e.target.dataset.dial; if (k) { const d = dialOf(k), v = +e.target.value, now = d.never && v > d.max ? 0 : v; e.target.style.setProperty('--p', `${((v - d.min) / (lastOf(d) - d.min) * 100).toFixed(1)}%`); e.target.closest('.dial').querySelector('output').textContent = sayDial(k, now); return; }
+  if (e.target.id === 'scrub') { stepTo(+e.target.value); return; } if (e.target.id === 'find') { filter.q = e.target.value.trim(); refilter(false); }
+});
 // Android back button. Returns true when the game handled it.
 window.hexwakeBack = () => {
   if (!sheet.hidden) { const b = sheet.querySelectorAll('[data-sheet]'); if (b.length && s?.phase !== 'over') sheetDone?.(0); return true; }

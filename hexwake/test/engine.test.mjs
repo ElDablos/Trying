@@ -653,3 +653,32 @@ test('a card used as a guard is destroyed, and comes back only when nothing else
   E.refill(s, p); assert.deepEqual(s.ash, [id], 'the discards come first'); assert.ok(!p.hand.includes(id));
   s.deck = []; s.discard = []; p.hand.pop(); E.refill(s, p); assert.ok(p.hand.includes(id)); assert.deepEqual(s.ash, []);
 });
+
+test('a custom game follows the rules the table has set', () => {
+  const seats = [0, 1, 2, 3].map(r => ({ name: 'P' + r, race: r, human: false }));
+  const s = E.newGame(seats, 5, { house: { life: 80, hand: 7, openBonus: 6, strands: 4, swapCost: 0, stormRound: 2, darkEvery: 2, darkHarm: 9, eventEvery: 1, arcana: false, powers: false } });
+  assert.deepEqual(s.players.map(p => p.life), seats.map(x => 80 + E.RACES[x.race].life));
+  assert.ok(s.players.every(p => p.hand.length === E.handSize(p) && p.hand.length >= 7 && !E.awake({ ...p, life: 1 })));
+  assert.ok([...s.deck, ...s.players.flatMap(p => p.hand)].every(E.isSpell));
+  assert.ok(s.coming >= 0 && E.stormBonus({ ...s, round: 2 }) === 1 && E.stormBonus({ ...s, round: 1 }) === 0);
+  assert.ok(E.darkness({ ...s, round: 3 }) === 1 && E.surge({ ...s, event: -1, round: 3 }) === 9 && E.finalStrand({ ...s, event: -1 }) === 4);
+});
+
+test('custom rules that make no sense are put right, and a standard game has none', () => {
+  const plain = E.usualHouse(4);
+  for (const x of [null, 7, {}, { life: 'x', hand: NaN, storm: 1 }]) assert.deepEqual(E.tidyHouse(x, 4), plain);
+  const h = E.tidyHouse({ life: 1e9, hand: -3, strands: 5.4, stormRound: 0, darkEvery: 0 }, 4);
+  assert.deepEqual([h.life, h.hand, h.strands, h.stormRound], [150, 3, 5, 0]); assert.ok(h.darkEvery > 0, 'one of the two always stays');
+  const seats = [0, 1, 2].map(r => ({ name: 'P' + r, race: r })), a = E.newGame(seats, 9, { events: true }), b = E.newGame(seats, 9, { house: {} });
+  assert.equal(a.house, undefined); delete b.house; assert.deepEqual(a, b, 'a custom game with nothing changed is the standard game');
+});
+
+test('games with any custom rules come to an end', () => {
+  let r = 77; const rnd = n => (r = (r * 1103515245 + 12345) & 0x7fffffff) % n;
+  for (let g = 0; g < 150; g++) {
+    const house = { arcana: rnd(3) > 0, powers: rnd(3) > 0 }; for (const h of E.HOUSE) { const v = h.min + rnd((h.max - h.min) / h.step + 1 + (h.never ? 1 : 0)) * h.step; house[h.k] = v > h.max ? 0 : v; }
+    const s = E.newGame(Array.from({ length: 2 + rnd(4) }, (_, i) => ({ name: 'P' + i, race: i })), g, { house, ghosts: rnd(2) > 0 });
+    let moves = 0; while (s.phase !== 'over' && moves++ < 9000) { const a = quickMove(s); assert.ok(E.isLegal(s, a)); E.apply(s, a); }
+    assert.equal(s.phase, 'over', JSON.stringify(house));
+  }
+});

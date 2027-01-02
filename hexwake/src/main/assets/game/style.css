@@ -516,7 +516,7 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .cross{width:62%;height:62%;display:block;margin:auto;fill:#e9dfcc;filter:drop-shadow(0 1px 1px #000)}.cross circle{fill:#b3131d;stroke:#0b0910;stroke-width:1.5}
 .box>.shut{border:0;background:url(art/ring-iron.webp) 50%/100% 100%,radial-gradient(circle,#2a1216 30%,#0b0910 62%,#0000 64%);box-shadow:none;width:50px;height:50px;padding:0}.box>.shut .cross{width:46%;height:46%}.x .cross{width:17px;height:17px}
 /* the slider of a replay: a chain of iron with a gem on it */
-#scrub{-webkit-appearance:none;appearance:none;height:30px;background:none}#scrub::-webkit-slider-runnable-track{height:7px;border-radius:0;background:linear-gradient(#d9d3de,#6d6676 45%,#2b2631);box-shadow:0 0 0 1.5px #0b0910,0 0 0 2.5px #6a5a3a}#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6.5px;border-radius:2px;transform:rotate(45deg);background:linear-gradient(135deg,#ffb59a,#e8323a 40%,#5a0810);border:2px solid #ffcf6b;box-shadow:0 0 0 1.5px #0b0910,0 0 9px #ff3a22}
+#scrub,.dial input{-webkit-appearance:none;appearance:none;height:30px;background:none}#scrub::-webkit-slider-runnable-track,.dial input::-webkit-slider-runnable-track{height:7px;border-radius:0;background:linear-gradient(#d9d3de,#6d6676 45%,#2b2631);box-shadow:0 0 0 1.5px #0b0910,0 0 0 2.5px #6a5a3a}#scrub::-webkit-slider-thumb,.dial input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6.5px;border-radius:2px;transform:rotate(45deg);background:linear-gradient(135deg,#ffb59a,#e8323a 40%,#5a0810);border:2px solid #ffcf6b;box-shadow:0 0 0 1.5px #0b0910,0 0 9px #ff3a22}
 .meter,.winbar{border-radius:0!important}.meter>i,.winbar>i{border-radius:0!important}
 .dots i{border-radius:0;transform:rotate(45deg)}
 /* spears, lilies and chains */
@@ -548,3 +548,16 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 /* a button keeps to two lines, so the row above never has to give way */
 .acts .btn small{white-space:nowrap}@media(max-width:400px){.acts .btn{font-size:15px}.acts .btn small{font-size:.8em}}
 .acts .btn>span{display:block;width:100%}.acts .btn small{overflow:hidden}.top .ev.on[data-do=event]:not(.bare){padding-right:14px!important}
+
+/* the sliders of a custom game */
+.how{margin:8px 2px 0}.dials{border:10px solid transparent;border-image:url(art/slab.webp) 56 fill/17px;padding:2px 6px 6px;margin-top:10px}.dials h4{margin:14px 0 2px}.dials h4:first-child{margin-top:4px}.dials .btn{width:100%;margin-top:12px}
+.dial{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:9px 0 3px;border-bottom:1px solid #ffffff12}.dial b{display:block;font-size:17px;line-height:1.15}.dial small{display:block;font-size:14px;line-height:1.15;color:var(--soft)}
+.dial output{font:600 21px/1 Grenze,serif;color:#e9dcc2;text-align:right;white-space:nowrap}.dial.own output{color:#ffcf6b}.dial input{grid-column:1/-1;width:100%;height:40px;margin:0;touch-action:pan-y}
+.dial input::-webkit-slider-runnable-track{background:linear-gradient(#fff3,#0004),linear-gradient(90deg,#d8232c var(--p),#37323f var(--p))}
+.dials h4{font:600 22px/1.1 Grenze,serif;color:#ffcf6b;text-align:center;display:flex;align-items:center;gap:10px}.dials h4::before,.dials h4::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,#0000,#b9904a)}.dials h4::after{transform:scaleX(-1)}
+/* the last round things: what you have won, the button of an awakening, the labels of the bosses, a secret card */
+.won{border:10px solid transparent!important;border-image:url(art/slab-gold.webp) 56 fill/17px!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:1px 10px 1px 4px!important;filter:drop-shadow(0 5px 12px #000)}
+.mine+.power,.gem+.power{border-radius:0;border:8px solid transparent;border-image:url(art/panel-red.webp) 52 fill/13px;background:none;box-shadow:none;padding:0 6px;color:#ffe3a3;text-shadow:0 1px 2px #000;filter:drop-shadow(0 0 8px #ff6a2a)}
+.bosses em{border-radius:0;border:0;padding-left:10px;padding-right:10px;background:linear-gradient(#c0212a,#4d060b);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)}
+.secret-card{border:12px solid transparent;border-image:url(art/slab-violet.webp) 56 fill/19px;border-radius:0;background:none}.secret-card img{border-radius:0}
+.fly.ward em{border-radius:0;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);padding-left:16px;padding-right:16px}

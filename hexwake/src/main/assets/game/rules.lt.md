@@ -262,6 +262,12 @@ Juoda saulė stalo viršuje rodo, kaip tamsu, ir įspėja prieš raundą. Gydyma
 
 **Trumpame žaidime** visi pradeda su 60 % įprastų gyvybių, o audra ateina 4 raundais anksčiau. Pasirink jį kurdamas naują žaidimą.
 
+## Savos taisyklės
+
+Ruošdamas žaidimą arba kambarį pasirink **Savas** ir pats nustatyk taisykles slankikliais: pradines gyvybes, kortų skaičių rankoje, keitimo kainą, naujų kerų stiprumą, ilgiausią giją, kada ateina audra, kaip dažnai temsta ir kiek tai sustiprina smūgius, kaip dažnai raundas turi įvykį. Taip pat gali atsisakyti arkanų ir relikvijų arba rasių galių.
+
+Audra arba tamsa visada lieka, kitaip gydymas galėtų tęsti žaidimą be galo. Žaidimai savo taisyklėmis neįskaitomi į pasiekimus ir pergales.
+
 ## Įvykiai
 
 3, 6, 9 ir taip toliau raundai turi po savo taisyklę, kuri galioja tą raundą. Ją pamatysi stalo viršuje prieš raundą, tad gali pasiruošti. Kurdamas žaidimą įvykius gali išjungti.

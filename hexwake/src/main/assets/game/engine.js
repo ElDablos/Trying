@@ -59,7 +59,7 @@ export const SPARKS = [
 
 // Shields: what a guard's element does on top of its number.
 export const SHIELDS = [
-  { name: 'Burning shield', short: `strikes back for ${RULES.shieldFire}`, text: `When the hex lands on you, whoever cast it last loses ${RULES.shieldFire} life.` },
+  { name: 'Burning shield', short: `hits back ${RULES.shieldFire}`, text: `When the hex lands on you, whoever cast it last loses ${RULES.shieldFire} life.` },
   { name: 'Healing shield', short: `heals you ${RULES.shieldWater}`, text: `You heal ${RULES.shieldWater} at once.` },
   { name: 'Stone shield', short: `${RULES.shieldEarth} stronger`, text: `It blocks ${RULES.shieldEarth} more.` },
   { name: 'Feather shield', short: 'draws a card', text: 'You draw a new card at once.' },
@@ -250,11 +250,34 @@ export const EVENTS = [
 ];
 export const MOON = 0, SPRING = 1, TABLES = 2, STILL = 3, ILL = 4, FUSE = 5, OPEN = 6, SCALES = 7, UPSIDE = 8;
 // The strand that can't be answered.
-export const finalStrand = s => s.event === FUSE ? RULES.fuse : RULES.strands;
+// ---------- a custom game: the table sets these numbers itself. s.house holds them, and a game without it is the standard one.
+// Each has its name, the least, the most and the step. Where 'never' is set, the step past the most means that it does not happen, kept as 0.
+export const HOUSE = [
+  { k: 'life', min: 20, max: 150, step: 5, usual: n => RULES.life[n] },
+  { k: 'hand', min: 3, max: 7, step: 1, usual: () => RULES.hand },
+  { k: 'openBonus', min: 0, max: 10, step: 1, usual: () => RULES.openBonus },
+  { k: 'strands', min: 4, max: 9, step: 1, usual: () => RULES.strands },
+  { k: 'swapCost', min: 0, max: 8, step: 1, usual: () => RULES.swapCost },
+  { k: 'stormRound', min: 2, max: 12, step: 1, never: true, usual: () => RULES.stormRound },
+  { k: 'darkEvery', min: 2, max: 12, step: 1, never: true, usual: () => RULES.darkEvery },
+  { k: 'darkHarm', min: 1, max: 10, step: 1, usual: () => RULES.darkHarm },
+  { k: 'eventEvery', min: 1, max: 6, step: 1, never: true, usual: () => RULES.eventEvery },
+];
+export const usualHouse = n => ({ ...Object.fromEntries(HOUSE.map(h => [h.k, h.usual(Math.max(2, n))])), arcana: true, powers: true });
+// Whatever comes in, from a store or from another phone, leaves as numbers the game can work with.
+export function tidyHouse(x, n) {
+  const o = usualHouse(n); if (!x || typeof x !== 'object') return o;
+  for (const h of HOUSE) { const v = x[h.k]; if (h.never && v === 0) o[h.k] = 0; else if (Number.isFinite(v)) o[h.k] = Math.min(h.max, Math.max(h.min, h.min + Math.round((v - h.min) / h.step) * h.step)); }
+  for (const k of ['arcana', 'powers']) o[k] = x[k] !== false;
+  if (!o.stormRound && !o.darkEvery) o.darkEvery = HOUSE.find(h => h.k === 'darkEvery').max;   // without either of them healing would win, and the game would never end
+  return o;
+}
+export const rule = (s, k) => s.house ? s.house[k] : RULES[k];
+export const finalStrand = s => s.event === FUSE ? Math.min(RULES.fuse, rule(s, 'strands')) : rule(s, 'strands');
 // Darkness falls on a full game after every five rounds, so it cannot drag on. Short games have an early storm instead, and bosses their own rules.
-export const surge = s => (s.event === MOON ? RULES.moon : 0) + RULES.darkHarm * darkness(s);   // what every harmful hit gains on top
+export const surge = s => (s.event === MOON ? RULES.moon : 0) + rule(s, 'darkHarm') * darkness(s);   // what every harmful hit gains on top
 export const bite = s => RULES.darkBite * s.players.length * darkness(s);   // what a round in the dark costs everyone
-export const darkness = s => s.short || s.boss ? 0 : Math.max(0, Math.floor((s.round - 1) / RULES.darkEvery));
+export const darkness = s => s.short || s.boss || !rule(s, 'darkEvery') ? 0 : Math.max(0, Math.floor((s.round - 1) / rule(s, 'darkEvery')));
 
 // The campaign: you against a boss, who breaks one rule and may bring servants. Beat the boss to win.
 // life is the boss's own, servant what each servant gets, extra what you get on top of your usual life. Beating a boss earns the charm with the same number.
@@ -340,28 +363,30 @@ export function shuffle(s, a) {
   return a;
 }
 
-export const maxLife = (race, seats, short) => Math.round((RULES.life[seats] + RACES[race].life) * (short ? RULES.short.life : 1));
+export const maxLife = (race, seats, short, house) => Math.max(5, Math.round(((house ? house.life : RULES.life[seats]) + RACES[race].life) * (short ? RULES.short.life : 1)));
 // Whose hand lies open: Dazzle for a round, Open Hands for everybody, and the Raven's Eye until the fight ends. Nothing washes the last two off.
 export const faceUp = (s, i) => { const p = s.players[i]; return p.alive && !!(p.dazzled || s.event === OPEN || s.eye >= 0 && rivals(s, i, s.eye)); };
 export const handSize = p => RULES.hand + (p.race === TIDE ? 1 : 0) + (p.life <= p.max / 2 ? RULES.desperate : 0) - p.chill + (wears(p, PEARL) ? 1 : 0) + rank(p, POCKETS) + (p.grip || 0) - (p.drowned ? 1 : 0);
 export const sealOf = p => p.seal < 0 ? -1 : CARDS[p.seal].arcana;
 export const powerOf = (p, card) => card.power + (p.race === EMBER && (card.el === FIRE || card.el2 === FIRE) ? 2 : 0) + (p.might || 0);
 
-export function newGame(seats, seed, { ghosts = false, short = false, events = false, setup = null } = {}) {
+export function newGame(seats, seed, { ghosts = false, short = false, events = false, house = null, setup = null } = {}) {
+  if (house) { house = tidyHouse(house, seats.length); short = false; events = house.eventEvery > 0; }
   const s = {
     v: 3, ring: seats.map((_, i) => i), crown: -1, rng: seed | 0, round: 0, leader: 0, turn: 0, phase: 'open', spell: null,
     deck: [], discard: [], ash: [], chain: [], winner: -1, ghosts, short, haunts: [], dir: 1, silence: -1, toll: -1,
     events, event: -1, coming: -1, boss: null,
     players: seats.map(x => ({
-      name: x.name, race: x.race, human: !!x.human, max: maxLife(x.race, seats.length, short), life: maxLife(x.race, seats.length, short), hand: [], alive: true,
+      name: x.name, race: x.race, human: !!x.human, max: maxLife(x.race, seats.length, short, house), life: maxLife(x.race, seats.length, short, house), hand: [], alive: true,
       omen: null, burn: 0, chill: 0, rooted: false, dazzled: false,
       chillNext: 0, rootNext: false, dazzleNext: false,
       used: false, seal: -1, bloom: 0, blight: 0, bond: -1, haste: false,
       guard: 0, guarded: false, shield: -1, passed: 0, spent: false, nightfall: false,
     })),
   };
+  if (house) { s.house = house; for (const p of s.players) { if (house.hand !== RULES.hand) p.grip = house.hand - RULES.hand; if (!house.powers) p.spent = true; } }
   setup?.(s);
-  s.deck = shuffle(s, CARDS.filter(c => fits(c, seats.length, s.boss)).map(c => c.id));
+  s.deck = shuffle(s, CARDS.filter(c => fits(c, seats.length, s.boss) && (!house || (house.arcana || isSpell(c.id)) && (house.powers || c.arcana !== SECOND))).map(c => c.id));
   for (const p of s.players) refill(s, p);
   s.leader = (rand(s) * seats.length) | 0;
   startRound(s, []);
@@ -441,7 +466,7 @@ export function reseat(s, who, i, after) {
   return ring;
 }
 export const living = s => s.players.map((p, i) => i).filter(i => s.players[i].alive);
-export const stormBonus = s => stormAt(s.round + (s.short ? RULES.short.storm : 0));
+export const stormBonus = s => s.house ? s.house.stormRound && stormAt(s.round + RULES.stormRound - s.house.stormRound) : stormAt(s.round + (s.short ? RULES.short.storm : 0));
 const stormAt = round => Math.max(0, round - RULES.stormRound + 1) + 2 * Math.max(0, round - RULES.galeRound + 1);
 
 function startRound(s, ev) {
@@ -496,7 +521,7 @@ function startRound(s, ev) {
 }
 
 function startEvent(s, ev) {
-  const every = s.boss ? 1 : RULES.eventEvery;
+  const every = s.boss ? 1 : rule(s, 'eventEvery');
   if (s.event >= 0) {
     const e = { t: 'event', id: s.event }, all = s.ring.filter(i => s.players[i].alive);
     if (s.event === TABLES) {
@@ -557,7 +582,7 @@ export function weave(s, i, a) {
   const [met, left] = sides(old, c);
   let amt, heal, targets, brands;
   if (!old) {
-    amt = pw * k + RULES.openBonus + stormBonus(s) + (wears(s.players[i], ASH) ? RULES.charmOpen : 0) + RULES.vowOpen * rank(s.players[i], WORD);
+    amt = pw * k + rule(s, 'openBonus') + stormBonus(s) + (wears(s.players[i], ASH) ? RULES.charmOpen : 0) + RULES.vowOpen * rank(s.players[i], WORD);
     heal = s.event === UPSIDE; brands = [];   // healing opens on yourself, harm on the next rival
     targets = [heal !== (c.form === INVERT) ? i : nextRival(s, i, c.form === TRADE ? traded(s.ring, i, a.target) : s.ring)];
   } else {
@@ -691,7 +716,7 @@ export function blocked(s, id) {
 // Why the player whose turn it is can't swap a card, or '' if they can.
 export function swapBlocked(s) {
   const p = s.players[s.turn];
-  return p.race === STONE ? 'stone' : p.swapped ? 'used' : p.life <= RULES.swapCost ? 'weak' : s.deck.length + s.discard.length + (s.ash || []).length ? '' : 'empty';
+  return p.race === STONE ? 'stone' : p.swapped ? 'used' : p.life <= rule(s, 'swapCost') ? 'weak' : s.deck.length + s.discard.length + (s.ash || []).length ? '' : 'empty';
 }
 export function isLegal(s, a) {
   if (s.phase === 'over') return false;
@@ -745,10 +770,10 @@ export function apply(s, a) {
   if (a.type === 'arcana') { playArcana(s, i, a, ev); reopen(s, was); return ev; }   // your turn continues
   if (a.type === 'secret') { playSecret(s, i, ev); reopen(s, was); return ev; }
   if (a.type === 'swap') {   // your turn continues, whatever you draw
-    p.swapped = true; p.life -= RULES.swapCost; p.hand.splice(p.hand.indexOf(a.card), 1);
+    p.swapped = true; p.life -= rule(s, 'swapCost'); p.hand.splice(p.hand.indexOf(a.card), 1);
     draw(s, p); s.discard.push(a.card);   // in this order, or an empty deck could hand the same card back
     while (s.phase === 'open' && p.hand.length && !p.hand.some(isSpell)) { s.discard.push(p.hand.pop()); draw(s, p); }   // whoever opens must keep a spell to open with
-    ev.push({ t: 'swap', p: i, card: a.card, got: p.hand.at(-1), n: RULES.swapCost });
+    ev.push({ t: 'swap', p: i, card: a.card, got: p.hand.at(-1), n: rule(s, 'swapCost') });
     return ev;
   }
   if (a.type === 'cast') {

@@ -27,18 +27,19 @@
   // The light on a ball with this ramp, for a ball of radius one. `tone` keeps it close to one step of the ramp.
   function skin(R, kind) {
     let m = skins.get(R); if (!m) skins.set(R, m = {}); if (m[kind]) return m[kind]; let g;
-    if (kind === 'p') { g = pen.createLinearGradient(-.8, -.6, .8, .6); g.addColorStop(0, str(blend(R[4], R[5], .25))); g.addColorStop(.45, str(R[3])); g.addColorStop(1, str(blend(R[2], R[1], .3))); return m[kind] = g; }
-    if (kind[0] === 't') { const t = +kind[1], a = R[Math.min(5, t + 1)], b = R[Math.max(0, t - 1)]; g = pen.createRadialGradient(-.35, -.5, 0, -.1, -.15, 1.35); g.addColorStop(0, str(blend(R[t], a, .5))); g.addColorStop(.5, str(R[t])); g.addColorStop(1, str(blend(R[t], b, .45))); return m[kind] = g; }
-    g = pen.createRadialGradient(-.36, -.52, 0, -.12, -.2, 1.34); const big = kind === 'big';
-    g.addColorStop(0, str(big ? blend(R[4], R[5], .8) : blend(R[4], R[5], .35))); g.addColorStop(.22, str(blend(R[4], R[5], big ? .15 : 0))); g.addColorStop(.5, str(blend(R[3], R[4], .22))); g.addColorStop(.7, str(blend(R[3], R[2], .35))); g.addColorStop(.88, str(blend(R[2], R[1], .35))); g.addColorStop(1, str(blend(R[1], R[2], .45)));
-    return m[kind] = g;
+    const S = (...L) => m[kind] = HD.hard(g, L.map(([c, e]) => [typeof c === 'number' && c < 6 ? str(R[c]) : str(c), e]));
+    if (kind === 'p') { g = pen.createLinearGradient(-.8, -.6, .8, .6); return S([4, .36], [3, .68], [2, 1]); }
+    if (kind[0] === 't') { const t = +kind[1], a = Math.min(5, t + 1), b = Math.max(0, t - 1); g = pen.createRadialGradient(-.35, -.5, 0, -.1, -.15, 1.35); return S([blend(R[t], R[a], .55), .34], [t, .76], [blend(R[t], R[b], .6), 1]); }
+    g = pen.createRadialGradient(-.36, -.52, 0, -.12, -.2, 1.3);
+    if (kind === 'big') return S([blend(R[4], R[5], .7), .13], [blend(R[4], R[5], .3), .25], [4, .47], [3, .72], [blend(R[2], R[3], .35), .86], [2, .95], [blend(R[1], R[2], .5), 1]);
+    return S([blend(R[4], R[5], .4), .24], [4, .44], [3, .72], [2, 1]);
   }
   // A flat patch, a touch lighter at the top.
   const flat = c => { let g = flats.get(c); if (!g) { if (flats.size > 600) flats.clear(); const s = typeof c === 'string' ? (c[0] === '#' && c.length === 7 ? hex(c) : 0) : c; if (!s) return c; g = pen.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, str(blend(s, WHITE, .1))); g.addColorStop(.5, str(s)); g.addColorStop(1, str(blend(s, INK, .12))); flats.set(c, g); } return g; };
   const rims = new Map();
 
   class PB {
-    constructor(w, h, k, pad = 0) { this.pad = pad; this.w = w; this.h = h; this.k = k; this.part = 0; this.g = {}; this.cv = HD.make(w, h, k, pad); this.q = this.cv.getContext('2d'); }
+    constructor(w, h, k, pad = 0) { this.pad = pad; this.w = w; this.h = h; this.k = k; this.part = 0; this.g = {}; this.cv = HD.make(w, h, k, pad, 1); this.q = this.cv.getContext('2d'); }
     clear() { if (!this.k && this.cv.hd !== HD.K) this.cv.width = this.w; this.bb = null; this.q.clearRect(0, 0, this.w, this.h); this.g = {}; this.part = 0; return this; }
     dot(x, y, c) { if (c === 0) return this; const q = this.q; this.see(x, y, x + 1, y + 1); q.fillStyle = str(c); q.beginPath(); q.roundRect(x - .08, y - .08, 1.16, 1.16, .5); q.fill(); return this; }
     box(x, y, w, h, c) { if (c === 0 || c === false || !(w > 0) || !(h > 0)) return this; const q = this.q; this.see(x, y, x + w, y + h); q.save(); q.beginPath(); q.roundRect(x, y, w, h, Math.min(.9, w / 2, h / 2)); q.translate(x, y); q.scale(w, h); q.fillStyle = flat(c); q.fill(); q.restore(); return this; }
@@ -71,10 +72,11 @@
     ink(c, w, f) { const q = this.q; if (!this.live && !this.tight) this.see(-9, -9, this.w + 9, this.h + 9); q.strokeStyle = str(c); q.lineWidth = w; q.lineCap = q.lineJoin = 'round'; q.beginPath(); f(q); q.stroke(); return this; }
     fill(c, f) { const q = this.q; if (!this.live && !this.tight) this.see(-9, -9, this.w + 9, this.h + 9); q.fillStyle = typeof c === 'number' ? str(c) : c; q.beginPath(); f(q); q.fill(); return this; }
     // The edge: a deep shade of whatever colour it goes round.
-    outline(w = .8) {
-      const { q, cv } = this, k = this.live ? Math.ceil(HD.K / 2) : cv.hd, b = this.bb || [0, 0, this.w, this.h], p = this.pad, X = Math.max(-p, Math.floor(b[0] - 2)), Y = Math.max(-p, Math.floor(b[1] - 2)), W = Math.min(this.w + p, Math.ceil(b[2] + 2)) - X, H = Math.min(this.h + p, Math.ceil(b[3] + 2)) - Y; if (W < 1 || H < 1) return this;   // only where something was drawn
+    outline(w = 1 / this.cv.hd) {
+      HD.crisp(this.cv, this.bb);
+      const { q, cv } = this, k = cv.hd, b = this.bb || [0, 0, this.w, this.h], p = this.pad, X = Math.max(-p, Math.floor(b[0] - 2)), Y = Math.max(-p, Math.floor(b[1] - 2)), W = Math.min(this.w + p, Math.ceil(b[2] + 2)) - X, H = Math.min(this.h + p, Math.ceil(b[3] + 2)) - Y; if (W < 1 || H < 1) return this;   // only where something was drawn
       let r = rims.get(k); if (!r || r.width < W || r.height < H) rims.set(k, r = HD.make(Math.max(W, r?.width || 0), Math.max(H, r?.height || 0), k)); const x = r.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W + 1, H + 1);
-      for (let i = 0; i < 8; i++) x.drawImage(cv, X, Y, W, H, Math.cos(i * .7854) * w, Math.sin(i * .7854) * w, W, H); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(46,24,62,.7)'; x.fillRect(0, 0, W + 1, H + 1);
+      for (let i = 0; i < 8; i++) x.drawImage(cv, X, Y, W, H, Math.round(Math.cos(i * .7854)) * w, Math.round(Math.sin(i * .7854)) * w, W, H); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(42,22,58,.8)'; x.fillRect(0, 0, W + 1, H + 1);
       q.globalCompositeOperation = 'destination-over'; q.drawImage(r, 0, 0, W, H, X, Y, W, H); q.globalCompositeOperation = 'source-over'; return this;
     }
     canvas() { return this.cv; }
@@ -406,7 +408,7 @@
     burger: B => { B.e(7.5, 12, 5.8, 2, C.tan, { n: 3 }); B.e(7.5, 9.6, 6.2, 1.6, C.brown); B.e(7.5, 8, 6.6, 1.2, C.leaf); B.e(7.5, 5, 6, 3.4, C.tan); for (const [x, y] of [[5, 3], [8, 4], [10, 3]]) B.dot(x, y, WHITE); }, pizza: B => { B.p([[1, 3], [14, 3], [7.5, 15]], C.yellow); B.e(7.5, 3, 6.8, 1.6, C.tan); B.e(5.4, 6.4, 1.6, 1.5, C.red); B.e(9.4, 7, 1.6, 1.5, C.red); B.e(7.4, 10.4, 1.4, 1.4, C.red); }, cookie: B => { B.e(7.5, 7.5, 6, 6, C.tan); for (const [x, y] of [[4, 5], [9, 4], [7, 8], [11, 9], [5, 11]]) B.box(x, y, 2, 2, C.brown[2]); }, cake: B => { B.p([[1, 8], [10, 4], [14, 8], [14, 13], [1, 13]], C.cream); B.box(2, 10, 12, 1, C.pink[3]); B.p([[1, 8], [10, 4], [14, 8]], C.pink, { sep: false, tone: 4 }); B.e(8.6, 4, 2, 2, C.red); }, icecream: B => { B.p([[4, 8], [11, 8], [7.5, 15.4]], C.tan); B.e(7.5, 5.6, 4.6, 4, C.pink); B.e(7.5, 1.8, 1.5, 1.5, C.red); }, pumpkin: B => { B.e(4.4, 9, 3.2, 4.6, C.orange); B.e(10.6, 9, 3.2, 4.6, C.orange); B.e(7.5, 9, 3, 5, C.orange); B.l(7.5, 4, 8.6, 1.6, 1, C.green); }, star: B => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? 3.4 : 7; p.push([7.5 + Math.cos(a) * d, 8 + Math.sin(a) * d]); } B.p(p, C.yellow); },
   };
   const iconCache = {}, urls = {};
-  function icon(id) { if (iconCache[id]) return iconCache[id]; const B = new PB(18, 18); B.q.translate(1, 1); ICONS[id](B); B.q.resetTransform(); B.outline(.75); return iconCache[id] = B.canvas(); }
+  function icon(id) { if (iconCache[id]) return iconCache[id]; const B = new PB(18, 18); B.q.translate(1, 1); ICONS[id](B); B.q.resetTransform(); B.outline(); return iconCache[id] = B.canvas(); }
   // One garment by itself, cropped to what is there.
   function hatIcon(raw) {
     const k = 'hat-' + raw; if (iconCache[k]) return iconCache[k]; const id = raw.split(':')[0], sl = DATA.HATS[id]?.[2] || 'head', B = new PB(W, H), q = { bx: 40, by: 40, brx: 12, bry: 12, neck: 36, fx: 40, fy: 40, my: 40, gap: 7, gy: 50, hand: [40, 40], wag: 1 };
@@ -442,7 +444,7 @@
     fun: B => { B.e(4, 10.4, 3.4, 4, C.purple, { rot: .35 }); B.e(12, 10.4, 3.4, 4, C.purple, { rot: -.35, sep: false }); B.e(8, 7.8, 6.6, 3.8, C.purple, { n: 3.4, sep: false }); B.box(3.6, 7.3, 4, 1.3, WHITE); B.box(4.95, 5.95, 1.3, 4, WHITE); B.fill('#ff6b7d', q => q.arc(12.7, 7, 1.05, 0, 7)); B.fill('#ffe27a', q => q.arc(10.9, 9, 1.05, 0, 7)); },
     love: B => { B.q.save(); B.q.translate(8.5, 9); B.fill('#ff5f7e', q => love(q, 6.6)); B.q.globalCompositeOperation = 'source-atop'; B.fill('rgba(170,20,80,.28)', q => q.ellipse(4, 4, 5, 7, .7, 0, 7)); B.fill('rgba(255,255,255,.75)', q => q.ellipse(-3.6, -3, 1.2, 2, .7, 0, 7)); B.q.restore(); },
   }, signs = {};
-  function sign(k) { if (signs[k]) return signs[k]; const B = new PB(18, 18); B.q.translate(.5, .5); SIGN[k](B); B.q.resetTransform(); B.outline(.7); return signs[k] = B.canvas().toDataURL(); }
+  function sign(k) { if (signs[k]) return signs[k]; const B = new PB(18, 18); B.q.translate(.5, .5); SIGN[k](B); B.q.resetTransform(); B.outline(); return signs[k] = B.canvas().toDataURL(); }
   // Words drawn into the picture, with a soft dark edge.
   const words = new Map();
   function word(s, c = '#fff', z = 11, max = 999, flat) {

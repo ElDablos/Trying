@@ -1,5 +1,5 @@
 :root { --ink: #2a1a38; --paper: #fff3dc; --sand: #f5d9ac; --plum: #4b3566; --plum2: #37264f; --coral: #ff6b5e; --honey: #ffc145; --teal: #2bb3a3; color-scheme: light; --notch: 0px; --home: 0px;
-  --cut: inset(0 round 13px); }
+  --cut: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px)); }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--plum2); color: var(--ink); font: 400 17px/1.35 Blipkin, system-ui, sans-serif; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
 [hidden] { display: none !important; }
@@ -91,7 +91,7 @@ textarea { font: inherit; font-size: 15px; width: 100%; background: #fff; color:
 
 /* ---- The look: light, soft and round. At night, and with the lamp off, everything turns to dusk. ---- */
 :root { --panel: #fffaf0; --panel2: #f6e7f4; --text: #4a3158; --quiet: #8a6c94; --track: #ead9ea; --dock: #ecdcf0; --edge: #d3b8dc; --hero: linear-gradient(#bdeedd, #8fdcc8); --lift: drop-shadow(0 3px 0 rgba(74, 42, 92, .26)); --plum2: #5b4274;
-  --cut: inset(0 round 13px); }
+  --cut: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px)); }
 body.night { --panel: #4a3f78; --panel2: #5a4d8c; --text: #fdf3ff; --quiet: #cdbfe6; --track: #352c5c; --dock: #38305f; --edge: #5d5092; --lift: drop-shadow(0 3px 0 rgba(20, 14, 46, .45)); }
 #app > header, #score, #judge { filter: var(--lift); }
 #who, #coins, .need, #score b, #quit { background: var(--panel); color: var(--text); } #who span { color: var(--quiet); } #coins { color: var(--text); } #score b { color: #c4622d; } .night #score b { color: var(--honey); }
@@ -112,6 +112,7 @@ nav { background: var(--panel); } nav button { align-content: center; gap: 1px; 
 .meter .bar { background: #f0dcc6; } .meter .bar, .meter .bar i { border-radius: 4px; } .sw { background: #dcc6d8; } .sw[aria-checked=true] { background: #6fd3bb; } .code { background: #5b4274; } input[type=text], textarea { border-color: #b79bc4; } .view { background: #b79bc4; }
 .steps i, .meter i { border-radius: 3px; }
 @media (max-width: 345px) { #who span { font-size: 12px; } }
+img, canvas { image-rendering: pixelated; }
 /* smooth finish: soft corners and shade on every button, and labels you can read */
 .act .tag { left: 4px; right: auto; padding: 0 5px; font-size: 12px; background: #7b5a8c; color: #fff; } .act .tag.yum, .act .tag.love { background: #e0557c; } .act .tag.bleh { background: #5d7a2c; color: #fff; } .act .tag.itchy { background: #c4432f; color: #fff; }
 .act { flex-basis: 72px; font-size: 13.5px; } .act span { max-width: 100%; }

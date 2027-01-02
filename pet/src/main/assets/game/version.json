@@ -1,31 +1,31 @@
 {
- "code": 32,
- "name": "1.31",
+ "code": 33,
+ "name": "1.32",
  "shell": 1,
  "news": [
-  "The whole game redrawn in high resolution: smooth shading, soft light and crisp outlines on every pet, room, shop and toy",
-  "New round lettering and menus, and the yum and bleh tags on food are easy to read",
-  "Steadier pictures on older phones"
+  "Pixel art is back: crisp pixels and clear steps of colour instead of the smooth cartoon look, with the nicer light and detail kept",
+  "The pixel lettering is back too, and yum and bleh stay easy to read",
+  "Runs faster and lighter on the battery"
  ],
  "files": {
   "index.html": "8a0e32efc511a27303f1e0542b43640f13998160c9478a49726ba87311973399",
-  "style.css": "00b78b2aa846ea314d529c6287153a3ed8addcde90a651022840ab0431282515",
-  "fonts/font.css": "dbc52fc630d51cc223d85450505bc8baec0613c600076cc6c096d87ec1749828",
+  "style.css": "f0904f12cce8a1abfcbd509e433ea0e3ac1bf98a2aee99ed1eb4f504721d80d4",
+  "fonts/font.css": "e4a347d486f0c5ca8449b1f689d0931f21cbf77c803035f5e51e5c81aa23ab1e",
   "js/actor.js": "38f0bf275b078cff7fb9c744b663cd4a3477a26b67b4a7f0c704ba3dfd9db5cf",
   "js/ages.js": "d0b1bfda824fd94e0bf9b31cd14d2ddfea82bb104a6ffe62854fce9ebec675cd",
-  "js/art.js": "42986d2468f56830ce61bfe0b80800ab331eef0f8bbaa17a52197607b93fef9d",
+  "js/art.js": "23eaacca977c7328c12d4fb9fcde2b190b76b10e063da0f079d227327e206ba6",
   "js/audio.js": "4630768aacbd292d5143cd2fc1f7f667bd85355fec2eb806043f37b76e199ec5",
   "js/backup.js": "76a4eab90862c08201074e5857ae45e213af4a2cee9976745931570493680190",
   "js/booth.js": "6443a91527d23441bf62298b30787ee673f0995c5f6a2e9753b9732885fdb903",
   "js/brain.js": "9789a1c122560c9866b770060bbca9cdba53c581aa327142c0f1584c0ff2730a",
   "js/calling.js": "dce90d870bb1b98c462de9f9f59433b6d58219923d8072253a2631b8131b57e4",
   "js/care.js": "adb50c8631041f1536f3610261b355797f5ad1ce8ec9b19c8c284471198c045d",
-  "js/data.js": "88efdf2fbcd71f36ebe2b02958f1afb1810b223dd5e118f05c1afe81b12f9d52",
+  "js/data.js": "d5a212142fc0cec838cf4bd1b70d2c3e7ba79187eb1a72f24134ed19e3781f58",
   "js/firsts.js": "e600885af430ac1ecf94158ade392ac11d60c432cb13c394f94fcfe580a6cfda",
   "js/games.js": "eaffa24e17236f3454a2f1a5a07bd8a16e0dc1c17c5f2a2241b1c6da3331ada7",
   "js/guest.js": "954cb0ef7ca09f11c0a8cb64bf40e6e069947995705c4fbff36cef080f1f5d64",
-  "js/hd.js": "577987c33b495653b01cd9c9687d9fb3d9b0847be620f057457cc1d8bb2e3564",
-  "js/main.js": "6de539953b5804535304ce362442598e6e78b8aa2bb5faa78248687f2013752e",
+  "js/hd.js": "3d971d402d560815e9550e16acf5cebe52206f365fa6e03259340b6530db36c0",
+  "js/main.js": "fd4f4f397bd465611583650f824feafb7edd44a8de508e9bc68b8cb828e940bd",
   "js/mate.js": "bc4bfc2eda38d66effe4eca25fbc0c3b710d7c6ae66bcbc493d1bd6815cdc3bd",
   "js/meal.js": "010f6c57fb2fed2bf417dcb00f37b987a4a7cc64a12c53fd009e5a3d4ee88f05",
   "js/moments.js": "b0ba04edd64cb9ac962b862b919a8587a64211dd553f1e7ead9331081983bd0e",
@@ -43,6 +43,6 @@
   "js/voice.js": "b46cbbaf076b0471ab0f7d56b9b014fc1fcdd7e4898f6162a4e6c78294c85fb7",
   "js/walk.js": "9f587d10e77e44eff67a4225bdd1045222832374d6e9fcf493d8fb651cd5164d",
   "js/web.js": "0633c03b828171f03e1029769f5a4200d4b4d77304218f6a80af8dd0754bd263",
-  "js/world.js": "224cdc0dd02df69f53e6727a2a7cf4e9b06f5566b1ff7787682a1ede4bd2496a"
+  "js/world.js": "3e40232979b59095618152dcddd7a9ef7f959d9ebc2605af5b09a0362804c161"
  }
 }

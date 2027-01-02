@@ -1,4 +1,4 @@
-// Rooms, sky, weather and particles, drawn in art units and rendered sharp by hd.js.
+// Rooms, sky, weather and particles, drawn in art units and turned into fine pixels by hd.js.
 (() => {
   const { PB, C, INK } = ART, V = { W: 154, H: 340, top: 40, bottom: 250, floor: 170, ground: 220 };
   const cvs = (w, h) => { const c = HD.make(); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c; };

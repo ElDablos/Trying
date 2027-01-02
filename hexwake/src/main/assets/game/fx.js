@@ -213,6 +213,16 @@ export function weave({ el, el2, form, heal }, hex) {
   motes(340, p.x, p.y, el, 12, .9); stamp(240, 6 + form, p.x, p.y - s * .06, s * .42, LINE[el][0], 900);
 }
 
+// The hex is turned: runes race round it, four fires chase each other along its rim, and a comet carries every target to the next seat.
+export function whirl(hex, dir, row, pairs) {
+  if (still()) return;
+  const p = mid(hex), S = hex.width, col = LINE[row][0], slow = t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
+  add(0, 1250, t => { const a = fade(t, .15, .7), g = dir * slow(t) * TAU; put(WHITE, RUNES, p.x, p.y, S * (1.5 + .25 * t), a, g, 1, 1, col); put(WHITE, RUNES, p.x, p.y, S * 1.2, a * .6, -g * 1.3, 1, 1, LINE[4][0]); });
+  add(0, 1150, t => { c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 15; i++) { const g = k / 4 * TAU + dir * (slow(t) * TAU * 1.15 - i * .062 * Math.sin(t * Math.PI)), d = S * (.56 + .05 * Math.sin(t * 9 + k)), f = (1 - i / 15) * fade(t, .12, .75); put(i ? row : WHITE, i ? PUFF : FLARE, p.x + cos(g) * d, p.y + sin(g) * d, S * (i ? .24 - i * .011 : .34), f * .9, g, 1, 1, i ? '' : LINE[row][1]); } });
+  pairs.forEach(([a, b], i) => { const w = 260 + i * 110, A = mid(a), B = mid(b); comet(w, A, B, row, 120, 620, -.28 * dir); burst(w + 600, B.x, B.y, row, 150); motes(w + 600, B.x, B.y, row, 9, .9); });
+}
+
 // The hex lands. Every form strikes in its own way, in the colours and matter of its element.
 // targets: { rect, n } with the life won or lost, in the order they are struck. hit(i) is called as each blow arrives.
 // Answers how long it takes until the last blow has been seen.

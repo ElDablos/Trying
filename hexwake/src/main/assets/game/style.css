@@ -297,7 +297,7 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 #sheet li>.sig{width:26px;height:26px;margin:-5px 7px -3px -2px;vertical-align:-7px}
 /* ---- playing with friends */
 .tile.wide{grid-column:1/-1;height:88px;min-height:0}.tiles:not(.small) .tile.wide img{width:52%;object-position:50% 46%}
-.link{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:16px;color:var(--soft)}.link i{width:10px;height:10px;border-radius:50%;background:#e0892c;animation:pulse 1.2s infinite alternate}.link.up i{background:#5fd68a;box-shadow:0 0 8px #5fd68a;animation:none}
+.link{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:16px;color:var(--soft)}.link i{width:10px;height:10px;transform:rotate(45deg);margin-left:2px;background:#e0892c;animation:pulse 1.2s infinite alternate}.link.up i{background:#5fd68a;box-shadow:0 0 8px #5fd68a;animation:none}
 .join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.join .btn{min-width:112px}.join input{text-transform:uppercase;letter-spacing:6px;font:700 24px/1 system-ui,sans-serif!important;font-variant-numeric:lining-nums!important}.join input::placeholder{letter-spacing:0;text-transform:none;font:17px/1 Alegreya,sans-serif}
 .code{display:flex;justify-content:center;gap:8px;margin:14px 0 16px}.code b{display:grid;place-items:center;width:58px;height:70px;font:700 38px/1 system-ui,sans-serif;font-variant-numeric:lining-nums;color:#fff3d6;text-shadow:0 2px 3px #000;border:9px solid transparent;border-image:url(art/slab-gold.webp) 56 fill/15px}
 .seatrow.pal{grid-template-columns:56px minmax(0,1fr) auto;align-items:center}.seatrow.pal .face{width:56px;height:56px;grid-row:auto}.seatrow.pal small,.nm1 small{display:block;color:var(--soft);font-size:15px}.seatrow.pal:not(.here) .face{filter:grayscale(.8) brightness(.6)}.seatrow.pal.here small::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#5fd68a;box-shadow:0 0 7px #5fd68a}
@@ -371,7 +371,7 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .step>button:first-child{width:38px;height:38px;box-shadow:none;overflow:visible}.pastgame .choose{margin:10px 0}
 @media(max-height:720px){}.pastgame h4{margin-bottom:9px}
 @media(max-height:720px){.seat .hit{top:-24px}.lives{height:84px}.pastgame>.soft:first-of-type{margin:0}.party.live .face{width:36px;height:36px}.party.live .num{font-size:25px}.scene1{min-height:112px;grid-template-columns:82px minmax(0,1fr)}}
-@media(max-width:340px){.rivals:has(.seat:nth-child(4)) .life{font-size:22px}.rivals:has(.seat:nth-child(4)) .life.d3{font-size:17px}.say{font-size:14px!important;line-height:1.1!important;padding-top:3px!important;padding-bottom:3px!important}.acts>.btn small{display:none}.acts>.btn{min-height:42px!important}.player .far{display:none}}
+@media(max-width:340px){.rivals:has(.seat:nth-child(4)) .life{font-size:22px}.rivals:has(.seat:nth-child(4)) .life.d3{font-size:17px}.acts>.btn small{display:none}.acts>.btn{min-height:42px!important}.player .far{display:none}}
 @container(max-height:84px){.brands{bottom:50%}}
 
 /* a clear table: rivals hang under a rail, and only the one who plays comes out */
@@ -487,3 +487,64 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .say{height:64px;min-height:0!important;grid-template-rows:minmax(0,1fr)}.say>div{padding:2px 9px 3px}
 .say.size1,.say.size1 .sub{font-size:14.5px!important;line-height:1.16}.say.size2,.say.size2 .sub{font-size:13.5px!important;line-height:1.13}.say.size3,.say.size3 .sub{font-size:12.8px!important;line-height:1.1}.say.size4,.say.size4 .sub{font-size:12px!important;line-height:1.08}.say.size5,.say.size5 .sub{font-size:11.2px!important;line-height:1.06}
 @media(max-height:820px){.say{height:62px}}
+
+/* ---------- wrought: nothing on the table or in the menus is a plain round pill */
+.acts:empty{display:none}.waiting .hand.down{height:70px}.waiting .say{height:70px}
+/* small labels are plates with pointed ends, edged in old metal */
+.hit,.place,.band,.brands span,.omen,.top .ev:not([data-do=event]:not(.on)),.party.live em{--pt:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%);--edge:#b9a06a;--fill:linear-gradient(#37303f,#15111a);isolation:isolate;border-radius:0!important;background:var(--edge)!important;box-shadow:none!important;clip-path:var(--pt)}
+.hit::before,.place::before,.band::before,.brands span::before,.omen::before,.top .ev:not([data-do=event]:not(.on))::before,.party.live em::before{content:"";position:absolute;inset:1.5px;z-index:-1;background:var(--fill);clip-path:var(--pt)}
+.omen{position:relative;padding-left:9px!important;padding-right:10px!important;--edge:#9fd0f5;--fill:linear-gradient(#2f6496,#0f2236)}.omen.exposed{--edge:#ff9a80;--fill:linear-gradient(#b01c26,#3d080c)}
+.hit{--edge:#ffd9b0;--fill:linear-gradient(#f0323a,#8d0c16 78%,#4d040a);padding-left:11px!important;padding-right:11px!important}.hit.heal{--edge:#d8ffe6;--fill:linear-gradient(#2fbf7c,#0c6a41 78%,#05341f)}.hit.none{--edge:#a7a1b0;--fill:linear-gradient(#4b4555,#1b1721);color:#f3ead6}.hit.maybe{--edge:repeating-linear-gradient(115deg,#ffe7b0 0 5px,#5a3a10 5px 9px);outline:0}
+.place{--edge:#d9a94e;--fill:linear-gradient(#6a4614,#271707)}.rivals .seat .place{padding-left:10px;padding-right:10px}
+.hit,.place,.band,.omen{padding-top:2px}.band{line-height:1.42}
+.band{--edge:#5f564a;--fill:linear-gradient(#f6eeda,#cbbd9c);padding-left:7px!important;padding-right:7px!important}.pw.cast .band{--edge:#5d3d0f;--fill:linear-gradient(#ffe09a,#d9962c)}.pw.was .band{--edge:#6b6272;--fill:linear-gradient(#2a2530,#131018)}.pw:not(.cast,.out,.was) .band{--edge:#9fd0f5;--fill:linear-gradient(#2a4a6b,#101c2b)}
+.brands span{line-height:17px!important;padding-top:2px!important;position:relative;--edge:#5f564a;--fill:linear-gradient(#f6eeda,#cbbd9c);padding:0 10px!important}
+.top .ev:not([data-do=event]:not(.on)){position:relative;padding-left:9px!important;padding-right:11px!important}.top .ev.storm{--edge:#c9773a;--fill:linear-gradient(#6e2a18,#2a0c07)}.top .ev.dusk{--edge:#a8452f;--fill:linear-gradient(#54150f,#200605)}.top .ev.dusk.on{--edge:#ff8a5a;--fill:linear-gradient(#a8231a,#4a0906)}.top .ev[data-do=event].on{--edge:#f0d9ff;--fill:linear-gradient(#d3a4ff,#8a55c9)}
+.top .evs .ev{overflow:visible}.top .evs .ev::after{z-index:-2;inset:-9px 0}.top .ev:not([data-do=event]:not(.on)){background:none!important;clip-path:none;filter:drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge)) drop-shadow(0 1px 0 var(--edge)) drop-shadow(0 -1px 0 var(--edge))}.top .ev:not([data-do=event]:not(.on))::before{inset:0}.top .ev span{white-space:nowrap}
+@media(max-width:400px){.top .ev[data-do=event].on{padding:2px 6px!important}}
+.party.live em{--edge:currentColor;--fill:#0b080d;padding-left:9px;padding-right:9px}
+/* what is said stands on a dark slab with bitten corners */
+.say>div{border:3px solid transparent;border-image:url(art/slab.webp) 56 fill/13px;border-radius:0;background:none;box-shadow:none;padding:2px 8px;align-content:safe center}
+.sums div,.sums button,.party>div,.party.live button,.scene1{border:7px solid transparent;border-image:url(art/slab.webp) 56 fill/14px;background:none;box-shadow:none;padding:1px 0}.scene1{padding:4px}.party>div,.party.live button{border-width:6px 2px;border-image-width:13px;padding:2px 0 1px}.top .ev.bare.bare span{display:none}.top .ev.bare.bare{padding:2px 6px!important}.scene1.end{background:none;border-image-source:url(art/panel-red.webp)}
+.sums button[aria-pressed=true],.party>.lead,.party.live .lead{border-image-source:url(art/slab-gold.webp);box-shadow:none;background:none}
+.party.live .aimed{border-image-source:url(art/panel-red.webp)}
+/* a lever in an iron slot */
+.switch{width:60px;height:28px;border-radius:0;clip-path:none;background:none!important;box-shadow:none!important;border:0 solid transparent;border-image:url(art/plate.webp) 62 78 fill/11px 14px;border-width:5px 9px;box-sizing:border-box}.row[aria-checked=true] .switch{border-image-source:url(art/plate-on.webp);filter:drop-shadow(0 0 7px #ff3a2288)}
+.switch::after{left:-2px;top:-2px;width:21px;height:21px;border-radius:3px!important;background:linear-gradient(135deg,#f4f1f8,#8a8496 45%,#2b2733)!important;transform:rotate(45deg)!important;box-shadow:0 0 0 1.5px #0b0910,0 2px 5px #000}.row[aria-checked=true] .switch::after{left:24px;transform:rotate(45deg)!important;background:linear-gradient(135deg,#fff3c4,#e0ab4a 45%,#6a4212)!important}.switch::after{transition:left .18s}
+.peek.peek{box-shadow:none!important;border-radius:0!important;padding:2px 9px!important;background:linear-gradient(#3b2260,#160a28) padding-box,linear-gradient(#e9cfff,#7f55b5) border-box!important;border:1.5px solid transparent;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)}
+/* crossed blades */
+.cross{width:62%;height:62%;display:block;margin:auto;fill:#e9dfcc;filter:drop-shadow(0 1px 1px #000)}.cross circle{fill:#b3131d;stroke:#0b0910;stroke-width:1.5}
+.box>.shut{border:0;background:url(art/ring-iron.webp) 50%/100% 100%,radial-gradient(circle,#2a1216 30%,#0b0910 62%,#0000 64%);box-shadow:none;width:50px;height:50px;padding:0}.box>.shut .cross{width:46%;height:46%}.x .cross{width:17px;height:17px}
+/* the slider of a replay: a chain of iron with a gem on it */
+#scrub{-webkit-appearance:none;appearance:none;height:30px;background:none}#scrub::-webkit-slider-runnable-track{height:7px;border-radius:0;background:linear-gradient(#d9d3de,#6d6676 45%,#2b2631);box-shadow:0 0 0 1.5px #0b0910,0 0 0 2.5px #6a5a3a}#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6.5px;border-radius:2px;transform:rotate(45deg);background:linear-gradient(135deg,#ffb59a,#e8323a 40%,#5a0810);border:2px solid #ffcf6b;box-shadow:0 0 0 1.5px #0b0910,0 0 9px #ff3a22}
+.meter,.winbar{border-radius:0!important}.meter>i,.winbar>i{border-radius:0!important}
+.dots i{border-radius:0;transform:rotate(45deg)}
+/* spears, lilies and chains */
+#beams .halo{stroke-width:17;opacity:.42;stroke-linecap:round;filter:blur(4px);stroke:#ff3a22;animation:halo 1.1s ease-in-out infinite alternate}#beams .boon .halo{stroke:#2fe08e}@keyframes halo{to{opacity:.12}}
+#beams .run{stroke:#fff6dc;stroke-width:1.7;stroke-dasharray:9 15;stroke-linecap:round;opacity:.9}
+/* two blades that turn the hex */
+.mid .turns{padding:0;border:0;background:none;min-height:0;top:calc(var(--full) - var(--peek) + var(--gap) + var(--u)*.02);gap:3px;color:#ffe9bd;text-shadow:0 1px 2px #000,0 0 5px #000;transition:transform .12s}.solo+.mid .turns{top:calc(var(--gap) + var(--u)*.02)}
+.mid .cw{left:-2px;right:auto;justify-items:end}.mid .ccw{right:-2px;left:auto;justify-items:start}.mid .turns small{justify-self:stretch;text-align:center;font-size:13px}.mid .turns .onto.onto{min-width:58px;justify-content:center}
+.blade{position:relative;display:block;height:calc(var(--u)*.84);aspect-ratio:106/196;max-width:100%}.blade img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 5px #000);animation:lure 1.5s ease-in-out infinite}.ccw .blade{transform:scaleX(-1)}
+.blade::before{content:"";position:absolute;left:38%;top:46%;width:calc(var(--u)*.78);height:calc(var(--u)*.78);margin:calc(var(--u)*-.39);border-radius:50%;background:radial-gradient(circle,#ff4a1e88,#c0120a33 45%,#0000 68%);animation:halo1 1.5s ease-in-out infinite}
+.blade::after{content:"";position:absolute;left:38%;top:46%;width:calc(var(--u)*.72);height:calc(var(--u)*.72);margin:calc(var(--u)*-.36);z-index:-1;background:#ff8a4a;opacity:.6;-webkit-mask:url(art/sparks.webp) 0 100%/600% 800%;mask:url(art/sparks.webp) 0 100%/600% 800%;animation:turn 9s linear infinite}
+/* the faces it would strike stand outside the blade */
+.mid .turns:has(.onto){grid-template-columns:auto auto;align-items:center;gap:4px;width:auto}.mid .turns .onto.onto.onto{display:grid;min-width:0;gap:5px;order:0}.mid .ccw .onto.onto{order:2!important}.mid .turns .onto .face{width:26px;height:26px}.mid .cw .blade{order:1}.mid .turns:has(small) .blade{height:calc(var(--u)*.7)}
+@keyframes lure{50%{transform:translateY(-5px) rotate(3deg);filter:drop-shadow(0 3px 5px #000) brightness(1.3)}}@keyframes halo1{50%{opacity:.45}}
+.mid .turns:active{transform:scale(.92)}.mid .turns:active img{filter:brightness(1.6) drop-shadow(0 0 10px #ff6a2a)}
+/* whoever is thinking */
+.rivals .seat.turn{filter:drop-shadow(0 8px 14px #000)!important;animation:none!important}.rivals .seat.turn:not(.aimed,.aided){border-image-source:url(art/slab-gold.webp)}
+.aura{position:absolute;inset:-7px;z-index:-1;pointer-events:none;box-shadow:0 0 16px 7px #ff7a1e,0 0 40px 14px #ff4a0a99;animation:aura1 1.05s ease-in-out infinite alternate}@keyframes aura1{from{opacity:.25}to{opacity:1}}
+.fire{position:absolute;inset:-9px;z-index:3;pointer-events:none;overflow:hidden;padding:6px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.fire::before{content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px;background:conic-gradient(#0000 0 4%,#7a1c05 12%,#ff7a1e 22%,#ffe9a8 27%,#0000 29% 54%,#7a1c05 62%,#ff7a1e 72%,#ffe9a8 77%,#0000 79%);animation:turn 1.9s linear infinite}
+.mind{position:absolute;left:50%;top:39%;width:66px;height:66px;margin:-33px 0 0 -33px;z-index:3;pointer-events:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#0b0910e0 34%,#0b091088 52%,#0000 70%);animation:mind 1.7s ease-in-out infinite}
+.mind>i{position:absolute;inset:-5px;background:#ffcf6b;-webkit-mask:url(art/sparks.webp) 0 100%/600% 800%;mask:url(art/sparks.webp) 0 100%/600% 800%;animation:turn 5s linear infinite}
+.mind svg{width:26px;height:26px;animation:glass 3.4s cubic-bezier(.7,0,.3,1) infinite}.mind .a{fill:#ffcf6b}.mind .b{fill:#1a1420;stroke:#ffe3a3;stroke-width:2.4}.mind .c{fill:#ff6a2a}
+@keyframes mind{50%{transform:scale(1.1)}}@keyframes glass{0%,70%{transform:none}100%{transform:rotate(180deg)}}
+@media(max-height:820px){.mind{width:54px;height:54px;margin:-27px 0 0 -27px}.mind svg{width:21px;height:21px}}
+@media(max-height:720px){.waiting .hand.down{height:58px}.waiting .say{height:66px}.mind{width:46px;height:46px;margin:-23px 0 0 -23px;top:36%}.mind svg{width:18px;height:18px}}
+@media(prefers-reduced-motion:reduce){.aura,#beams .halo,.blade img,.blade::before,.blade::after,.fire::before,.mind,.mind>i,.mind svg{animation:none}}
+
+/* a button keeps to two lines, so the row above never has to give way */
+.acts .btn small{white-space:nowrap}@media(max-width:400px){.acts .btn{font-size:15px}.acts .btn small{font-size:.8em}}
+.acts .btn>span{display:block;width:100%}.acts .btn small{overflow:hidden}.top .ev.on[data-do=event]:not(.bare){padding-right:14px!important}

@@ -33,6 +33,12 @@ def finish(x, d, wet, level, fade=.25):
     return soft(x / np.abs(x).max() * level)
 DUR = lambda prog, notes, d, gain=1, wet=0: band([(lambda q: [q.note(*n) for n in notes] and q)(Part(prog, 0, gain, wet, 0))], d)
 
+def spin():   # an iron wheel is wrenched round, tooth after tooth, and falls shut
+    x = .8 * moving(noise(1.15), 260, 2300, .8) * np.interp(T(1.15), [0, .55, .95, 1.15], [0, 1, .5, 0]) ** 1.5; x = np.concatenate([x, np.zeros(int(.6 * SR))])
+    clank = sum(mode(.3, f, k, a) for f, k, a in ((523, 26, .5), (1187, 34, .4), (2210, 44, .3), (3370, 60, .2))) + filt(noise(.3), 'high', 3000) * env(.3, .0005, 120) * .4
+    for at, g in ((.10, .35), (.27, .4), (.41, .45), (.53, .5), (.64, .5), (.76, .45), (.90, .4)): put(x, clank, at, g)
+    put(x, boom(.7, 130, 42, 7), 1.02, 1.1); put(x, clank, 1.02, .9); return finish(x, 1.75, .3, .7)
+
 def sounds():
     S = {}
     # hands on cards and stone
@@ -74,6 +80,7 @@ def sounds():
     x = DUR(TUBE, [(0, 2, 'D4', 100), (.0, 2, 'Eb4', 70)], 2.8); y = DUR(OOH, [(0, 2, n, 104) for n in ('D4', 'Eb4', 'Ab4')], 2.8); S['event'] = finish(x / np.abs(x).max() + .7 * y / np.abs(y).max() * np.minimum(1, T(2.8) / .6), 2.8, .5, .7)
     x = DUR(TUBE, [(0, 3, 'D3', 110)], 3.2); y = DUR(CHOIR, [(k * .32, .36, n, 104) for k, n in enumerate(['A4', 'F4', 'E4', 'D4'])] + [(1.28, .9, 'D4', 90)], 3.2); S['fall'] = finish(x / np.abs(x).max() + .8 * y / np.abs(y).max(), 3.1, .5, .8)
     x = filt(noise(3), 'low', 170) * 3 * np.interp(T(3), [0, .05, .3, .7, 1, 3], [0, 1, .45, .75, .4, 0]) + filt(noise(3), 'band', [200, 2200]) * env(3, .01, 9) * .9; S['storm'] = finish(x, 3, .25, .8)
+    S['spin'] = spin()
     return S
 
 if __name__ == '__main__':

@@ -70,7 +70,7 @@ export const SHIELDS = [
 export const FORMS = [
   { id: 'bolt', name: 'Bolt', text: 'Aim the hex at any one player.' },
   { id: 'nova', name: 'Nova', text: 'The hex now hits everyone except you.' },
-  { id: 'shift', name: 'Shift', text: 'Slide every target one seat left or right.' },
+  { id: 'shift', name: 'Shift', text: 'Turn every target one seat, either way round.' },
   { id: 'swell', name: 'Swell', text: 'This card changes the number by double.' },
   { id: 'invert', name: 'Invert', text: 'Harm becomes healing. Healing becomes harm.' },
   { id: 'brand', name: 'Brand', text: 'Tie an affliction to the hex.' },

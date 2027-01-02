@@ -6,7 +6,7 @@ const LOOP = {   // bars x beats x 60 / tempo, as in tools/audio/music.py
 };
 const FILE = { boss6: 'boss' }, LAYER = { game: 'danger', game2: 'danger2', game3: 'danger3' };   // the layer lies over its piece bar for bar
 export const TUNES = Object.keys(LOOP), TABLE = Object.keys(LAYER);
-const EFFECTS = ['tap', 'pick', 'page', 'fly', 'deal', 'cast-0', 'cast-1', 'cast-2', 'cast-3', 'cast-4', 'cast-5', 'arcana', 'seal', 'guard', 'pass', 'hit', 'hurt', 'heal', 'fizzle', 'break', 'power', 'haunt', 'turn', 'round', 'toll', 'event', 'fall', 'storm'];
+const EFFECTS = ['tap', 'pick', 'page', 'fly', 'spin', 'deal', 'cast-0', 'cast-1', 'cast-2', 'cast-3', 'cast-4', 'cast-5', 'arcana', 'seal', 'guard', 'pass', 'hit', 'hurt', 'heal', 'fizzle', 'break', 'power', 'haunt', 'turn', 'round', 'toll', 'event', 'fall', 'storm'];
 const LEVEL = [0, .34, .8];
 
 let ac = null, music, duck, effects, level = 0, sound = false, want = 'quiet', playing = null, threat = 0, away = false, hold = 0;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import * as E from '../src/main/assets/game/engine.js';
 import { LEVELS, quickMove } from '../src/main/assets/game/ai.js';
 import * as F from '../src/main/assets/game/feats.js';
@@ -59,4 +60,12 @@ test('every event of whole games reads well in Lithuanian', () => {
   }
   for (const t of ['cast', 'spark', 'power', 'pass', 'rooted', 'arcana', 'broken', 'seal', 'fizzle', 'brand', 'gain', 'burn', 'bloom', 'fall', 'win', 'haunt', 'land', 'round', 'toll', 'steal', 'trim', 'rise', 'rest', 'secret', 'stand']) assert.ok(seen.has(t), t);
   setLang('en'); assert.equal(T('Pass'), 'Pass');
+});
+
+test('every file of the game can be read', () => {
+  const dir = new URL('../src/main/assets/game/', import.meta.url);
+  for (const f of readdirSync(dir).filter(x => x.endsWith('.js'))) {
+    const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: readFileSync(new URL(f, dir)) });
+    assert.equal(r.status, 0, f + ': ' + r.stderr);
+  }
 });

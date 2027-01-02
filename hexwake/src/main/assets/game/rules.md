@@ -121,7 +121,7 @@ Every player has a seat and stays in it. Your rivals wait under the rail at the 
 - **Guards**: they hold up a shield, and may answer again once the hex changes.
 - **Stuck**: they miss this turn, but may answer again once the hex changes.
 
-Arrows point at everyone the hex is aimed at, and a dotted gold line comes from whoever cast it last. The strands lie in a row under the hex up to the golden one, which is the last. Tap a strand to see its card and who played it, or the text under the hex to see everything played this round. In the menu you can make the bots wait for your tap after every move.
+Arrows point at everyone the hex is aimed at (two of them when it is you), and a dotted gold line comes from whoever cast it last. The strands lie in a row under the hex up to the golden one, which is the last. Tap a strand to see its card and who played it, or the text under the hex to see everything played this round. In the menu you can make the bots wait for your tap after every move.
 
 Small signs tell what lies on a rival: a **blue ring** is a ward against that element, a **broken red ring** is a weakness to it, and a **violet ring** on the edge is a seal. The number on the little card is how many cards that player holds. When a hand lies face up, tap the player to look at it. Hold a player to read about them while you choose a target.
 

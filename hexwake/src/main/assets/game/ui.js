@@ -186,7 +186,7 @@ function preview() {
   if (c.el2 !== undefined) out += `, ${E.ELEMENTS[sp.el].name}`;
   if (!sp.amt) out += T(', so it fizzles');
   else if (!needsTarget(sel) && c.form !== E.SHIFT) out += T(' for {0}', esc(who(sp.targets)));
-  return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${out}.${s.spell && E.relation(s.spell, c) === 'fuel' ? ` <b>${spark.name}:</b> ${spark.text}` : ''}${sp.strands === E.finalStrand(s) ? T(' Final strand!') : ''}</span></div>`;
+  return `<div><b>${c.name}.</b> <span class="gen">${text}</span><br><span class="sub">${out}.${s.spell && E.relation(s.spell, c) === 'fuel' ? ` <b>${spark.name}:</b> ${spark.text}` : ''}${sp.strands === E.finalStrand(s) ? T(' Final strand!') : ''}</span></div>`;
 }
 // Throw away the chosen card for a new one and play on. Stoneborn never can, so they never see the button.
 function swapButton(out) {
@@ -388,16 +388,22 @@ function beams() {
   const o = el.getBoundingClientRect(), h = restBox(hx), x = h.x + h.width / 2 - o.x, y = h.y + h.height / 2 - o.y;
   // An arrow to everyone the hex is aimed at, and a dotted line from whoever cast it last.
   const hue = sp.heal ? '#46e59a' : '#ff4a30', box = seatBox, strand = $('.chain'), low = strand && restBox(strand).bottom - o.y + 5, rx = h.width * .42, ry = h.height * .42;
+  const shaft = (d, tip) => `<path d="${d}" class="case"/><path d="${tip}" class="case tipc"/><path d="${d}" class="halo"/><path d="${d}" class="shaft"/><path d="${d}" class="run"/><path d="${tip}" class="tip"/>`;
   const line = (i, out) => {
     const b = box(i); if (!b) return '';
     const mine = i === me, tx = mine ? x + (out ? 26 : 0) : Math.min(Math.max(b.x + b.width / 2 - o.x + (out ? -b.width * .28 : 0), 14), o.width - 14), ty = mine ? b.y - o.y - 3 : b.bottom - o.y + (out ? $(`[data-seat="${i}"] .place`) ? 23 : 4 : 15);
+    // At you it comes down both sides of the text, so words can never hide it.
+    if (mine && !out) return [-1, 1].map(k => {
+      const ex = k < 0 ? b.x - o.x + 19 : b.right - o.x - 19, ey = b.y - o.y - (k > 0 ? 9 : 5), ax = x + k * h.width * .27, ay = y + h.height * .39, f = n => n.toFixed(1);
+      return shaft(`M${f(ax)} ${f(ay)}C${f(ax + (ex - ax) * .8)} ${f(ay + 6)} ${f(ex)} ${f(ay + (ey - ay) * .2)} ${f(ex)} ${f(ey - 17)}`, `M${f(ex)} ${f(ey)}L${f(ex - 13)} ${f(ey - 23)}L${f(ex)} ${f(ey - 17)}L${f(ex + 13)} ${f(ey - 23)}Z`);
+    }).join('');
     // It leaves from the edge of the hex, or from further in when the seat is right beside it.
     const far = Math.hypot(tx - x, ty - y) || 1, k = Math.max(0, Math.min(1 / (Math.hypot((tx - x) / rx, (ty - y) / ry) || 1), 1 - (h.height < 130 ? 27 : 44) / far)), sx = x + (tx - x) * k, sy = mine && low ? Math.min(low, ty - 16) : y + (ty - y) * k;
     if (out) return `<path d="M${tx} ${ty}L${sx} ${sy}" class="case thin"/><path d="M${tx} ${ty}L${sx} ${sy}" class="from"/>`;
     const a = Math.atan2(ty - sy, tx - sx), L = Math.min(20, Math.hypot(tx - sx, ty - sy) * .7), p = (r, t) => `${(tx - r * Math.cos(a) - t * Math.sin(a)).toFixed(1)} ${(ty - r * Math.sin(a) + t * Math.cos(a)).toFixed(1)}`;
     // A dark casing keeps it clear of whatever lies behind, and light runs along it towards the target.
     const d = `M${sx.toFixed(1)} ${sy.toFixed(1)}L${p(L - 3, 0)}`, tip = `M${p(-1, 0)}L${p(L + 3, 13)}L${p(L - 3, 0)}L${p(L + 3, -13)}Z`;
-    return `<path d="${d}" class="case"/><path d="${tip}" class="case tipc"/><path d="${d}" class="halo"/><path d="${d}" class="shaft"/><path d="${d}" class="run"/><path d="${tip}" class="tip"/>`;
+    return shaft(d, tip);
   };
   el.style.setProperty('--a', hue);
   const art = (sp.targets.includes(sp.last) ? '' : line(sp.last, true)) + sp.targets.map(i => line(i)).join('');
@@ -1004,10 +1010,10 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
+  '<b>When it is aimed at you.</b> Two arrows come down both sides of the text, your row pulses, and the number stays bright even after you have passed.',
   '<b>The hex stands still.</b> It keeps its place in the middle, with the strand of cards right under it. Left and Right stand on their own sides of the hex.',
   '<b>Every game in the history.</b> Won games were missing from the list. Now all of them are there, you can show only the won or the lost ones, and older results are never deleted.',
   '<b>No more flashing.</b> The bots wait while you read the log or a card, and the table changes only where something has happened.',
-  '<b>A clear table.</b> Your rivals wait under the rail at the top, and only the one whose turn it is steps forward. Tap anyone to read everything about them.',
   '<b>Signs instead of words.</b> A blue ring is a ward, a broken red ring is a weakness, and a violet ring is a seal. The round, storm and darkness share one line.',
   '<b>Stronger magic.</b> Cards turn in the air and burn into the hex, heavy blows shake the hall, and every element leaves its mark on whoever it hits.',
 ];

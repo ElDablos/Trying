@@ -79,6 +79,20 @@ const winS = 'M28 476V160C32 104 104 66 180 30C256 66 328 104 332 160V476Z';
 const cuspS = P('M28 172Q34 112 98 78Q90 110 104 120Q66 128 62 150Q44 148 28 172Z M106 74Q138 56 176 38Q172 68 148 72Q146 94 122 92Q116 74 106 74Z', dome(.9, .55)) + L('M32 166Q46 146 60 148Q66 126 100 119Q88 108 95 84M110 77Q120 78 123 90Q144 90 145 70Q166 66 174 44', 1, 6);
 const frameS = P(`M16 0H344Q360 0 360 16V484Q360 500 344 500H16Q0 500 0 484V16Q0 0 16 0Z ${winS}`, g(.36), 'fill-rule="evenodd"') + half36(cuspS) +
   L('M16 7H344Q353 7 353 16V484Q353 493 344 493H16Q7 493 7 484V16Q7 7 16 7Z', 1, 8) + L(winS, 1, 9) + half36(shafts(15, 196, 440, 4.6) + at(14, 160, .8, leaf()) + [[58, 104, -48], [100, 76, -34]].map(([x, y, a]) => at(x, y, .95, leaf(), a)).join('')) + P('M180 76L166 50H194Z', dome(1, .5)) + at(180, 32, 1.35, skull());
+// Arcana stand in a round arch under a crescent moon, relics in a stepped shrine under a crown.
+const moon = () => P('M-7 -27A27 27 0 1 0 27 7A22 22 0 1 1 -7 -27Z', dome(1, .6), 'transform="rotate(-45) translate(0 2)"') + P('M0 -13L3.5 -4L13 -4L5.500 2L8 11L0 5.500L-8 11L-5.500 2L-13 -4L-3.500 -4Z', dome(1, .6), 'transform="translate(0 -7)"');
+const crown = () => P('M-34 20L-40 -14L-20 2L0 -26L20 2L40 -14L34 20Z', dome(1, .6, 50, 60)) + L('M-32 12H32', .2, 2.5) + [[-40, -15, 5], [0, -27, 6], [40, -15, 5]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${dome(1, .6)}"/>`).join('') + P('M0 -4L7 4L0 12L-7 4Z', g(.08));
+const jewel = () => P('M0 -20L15 0L0 20L-15 0Z', g(.1)) + L('M0 -20L15 0L0 20L-15 0Z', 1, 4) + P('M0 -11L8 0L0 11L-8 0Z', dome(1, .6));
+const beads = (cx, cy, rx, ry, n) => Array.from({ length: n }, (_, i) => { const a = Math.PI * (i + .5) / n; return `<circle cx="${(cx - rx * Math.cos(a)).toFixed(1)}" cy="${(cy - ry * Math.sin(a)).toFixed(1)}" r="6" fill="${dome(1, .5)}"/>`; }).join('');
+const smallFrame = (w, decor) => P(`M16 0H344Q360 0 360 16V484Q360 500 344 500H16Q0 500 0 484V16Q0 0 16 0Z ${w}`, g(.36), 'fill-rule="evenodd"') + L('M16 7H344Q353 7 353 16V484Q353 493 344 493H16Q7 493 7 484V16Q7 7 16 7Z', 1, 8) + L(w, 1, 9) + decor;
+const winSA = 'M28 476V196A152 152 0 0 1 332 196V476Z', winSR = 'M28 476V132L66 108V66L104 42H256L294 66V108L332 132V476Z';
+const frameSA = smallFrame(winSA, beads(180, 196, 168, 168, 15).replace(/r="6"/g, 'r="7.5"') + half36(shafts(15, 206, 440, 4.6) + at(44, 42, 1.5, four(12))) + at(180, 40, 1.35, moon()));
+const frameSR = smallFrame(winSR, half36(P('M7 200H28V470H7Z', g(.5)) + [230, 290, 350, 410].map(y => at(17, y, .62, jewel())).join('') + at(36, 60, 1.1, jewel())) + at(180, 40, 1.35, crown()));
+const bigFrame = (w, decor) => P(`M14 0H346Q360 0 360 14V486Q360 500 346 500H14Q0 500 0 486V14Q0 0 14 0Z ${w}`, g(.34), 'fill-rule="evenodd"') + L('M14 5H346Q355 5 355 14V486Q355 495 346 495H14Q5 495 5 486V14Q5 5 14 5Z', .95, 5) + L(w, 1, 6) + decor +
+  P('M10 414H350V490H10Z', g(.30)) + L('M10 416H350', .95, 5) + half36(`<circle cx="50" cy="52" r="47" fill="${g(.5)}"/><circle cx="50" cy="52" r="44" fill="none" stroke="${g(1)}" stroke-width="6"/><circle cx="50" cy="52" r="37" fill="${g(.06)}"/>`);
+const winA = 'M30 404V206C30 150 92 138 106 92C118 56 146 40 180 40C214 40 242 56 254 92C268 138 330 150 330 206V404Q330 410 324 410H36Q30 410 30 404Z', winR = 'M30 404V156L70 130H100L112 108V62L134 40H226L248 62V108L260 130H290L330 156V404Q330 410 324 410H36Q30 410 30 404Z';
+const frameA = bigFrame(winA, L('M21 404V204C21 142 84 130 98 88C112 48 142 31 180 31C218 31 248 48 262 88C276 130 339 142 339 204V404', .8, 3) + half36(shafts(13, 216, 398, 4.2) + at(16, 130, .9, four(12)) + at(112, 18, .8, four(9))) + P('M36 424H324Q342 430 342 452Q342 474 324 480H36Q18 474 18 452Q18 430 36 424Z', g(.10)) + L('M36 424H324Q342 430 342 452Q342 474 324 480H36Q18 474 18 452Q18 430 36 424Z', 1, 4.5) + at(180, 30, 1, moon()));
+const frameR = bigFrame(winR, L('M21 404V150L66 121H94L103 104V58L130 31H230L257 58V104L266 121H294L339 150V404', .8, 3.5) + half36([186, 226, 266, 306, 346, 386].map(y => at(14, y, .55, jewel())).join('') + at(16, 124, .7, jewel())) + P('M20 424H340V480H20Z', g(.10)) + L('M20 424H340V480H20Z', 1, 5) + half36(at(20, 452, .7, jewel())) + at(180, 32, 1, crown()));
 const hexPts = r => Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3 - Math.PI / 2; return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; });
 const hexD = r => 'M' + hexPts(r).map(p => p.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z';
 const hexBody = P(hexD(184) + hexD(146), g(.36), 'fill-rule="evenodd"') + L(hexD(181), .95, 7) + L(hexD(149), 1, 6) + L(hexD(165), .12, 5) + Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60 + 30} 200 200)">${at(200, 57, .9, four(11))}${at(166, 57, .6, four(9))}${at(234, 57, .6, four(9))}${at(200, 41, .7, leaf())}</g>`).join('') +
@@ -86,8 +100,8 @@ const hexBody = P(hexD(184) + hexD(146), g(.36), 'fill-rule="evenodd"') + L(hexD
 const panelBody = P('M8 0H112L120 8V112L112 120H8L0 112V8Z', g(.12)) + L('M10 3H110L117 10V110L110 117H10L3 110V10Z', 1, 4) + L('M18 9H102L111 18V102L102 111H18L9 102V18Z', .62, 2) + L('M14 6H106', .1, 1) +
   [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 60 60)">${P('M0 0H30Q20 5 17 10Q24 12 24 19Q17 17 15 15Q17 17 19 24Q12 24 10 17Q5 20 0 30Z', dome(1, .5, 20, 20, 90))}<circle cx="8" cy="8" r="3.4" fill="${g(.06)}"/></g>`).join('');
 const frames = [
-  metal('frame', 504, 700, '0 0 360 500', frameBody), metal('frame-arc', 504, 700, '0 0 360 500', frameBody, [.95, .66, .3]),
-  metal('frame-s', 360, 500, '0 0 360 500', frameS), metal('frame-s-arc', 360, 500, '0 0 360 500', frameS, [.95, .66, .3]),
+  metal('frame', 504, 700, '0 0 360 500', frameBody), metal('frame-arc', 504, 700, '0 0 360 500', frameA, [.98, .96, 1.08]), metal('frame-relic', 504, 700, '0 0 360 500', frameR, [1.1, .72, .24]),
+  metal('frame-s', 360, 500, '0 0 360 500', frameS), metal('frame-s-arc', 360, 500, '0 0 360 500', frameSA, [.98, .96, 1.08]), metal('frame-s-relic', 360, 500, '0 0 360 500', frameSR, [1.1, .72, .24]),
   metal('hex', 400, 400, '0 0 400 400', hexBody),
   { ...metal('panel', 240, 240, '0 0 120 120', panelBody, [.36, .35, .42]) }, { ...metal('panel-red', 240, 240, '0 0 120 120', panelBody, [1, .16, .12]) },
 ];

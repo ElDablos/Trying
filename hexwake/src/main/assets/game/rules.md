@@ -94,12 +94,12 @@ If the leader holds no spells, they discard their hand and draw a new one. If th
 
 1. You may play **one arcana**. This is once a round and does not use a strand.
 2. If your race power is awake, you may use it. This is once a game.
-3. Then weave **one spell** or **pass**. If you pass you are out until the next round, whatever happens to the hex, so be sure you can live with that. With two players a pass always makes the hex land at once. In the campaign a pass only lasts until the hex changes: if a spell, an arcana or a power changes it after you passed, you may answer again. The boss and the servants may too.
+3. Then weave **one spell** or **pass**. If you pass you are out until the next round, whatever happens to the hex, so be sure you can live with that. A **guard** is different: it costs you a card, so if the hex changes after you guarded, you may answer again. With two players a pass or a guard always makes the hex land at once. In the campaign a pass only lasts until the hex changes: if a spell, an arcana or a power changes it after you passed, you may answer again. The boss and the servants may too.
 4. Draw back up to your hand size.
 
 Two more things can help a hand that doesn't match:
 
-- **Guard.** When a hex is about to harm you, you can set a card aside as your shield as you pass, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round, and its element adds an effect of its own. A twin spell brings both. An arcana guards for 2 and adds nothing. You can guard once a round, not against Pierce, and the card is a sacrifice: it is destroyed when the round ends, never reaches the discards, and is not replaced until then.
+- **Guard.** When a hex is about to harm you, you can set a card aside as your shield as you pass, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round, and its element adds an effect of its own. A twin spell brings both. An arcana guards for 2 and adds nothing. If somebody changes the hex afterwards, you are back in and may answer it, and your shield stays up. You can guard once a round, not against Pierce, and the card is a sacrifice: it is destroyed when the round ends, never reaches the discards, and is not replaced until then.
 
 | Element | Shield | What it adds |
 |---|---|---|
@@ -118,6 +118,7 @@ Every player has a seat and stays in it. The label under each one says when they
 
 - **Cast**, in gold: they made the last change to the hex. It lands when everyone else passes.
 - **Passed**: they are out until the next round, or in the campaign until the hex changes.
+- **Guards**: they hold up a shield, and may answer again once the hex changes.
 - **Stuck**: they miss this turn, but may answer again once the hex changes.
 
 Arrows point at everyone the hex is aimed at, and a dotted gold line comes from whoever cast it last. Small faces on the strands show who played each card. Tap a strand to see its card, or the text below the strands to see everything played this round. In the menu you can make the bots wait for your tap after every move.

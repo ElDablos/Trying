@@ -1,5 +1,6 @@
 // What is carved into each sigil, 48 x 48. The game's order: 6 elements, 11 forms, 30 arcana, then the categories and the buttons.
 const P = (d, x = '') => `<path d="${d}" fill="#fff" ${x}/>`, E = 'fill-rule="evenodd"', S = (d, w = 4) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, C = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`, O = (x, y, r, w = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="${w}"/>`;
+const small = g => `<g transform="translate(4.8 4.4) scale(.8)">${g}</g>`;
 const rays = (r1, r2, n, w, turn = 0) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832 + turn, p = (r, d) => `${(24 + r * Math.cos(a + d)).toFixed(1)} ${(24 + r * Math.sin(a + d)).toFixed(1)}`; return P(`M${p(r1, -w)}L${p(r2, 0)}L${p(r1, w)}Z`); }).join('');
 const mir = s => s + `<g transform="translate(48 0) scale(-1 1)">${s}</g>`;
 const elements = [
@@ -81,11 +82,14 @@ const more = [
   P('M24 1L29 13L41 6L36 18L47 24L36 30L41 42L29 35L24 47L19 35L7 42L12 30L1 24L12 18L7 6L19 13Z'),
   P('M25 1C29 11 41 17 41 31C41 41 33 47 24 47C14 47 7 41 7 31C7 24 11 20 13 14C15 20 17 21 19 22C18 14 20 7 25 1Z'),
   '',
+  // who plays: a person, a computer
+  small(C(24, 13, 10.5) + P('M4 46C4 32 12 26 24 26C36 26 44 32 44 46Z')),
+  small(P('M5 4H43Q46 4 46 7V33Q46 36 43 36H30V40H37V46H11V40H18V36H5Q2 36 2 33V7Q2 4 5 4ZM8 10V30H40V10ZM14 14H20V20H14ZM28 14H34V20H28ZM15 23H33V27H15Z', E)),
 ];
 const K = { heal: [.10, .72, .38], guard: [.14, .42, .95], antiheal: [.92, .08, .24], trick: [.55, .26, .95] }, ARC = ['heal', 'heal', 'heal', 'guard', 'guard', 'antiheal', 'antiheal', 'antiheal', 'antiheal', 'trick'];
 export const sigils = groups => [
   ...elements.map((g, i) => ({ g, shape: i, hue: [[1, .24, .05], [.10, .50, 1], [.42, .66, .08], [.22, .78, .76], [1, .66, .10], [.56, .22, .92]][i] })),
   ...forms.map(g => ({ g, shape: 6, hue: [.30, .28, .36] })),
   ...arcana.map((g, i) => ({ g, shape: 7, hue: K[groups[i]] })),
-  ...more.map((g, i) => ({ g, shape: i < 5 ? 8 : i < 11 ? 7 : i < 15 ? 9 : i < 17 ? 9 : 6, hue: i < 5 ? [[.60, .07, .08], [.86, .30, .05], [.55, .20, .75], [.16, .38, .85], [.66, .44, .10]][i] : i < 11 ? [K.heal, K.guard, K.antiheal, K.trick, [.10, .58, .62], [.45, .20, .62]][i - 5] : i < 15 ? [.15, .13, .18] : [[.10, .38, .80], [.85, .10, .10], [.10, .62, .85], [.2, .18, .22]][i - 15] })),
+  ...more.map((g, i) => ({ g, shape: i < 5 ? 8 : i < 11 ? 7 : i < 15 ? 9 : i < 17 ? 9 : 6, hue: i > 18 ? [[.75, .46, .10], [.10, .42, .62]][i - 19] : i < 5 ? [[.60, .07, .08], [.86, .30, .05], [.55, .20, .75], [.16, .38, .85], [.66, .44, .10]][i] : i < 11 ? [K.heal, K.guard, K.antiheal, K.trick, [.10, .58, .62], [.45, .20, .62]][i - 5] : i < 15 ? [.15, .13, .18] : [[.10, .38, .80], [.85, .10, .10], [.10, .62, .85], [.2, .18, .22]][i - 15] })),
 ];

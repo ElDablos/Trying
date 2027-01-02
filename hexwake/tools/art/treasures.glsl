@@ -113,6 +113,12 @@ float hero(vec3 p){float d=1e3;G=1e3;MAT=0.;vec3 h=p-HEART;h.xz=rot(-.28*side)*h
    float f=abs(q.z+.105)-.02;put(d,max(seg(vec2(abs(q.x),q.y),vec2(1.10,.72),vec2(.0,-.10))-.026,f),2.);put(d,max(seg(vec2(abs(q.x),q.y),vec2(1.10,-.72),vec2(.42,.17))-.014,f),7.);
    vec3 z=q-vec3(0.,-.10,-.15);float r=length(z.xy),n=atan(z.y,z.x);put(d,max(r-.40-.035*sin(n*7.+1.)-.02*sin(n*3.),abs(z.z)-.07)*.8-.02,8.);float s=PI/3.,k=mod(n,s)-s*.5;put(d,max(abs(r*cos(k)-.25)-.022,abs(z.z+.09)-.03),2.);put(d,ell(z-vec3(0.,0.,-.08),vec3(.15,.15,.09)),10.);
    for(int i=0;i<2;i++){float g=i==0?1.:-1.;vec3 o=h-vec3(g*.55,.78,.30);put(d,plume(o,vec3(0.,-.55,0.),vec3(g*.55,.85,.05),.20),i==0?4.:2.);}G=1e3;}
+#elif FORM==245   // the chronicle: an unrolled scroll, sealed with a skull, and a quill across it
+  {vec3 q=h-vec3(0.,-.04,0.);q.xy=rot(.10*side)*q.xy;q.yz=rot(.10)*q.yz;put(d,box(q,vec3(.74,.92,.035))-.02,3.);
+   for(int i=0;i<2;i++){float y=i==0?.98:-.98;put(d,max(length(vec2(q.y-y,q.z))-.20,abs(q.x)-.86),3.);put(d,max(abs(length(vec2(q.y-y,q.z))-.11)-.02,abs(q.x)-.875),7.);vec3 k=vec3(abs(q.x)-1.02,q.y-y,q.z);put(d,ell(k,vec3(.17,.12,.12)),2.);put(d,length(k-vec3(.20,0.,0.))-.08,2.);}
+   G=1e3;for(int i=0;i<5;i++){float f=float(i),y=.62-.22*f;G=min(G,max(max(abs(q.y-y)-.030,abs(q.x+.06*mod(f,2.))-(.52-.10*mod(f,2.))),abs(q.z+.06)-.03));}
+   put(d,max(length(q.xy-vec2(.0,-.60))-.27-.03*sin(atan(q.y+.60,q.x)*7.),abs(q.z+.08)-.05)*.8,8.);put(d,skull((q-vec3(0.,-.60,-.20))/.20)*.20,2.);
+   put(d,plume(h-vec3(.50*side,.10,-.42),vec3(-.52*side,-.72,.10),vec3(.50*side,.98,-.05),.24),4.);}
 #else
   {vec3 q=h-vec3(0.,-.06,0.);vec2 b=abs(q.xy);float hx=max(b.x*.866+b.y*.5,b.y);hx=max(b.y*.5+b.x*.866,b.y);float n=atan(q.y,q.x),r=length(q.xy);put(d,max(hx-1.02,abs(q.z-.12)-.06),6.);put(d,max(abs(hx-1.06)-.10,abs(q.z)-.19)*.85-.01,4.);put(d,max(abs(hx-.90)-.030,abs(q.z+.04)-.12)*.85,2.);put(d,max(abs(hx-1.19)-.022,abs(q.z+.04)-.14)*.85,2.);
    float s=PI/3.,g=n,k=mod(g+s*.5,s)-s*.5,id=mod(floor((g+s*.5)/s)+6.,6.);vec3 z=vec3(r*cos(k)-1.22,r*sin(k),q.z+.17);put(d,ring(z,.20,.055),2.);put(d,ell(z,vec3(.18,.18,.15)),10.+id);put(d,cone2(z,vec3(.17,0.,0.),vec3(.52,0.,0.),.12,.004),4.);for(int i=0;i<2;i++){float e=i==0?1.:-1.;put(d,horn(vec3(z.x,z.y*e,z.z),vec3(-.02,.18,.05),normalize(vec3(.6,1.,0.)),vec3(.13,-.02,0.),.065,.045),4.);}

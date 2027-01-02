@@ -779,9 +779,9 @@ export function apply(s, a) {
     return ev;   // your turn continues
   } else {
     let stops, gains = {};
-    // 1: passed, out until the next round. 2: only missed a turn. 3: passed in the campaign, which only lasts until the
-    // hex changes, or a boss with servants could weave on with nobody left to answer. Declining to change your own hex is not a pass.
-    if (s.spell.last !== i) p.passed = s.boss ? 3 : 1;
+    // 1: passed, out until the next round. 2: only missed a turn. 3: guarding, or passed in the campaign, which only lasts until
+    // the hex changes: a guard costs a card, and a boss with servants could weave on with nobody left to answer. Declining to change your own hex is not a pass.
+    if (s.spell.last !== i) p.passed = s.boss || a.guard !== undefined ? 3 : 1;
     if (a.guard !== undefined) { p.hand.splice(p.hand.indexOf(a.guard), 1); (s.ash ||= []).push(a.guard); stops = guardValue(p, a.guard); p.guard += stops; p.guarded = true; p.shield = a.guard; gains = raise(s, i); }
     p.nightfall = p.haste = false;
     refill(s, p);
@@ -793,7 +793,7 @@ export function apply(s, a) {
   return ev;
 }
 
-// A missed turn is over once the hex changes, and so is a pass in the campaign, whether a spell changed it or something else.
+// A missed turn is over once the hex changes, and so are a guard and a pass in the campaign, whether a spell changed it or something else.
 function reopen(s, was) {
   const sp = s.spell, look = x => [x.amt, x.heal, x.el, x.targets].join();
   if (s.phase === 'weave' && was && sp && look(sp) !== look(was)) for (const q of s.players) if (q.passed > 1) q.passed = 0;

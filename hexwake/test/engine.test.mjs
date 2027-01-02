@@ -201,6 +201,13 @@ test('a guard softens the blow, is not replaced, and lasts one round', () => {
   assert.equal(s.players[1].life, 25 - 9 + g); assert.equal(s.players[1].guard, 0);
 });
 
+test('a guard keeps you in the round: once the hex changes you may answer again, a plain pass does not', () => {
+  const at = guard => { const s = table(4, [1, 1, 1, 1]); s.players.forEach(p => { p.life = 40; }); hex(s, { el: 1, form: 0, last: 0, amt: 9, targets: [1] }); s.turn = 1; give(s, 1, card(2, 0), card(1, 1), card(1, 2)); give(s, 2, card(1, 1), card(1, 2)); E.apply(s, guard ? { type: 'pass', guard: card(2, 0) } : { type: 'pass' }); return s; };
+  const g = at(true), held = g.players[1].guard; assert.equal(g.players[1].passed, 3); assert.ok(!E.toAnswer(g).includes(1), 'not asked again about the same hex');
+  E.apply(g, E.legalActions(g).find(a => a.type === 'cast')); assert.ok(E.toAnswer(g).includes(1)); assert.equal(g.players[1].guard, held, 'the shield stays up'); assert.ok(!(g.turn = 1, E.canGuard(g)), 'but only one guard a round');
+  const p = at(false); assert.equal(p.players[1].passed, 1); E.apply(p, E.legalActions(p).find(a => a.type === 'cast')); assert.ok(!E.toAnswer(p).includes(1));
+});
+
 test('you can guard only against a hex that would hurt you', () => {
   const at = o => { const s = table(4, [1, 1, 1, 1]); hex(s, { el: 0, amt: 9, targets: [1], ...o }); s.turn = 1; give(s, 1, card(2, 0)); return s; };
   const may = s => E.canGuard(s) && E.isLegal(s, { type: 'pass', guard: card(2, 0) }) && E.legalActions(s).some(a => a.guard !== undefined);

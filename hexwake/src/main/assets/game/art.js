@@ -11,7 +11,7 @@ export const HUE = [
   ['#3a2450', '#6c4a8c', '#d9b8ec', '#150a22'],
 ];
 // The carved sigils all lie on one sheet, eight to a row: elements, forms, arcana, and the signs below. tools/art/sigils.mjs makes it.
-export const SIGN = Object.fromEntries(['all', 'spell', 'twin', 'arcana', 'relic', 'heal', 'guard', 'antiheal', 'trick', 'order', 'seal', 'gear', 'back', 'find', 'next', 'warded', 'exposed', 'soul', 'blank'].map((k, i) => [k, 49 + i]));
+export const SIGN = Object.fromEntries(['all', 'spell', 'twin', 'arcana', 'relic', 'heal', 'guard', 'antiheal', 'trick', 'order', 'seal', 'gear', 'back', 'find', 'next', 'warded', 'exposed', 'soul', 'blank', 'person', 'bot'].map((k, i) => [k, 49 + i]));
 export const sigil = (n, cls = '') => `<i class="sig ${cls}" style="background-position:${(n % 8 / 7 * 100).toFixed(2)}% ${((n / 8 | 0) / 8 * 100).toFixed(2)}%" aria-hidden="true"></i>`;
 export const elemIcon = e => sigil(e), formIcon = f => sigil(6 + f), arcIcon = k => sigil(17 + k), sign = (k, cls) => sigil(SIGN[k], cls);
 
@@ -28,7 +28,7 @@ export const logo = () => '<img class="logo" src="art/logo.webp" alt="" draggabl
 const kept = [];
 export function preload() {
   const names = new Set(CARDS.map(c => cardImage(c.id)));
-  for (const n of ['hex', 'race-x', 'frame', 'frame-arc', 'frame-s', 'frame-s-arc', 'panel', 'panel-red', 'sigils', 'sparks', 'plate', 'plate-on', 'slab', 'slab-gold', 'slab-violet', 'slab-blue', 'face', 'face-gold', 'ring', 'ring-iron']) names.add(`art/${n}.webp`);
+  for (const n of ['hex', 'race-x', 'frame', 'frame-arc', 'frame-relic', 'frame-s', 'frame-s-arc', 'frame-s-relic', 'panel', 'panel-red', 'sigils', 'sparks', 'plate', 'plate-on', 'slab', 'slab-gold', 'slab-violet', 'slab-blue', 'face', 'face-gold', 'ring', 'ring-iron']) names.add(`art/${n}.webp`);
   for (let i = 0; i < 6; i++) names.add(`art/race-${i}.webp`);
   for (let i = 0; i < 7; i++) names.add(`art/boss-${i}.webp`);
   for (const n of names) { const i = new Image(); i.src = n; kept.push(i); }

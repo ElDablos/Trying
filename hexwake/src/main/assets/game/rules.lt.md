@@ -94,12 +94,12 @@ Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir g
 
 1. Gali žaisti **vieną arkaną**. Tai galima kartą per raundą, ir gijos ji nenaudoja.
 2. Jei tavo rasės galia pabudusi, gali ją panaudoti. Tai galima kartą per žaidimą.
-3. Tada mesk **vieną burtą** arba **pasuok**. Pasavęs nebežaidi iki kito raundo, kad ir kas nutiktų kerams, todėl pirma pagalvok, ar tai ištversi. Žaidžiant dviese po paso kerai suveikia iš karto. Kampanijoje pasas galioja tik tol, kol kerai pasikeičia: jei po tavo paso juos pakeičia burtas, arkana ar galia, vėl gali atsakyti. Valdovas ir tarnai taip pat.
+3. Tada mesk **vieną burtą** arba **pasuok**. Pasavęs nebežaidi iki kito raundo, kad ir kas nutiktų kerams, todėl pirma pagalvok, ar tai ištversi. **Skydas** kitoks: jis kainuoja kortą, todėl jei kerai po to pasikeičia, gali vėl atsakyti. Žaidžiant dviese po paso ar skydo kerai suveikia iš karto. Kampanijoje pasas galioja tik tol, kol kerai pasikeičia: jei po tavo paso juos pakeičia burtas, arkana ar galia, vėl gali atsakyti. Valdovas ir tarnai taip pat.
 4. Pasipildyk ranką.
 
 Kai kortos netinka, padeda dar du dalykai:
 
-- **Skydas.** Kai kerai tau tuoj pakenks, pasuodamas gali atidėti kortą kaip skydą, net netinkamą. Pusė jos stiprumo, suapvalinus į viršų, šį raundą sumažina kerų tau daromą žalą, o stichija prideda savo poveikį. Dvynių burtas prideda abu. Arkana duoda skydą 2 ir nieko neprideda. Gintis gali kartą per raundą, tik ne nuo Dūrio, o korta yra auka: raundui pasibaigus ji sunaikinama, prie išmestų nepatenka, ir tik tada gauni naują.
+- **Skydas.** Kai kerai tau tuoj pakenks, pasuodamas gali atidėti kortą kaip skydą, net netinkamą. Pusė jos stiprumo, suapvalinus į viršų, šį raundą sumažina kerų tau daromą žalą, o stichija prideda savo poveikį. Dvynių burtas prideda abu. Arkana duoda skydą 2 ir nieko neprideda. Jei po to kas nors pakeičia kerus, grįžti į žaidimą ir gali atsakyti, o skydas lieka. Gintis gali kartą per raundą, tik ne nuo Dūrio, o korta yra auka: raundui pasibaigus ji sunaikinama, prie išmestų nepatenka, ir tik tada gauni naują.
 
 | Stichija | Skydas | Ką prideda |
 |---|---|---|
@@ -118,6 +118,7 @@ Kiekvienas žaidėjas turi savo vietą ir joje lieka. Užrašas po kiekvienu rod
 
 - **Metė**, auksinė: šis žaidėjas paskutinis pakeitė kerus. Jie suveiks, kai visi kiti pasuos.
 - **Pasas**: žaidėjas nebežaidžia iki kito raundo, o kampanijoje iki kerų pasikeitimo.
+- **Ginasi**: žaidėjas laiko skydą ir galės vėl atsakyti, kai kerai pasikeis.
 - **Įstrigo**: žaidėjas praleidžia šį ėjimą, bet galės atsakyti, kai kerai pasikeis.
 
 Rodyklės rodo į visus, į kuriuos taiko kerai, o taškuota auksinė linija eina nuo to, kas juos metė paskutinis. Maži veidai ant gijų rodo, kas kurią kortą žaidė. Paliesk giją ir pamatysi jos kortą. Palietęs tekstą po gijomis matysi viską, kas sužaista šį raundą. Meniu gali pasirinkti, kad botai po kiekvieno ėjimo lauktų tavo paspaudimo.

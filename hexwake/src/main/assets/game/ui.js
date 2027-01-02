@@ -328,7 +328,8 @@ function openSheet(html, actions = [[T('Close'), 'go']]) {
 }
 function showSheet(html, actions) {
   sheet.dataset.out = actions[0] && [T('Close'), T('Back to the game')].includes(actions[0][0]) ? 1 : '';   // may be closed by a tap outside
-  sheet.innerHTML = `<div class="box" role="dialog">${html}${actions.map((a, i) => `<button class="btn ${a[1] || ''}" data-sheet="${i}">${a[0]}</button>`).join('')}</div>`;
+  sheet.innerHTML = `<div class="box" role="dialog">${sheet.dataset.out ? `<button class="shut" data-sheet="0" aria-label="${T('Close')}">✕</button>` : ''}<div class="in">${html}</div><div class="doors">${actions.map((a, i) => `<button class="btn ${a[1] || ''}" data-sheet="${i}">${a[0]}</button>`).join('')}</div></div>`;   // only the text scrolls: the way out is always in sight
+  const title = sheet.querySelector('.in>:is(h2,.who):first-child'); if (title && sheet.dataset.out) title.parentNode.before(title);   // the title stays beside the cross
   sheet.hidden = false;
   return new Promise(r => { sheetDone = i => { sheet.hidden = true; sheetDone = null; r(i); }; });
 }
@@ -829,9 +830,8 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
+  '<b>Close any window at once.</b> The log and every other long window now have a cross at the top, and the buttons stay at the bottom while you scroll.',
   '<b>Darkness falls on full games.</b> After every 5 rounds all harm hits harder, and everyone loses life each round. The more players, the more it takes.',
-  '<b>You see it coming.</b> A black sun at the top of the table warns you a round ahead. Tap it to read what changes.',
-  '<b>Short games and the campaign stay as they were.</b>',
 ];
 const ICON = {
   back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),

@@ -8,7 +8,7 @@ button, input { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--honey); outline-offset: -3px; }
 #app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--ink); }
-#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#view { position: absolute; left: 0; top: 0; pointer-events: none; } #cv { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 
 header { position: absolute; inset: 0 0 auto; padding: calc(8px + var(--notch)) 10px 0; pointer-events: none; }
 header button { pointer-events: auto; }
@@ -119,3 +119,4 @@ img, canvas { image-rendering: pixelated; }
 .act, .card, #who, #coins, .need, .x { background-image: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 45%); } .night .act, .night #who, .night #coins, .night .need { background-image: linear-gradient(rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 45%); } .night #sheet .card { background-image: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 45%); }
 .bar, .bar i { border-radius: 99px !important; } .bar { overflow: hidden; } .steps i { border-radius: 99px; } .soft img, .line .pr img, .line div + img, .pr img { width: 20px; height: 20px; object-fit: contain; } .line .pr { display: inline-flex; align-items: center; gap: 4px; }
 img { object-fit: contain; } .soon, .chip, .badge { border-radius: 8px; } b, .btn, h2 { letter-spacing: .1px; }
+.need:not(.x) img { filter: drop-shadow(0 1px 0 rgba(74, 49, 88, .45)); }

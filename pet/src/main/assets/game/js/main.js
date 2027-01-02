@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s), NATIVE = globalThis.Android || null;
 const { V } = WORLD, { A } = ACTOR;
 const G = { S: null, room: 'living', tool: null, game: null, gameId: '', cine: null, judge: null, ball: null, bubbles: [], feather: null, ptr: null, t: 0, dirty: false, eatIcon: null, held: null, last: 0, sheet: null, bub: 0, shakeT: 0, dead: false };
 globalThis.G = G;   // the drawing code looks here for the pet and the settings
-const cv = HD.up($('#cv')), cx = cv.getContext('2d');
+const cv = HD.up($('#cv')), show = HD.show(cv, $('#view')), cx = cv.getContext('2d');
 
 // ---- saving ----
 const KEY = 'blipkin-save';
@@ -22,7 +22,7 @@ const fx = (k, a) => SND.fx(k, a);
 // ---- layout: whole device pixels per art pixel, so everything stays crisp ----
 function resize() {
   const r = $('#app').getBoundingClientRect(), dpr = devicePixelRatio || 1, W = Math.round(r.width * dpr), H = Math.round(r.height * dpr); if (!W || !H) return;
-  G.scale = Math.max(1, Math.round(W / 142)); const redo = HD.fit(G.scale), b = HD.block, w = Math.ceil(Math.ceil(W / b) * b / G.scale), h = Math.ceil(Math.ceil(H / b) * b / G.scale); if (redo || cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const [rw, rh] = cv.real(); cv.style.width = rw * b / dpr + 'px'; cv.style.height = rh * b / dpr + 'px'; G.px = G.scale / dpr;
+  G.scale = Math.max(1, Math.round(W / 142)); const w = Math.ceil(W / G.scale), h = Math.ceil(H / G.scale); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.style.width = w * G.scale / dpr + 'px'; cv.style.height = h * G.scale / dpr + 'px'; G.px = G.scale / dpr;
   const foot = $('#foot'), hud = $('#hud'); const bot = foot.hidden ? h - 8 : h - Math.ceil(foot.offsetHeight / G.px) - 2, top = G.game ? 34 : Math.ceil((hud.hidden ? 40 : hud.offsetHeight + 4) / G.px); WORLD.layout(w, h, top, Math.max(top + 90, bot)); if (A.x > w) A.x = w / 2;
 }
 new ResizeObserver(() => G.game || resize()).observe($('#hud'));   // the needs bar changes the height of the header
@@ -353,7 +353,7 @@ function frame(ms) {
     if (G.judge) { if (G.t > G.judge.until) { if ((G.judge.brat || G.judge.naughty) && S.pet) { S.pet.wild += .3; if (G.judge.naughty) S.pet.disc = SIM.clamp(S.pet.disc - 1); } noJudge(); } else { const j = $('#judge'), right = A.x < V.W / 2 + 4; j.style.top = V.bottom * G.px - 132 + 'px'; j.style.right = right ? '10px' : 'auto'; j.style.left = right ? 'auto' : '10px'; } }   // keep clear of the pet
     if (S.trip && now() >= S.trip.until && !G.sheet) { SIM.advance(S, now(), onEvent); const l = SIM.endTrip(S); if (l) { UI.tripBack(l); A.x = V.W / 2; react('celebrate'); changed(); UI.tray(); } }
   }
-  if (G.dirty && G.t - (G.saveT || 0) > 1.5) { G.saveT = G.t; save(); }
+  show(); if (G.dirty && G.t - (G.saveT || 0) > 1.5) { G.saveT = G.t; save(); }
 }
 function drawCineSafe(dt) { if (!G.cine) G.cine = { k: 'title', t: 0 }; drawCine(dt); }
 

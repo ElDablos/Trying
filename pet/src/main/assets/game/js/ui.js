@@ -1,7 +1,7 @@
 // Panels, buttons and pop-ups.
 (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), ic = (id, c = '') => `<img src="${ART.url(id)}" alt="" draggable="false" class="${c}">`;
-  const near = c => { const b = c.bb || [0, 0, 80, 84], h = Math.max(54, b[3] - b[1] + 3, (b[2] - b[0] + 3) * 1.05), w = h / 1.05, o = HD.make(w, h); o.getContext('2d').drawImage(c, (b[0] + b[2]) / 2 - w / 2, b[3] + 1.5 - h, w, h, 0, 0, w, h); return o; },   // moves in close
+  const near = c => { const b = HD.bounds(c), h = Math.ceil(Math.max(54, b[3] + 3, (b[2] + 3) * 1.05)), w = Math.ceil(h / 1.05), o = HD.make(w, h, 1); o.getContext('2d').drawImage(c, Math.round(b[0] + b[2] / 2 - w / 2), b[1] + b[3] + 1 - h, w, h, 0, 0, w, h); return o; },   // moves in close
     pic = (sp, g, pose = {}, sil) => `<img src="${near(ART.portrait(sp, g, { wag: 1, ...pose }, sil)).toDataURL()}" alt="" draggable="false">`, price = n => `<span class="pr">${ic('coin')}${n}</span>`;
   const sheet = $('#sheet'), veil = $('#veil'), S = () => G.S, P = () => G.S.pet, days = ms => Math.floor(ms / SIM.DAY), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const dur = ms => { const m = Math.max(1, Math.ceil(ms / SIM.MIN)); return m < 60 ? m + ' min' : m < 1440 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : plural(Math.floor(m / 1440), 'day'); };

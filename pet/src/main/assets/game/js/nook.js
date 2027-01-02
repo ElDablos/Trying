@@ -24,7 +24,7 @@
   function empty(x, S) { x.drawImage(flat(S.use.quilt), 6, WORLD.bedY() - 32 - OY); foot(x, S); }
   const pillow = () => cx.drawImage(pb('pillow', 40, 20, B => { B.e(19, 10, 17, 7.4, C.white, { n: 2.8 }); B.l(8, 13, 16, 15, .6, C.white[2]); }), 19, base() - 9);
   // Half of how wide the body is just under the chin.
-  const wide = r => { let m = 0; for (const y of [r.mouthY + 2, r.mouthY + 6]) m = Math.max(m, HD.span(r.cv.cv, Math.min(ART.H - 1, y)) / 2); return Math.max(8, Math.min(20, Math.round(m))); };
+  const wide = r => { let m = 0; for (const y of [r.mouthY + 2, r.mouthY + 6]) m = Math.max(m, HD.span(r.cv.canvas(), Math.min(ART.H - 1, y)) / 2); return Math.max(8, Math.min(20, Math.round(m))); };
   let gauge = {};
   function abed(pose, out, b) {
     const p = P(), key = p.species + p.stage + p.g.id; if (gauge.k !== key) { const r = ART.pet(p.species, p.g, { stage: p.stage, arms: 'down' }); gauge = { k: key, w: wide(r), n: Math.round(r.mouthY + (small() ? 5 : 4) - r.top), len: Math.min(ART.GROUND - r.top, 78), top: r.top }; }

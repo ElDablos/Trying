@@ -1,6 +1,6 @@
 # Blipkin
 
-A free virtual pet for Android in fine pixel art drawn entirely in code. It hatches in your phone, lives in real time, learns from how
+A free virtual pet for Android in chunky pixel art drawn entirely in code. It hatches in your phone, lives in real time, learns from how
 you treat it, grows into one of 18 forms and has babies that take after both parents.
 
 No ads, no purchases, no accounts. It goes online only when you press **Check for updates** in Settings, and only to fetch new game files.

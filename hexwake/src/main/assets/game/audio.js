@@ -21,7 +21,12 @@ function wake() {
   if (ac.state === 'suspended' && !away) ac.resume().catch(() => {});
   return true;
 }
-const read = async (name, rate) => new OfflineAudioContext(1, 1, rate).decodeAudioData(await (await fetch(`sound/${name}.ogg`)).arrayBuffer());
+// One file is unpacked at a time, and by one decoder for each rate: several at once take a lot of memory just when a game starts.
+const decoders = {}; let line = Promise.resolve();
+const read = (name, rate, wanted = () => true) => {
+  const job = line.then(async () => { if (!wanted()) throw 0; return (decoders[rate] ??= new OfflineAudioContext(1, 1, rate)).decodeAudioData(await (await fetch(`sound/${name}.ogg`)).arrayBuffer()); });
+  line = job.catch(() => {}); return job;
+};
 const ramp = (g, to, s) => { const t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + s); };
 
 export function setup(musicLevel, soundOn) {
@@ -32,7 +37,7 @@ export function setup(musicLevel, soundOn) {
   if (first) for (const n of EFFECTS) if (!ready.has(n)) ready.set(n, read(n, 48000).then(b => ready.set(n, b), () => ready.delete(n)));
   if (!level) stop(.3); else scene(want);
 }
-function stop(s) { const p = playing; playing = null; if (!p) return; const g = p.gain.gain; g.cancelScheduledValues(0); ramp(g, 0, s); p.nodes.forEach(n => n.stop(ac.currentTime + s + .05)); }
+function stop(s) { const p = playing; playing = null; if (!p) return; const g = p.gain.gain; g.cancelScheduledValues(0); ramp(g, 0, s); for (const n of p.nodes) { n.onended = () => { n.disconnect(); n.buffer = null; }; n.stop(ac.currentTime + s + .05); } }
 
 // Which music belongs here: one of TUNES, or quiet.
 export function scene(name) {
@@ -41,20 +46,31 @@ export function scene(name) {
   stop(1.4);
   if (name === 'quiet' || !wake()) return;
   const me = playing = { name, nodes: [], gain: ac.createGain() }; me.gain.gain.value = 0; me.gain.connect(music);
-  Promise.all([FILE[name] || name, LAYER[name]].filter(Boolean).map(n => read(n, 32000))).then(all => {
+  const quiet = Math.max(0, hold - ac.currentTime - 2.5) * 1000;   // under an overture there is time: let the table appear first
+  setTimeout(() => read(FILE[name] || name, 32000, () => playing === me).then(buffer => {
     if (playing !== me) return;
-    const t = Math.max(ac.currentTime + .06, hold);   // an overture is let out first
-    for (const [k, buffer] of all.entries()) {
-      const src = ac.createBufferSource(), g = ac.createGain();
-      Object.assign(src, { buffer, loop: true, loopStart: LEAD, loopEnd: LEAD + LOOP[name] });
-      if (k) { me.threat = g.gain; g.gain.value = threat; }
-      src.connect(g).connect(me.gain); src.start(t, LEAD); me.nodes.push(src);
-    }
-    const g = me.gain.gain; g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + (name.startsWith('boss') ? .4 : 2));
-  }, () => { if (playing === me) playing = null; });
+    me.start = Math.max(ac.currentTime + .06, hold);   // an overture is let out first
+    lay(me, buffer, me.start, LEAD);
+    const g = me.gain.gain; g.setValueAtTime(0, me.start); g.linearRampToValueAtTime(1, me.start + (name.startsWith('boss') ? .4 : 2));
+    if (threat) deepen();
+  }, () => { if (playing === me) playing = null; }), quiet);
+}
+function lay(me, buffer, at, from, to = me.gain) {
+  const src = ac.createBufferSource(); Object.assign(src, { buffer, loop: true, loopStart: LEAD, loopEnd: LEAD + LOOP[me.name] });
+  src.connect(to); src.start(at, from); me.nodes.push(src);
+}
+// The drums and strings are only unpacked once somebody is in danger, and join the piece at the very bar it has reached.
+function deepen() {
+  const me = playing, name = me && LAYER[me.name]; if (!name || me.start === undefined || me.threat || me.asked) return;
+  me.asked = true;
+  read(name, 32000, () => playing === me).then(buffer => {
+    if (playing !== me) return;
+    const g = ac.createGain(), at = Math.max(ac.currentTime + .1, me.start); g.gain.value = 0; g.connect(me.gain);
+    lay(me, buffer, at, LEAD + (at - me.start) % LOOP[me.name], g); me.threat = g.gain; ramp(g.gain, threat * 1.25, 2.5);
+  }, () => { me.asked = false; });
 }
 // 0 calm .. 1 deadly: brings in the drums and strings that lie over the table music.
-export function danger(x) { if (Math.abs(x - threat) < .01) return; threat = x; if (playing?.threat) ramp(playing.threat, x * 1.25, 2.5); }
+export function danger(x) { if (Math.abs(x - threat) < .01) return; threat = x; if (playing?.threat) ramp(playing.threat, x * 1.25, 2.5); else if (x) deepen(); }
 function dip(s) { const g = duck.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.4, t + .05); g.setValueAtTime(.4, t + s * .5); g.linearRampToValueAtTime(1, t + s); }
 
 const BIG = { hit: 1.8, power: 2, toll: 2.4, event: 2.4, fall: 2.6, heal: 1.6, storm: 2 };

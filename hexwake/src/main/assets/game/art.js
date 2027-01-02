@@ -19,7 +19,7 @@ export const elemIcon = e => sigil(e), formIcon = f => sigil(6 + f), arcIcon = k
 export const ARC_HUE = { heal: '#1d9e5c', guard: '#2b6fd0', antiheal: '#c81e50', trick: '#7d3fd0' };
 
 // Paintings live in art/*.webp. tools/art/render.mjs makes them.
-export const cardImage = id => { const c = CARDS[id]; return `art/${c.twin !== undefined ? 'twin-' + c.twin : isSpell(id) ? ELEMENTS[c.el].id + '-' + FORMS[c.form].id : 'arc-' + c.arcana}${id < 96 && id % 2 ? '-b' : ''}.webp`; };   // the second copy has its own picture
+export const cardImage = (id, small) => { const c = CARDS[id]; return `art/${small ? 's-' : ''}${c.twin !== undefined ? 'twin-' + c.twin : isSpell(id) ? ELEMENTS[c.el].id + '-' + FORMS[c.form].id : 'arc-' + c.arcana}${id < 96 && id % 2 ? '-b' : ''}.webp`; };   // the second copy has its own picture; the small ones are for the hand and for lists (tools/art/small.py)
 // A race of -1 is one still to be drawn at random.
 export const portrait = race => typeof race === 'string' ? `<img class="face" src="art/${race}.webp" alt="" draggable="false" decoding="sync">` : `<img class="face" src="art/race-${race < 0 ? 'x' : race}.webp" alt="" draggable="false" decoding="sync">`;
 export const logo = () => '<img class="logo" src="art/logo.webp" alt="" draggable="false">';
@@ -27,8 +27,8 @@ export const logo = () => '<img class="logo" src="art/logo.webp" alt="" draggabl
 // Load everything once so cards never pop in half painted.
 const kept = [];
 export function preload() {
-  const names = new Set(CARDS.map(c => cardImage(c.id)));
-  for (const n of ['hex', 'race-x', 'frame', 'frame-arc', 'frame-relic', 'frame-s', 'frame-s-arc', 'frame-s-relic', 'panel', 'panel-red', 'sigils', 'sparks', 'plate', 'plate-on', 'slab', 'slab-gold', 'slab-violet', 'slab-blue', 'face', 'face-gold', 'ring', 'ring-iron']) names.add(`art/${n}.webp`);
+  const names = new Set(CARDS.map(c => cardImage(c.id, true)));
+  for (const n of ['hex', 'race-x', 'frame', 'frame-arc', 'frame-relic', 'frame-s', 'frame-s-arc', 'frame-s-relic', 'panel', 'panel-red', 'sigils', 'rune', 'plate', 'plate-on', 'slab', 'slab-gold', 'slab-violet', 'slab-blue', 'face', 'face-gold', 'ring', 'ring-iron']) names.add(`art/${n}.webp`);
   for (let i = 0; i < 6; i++) names.add(`art/race-${i}.webp`);
   for (let i = 0; i < 7; i++) names.add(`art/boss-${i}.webp`);
   for (const n of names) { const i = new Image(); i.src = n; kept.push(i); }

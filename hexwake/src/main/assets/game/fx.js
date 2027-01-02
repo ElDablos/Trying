@@ -1,23 +1,24 @@
 // Everything that flies, burns and bursts over the table. One canvas lies over the page and runs only while something is happening.
-// art/sparks.webp holds a row for each element and one for healing (see tools/art/sparks.mjs); the last row is white and takes any colour.
+// art/sparks-0.webp to sparks-7.webp hold a row for each element and one for healing (see tools/art/sparks.mjs); the last row is white and takes any colour.
 const BURST = 0, PUFF = 1, MOTE = 2, RING = 3, COMET = 4, PILLAR = 5, HEAL = 6, WHITE = 7;
 const RUNES = 0, CLAWS = 1, DOME = 2, SKULL = 3, CRACK = 4, FLARE = 5;
 const LINE = [['#ff5a14', '#ffe9a8'], ['#2f9bff', '#e4f8ff'], ['#86c21e', '#f2ffb4'], ['#4fe0d6', '#f4ffff'], ['#ffb52e', '#fffbe0'], ['#a23cff', '#f4dcff'], ['#28e07e', '#eafff0']];
 const SOLID = new Set(['1,2', '2,2', '3,2', '5,2', '6,2', '2,1', '5,1', '2,4', '2,5']);   // matter, not light
-let Z = 384;   // one picture on the sheet
+const Z = 384;   // one picture on the sheet
 const TAU = Math.PI * 2, { sin, cos, min, max, random, PI } = Math;
 const ease = t => 1 - (1 - t) ** 3, mix = (a, b, t) => a + (b - a) * t, fade = (t, a = .15, b = .6) => min(1, t / a) * min(1, (1 - t) / (1 - b));
 
-let cv = null, c = null, sheet = null, marks = null, list = [], on = false, now = 0, lag = 0, hold = 0, prev = 0;
+let cv = null, c = null, sheet = [], marks = null, list = [], on = false, now = 0, lag = 0, hold = 0, prev = 0;
 const still = () => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function preload() {
-  sheet = new Image(); sheet.onload = () => { Z = sheet.naturalWidth / 6; tints.clear(); stands.clear(); }; sheet.src = 'art/sparks.webp'; marks = new Image(); marks.src = 'art/sigils.webp';
+  // One strip for each row, so the phone only unpacks the elements that are in play.
+  sheet = Array.from({ length: 8 }, (_, k) => Object.assign(new Image(), { src: `art/sparks-${k}.webp` })); marks = new Image(); marks.src = 'art/sigils.webp';
 }
 function wake() {
-  if (!sheet) preload();
+  if (!sheet.length) preload();
   if (!cv) { cv = document.createElement('canvas'); cv.id = 'fx'; cv.setAttribute('aria-hidden', 'true'); c = cv.getContext('2d'); }
   if (!cv.isConnected) document.body.append(cv);
-  const D = min(devicePixelRatio || 1, 2.5), w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
+  const D = min(devicePixelRatio || 1, document.body.classList.contains('lite') ? 1.5 : 2.5), w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingQuality = 'high';
   if (!on) { on = true; hold = 0; prev = performance.now(); requestAnimationFrame(frame); }
@@ -40,26 +41,27 @@ const add = (wait, dur, draw, end, top) => { list.push({ wait, dur, draw, end, t
 export function clear() { list = []; }
 export const freeze = ms => { hold = max(hold, ms); };
 
+const painted = row => sheet[row]?.naturalWidth;
 const tints = new Map(), stands = new Map();
 function standing(row) {   // a pillar whose foot melts into the floor
   if (stands.has(row)) return stands.get(row);
   const t = document.createElement('canvas'); t.width = t.height = Z; const x = t.getContext('2d'), g = x.createLinearGradient(0, Z * .74, 0, Z);
-  x.drawImage(sheet, PILLAR * Z + 2, row * Z + 2, Z - 4, Z - 4, 0, 0, Z, Z); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, Z, Z);
-  if (sheet.naturalWidth) stands.set(row, t);
+  if (!painted(row)) return t; x.drawImage(sheet[row], PILLAR * Z + 2, 2, Z - 4, Z - 4, 0, 0, Z, Z); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, Z, Z);
+  stands.set(row, t);
   return t;
 }
 function tinted(col, colour) {   // the white shapes, in any colour
   const key = col + colour; if (tints.has(key)) return tints.get(key);
   const t = document.createElement('canvas'); t.width = t.height = Z; const x = t.getContext('2d');
-  x.drawImage(sheet, col * Z, WHITE * Z, Z, Z, 0, 0, Z, Z); x.globalCompositeOperation = 'source-atop'; x.fillStyle = colour; x.fillRect(0, 0, Z, Z);
-  if (sheet.complete && sheet.naturalWidth) tints.set(key, t);
+  if (!painted(WHITE)) return t; x.drawImage(sheet[WHITE], col * Z, 0, Z, Z, 0, 0, Z, Z); x.globalCompositeOperation = 'source-atop'; x.fillStyle = colour; x.fillRect(0, 0, Z, Z);
+  tints.set(key, t);
   return t;
 }
 function put(row, col, x, y, size, a = 1, rot = 0, sx = 1, sy = 1, colour = '') {
-  if (a <= .004 || size <= 0 || !sheet.naturalWidth) return;
+  if (a <= .004 || size <= 0 || !painted(colour ? WHITE : row)) return;
   c.globalCompositeOperation = SOLID.has(row + ',' + col) ? 'source-over' : 'lighter'; c.globalAlpha = min(1, a);
   c.translate(x, y); if (rot) c.rotate(rot); if (sx !== 1 || sy !== 1) c.scale(sx, sy);
-  if (colour) c.drawImage(tinted(col, colour), -size / 2, -size / 2, size, size); else c.drawImage(sheet, col * Z + 1, row * Z + 1, Z - 2, Z - 2, -size / 2, -size / 2, size, size);
+  if (colour) c.drawImage(tinted(col, colour), -size / 2, -size / 2, size, size); else c.drawImage(sheet[row], col * Z + 1, 1, Z - 2, Z - 2, -size / 2, -size / 2, size, size);
   if (sx !== 1 || sy !== 1) c.scale(1 / sx, 1 / sy); if (rot) c.rotate(-rot); c.translate(-x, -y);
 }
 

@@ -282,7 +282,7 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .home .logo{width:150px;height:150px;margin-bottom:-6px;filter:drop-shadow(0 0 22px #ff2a1a88)}@media(max-height:720px){.home .logo{width:92px;height:92px}.small .tile img{width:48px;height:48px}.small .tile::after{width:60px;height:60px;margin-left:-30px;top:-1px}.tiles.two .tile{min-height:104px}}
 /* ---- effects */
 #fx{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:16}
-.hex::before{content:"";position:absolute;inset:-9%;background:var(--g,#8d8678);opacity:.55;-webkit-mask:url(art/sparks.webp) 0 100%/600% 800%;mask:url(art/sparks.webp) 0 100%/600% 800%;animation:turn 46s linear infinite;pointer-events:none}.hex.idle::before{opacity:.22}@keyframes turn{to{transform:rotate(360deg)}}.hex .pic{animation:breathe 5s ease-in-out infinite}@keyframes breathe{50%{filter:brightness(1.28) saturate(1.15)}}
+.hex::before{content:"";position:absolute;inset:-9%;background:var(--g,#8d8678);opacity:.55;-webkit-mask:url(art/rune.webp) 0 0/100% 100%;mask:url(art/rune.webp) 0 0/100% 100%;animation:turn 46s linear infinite;pointer-events:none}.hex.idle::before{opacity:.22}@keyframes turn{to{transform:rotate(360deg)}}.hex .pic{animation:breathe 5s ease-in-out infinite}@keyframes breathe{50%{filter:brightness(1.28) saturate(1.15)}}
 @container(max-height:165px){.hex::before{display:none}}
 @media(prefers-reduced-motion:reduce){.hex::before,.hex .pic{animation:none}}
 @media(max-width:380px){.chip{border-width:6px 14px;padding:0 3px}.elems button>i:not(.sig){width:46px;height:46px}.feat,.vow{gap:9px}}
@@ -520,17 +520,17 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .meter,.winbar{border-radius:0!important}.meter>i,.winbar>i{border-radius:0!important}
 .dots i{border-radius:0;transform:rotate(45deg)}
 /* spears, lilies and chains */
-#beams .halo{stroke-width:17;opacity:.42;stroke-linecap:round;filter:blur(4px);stroke:#ff3a22;animation:halo 1.1s ease-in-out infinite alternate}#beams .boon .halo{stroke:#2fe08e}@keyframes halo{to{opacity:.12}}
+#beams .halo{stroke-width:17;opacity:.17;stroke-linecap:round;stroke:#ff3a22}#beams .halo+.halo{stroke-width:9;opacity:.3}#beams .boon .halo{stroke:#2fe08e}
 #beams .run{stroke:#fff6dc;stroke-width:1.7;stroke-dasharray:9 15;stroke-linecap:round;opacity:.9}
 /* two blades that turn the hex */
 .mid .turns{padding:0;border:0;background:none;min-height:0;top:calc(var(--full) - var(--peek) + var(--gap) + var(--u)*.02);gap:3px;color:#ffe9bd;text-shadow:0 1px 2px #000,0 0 5px #000;transition:transform .12s}.solo+.mid .turns{top:calc(var(--gap) + var(--u)*.02)}
 .mid .cw{left:-2px;right:auto;justify-items:end}.mid .ccw{right:-2px;left:auto;justify-items:start}.mid .turns small{justify-self:stretch;text-align:center;font-size:13px}.mid .turns .onto.onto{min-width:58px;justify-content:center}
 .blade{position:relative;display:block;height:calc(var(--u)*.84);aspect-ratio:106/196;max-width:100%}.blade img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 5px #000);animation:lure 1.5s ease-in-out infinite}.ccw .blade{transform:scaleX(-1)}
 .blade::before{content:"";position:absolute;left:38%;top:46%;width:calc(var(--u)*.78);height:calc(var(--u)*.78);margin:calc(var(--u)*-.39);border-radius:50%;background:radial-gradient(circle,#ff4a1e88,#c0120a33 45%,#0000 68%);animation:halo1 1.5s ease-in-out infinite}
-.blade::after{content:"";position:absolute;left:38%;top:46%;width:calc(var(--u)*.72);height:calc(var(--u)*.72);margin:calc(var(--u)*-.36);z-index:-1;background:#ff8a4a;opacity:.6;-webkit-mask:url(art/sparks.webp) 0 100%/600% 800%;mask:url(art/sparks.webp) 0 100%/600% 800%;animation:turn 9s linear infinite}
+.blade::after{content:"";position:absolute;left:38%;top:46%;width:calc(var(--u)*.72);height:calc(var(--u)*.72);margin:calc(var(--u)*-.36);z-index:-1;background:#ff8a4a;opacity:.6;-webkit-mask:url(art/rune.webp) 0 0/100% 100%;mask:url(art/rune.webp) 0 0/100% 100%;animation:turn 9s linear infinite}
 /* the faces it would strike stand outside the blade */
 .mid .turns:has(.onto){grid-template-columns:auto auto;align-items:center;gap:4px;width:auto}.mid .turns .onto.onto.onto{display:grid;min-width:0;gap:5px;order:0}.mid .ccw .onto.onto{order:2!important}.mid .turns .onto .face{width:26px;height:26px}.mid .cw .blade{order:1}.mid .turns:has(small) .blade{height:calc(var(--u)*.7)}
-@keyframes lure{50%{transform:translateY(-5px) rotate(3deg);filter:drop-shadow(0 3px 5px #000) brightness(1.3)}}@keyframes halo1{50%{opacity:.45}}
+@keyframes lure{50%{transform:translateY(-5px) rotate(3deg)}}@keyframes halo1{50%{opacity:.45}}
 .mid .turns:active{transform:scale(.92)}.mid .turns:active img{filter:brightness(1.6) drop-shadow(0 0 10px #ff6a2a)}
 /* whoever is thinking */
 .rivals .seat.turn{filter:drop-shadow(0 8px 14px #000)!important;animation:none!important}.rivals .seat.turn:not(.aimed,.aided){border-image-source:url(art/slab-gold.webp)}
@@ -538,7 +538,7 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .fire{position:absolute;inset:-9px;z-index:3;pointer-events:none;overflow:hidden;padding:6px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .fire::before{content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px;background:conic-gradient(#0000 0 4%,#7a1c05 12%,#ff7a1e 22%,#ffe9a8 27%,#0000 29% 54%,#7a1c05 62%,#ff7a1e 72%,#ffe9a8 77%,#0000 79%);animation:turn 1.9s linear infinite}
 .mind{position:absolute;left:50%;top:39%;width:66px;height:66px;margin:-33px 0 0 -33px;z-index:3;pointer-events:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#0b0910e0 34%,#0b091088 52%,#0000 70%);animation:mind 1.7s ease-in-out infinite}
-.mind>i{position:absolute;inset:-5px;background:#ffcf6b;-webkit-mask:url(art/sparks.webp) 0 100%/600% 800%;mask:url(art/sparks.webp) 0 100%/600% 800%;animation:turn 5s linear infinite}
+.mind>i{position:absolute;inset:-5px;background:#ffcf6b;-webkit-mask:url(art/rune.webp) 0 0/100% 100%;mask:url(art/rune.webp) 0 0/100% 100%;animation:turn 5s linear infinite}
 .mind svg{width:26px;height:26px;animation:glass 3.4s cubic-bezier(.7,0,.3,1) infinite}.mind .a{fill:#ffcf6b}.mind .b{fill:#1a1420;stroke:#ffe3a3;stroke-width:2.4}.mind .c{fill:#ff6a2a}
 @keyframes mind{50%{transform:scale(1.1)}}@keyframes glass{0%,70%{transform:none}100%{transform:rotate(180deg)}}
 @media(max-height:820px){.mind{width:54px;height:54px;margin:-27px 0 0 -27px}.mind svg{width:21px;height:21px}}
@@ -561,3 +561,6 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .bosses em{border-radius:0;border:0;padding-left:10px;padding-right:10px;background:linear-gradient(#c0212a,#4d060b);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)}
 .secret-card{border:12px solid transparent;border-image:url(art/slab-violet.webp) 56 fill/19px;border-radius:0;background:none}.secret-card img{border-radius:0}
 .fly.ward em{border-radius:0;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);padding-left:16px;padding-right:16px}
+
+/* lighter effects, for a phone that struggles */
+.lite .embers,.lite .gloom,.lite .blade::after,.lite .blade::before,.lite .mind>i{display:none}.lite .hex::before,.lite .aura,.lite .mind{animation:none}.lite .hex .pic{animation:none}

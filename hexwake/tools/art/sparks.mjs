@@ -94,6 +94,7 @@ const d = await pg.evaluate(([src, COLS, ROWS, Z]) => {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const o = document.createElement('canvas'); o.width = COLS * Z; o.height = ROWS * Z; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; cv.width = cv.height = Z * 2; gl.viewport(0, 0, Z * 2, Z * 2);
   for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) { gl.uniform2f(gl.getUniformLocation(P, 'res'), Z * 2, Z * 2); gl.uniform1f(gl.getUniformLocation(P, 'row'), r); gl.uniform1f(gl.getUniformLocation(P, 'col'), k); gl.uniform1f(gl.getUniformLocation(P, 'seed'), r * 3 + k + 2); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); c.drawImage(cv, k * Z + 2, r * Z + 2, Z - 4, Z - 4); }
-  return o.toDataURL('image/webp', .86).split(',')[1];
+  const cut = (x, y, w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; q.getContext('2d').drawImage(o, -x, -y); return q.toDataURL('image/webp', .86).split(',')[1]; };
+  return [...Array.from({ length: ROWS }, (_, r) => ['sparks-' + r, cut(0, r * Z, COLS * Z, Z)]), ['rune', cut(0, (ROWS - 1) * Z, Z, Z)]];
 }, [frag, COLS, ROWS, Z]);
-writeFileSync(new URL('sparks.webp', out), Buffer.from(d, 'base64')); await b.close(); console.log('sparks', d.length * .75 | 0);
+for (const [name, x] of d) writeFileSync(new URL(name + '.webp', out), Buffer.from(x, 'base64')); await b.close(); console.log('sparks', d.length);

@@ -82,7 +82,7 @@ const kindOf = c => c.arcana === undefined ? c.el2 === undefined ? 'spell' : 'tw
 const FRAME = { spell: '', twin: '', arcana: '-arc', relic: '-relic' }, twinHue = c => c.el2 === undefined ? '' : `;--g2:${GEM[c.el2]}`;
 function cardHTML(id, playable) {   // the small card in your hand
   const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana], gem = spell ? GEM[c.el] : A.ARC_HUE[k.group];
-  return `<button class="card t-${kindOf(c)} ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''} ${born.includes(id) ? 'born' : ''}" data-card="${id}" style="--g:${gem}${twinHue(c)};background-image:url(art/frame-s${FRAME[kindOf(c)]}.webp),url(${A.cardImage(id)})" aria-label="${spell ? cardName(id) : k.name}">${spell
+  return `<button class="card t-${kindOf(c)} ${playable ? '' : 'off'} ${sel === id ? 'sel' : ''} ${born.includes(id) ? 'born' : ''}" data-card="${id}" style="--g:${gem}${twinHue(c)};background-image:url(art/frame-s${FRAME[kindOf(c)]}.webp),url(${A.cardImage(id, true)})" aria-label="${spell ? cardName(id) : k.name}">${spell
     ? `<span class="gem num">${E.powerOf(v.players[me], c)}</span><span class="gem el">${A.elemIcon(c.el, '#fff')}</span>${second(c)}<span class="ft">${E.FORMS[c.form].name}</span>`
     : `<span class="gem mark">${A.sign(kindOf(c))}</span><span class="gem el">${A.arcIcon(c.arcana, '#fff')}</span><span class="ft two">${k.name}</span>`}</button>`;
 }
@@ -101,7 +101,7 @@ function tagsHTML(p, i) {
   const t = [];
   if (!p.alive) t.push(v.ghosts ? T('Ghost') : T('Fallen'));
   if (E.awake(p) && i !== me) t.push(`<span class="wake">${T('Awake')}</span>`);
-  if (i === me && p.guard) t.push(p.guarded && (p.shield ?? -1) >= 0 ? `<span class="shielded"><img src="${A.cardImage(p.shield)}" alt="">${T('Guard {0}', p.guard)}</span>` : T('Guard {0}', p.guard));
+  if (i === me && p.guard) t.push(p.guarded && (p.shield ?? -1) >= 0 ? `<span class="shielded"><img src="${A.cardImage(p.shield, true)}" alt="">${T('Guard {0}', p.guard)}</span>` : T('Guard {0}', p.guard));
   if (i === me && p.seal >= 0) t.push(`<span class="seal">${E.CARDS[p.seal].name}</span>`);
   if (v.silence === i) t.push(E.ARCANA[E.SILENCE].name);
   if (v.toll === i) t.push(E.ARCANA[E.TOLL].name);
@@ -402,7 +402,7 @@ const aim = (x, y, X, Y) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate($
 const pieces = (name, from, to, w, h) => { const n = Math.max(1, Math.round((to - from) / w)), g = (to - from) / n; return to - from < 3 ? '' : Array.from({ length: n }, (_, k) => `<image href="art/${name}.webp" x="${(from + k * g - .2).toFixed(1)}" y="${-h / 2}" width="${(g + .4).toFixed(1)}" height="${h}" preserveAspectRatio="none"/>`).join(''); };
 function spear(x, y, X, Y, heal) {
   const name = heal ? 'lily' : 'spear', L = Math.hypot(X - x, Y - y), q = Math.max(.54, Math.min(.68, L / 46)), neck = L - 42 * q;
-  return `<g class="arrow ${heal ? 'boon' : 'bane'}" transform="${aim(x, y, X, Y)}"><path class="halo" d="M0 0H${(L - 12).toFixed(1)}"/>${pieces(name + '-rod', 0, neck, 36 * q, 30 * q)}<path class="run" d="M2 0H${Math.max(3, neck).toFixed(1)}"/><image class="head" href="art/${name}-head.webp" x="${(L - 74 * q).toFixed(1)}" y="${-25 * q}" width="${78 * q}" height="${50 * q}"/></g>`;
+  return `<g class="arrow ${heal ? 'boon' : 'bane'}" transform="${aim(x, y, X, Y)}"><path class="halo" d="M0 0H${(L - 12).toFixed(1)}"/><path class="halo" d="M0 0H${(L - 12).toFixed(1)}"/>${pieces(name + '-rod', 0, neck, 36 * q, 30 * q)}<path class="run" d="M2 0H${Math.max(3, neck).toFixed(1)}"/><image class="head" href="art/${name}-head.webp" x="${(L - 74 * q).toFixed(1)}" y="${-25 * q}" width="${78 * q}" height="${50 * q}"/></g>`;
 }
 const chain = (x, y, X, Y) => `<g class="links" transform="${aim(x, y, X, Y)}">${pieces('link', 0, Math.hypot(X - x, Y - y), 20, 13)}</g>`;
 function beams() {
@@ -518,7 +518,7 @@ function describe(e) {   // one line for each event, used by the log and the res
 let plays = [];   // { by, card, line }; card is missing when it is nobody's business
 const cardSheet = (id, line, more = []) => openSheet(`${bigCard(id, E.isSpell(id) ? E.CARDS[id].power : 0)}${line ? `<p class="told">${line}</p>` : ''}`, [[T('Close'), 'go'], ...more]);
 function showPlays() {
-  openSheet(`<h2>${T('This round')}</h2><ul class="plays">${plays.map((x, k) => `<li ${x.card === undefined ? '' : `data-play="${k}"`}>${face(v.players[x.by])}<span>${x.line}</span>${x.card === undefined ? '' : `<img src="${A.cardImage(x.card)}" alt="">`}</li>`).join('')}</ul>`);
+  openSheet(`<h2>${T('This round')}</h2><ul class="plays">${plays.map((x, k) => `<li ${x.card === undefined ? '' : `data-play="${k}"`}>${face(v.players[x.by])}<span>${x.line}</span>${x.card === undefined ? '' : `<img src="${A.cardImage(x.card, true)}" alt="">`}</li>`).join('')}</ul>`);
 }
 
 // ---------- who did what, for the end of the game
@@ -1031,12 +1031,12 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
+  '<b>Steadier and lighter.</b> The table needs much less memory when a game starts. If Android ever stops the game, it now comes back by itself with your game saved. Settings also has Lighter effects for slower phones.',
   '<b>Your own rules.</b> Choose Custom when you start a game and set everything on sliders: life, cards in hand, when the storm comes, how fast it gets harder and more. It works in rooms with friends too.',
   '<b>Who is thinking.</b> The box at the bottom is gone. Fire runs round the card of whoever is playing, and runes turn on it round an hourglass.',
   '<b>Turn the hex.</b> Two great blades stand beside it: one turns every target clockwise, the other counterclockwise. The hex spins with them, and fire carries the targets to their new seats.',
   '<b>Forged arrows.</b> Harm flies as a thorned spear, healing as a green leaf, and a golden chain leads to whoever cast last. Labels, switches and frames match them.',
   '<b>Your life card moves with your hand.</b> While others play it slides down onto your cards, so no room is wasted, and it rises again when it is your turn.',
-  '<b>When it is aimed at you.</b> All the text now stands over the buttons, so nothing covers the arrow. Your row pulses, and the number stays bright even after you have passed.',
 ];
 const ICON = {
   cross: '<svg class="cross" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4L30 18L44 44L18 30Z"/><path d="M44 4L30 30L4 44L18 18Z"/><circle cx="24" cy="24" r="3"/></svg>',
@@ -1058,14 +1058,16 @@ const head = (title, note = '', to = 'home') => `<div class="bar"><button class=
 const toggle = (on, name, text, attr) => `<button class="row" role="switch" aria-checked="${on}" ${attr}><span><b>${name}</b><small>${text}</small></span><i class="switch"></i></button>`;
 const choice = (now, all, attr) => `<div class="choose">${all.map(([v, name, text]) => `<button ${attr(v)} aria-pressed="${v === now}"><b>${name}</b>${text ? `<small>${text}</small>` : ''}</button>`).join('')}</div>`;
 
-const settingsHTML = () => `<div class="settings"><h4>${T('Music')}</h4>${choice(musicLevel(), [[0, T('Off')], [1, T('Quiet')], [2, T('Full')]], v => `data-set="music" data-v="${v}"`)}${s ? '' : `<button class="row" data-do="tunes"><span><b>${T('Listen to the music')}</b><small>${T('{0} pieces, one for every boss', Sound.TUNES.length)}</small></span>${ICON.next}</button>`}${toggle(!!setup.sound, T('Sound and vibration'), setup.sound ? T('On') : T('Off'), 'data-set="sound"')}
+const liteRow = () => toggle(!!setup.lite, T('Lighter effects'), T('For a phone that gets hot or slow'), 'data-set="lite"');
+const dress = () => document.body.classList.toggle('lite', !!setup.lite);
+const settingsHTML = () => `<div class="settings"><h4>${T('Music')}</h4>${choice(musicLevel(), [[0, T('Off')], [1, T('Quiet')], [2, T('Full')]], v => `data-set="music" data-v="${v}"`)}${s ? '' : `<button class="row" data-do="tunes"><span><b>${T('Listen to the music')}</b><small>${T('{0} pieces, one for every boss', Sound.TUNES.length)}</small></span>${ICON.next}</button>`}${toggle(!!setup.sound, T('Sound and vibration'), setup.sound ? T('On') : T('Off'), 'data-set="sound"')}${liteRow()}
   <h4>${T('Bot speed')}</h4>${choice(pace(), [[0, T('Fast')], [1, T('Relaxed')], [2, T('Wait for my tap')]], v => `data-set="pace" data-v="${v}"`)}
   <h4>${T('Language')}</h4>${choice(lang, [['en', 'English'], ['lt', 'Lietuvių']], v => `data-set="lang" data-v="${v}"`)}</div>`;
 function change1(what, to) {
   if (what === 'lang') { if (to === lang) return; switchLang(); sheetDone?.(-1); if (screen === 'table') { say = ''; render(); menu(); } else { home(); settings(); } return; }
-  if (what === 'sound') { setup.music ??= musicLevel(); setup.sound = !setup.sound; } else if (what === 'music') setup.music = +to; else setup.pace = +to;
+  if (what === 'lite') { setup.lite = !setup.lite; dress(); } else if (what === 'sound') { setup.music ??= musicLevel(); setup.sound = !setup.sound; } else if (what === 'music') setup.music = +to; else setup.pace = +to;
   store.set('setup', setup); Sound.setup(musicLevel(), setup.sound); sfx('tap');
-  $('#sheet .settings').outerHTML = settingsHTML();
+  if ($('#sheet .stopped')) $('#sheet [data-set=lite]').outerHTML = liteRow(); else $('#sheet .settings').outerHTML = settingsHTML();
 }
 // Every piece of music, to listen to from the menu.
 const tuneName = (x, i) => i ? i < 4 ? [T('The Long Game'), T('The Cloister'), T('Nocturne')][i - 1] : E.BOSSES[i - 4].name : T('The Waltz of the Menu');
@@ -1264,7 +1266,7 @@ function shelfHTML() {
 }
 function smallCard(id) {
   const c = E.CARDS[id], spell = E.isSpell(id), k = spell ? null : E.ARCANA[c.arcana];
-  return `<span class="mini t-${kindOf(c)}" style="--g:${spell ? GEM[c.el] : A.ARC_HUE[k.group]}${twinHue(c)}"><img src="${A.cardImage(id)}" alt="" loading="lazy" decoding="async" draggable="false"><span class="gem el">${spell ? A.elemIcon(c.el, '#fff') : A.arcIcon(c.arcana, '#fff')}</span>${spell ? `${second(c)}<span class="pw2 num">${c.power}</span>` : `<span class="gem mark">${A.sign(kindOf(c))}</span>`}<span class="cap"><b>${c.name}</b><small>${spell ? A.formIcon(c.form) + E.FORMS[c.form].name : k.kind === 'seal' ? T('Seal') : T('Rite')}</small></span></span>`;
+  return `<span class="mini t-${kindOf(c)}" style="--g:${spell ? GEM[c.el] : A.ARC_HUE[k.group]}${twinHue(c)}"><img src="${A.cardImage(id, true)}" alt="" loading="lazy" decoding="async" draggable="false"><span class="gem el">${spell ? A.elemIcon(c.el, '#fff') : A.arcIcon(c.arcana, '#fff')}</span>${spell ? `${second(c)}<span class="pw2 num">${c.power}</span>` : `<span class="gem mark">${A.sign(kindOf(c))}</span>`}<span class="cap"><b>${c.name}</b><small>${spell ? A.formIcon(c.form) + E.FORMS[c.form].name : k.kind === 'seal' ? T('Seal') : T('Rite')}</small></span></span>`;
 }
 const countText = () => T('{0} cards', shown.length) + (shown.length < KINDS.length ? ` <button data-do="unfilter">${T('Clear')}</button>` : '');
 function cards() {
@@ -1593,9 +1595,24 @@ window.hexwakeBack = () => {
   back ? back.click() : home();
   return true;
 };
+// If something in the game itself goes wrong, the table is set again from the last saved move, so nobody is left looking at a stuck game.
+let mended = 0;
+function mend(e) {
+  store.set('fault', String(e?.stack || e).slice(0, 400));
+  if (net || lesson >= 0 || screen !== 'table' || Date.now() - mended < 5000) return;
+  mended = Date.now(); const g = store.get('game', null); sheetDone?.(-1); if (g) resume(g); else home();
+}
+addEventListener('error', e => e.error && mend(e.error)); addEventListener('unhandledrejection', e => mend(e.reason));
+// The app says so when Android closed the game, and why. `away` means it happened out of sight, so the game just goes on.
+function stopped() {
+  const q = new URLSearchParams(location.search), why = q.get('stopped'), g = store.get('game', null), ok = g && g.s.v === 3; if (!why) return;
+  history.replaceState(null, '', `?v=${VERSION}`);   // say it only once
+  if (why === 'away') { if (ok && !Net.saved()) resume(g); return; }
+  openSheet(`<div class="stopped"><h2>${T('The game stopped')}</h2><p>${why === 'memory' ? T('The phone ran out of memory.') : why === 'frozen' ? T('The game stopped answering.') : T('A part of Android that draws the game failed.')} ${ok ? T('Your game is saved up to the last move.') : ''}</p>${liteRow()}<p class="soft">${T('If this happens again, send a picture of this window.')}<br>${esc(q.get('detail') || why)}</p></div>`, ok ? [[T('Continue your game'), 'go'], [T('Main menu')]] : [[T('Close'), 'go']]).then(i => { if (ok && i === 0) resume(g); });
+}
 document.documentElement.lang = lang;
 catchUp(); Sound.setup(musicLevel(), setup.sound); window.hexwakeHide = x => { Sound.hide(x); if (!x) Net.show(); };
 addEventListener('online', () => Net.show());
 if (Net.friends().length) { Net.wake(); setTimeout(Net.ping, 2500); }   // so that friends can reach you
-home();
+dress(); home(); stopped();
 A.preload(); FX.preload();

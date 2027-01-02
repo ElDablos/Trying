@@ -114,16 +114,16 @@ Kai kortos netinka, padeda dar du dalykai:
 
 ### Kas ką padarė
 
-Kiekvienas žaidėjas turi savo vietą ir joje lieka. Užrašas po kiekvienu rodo, kada jo eilė: **Dabar**, **Toliau**, tada 3, 4 ir 5. Į kitą vietą žaidėją gali perkelti tik korta. Juostelė ant portreto rodo, kaip greitai kerai suveiks:
+Kiekvienas žaidėjas turi savo vietą ir joje lieka. Varžovai laukia pasislėpę viršuje, o į priekį išeina tas, kurio eilė. Užrašas **Toliau** rodo, kas bus po jo. Paliesk žaidėją ir perskaitysi visą eilę bei viską apie jį. Į kitą vietą žaidėją gali perkelti tik korta. Juostelė ant portreto rodo, kaip greitai kerai suveiks:
 
 - **Metė**, auksinė: šis žaidėjas paskutinis pakeitė kerus. Jie suveiks, kai visi kiti pasuos.
 - **Pasas**: žaidėjas nebežaidžia iki kito raundo, o kampanijoje iki kerų pasikeitimo.
 - **Ginasi**: žaidėjas laiko skydą ir galės vėl atsakyti, kai kerai pasikeis.
 - **Įstrigo**: žaidėjas praleidžia šį ėjimą, bet galės atsakyti, kai kerai pasikeis.
 
-Rodyklės rodo į visus, į kuriuos taiko kerai, o taškuota auksinė linija eina nuo to, kas juos metė paskutinis. Maži veidai ant gijų rodo, kas kurią kortą žaidė. Paliesk giją ir pamatysi jos kortą. Palietęs tekstą po gijomis matysi viską, kas sužaista šį raundą. Meniu gali pasirinkti, kad botai po kiekvieno ėjimo lauktų tavo paspaudimo.
+Rodyklės rodo į visus, į kuriuos taiko kerai, o taškuota auksinė linija eina nuo to, kas juos metė paskutinis. Gijos kyla šalia kerų iki auksinės, kuri yra paskutinė. Paliesk giją ir pamatysi jos kortą bei kas ją žaidė. Palietęs tekstą po kerais matysi viską, kas sužaista šį raundą. Meniu gali pasirinkti, kad botai po kiekvieno ėjimo lauktų tavo paspaudimo.
 
-Skaičius ant kortelės prie portreto rodo, kiek kortų žaidėjas turi rankoje. Kai kortos atverstos, po vardu matai jų ženklus: paliesk žaidėją ir pamatysi pačias kortas. Palaikyk žaidėją pirštu ir perskaitysi apie jį, kol renkiesi taikinį.
+Maži ženklai rodo, kas galioja varžovui: **mėlynas apskritimas** yra apsauga nuo tos stichijos, **raudonas rombas** yra silpnybė jai, o **violetinis ženklas** ant krašto yra antspaudas. Skaičius ant kortelės rodo, kiek kortų žaidėjas turi rankoje. Kai kortos atverstos, paliesk žaidėją ir jas pamatysi. Palaikyk žaidėją pirštu ir perskaitysi apie jį, kol renkiesi taikinį.
 
 ### Eilės keitimas
 

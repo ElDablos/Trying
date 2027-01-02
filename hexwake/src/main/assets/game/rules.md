@@ -114,16 +114,16 @@ Two more things can help a hand that doesn't match:
 
 ### Who has done what
 
-Every player has a seat and stays in it. The label under each one says when they play: **Now**, **Next**, then 3, 4 and 5. Only a card can move a player to another seat. The band on a portrait tells you how close the hex is to landing:
+Every player has a seat and stays in it. Your rivals wait under the rail at the top, and the one whose turn it is steps forward. The label **Next** shows who follows. Tap a player to read the whole turn order and everything else about them. Only a card can move a player to another seat. The band on a portrait tells you how close the hex is to landing:
 
 - **Cast**, in gold: they made the last change to the hex. It lands when everyone else passes.
 - **Passed**: they are out until the next round, or in the campaign until the hex changes.
 - **Guards**: they hold up a shield, and may answer again once the hex changes.
 - **Stuck**: they miss this turn, but may answer again once the hex changes.
 
-Arrows point at everyone the hex is aimed at, and a dotted gold line comes from whoever cast it last. Small faces on the strands show who played each card. Tap a strand to see its card, or the text below the strands to see everything played this round. In the menu you can make the bots wait for your tap after every move.
+Arrows point at everyone the hex is aimed at, and a dotted gold line comes from whoever cast it last. The strands climb beside the hex up to the golden one, which is the last. Tap a strand to see its card and who played it, or the text under the hex to see everything played this round. In the menu you can make the bots wait for your tap after every move.
 
-The number on the little card beside a portrait is how many cards that player holds. When a hand lies face up, its cards show as small signs under the name: tap the player to look at them. Hold a player to read about them while you choose a target.
+Small signs tell what lies on a rival: a **blue circle** is a ward against that element, a **red diamond** is a weakness to it, and a **violet sign** on the edge is a seal. The number on the little card is how many cards that player holds. When a hand lies face up, tap the player to look at it. Hold a player to read about them while you choose a target.
 
 ### Changing the order
 

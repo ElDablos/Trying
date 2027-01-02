@@ -8,7 +8,7 @@ let Z = 384;   // one picture on the sheet
 const TAU = Math.PI * 2, { sin, cos, min, max, random, PI } = Math;
 const ease = t => 1 - (1 - t) ** 3, mix = (a, b, t) => a + (b - a) * t, fade = (t, a = .15, b = .6) => min(1, t / a) * min(1, (1 - t) / (1 - b));
 
-let cv = null, c = null, sheet = null, marks = null, list = [], on = false, now = 0;
+let cv = null, c = null, sheet = null, marks = null, list = [], on = false, now = 0, lag = 0, hold = 0, prev = 0;
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function preload() {
   sheet = new Image(); sheet.onload = () => { Z = sheet.naturalWidth / 6; tints.clear(); stands.clear(); }; sheet.src = 'art/sparks.webp'; marks = new Image(); marks.src = 'art/sigils.webp';
@@ -20,10 +20,11 @@ function wake() {
   const D = min(devicePixelRatio || 1, 2.5), w = Math.round(innerWidth * D), h = Math.round(innerHeight * D);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingQuality = 'high';
-  if (!on) { on = true; requestAnimationFrame(frame); }
+  if (!on) { on = true; hold = 0; prev = performance.now(); requestAnimationFrame(frame); }
 }
 function frame(t) {
-  now = t;
+  if (hold > 0) { const d = min(hold, max(0, t - prev)); lag += d; hold -= d; }   // a heavy blow stops time for a moment
+  prev = t; t -= lag; now = t;
   c.clearRect(0, 0, innerWidth, innerHeight);
   const live = list; list = [];   // an effect may start others while it is drawn
   for (const e of live) {
@@ -37,6 +38,7 @@ function frame(t) {
 }
 const add = (wait, dur, draw, end, top) => { list.push({ wait, dur, draw, end, top }); wake(); };
 export function clear() { list = []; }
+export const freeze = ms => { hold = max(hold, ms); };
 
 const tints = new Map(), stands = new Map();
 function standing(row) {   // a pillar whose foot melts into the floor
@@ -143,6 +145,61 @@ function stream(wait, a, b, row, dur, n = 16) {   // life, drawn out of one and 
   add(wait, dur, t => all.forEach(([at, d, s]) => { const k = (t - d) / .5; if (k <= 0 || k >= 1) return; const p = at(k * k), q = at(max(0, k * k - .05)); put(row, PUFF, q.x, q.y, s * 1.6, .5); put(row, row === HEAL ? PUFF : BURST, p.x, p.y, s * 1.5, 1); }));
 }
 
+// A light that runs once around the edge of a seat.
+export function trace(r, row, wait = 0, dur = 720) {
+  if (still()) return;
+  const P = 2 * (r.width + r.height), at = s => { s = (s % P + P) % P; return s < r.width ? [r.x + s, r.y] : s < r.width + r.height ? [r.right, r.y + s - r.width] : s < 2 * r.width + r.height ? [r.right - (s - r.width - r.height), r.bottom] : [r.x, r.bottom - (s - 2 * r.width - r.height)]; };
+  add(wait, dur, t => {
+    c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (const off of [0, P / 2]) for (let i = 0; i < 16; i++) {
+      const s = ease(t) * P * .75 + off - i * 7, a = at(s), b = at(s - 7), f = (1 - i / 16) * fade(t, .1, .55); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 11) continue;
+      for (const [w, col, al] of [[9, LINE[row][0], .3], [3, LINE[row][1], 1]]) { c.globalAlpha = al * f; c.strokeStyle = col; c.lineWidth = w * (1 - i / 20); c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }
+      if (!i) put(WHITE, FLARE, a[0], a[1], 64, f, 0, 1, 1, LINE[row][0]);
+    }
+  });
+}
+// What an element leaves behind on whoever it struck: flames, frost, dust, wind, light or smoke.
+function linger(wait, r, row) {
+  const n = max(5, min(12, Math.round(r.width / 26))), falls = row === 1 || row === 2, all = Array.from({ length: n }, (_, i) => ({ x: r.x + r.width * (i + .5) / n + (random() - .5) * 12, d: random() * .45, s: .7 + random() * .7, r: random() * TAU, h: 30 + random() * 46 }));
+  add(wait, 1700, t => { for (const m of all) { const k = (t - m.d) / .55; if (k <= 0 || k >= 1) continue; const y = falls ? r.y + 6 + (r.height + 10) * k * k : r.bottom - 6 - m.h * k, x = m.x + sin(k * 6 + m.r) * (row === 3 ? 22 : 5); put(row, PUFF, x, y, (row === 2 ? 30 : 42) * m.s * (1 - k * .45), fade(k, .2, .35) * .62, m.r + k * (row === 3 ? 5 : .8)); if (k > .3) put(row, MOTE, x + sin(m.r) * 9, y - 8 * k, 15 * m.s, (1 - k) * 1.2, m.r + k * 3); } });
+}
+// Shafts of light turn around the hex while it gathers itself.
+function rays(wait, x, y, row, size, dur) {
+  const all = Array.from({ length: 11 }, (_, i) => [i / 11 * TAU + random() * .4, .05 + random() * .1, .6 + random() * .6]);
+  add(wait, dur, t => {
+    const a = fade(t, .45, .7); c.translate(x, y); c.rotate(t * .7); c.globalCompositeOperation = 'lighter';
+    for (const [g, w, l] of all) { const L = size * l * (.5 + .7 * ease(t)), q = c.createLinearGradient(0, 0, cos(g) * L, sin(g) * L); q.addColorStop(0, LINE[row][1]); q.addColorStop(.25, LINE[row][0]); q.addColorStop(1, 'transparent'); c.globalAlpha = a * .085; c.fillStyle = q; for (let j = 1; j <= 5; j++) { const o = w * j / 4; c.beginPath(); c.moveTo(0, 0); c.lineTo(cos(g - o) * L, sin(g - o) * L); c.lineTo(cos(g + o) * L, sin(g + o) * L); c.fill(); } }   // soft at the sides
+  });
+}
+// Burning away: cloudy noise eats the picture from its lower edge, and the edge of the hole glows.
+const FR = 20, BW = 112, BH = 156;
+let ash = null;
+function ashes() {
+  if (ash) return ash;
+  const grid = (w, h) => { const a = Float32Array.from({ length: (w + 1) * (h + 1) }, random); return (x, y) => { const X = x * w, Y = y * h, i = min(w - 1, X | 0), j = min(h - 1, Y | 0), u = X - i, q = Y - j, e = u * u * (3 - 2 * u), f = q * q * (3 - 2 * q), at = (i, j) => a[j * (w + 1) + i]; return mix(mix(at(i, j), at(i + 1, j), e), mix(at(i, j + 1), at(i + 1, j + 1), e), f); }; };
+  const layers = [[3, 4, .5], [7, 10, .28], [15, 21, .15], [31, 43, .07]].map(([w, h, k]) => [grid(w, h), k]), N = new Float32Array(BW * BH);
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { const u = x / BW, q = y / BH; N[y * BW + x] = layers.reduce((s, [f, k]) => s + f(u, q) * k, 0) * .62 + (1 - q) * .3 + (1 - Math.abs(u - .5) * 2) * .08; }
+  const make = of => { const t = document.createElement('canvas'); t.width = BW * FR; t.height = BH; const x = t.getContext('2d'), d = x.createImageData(t.width, BH); for (let f = 0; f < FR; f++) { const cut = .1 + f / (FR - 1) * .86; for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const o = (j * t.width + f * BW + i) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = 255; d.data[o + 3] = 255 * of(N[j * BW + i] - cut, f); } } x.putImageData(d, 0, 0); return `url(${t.toDataURL()})`; };
+  const step = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return ash = { body: make((d, f) => f ? step(0, .018, d) : 1), edge: make((d, f) => f && f < FR - 1 ? step(0, .012, d) * (1 - step(.012, .06, d)) : 0) };
+}
+export function burn(el, row, dur, at) {
+  if (!el || still()) return;
+  const A = ashes(), veil = (e, pic) => { for (const p of ['mask', 'webkitMask']) { e.style[p + 'Image'] = pic; e.style[p + 'Size'] = `${FR * 100}% 100%`; e.style[p + 'Repeat'] = 'no-repeat'; } e.animate([{ maskPosition: '0% 0', webkitMaskPosition: '0% 0' }, { maskPosition: '100% 0', webkitMaskPosition: '100% 0' }], { duration: dur, easing: `steps(${FR - 1},end)`, fill: 'forwards' }); };
+  const host = el.parentElement, rim = document.createElement('div'), glow = document.createElement('div');
+  rim.style.cssText = `position:absolute;left:${el.offsetLeft}px;top:${el.offsetTop}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px;pointer-events:none;z-index:9;filter:drop-shadow(0 0 3px ${LINE[row][0]}) drop-shadow(0 0 9px ${LINE[row][0]})`; glow.style.cssText = `width:100%;height:100%;background:${LINE[row][1]}`;
+  rim.append(glow); host.append(rim); veil(el, A.body); veil(glow, A.edge); setTimeout(() => rim.remove(), dur);
+  const r = at || (b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }))(el.getBoundingClientRect());
+  const bits = Array.from({ length: 30 }, () => ({ x: (random() - .5) * r.w, d: random() * .5, s: .6 + random(), r: random() * TAU }));   // what it was made of is drawn into the middle
+  add(0, dur * 1.5, t => { for (const b of bits) { const k = (t - b.d) / .5; if (k <= 0 || k >= 1) continue; const y0 = r.h * (.5 - b.d * 1.5), q = k * k; put(row, k < .5 ? PUFF : MOTE, r.x + b.x * (1 - q) + sin(k * 7 + b.r) * 9, r.y + y0 * (1 - q), 24 * b.s * (1 - k * .5), fade(k, .15, .6), b.r + k * 4); } });
+}
+// The table itself takes the blow.
+export function punch(el, n) {
+  if (!el || still()) return;
+  const p = min(1, n / 34), k = 2.5 + 11 * p, steps = 7; if (n >= 18) freeze(50 + 70 * p);
+  el.animate([{ transform: 'none' }, ...Array.from({ length: steps }, (_, i) => { const d = (1 - i / steps) ** 1.5, g = i * 2.4 + random(); return { transform: `translate(${(cos(g) * k * d).toFixed(1)}px,${(sin(g * 1.3) * k * d).toFixed(1)}px) rotate(${(sin(g) * .55 * p * d).toFixed(2)}deg) scale(${(1 + .035 * p * d).toFixed(3)})` }; }), { transform: 'none' }], { duration: 300 + 260 * p, easing: 'linear' });
+}
+
 // ---------- the moments
 const mid = r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 const BOLT = 0, NOVA = 1, SHIFT = 2, SWELL = 3, INVERT = 4, BRAND = 5, CHAIN = 6, PIERCE = 7, LEECH = 8, JUDGE = 9, TRADE = 10;
@@ -166,11 +223,11 @@ export function land({ el, form, heal, amt }, hex, from, targets, { hit = () => 
     const { rect, n } = targets[i], p = mid(rect), wide = rect.width > innerWidth * .6, size = (wide ? 200 : 150) * big, x = wide ? rect.x + rect.width * .3 : p.x, good = n > 0, r = n > 0 ? HEAL : row;
     add(when, 1, () => {}, () => hit(i));
     if (!n) { dome(when, x, p.y, wide ? 190 : 150, '#9fd8ff'); add(when + 60, 420, t => put(row, RING, x, p.y, size * (.5 + ease(t)), (1 - t) * .7)); number(when + 60, x, p.y, '0', null); ends.push(when + 900); return; }
-    burst(when, x, p.y, r, size + extra); motes(when, x, p.y, r, 10 + min(22, Math.abs(n)), .75 + big * .3, big * .85); glare(when, r, min(.55, .14 + Math.abs(n) / 60));
+    burst(when, x, p.y, r, size + extra); motes(when, x, p.y, r, 10 + min(22, Math.abs(n)), .75 + big * .3, big * .85); glare(when, r, min(.42, .12 + Math.abs(n) / 70) / targets.length ** .8);   // many blows share one flash, so the screen never turns white
     if (good) pillar(when, x, rect.y + rect.height + 8, HEAL, wide ? 190 : 130, 190 * big, 1000); else { add(when, 700, t => put(WHITE, CRACK, x, p.y, size * 1.15, (1 - t) ** 2, i, 1, 1, LINE[r][1])); if (el === 2 || el === 0) pillar(when + 30, x, rect.y + rect.height + 8, r, (wide ? 210 : 140), 130 * big, 700); }
-    number(when + 70, x, p.y, (good ? '+' : '−') + Math.abs(n), good); ends.push(when + 1050);
+    linger(when + 140, rect, r); number(when + 70, x, p.y, (good ? '+' : '−') + Math.abs(n), good); ends.push(when + 1050);
   };
-  const charge = (when, dur, to = 1) => add(when, dur, t => { const k = ease(t); put(row, BURST, o.x, o.y, S * (.4 + .5 * k * to), .9 * min(1, t * 4), t * 5); put(row, RING, o.x, o.y, S * (1.9 - 1.3 * k), k * .8, -t * 3); put(WHITE, FLARE, o.x, o.y, S * k * 1.3, k, 0, 1, 1, LINE[row][1]); });
+  const charge = (when, dur, to = 1) => rays(when, o.x, o.y, row, S * (1 + .5 * to) * min(1.5, big), dur + 260) || add(when, dur, t => { const k = ease(t); put(row, BURST, o.x, o.y, S * (.4 + .5 * k * to), .9 * min(1, t * 4), t * 5); put(row, RING, o.x, o.y, S * (1.9 - 1.3 * k), k * .8, -t * 3); put(WHITE, FLARE, o.x, o.y, S * k * 1.3, k, 0, 1, 1, LINE[row][1]); });
   const at = i => { const r = targets[i].rect, p = mid(r); return r.width > innerWidth * .6 ? { x: r.x + r.width * .3, y: p.y } : p; }, every = f => targets.forEach((_, i) => f(i, at(i)));
   if (form === BOLT) { charge(0, 260, .7); every((i, p) => { const w = 240 + i * 130; lightning(w, o, p, row, 380, 1.1 * big); lightning(w + 60, o, p, row, 300, .7); strike(i, w + 70); }); }
   else if (form === NOVA) { charge(0, 380, 1.2); burst(360, o.x, o.y, row, S * 1.5); motes(360, o.x, o.y, row, 26, 2.1, 1.1); add(370, 760, t => { const k = ease(t); put(row, RING, o.x, o.y, innerHeight * 1.5 * k, (1 - t) ** 1.2); put(row, RING, o.x, o.y, innerHeight * 1.1 * k, (1 - t) * .7, 1); }); every((i, p) => { strike(i, 620); if (targets[i].n) pillar(600, p.x, targets[i].rect.y + targets[i].rect.height + 10, row, 170, 250 * big, 850); }); }

@@ -96,8 +96,8 @@ function tagsHTML(p, i) {
   const t = [];
   if (!p.alive) t.push(v.ghosts ? T('Ghost') : T('Fallen'));
   if (E.awake(p) && i !== me) t.push(`<span class="wake">${T('Awake')}</span>`);
-  if (p.guard) t.push(p.guarded && (p.shield ?? -1) >= 0 ? `<span class="shielded"><img src="${A.cardImage(p.shield)}" alt="">${i === me ? T('Guard {0}', p.guard) : p.guard}</span>` : i === me ? T('Guard {0}', p.guard) : `<span class="ic1" aria-label="${T('Guard {0}', p.guard)}">${A.sign('guard')}${p.guard}</span>`);
-  if (p.seal >= 0) t.push(i === me ? `<span class="seal">${E.CARDS[p.seal].name}</span>` : `<span class="ic1" aria-label="${T('Seal')}">${A.sign('seal')}</span>`);
+  if (i === me && p.guard) t.push(p.guarded && (p.shield ?? -1) >= 0 ? `<span class="shielded"><img src="${A.cardImage(p.shield)}" alt="">${T('Guard {0}', p.guard)}</span>` : T('Guard {0}', p.guard));
+  if (i === me && p.seal >= 0) t.push(`<span class="seal">${E.CARDS[p.seal].name}</span>`);
   if (v.silence === i) t.push(E.ARCANA[E.SILENCE].name);
   if (v.toll === i) t.push(E.ARCANA[E.TOLL].name);
   if (p.haste) t.push(E.ARCANA[E.QUICK].name);
@@ -143,16 +143,19 @@ const canSwap = () => sel !== null && E.isLegal(s, { type: 'swap', card: sel });
 
 // While hands lie open: how to see them.
 const openHands = () => canAct() && v.players.some((p, i) => i !== me && E.faceUp(v, i));
+// The text over the hex tells what just happened. What to do is told only in the first few games.
+const learning = () => lesson >= 0 || record().games < 5;
 function hint() {
   if (haunting()) return `<div>${T('<b>You are a ghost.</b> Tap a player to flip their omen, from warded to exposed or back.')}</div>`;
   if (v.phase === 'haunt') return `<div>${say || T('The ghosts are stirring.')}</div>`;
-  if (!v.spell) return `<div>${me === v.turn && canAct() ? T('<b>You open the round.</b> Any spell will do.') + (openHands() ? `<br><span class="sub">${T('Tap a rival to see their open hand.')}</span>` : '') : say}</div>`;
+  if (!v.spell) return `<div>${me === v.turn && canAct() ? T('<b>You open the round.</b> Any spell will do.') + (openHands() && learning() ? `<br><span class="sub">${T('Tap a rival to see their open hand.')}</span>` : '') : say}</div>`;
   const sp = v.spell, n = E.impact(v, sp, me);
   const on = T('Match <b>{0}</b> or <b>{1}</b> to rewrite it.', E.ELEMENTS[sp.el].name, E.FORMS[sp.form].name);
   if (!canAct()) return `<div>${say}</div>`;
   const left = E.finalStrand(s) - sp.strands;
   if (s.players[me].nightfall) return `<div>${T('<b>Nightfall.</b> Your next spell is final.')}</div>`;
   if (aiming) return `<div>${T('<b>Slipstream.</b> Tap the rival who takes your place.')}</div>`;
+  if (!learning()) return `<div>${say}${left === 1 ? ` <b>${T(' The next strand is final.')}</b>` : ''}</div>`;
   return `<div>${say ? say + '<br>' : ''}<span class="sub">${n < 0 ? T('This costs you {0} life. ', -n) : n > 0 ? T('This heals you {0}. ', n) : ''}${on}${left === 1 ? T(' The next strand is final.') : ''}${openHands() ? ' ' + T('Tap a rival to see their open hand.') : ''}</span></div>`;
 }
 function whyNot(id) {
@@ -241,25 +244,41 @@ function queue() {
 }
 function placeHTML(line, i) {
   const k = line.indexOf(i);
-  if (k < 0 || v.phase === 'over') return '';
-  return `<span class="place ${k ? k === 1 ? 'next' : '' : 'now'}">${v.phase === 'haunt' ? k + 1 : k === 0 ? T('Now') : k === 1 ? T('Next') : k + 1}</span>`;
+  if (v.landing || k !== 1 && (v.phase !== 'haunt' || k < 0)) return '';   // whoever is playing has stepped forward, and the rest of the order is a tap away
+  return `<span class="place ${k === 1 ? 'next' : ''}">${v.phase === 'haunt' ? k + 1 : T('Next')}</span>`;
 }
+// What lies on a rival, as small signs: a round blue one is a ward, a red one on its corner is a weakness, and a violet one is a seal.
+const marksHTML = p => p.alive ? `<span class="mk">${p.omen ? `<i class="${p.omen.kind}" aria-label="${p.omen.kind === 'warded' ? T('Warded') : T('Exposed')}: ${E.ELEMENTS[p.omen.el].name}">${A.elemIcon(p.omen.el, '#fff')}</i>` : ''}${p.seal >= 0 ? `<i class="sl" aria-label="${T('Seal')}">${A.sign('seal')}</i>` : ''}</span>` : '';
 // A portrait with a band: who wove last, who has passed, and who is only missing a turn.
 function faceHTML(p, i) {
   const last = v.spell && v.spell.last === i, k = !p.alive || !v.spell ? '' : last ? 'cast' : p.passed === 1 ? 'out' : p.passed ? 'was' : '';
-  return `<span class="pw ${k}">${face(p)}${k ? `<span class="band">${last ? T('Cast') : p.passed === 2 ? T('Stuck') : p.passed === 3 && p.guarded ? T('Guards') : T('Passed')}</span>` : ''}</span>`;
+  const g = i !== me && p.alive && p.guard ? `<i class="gd" aria-label="${T('Guard {0}', p.guard)}">${A.sign('guard')}${p.guard}</i>` : '';   // a rival's shield stands where the word would
+  const word = !k || g && (p.guarded || last) ? '' : last ? T('Cast') : p.passed === 2 ? T('Stuck') : p.passed === 3 && p.guarded ? T('Guards') : T('Passed');
+  return `<span class="pw ${k}">${face(p)}${word || g ? `<span class="band">${word}${g}</span>` : ''}</span>`;
 }
 const digits = n => n > 9999 ? ' d5' : n > 999 ? ' d4' : n > 99 ? ' d3' : '';   // healing has no limit, so the number may need to shrink
-// Who played a strand: their face sits on the corner of it.
-const by = c => `<img class="by ${c.by === me ? 'me' : ''}" src="art/${v.players[c.by].art || 'race-' + v.players[c.by].race}.webp" alt="">`;
 // Seats stand still. When a card makes players change places, they glide there.
+// Whoever's turn it is drops out from under the rail, and slips back when it is over. The hex makes room for them.
 function glide(was) {
-  if (!was.size || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  for (const el of document.querySelectorAll('.rivals .seat')) {
-    const dx = (was.get(el.dataset.seat) ?? 0) - el.getBoundingClientRect().x;
-    if (!was.has(el.dataset.seat) || Math.abs(dx) < 2) continue;
-    el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: fast ? 0 : pace() ? 900 : 450, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  if (!was.size || fast || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for (const el of document.querySelectorAll('.rivals .seat,.hex')) {
+    const hex = el.matches('.hex'), a = was.get(hex ? 'hex' : el.dataset.seat), b = restBox(el); if (!a) continue;
+    const dx = a.x - b.x, dy = a.y - b.y, k = a.width / b.width; if (Math.abs(dx) < 2 && Math.abs(dy) < 2 || !b.width) continue;
+    el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px)${hex ? ` scale(${k})` : ''}` }, { transformOrigin: '0 0', transform: 'none' }], { duration: hex ? 420 : Math.abs(dx) > 2 ? pace() ? 900 : 450 : dy < 0 ? 520 : 340, easing: !hex && dy < 0 && Math.abs(dx) < 2 ? 'cubic-bezier(.2,1.35,.4,1)' : 'cubic-bezier(.3,.7,.3,1)' });
   }
+}
+// Where a thing lies once it has come to rest, whatever is still moving it.
+function restBox(el) {
+  let x = 0, y = 0; for (let e = el; e; e = e.offsetParent) { x += e.offsetLeft + (e === el ? 0 : e.clientLeft); y += e.offsetTop + (e === el ? 0 : e.clientTop); }
+  return new DOMRect(x, y, el.offsetWidth, el.offsetHeight);
+}
+// Numbers do not jump, they run to where they are going.
+const rolled = new Map();
+function roll(el, key, to, ms = 700) {
+  const from = rolled.get(key); rolled.set(key, to);
+  if (!el || from === undefined || from === to || fast || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const t0 = performance.now(), my = epoch; el.classList.add(to > from ? 'up' : 'dn'); el.textContent = from;
+  (function step() { if (!el.isConnected || my !== epoch) return; const k = Math.min(1, (performance.now() - t0) / ms), n = Math.round(from + (to - from) * (1 - (1 - k) ** 3)); el.textContent = n; if (k < 1) { rolled.set(key, n); requestAnimationFrame(step); } else rolled.set(key, to); })();
 }
 
 // Darkness: how deep it is, or that it deepens next round. A tap tells the rest.
@@ -287,26 +306,29 @@ function render() {
   // Rivals sit where they sit at the table, clockwise from you. Only the labels move, unless a card moves the players.
   const at = v.ring.indexOf(me), line = queue();
   const order = [...v.ring.slice(at + 1), ...v.ring.slice(0, at)];
-  const was = new Map([...document.querySelectorAll('.rivals .seat')].map(el => [el.dataset.seat, el.getBoundingClientRect().x]));
+  const was = new Map([...document.querySelectorAll('.rivals .seat,.table .hex')].map(el => [el.dataset.seat ?? 'hex', el.getBoundingClientRect()]));
   if (!canAct()) aiming = false;
   const next = foresee(), picking = aiming || canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && !aiming && E.isLegal(s, act(sel, { target: me }));
   const sp = v.spell, shown = next || sp, p = v.players[me], storm = E.stormBonus(v);
   const down = resting() && p.alive, turned = down !== wasDown; wasDown = down;
   if (turned) turnedAt = performance.now();
   const moved = performance.now() - turnedAt < 420;   // the table may be drawn again before the cards have settled
+  const may = i => ((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !v.players[i].haunted)) && v.players[i].alive, out = i => order.length === 1 || v.phase === 'over' || v.turn === i && !v.landing || v.landing && sp?.targets.includes(i) || may(i);
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null, aimed = i => shown && shown.targets.includes(i) && v.players[i].alive ? shown.heal ? 'aided' : 'aimed' : '';
   scene(s?.boss ? s.boss.k : -1); app.classList.remove('front');
-  app.innerHTML = `<div class="table ${down ? 'waiting' : ''}">${E.darkness(v) ? `<div class="gloom" style="--d:${Math.min(3, E.darkness(v))}"></div>` : ''}${embers}
-    <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.toAnswer(v).length > 1 ? T(', lands in {0} passes', E.toAnswer(v).length) : T(', lands in 1 pass') : ''}<span class="evs">${darkHTML()}${v.event >= 0 || v.coming >= 0 ? `<button class="ev ${v.event >= 0 ? 'on' : ''}" data-do="event">${v.event >= 0 ? E.EVENTS[v.event].name : T('Next round: {0}', E.EVENTS[v.coming].name)}</button>` : ''}</span></span><button data-do="log">${T('Log')}</button></div>
-    <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${aimed(i)} ${((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life${digits(q.life)}">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
+  app.innerHTML = `<div class="table ${down ? 'waiting' : ''}${sel !== null && canAct() ? ' told' : ''}">${E.darkness(v) ? `<div class="gloom" style="--d:${Math.min(3, E.darkness(v))}"></div>` : ''}${embers}
+    <div class="top"><button class="round" data-do="menu" aria-label="${T('Menu')}">${ICON.gear}</button><span class="evs"><b>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}</b>${storm ? `<button class="ev storm" data-do="dark" aria-label="${T('Storm +{0}', storm)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1L4 14h6l-2 9 12-14h-7z"/></svg>+${storm}</button>` : ''}${darkHTML()}${v.event >= 0 || v.coming >= 0 ? `<button class="ev ${v.event >= 0 ? 'on' : ''}" data-do="event" aria-label="${v.event >= 0 ? E.EVENTS[v.event].name : T('Next: {0}', E.EVENTS[v.coming].name)}"><img src="art/event-${v.event >= 0 ? v.event : v.coming}.webp" alt=""><span>${v.event >= 0 ? E.EVENTS[v.event].name : T('Next: {0}', E.EVENTS[v.coming].name)}</span></button>` : ''}</span><button class="round" data-do="log" aria-label="${T('Log')}"><img src="art/menu-5.webp" alt=""></button></div>
+    <div class="rivals${order.length === 1 ? ' solo' : ''}">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${out(i) ? 'out' : ''} ${q.alive ? '' : 'dead'} ${aimed(i)} ${may(i) ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="tags">${tagsHTML(q, i)}</span><span class="num life${digits(q.life)}">${q.life}</span>${marksHTML(q)}<span class="nm">${esc(named(q.name))}</span>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
     <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${!shown.heal && E.surge(v) ? ` <b class="surge">+${E.surge(v)}</b>` : ''}${next ? T(', was {0}', sp.amt) : ''}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
       : `<div class="hex idle"><img class="rim" src="art/hex.webp" alt=""><div class="none" style="position:relative;color:var(--soft);max-width:60%">${T('No hex yet.')}<br>${esc(Nm(v.leader))} ${lang === 'lt' ? verb(v.leader, 'pradeda', 'pradedi') : verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
-    <div class="chain">${Array.from({ length: E.finalStrand(v) }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === E.finalStrand(v) - 1 ? T('Final') : ''}</div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}${by(c)}</div>`; const d = E.CARDS[c.card]; return `<button class="on" data-do="strand" data-k="${k}" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" aria-label="${esc(named(v.players[c.by].name))}: ${d.name}">${A.elemIcon(d.el, '#fff')}${d.el2 === undefined ? A.formIcon(d.form, '#fff') : A.elemIcon(d.el2, '#fff')}${by(c)}</button>`; }).join('')}</div>
+    <div class="chain">${Array.from({ length: E.finalStrand(v) }, (_, k) => { const c = v.chain[k]; if (!c) return `<div class="${k === E.finalStrand(v) - 1 ? 'end' : ''}"></div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}</div>`; const d = E.CARDS[c.card]; return `<button class="on" data-do="strand" data-k="${k}" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" aria-label="${esc(named(v.players[c.by].name))}: ${d.name}">${A.elemIcon(d.el, '#fff')}</button>`; }).join('')}</div>
     <div class="say" aria-live="polite" ${sel !== null ? 'data-do="zoom"' : plays.length ? 'data-do="plays"' : ''}>${sel !== null && canAct() ? preview() : hint()}</div>
-    <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${aimed(me)} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life${digits(p.life)}">${p.life}</span><span class="r"><b>${esc(named(p.name))}</b>${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && p.secret >= 0 && !p.told ? `<button class="gem ${E.secretBlocked(s) ? 'dim' : ''}" data-do="hidden" aria-label="${E.SECRETS[p.secret].name}"><img src="art/${E.SECRETS[p.secret].pic}.webp" alt=""></button>` : ''}${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
+    <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${aimed(me)} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life${digits(p.life)}">${p.life}</span><span class="r">${humans().length > 1 && !net ? `<b>${esc(named(p.name))}</b>` : ''}${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && p.secret >= 0 && !p.told ? `<button class="gem ${E.secretBlocked(s) ? 'dim' : ''}" data-do="hidden" aria-label="${E.SECRETS[p.secret].name}"><img src="art/${E.SECRETS[p.secret].pic}.webp" alt=""></button>` : ''}${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
     <div class="hand${p.hand.length > 5 ? ' many' : ''}${down ? ' down' : ''}${moved ? ' moved' : ''}">${p.hand.map(id => cardHTML(id, down || usable(id))).join('')}</div></div>
     <div class="acts">${actions()}</div><svg id="beams"></svg></div>`;
+  for (const i of v.ring) roll($(`[data-seat="${i}"] .life`), i, v.players[i].life);
+  if (!sp) rolled.delete('hex'); else if (next) rolled.set('hex', sp.amt); else roll($('.hex .core .num'), 'hex', sp.amt, 480);
   lastKey = key;
   if (turned && canAct()) yourTurn();
   Sound.scene(v.phase === 'over' ? 'quiet' : s.boss ? 'boss' + s.boss.k : Sound.TABLE[(lesson < 0 ? store.get('tune', 0) + ((v.round - 1) / 5 | 0) : 0) % 3]);   // another piece each game, and every fifth round
@@ -317,9 +339,9 @@ function render() {
 function beams() {
   const el = $('#beams'), sp = v && (foresee() || v.spell), hx = $('.hex');
   if (!el || !sp || !hx) return;
-  const o = el.getBoundingClientRect(), h = hx.getBoundingClientRect(), x = h.x + h.width / 2 - o.x, y = h.y + h.height / 2 - o.y;
+  const o = el.getBoundingClientRect(), h = restBox(hx), x = h.x + h.width / 2 - o.x, y = h.y + h.height / 2 - o.y;
   // An arrow to everyone the hex is aimed at, and a dotted line from whoever cast it last.
-  const hue = sp.heal ? '#46e59a' : '#ff4a30', box = i => $(`[data-seat="${i}"]`)?.getBoundingClientRect(), rx = h.width * .42, ry = h.height * .42;
+  const hue = sp.heal ? '#46e59a' : '#ff4a30', box = seatBox, rx = h.width * .42, ry = h.height * .42;
   const line = (i, out) => {
     const b = box(i); if (!b) return '';
     const mine = i === me, tx = mine ? x + (out ? -b.width * .3 : 0) : Math.min(Math.max(b.x + b.width / 2 - o.x + (out ? -b.width * .28 : 0), 14), o.width - 14), ty = mine ? b.y - o.y - 3 : b.bottom - o.y + (out ? 2 : 15);
@@ -366,6 +388,7 @@ function seatInfo(i) {
   const p = v.players[i], r = E.RACES[p.race], o = p.omen, notes = [];
   if (o) notes.push(A.elemIcon(o.el) + (o.kind === 'warded' ? T('<b>Warded against {0}:</b> a hex of that element does nothing to them, harm or healing.', E.ELEMENTS[o.el].name) : T('<b>Exposed to {0}:</b> a hex of that element does {1} more, harm or healing.', E.ELEMENTS[o.el].name, E.RULES.exposed)));
   if (p.seal >= 0) notes.push(A.sign('seal') + (i === me ? T('<b>Your seal, {0}:</b> {1}', E.CARDS[p.seal].name, E.ARCANA[E.sealOf(p)].text) : T('<b>A face-down seal</b> waits for the hex to land.')));
+  const line = queue(); if (line.length > 2 && v.phase !== 'over') notes.push(T('<b>Turn order:</b> {0}.', line.map(k => k === i ? `<b>${esc(nm(k))}</b>` : esc(nm(k))).join(', ')));
   if (p.alive && v.spell) {
     if (v.spell.last === i) notes.push(T('<b>Cast:</b> made the last change to the hex. It lands when everyone else passes.'));
     else if (p.passed) notes.push(p.passed === 1 ? T('<b>Passed:</b> out until the next round.') : p.passed === 3 ? p.guarded ? T('<b>Guards:</b> shielded, and may answer again once the hex changes.') : T('<b>Passed:</b> may answer again once the hex changes.') : T('<b>Stuck:</b> misses this turn, but may answer again once the hex changes.'));
@@ -603,13 +626,18 @@ async function shield(i, id) {
 }
 // The played card travels from its owner's seat to the hex.
 async function fly(from, id, note = '') {
-  const a = $(`[data-seat="${from}"]`)?.getBoundingClientRect(), b = $('.hex')?.getBoundingClientRect();
+  const a = seatBox(from), b = hexBox();
   if (fast || !a || !b || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const box = document.createElement('div');
   box.className = 'fly'; box.innerHTML = `<b class="whose">${esc(Nm(from))}${note && `<small>${note}</small>`}</b>` + bigCard(id, E.isSpell(id) ? E.powerOf(s.players[from], E.CARDS[id]) : 0);
   document.body.append(box); sfx('fly');
-  const at = (q, k, o) => ({ transform: `translate(${q.x + q.width / 2 - 85}px,${q.y + q.height / 2 - 118}px) scale(${k})`, opacity: o });
-  try { await box.animate([at(a, .3, .3), { ...at(b, 1.22, 1), offset: .2 }, { ...at(b, 1.28, 1), offset: .88 }, at(b, .8, 0)], { duration: pace() ? s.players[from].human ? 950 : 1900 : s.players[from].human ? 420 : 900, easing: 'ease-out' }).finished; } catch { /* skipped */ }
+  // It turns over on its way, is held up to be read, and then burns into the hex in the fire of its own element.
+  const y = Math.min(Math.max(b.y + b.height / 2, 172), innerHeight - 172), at = (px, py, k, o, r = 0) => ({ transform: `translate(${px - 85}px,${py - 118}px) perspective(700px) rotateY(${r}deg) scale(${k})`, opacity: o }), x = b.x + b.width / 2, el = E.CARDS[id].el ?? 5;
+  const ms = pace() ? s.players[from].human ? 850 : 1700 : s.players[from].human ? 380 : 800;
+  try {
+    await box.animate([at(a.x + a.width / 2, a.y + a.height / 2, .3, .3, -150), { ...at(x, y, 1.26, 1, 12), offset: .26 }, { ...at(x, y, 1.22, 1), offset: .36 }, at(x, y, 1.27, 1)], { duration: ms, easing: 'ease-out', fill: 'forwards' }).finished;
+    const burnt = pace() ? 460 : 300; FX.burn(box.querySelector('.big'), el, burnt, { x, y, w: 210, h: 290 }); box.querySelector('.whose').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }); await wait(burnt * .8);
+  } catch { /* skipped */ }
   box.remove();
 }
 
@@ -621,7 +649,10 @@ function wakeUp(e) {
   app.append(d); setTimeout(() => d.remove(), pace() ? 1700 : 900);
 }
 
-const seatBox = i => $(`[data-seat="${i}"]`)?.getBoundingClientRect(), hexBox = () => $('.hex')?.getBoundingClientRect();
+const seatBox = i => {   // only the part that can be seen: the rest is under the rail
+  const el = $(`[data-seat="${i}"]`); if (!el) return undefined;
+  const b = restBox(el), top = el.closest('.rivals') ? Math.max(b.y, restBox($('.rivals')).y) : b.y; return new DOMRect(b.x, top, b.width, b.bottom - top);
+}, hexBox = () => { const el = $('.hex'); return el ? restBox(el) : undefined; };
 // The hex goes off. What is seen follows from its element and form, and everything the blow sets off comes after it.
 async function strike(land, ev, before) {
   const tb = $('.table'), hex = hexBox(), sp = land.spell, my = epoch; if (!tb || !hex) return;
@@ -631,7 +662,8 @@ async function strike(land, ev, before) {
   const hit = k => {
     if (my !== epoch) return;
     const { n } = targets[k], seat = $(`[data-seat="${struck[k]}"]`);
-    if (first) { first = false; sfx(sp.heal ? 'heal' : 'hit', { vol: sp.heal ? 1 : Math.min(1, .6 + sp.amt / 50) }); if (targets.some(x => x.n < 0)) tb.classList.add('shake'); }
+    if (first) { first = false; sfx(sp.heal ? 'heal' : 'hit', { vol: sp.heal ? 1 : Math.min(1, .6 + sp.amt / 50) }); }
+    if (n < 0) FX.punch(tb, -n);
     if (struck[k] === me && n < 0) { sfx('hurt', { at: .25 }); buzz([40, 40, 90]); }
     seat?.animate(n < 0 ? [{ transform: 'none', filter: 'brightness(3) saturate(.4)' }, { transform: 'translate(-7px,6px) rotate(-1.6deg)', filter: 'brightness(1.7) sepia(1) hue-rotate(-50deg) saturate(4)', offset: .18 }, { transform: 'translate(6px,-4px) rotate(1.2deg)', offset: .4 }, { transform: 'none', filter: 'none' }] : n ? [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(1.05)', filter: 'brightness(1.8) drop-shadow(0 0 14px #3dffa0)', offset: .3 }, { transform: 'none', filter: 'none' }] : [{ filter: 'brightness(1.9)' }, { filter: 'none' }], { duration: 620, easing: 'ease-out' });
   };
@@ -643,7 +675,7 @@ async function strike(land, ev, before) {
   for (const e of ev) {
     const box = e.p !== undefined && seatBox(e.p); if (!box) continue;
     if (e.t === 'seal') { FX.arcana(17 + e.id, E.ARCANA[e.id].group, box, e.victim !== undefined && e.victim !== e.p ? seatBox(e.victim) : null); sfx('seal', { vol: .7 }); more = Math.max(more, 1250); }
-    if (e.t === 'fall') { FX.fall(box); sfx('fall', { at: .2 }); more = Math.max(more, 1200); }
+    if (e.t === 'fall') { FX.burn($(`[data-seat="${e.p}"] .pw`), 5, 1100); FX.fall(box); sfx('fall', { at: .2 }); more = Math.max(more, 1200); }
     if (e.t === 'rise' || e.t === 'stand') { FX.rise(box); more = Math.max(more, 1200); }
   }
   await wait(more);
@@ -652,6 +684,7 @@ async function strike(land, ev, before) {
 // What a single move looks like. A seal is set face down, so nothing may give away which one it is.
 function show(e, a) {
   const hex = hexBox(), seat = e.p !== undefined && seatBox(e.p); if (!hex) return;
+  if (seat && e.t === 'cast') FX.trace(seat, E.CARDS[a.card].el);
   if (e.t === 'cast') { const c = E.CARDS[a.card]; FX.weave({ el: c.el, el2: c.el2, form: c.form, heal: v.spell?.heal }, hex); }
   else if (e.t === 'arcana') E.ARCANA[e.id].kind === 'seal' ? seat && FX.arcana(A.SIGN.seal, 'trick', seat) : FX.arcana(17 + e.id, E.ARCANA[e.id].group, hex, seatBox(e.target ?? e.p));
   else if (e.t === 'secret') FX.arcana(A.SIGN.arcana, 'trick', hex, seat);
@@ -919,10 +952,10 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>A guard keeps you in the round.</b> Guard yourself with a card, and if anyone changes the hex after that, you may answer again. A plain pass still puts you out.',
-  '<b>Game history.</b> Every finished game is kept with its result, a graph of everyone’s life and every move. Open History in the menu.',
-  '<b>Cards you can tell apart.</b> Spells are iron, twin spells have two colours, arcana are silver and ivory, and relics are gold.',
-  '<b>Easier to use.</b> Bigger buttons for turning a hex, a card search that stays at the top, and everything fits on the screen in both languages.',
+  '<b>A clear table.</b> Your rivals wait under the rail at the top, and only the one whose turn it is steps forward. Tap anyone to read everything about them.',
+  '<b>Signs instead of words.</b> A blue circle is a ward, a red diamond is a weakness, and a violet sign is a seal. The round, storm and darkness share one line.',
+  '<b>Stronger magic.</b> Cards turn in the air and burn into the hex, heavy blows shake the hall, and every element leaves its mark on whoever it hits.',
+  '<b>Living numbers.</b> Life and harm count up and down as they change, so you can see every blow.',
 ];
 const ICON = {
   back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),
@@ -1325,7 +1358,7 @@ const DO = {
   step() { stepping?.(); },
   dark() { openSheet((E.darkness(v) ? darkRow(darkText(v), T('Round {0}, now', v.round), true) : '') + darkSoon(v) + `<p class="soft">${T('It grows darker after every {0} rounds, so a full game cannot go on forever.', E.RULES.darkEvery)}</p>`); },
   event() { openSheet(eventHTML(v.event >= 0 ? `<b>${E.EVENTS[v.event].name}.</b> ${E.EVENTS[v.event].text}` : '', v)); },
-  strand(d) { const c = v.chain[d.k]; if (!c) return; const x = plays.findLast(y => y.card === c.card && y.by === c.by); cardSheet(c.card, x?.line, [[T('Everything this round')]]).then(i => { if (i === 1) showPlays(); }); }, results, rules: () => rules('home'),
+  strand(d) { const c = v.chain[d.k]; if (!c) return; const x = plays.findLast(y => y.card === c.card && y.by === c.by); cardSheet(c.card, x?.line ?? esc(named(v.players[c.by].name)), [[T('Everything this round')]]).then(i => { if (i === 1) showPlays(); }); }, results, rules: () => rules('home'),
   resume() { if (net && s) { v = s; busy = false; say = ''; screen = 'table'; next(); return; } const g = store.get('game', null); g ? resume(g) : home(); },
   ready() { me = s.turn; busy = false; screen = 'table'; render(); },
   log() { openSheet(`<h2>${T('What happened')}</h2><ul class="notes">${log.slice(-40).reverse().map(x => `<li>${x}</li>`).join('')}</ul>`); },

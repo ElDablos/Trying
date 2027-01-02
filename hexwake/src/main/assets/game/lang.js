@@ -57,7 +57,7 @@ export const LT = {
   '<b>Slow Bloom:</b> heals {0} at the start of the next {1} rounds, until a hex harms them.': (a, n) => `<b>Lėtas žydėjimas:</b> gydo po ${a} raundo pradžioje. Liko ${count(n, 'raundas', 'raundai', 'raundų')}. Baigiasi, kai kerai sužeidžia.`,
   '<b>Blight:</b> cannot heal.': '<b>Maras:</b> negali gydytis.',
   '<b>Burn:</b> loses {0} life when the next round starts.': n => `<b>Nudegimas:</b> kito raundo pradžioje praras ${livesA(n)}.`,
-  '<b>Chill:</b> {0}': '<b>Šaltis:</b> {0}', '<b>Root:</b> {0}': '<b>Šaknys:</b> {0}', '<b>Dazzled, hand face up:</b> {0}.': '<b>Akinimas, kortos atverstos:</b> {0}.',
+  '<b>Chill:</b> {0}': '<b>Šaltis:</b> {0}', '<b>Root:</b> {0}': '<b>Šaknys:</b> {0}', 'Hand face up': 'Atverstos kortos', 'Your hand is open': 'Kortos atverstos', '<b>Your hand is open:</b> your rivals can see it this round.': '<b>Tavo kortos atverstos:</b> šį raundą varžovai jas mato.', 'No cards left in hand.': 'Kortų nebeturi.', 'Round {0}, now': '{0} raundas, dabar', 'Later, in round {0}': 'Vėliau, {0} raunde',
   '{0}, {1} life, started with {2}, {3} cards': (r, a, b, n) => `${r}, ${lives(a)}, pradžioje ${b}, ${count(n, 'korta', 'kortos', 'kortų')}`,
   'Boon.': 'Privalumas.', 'Flaw.': 'Trūkumas.', 'Power.': 'Galia.', 'Power, {0}.': 'Galia: {0}.', 'Already used.': 'Jau panaudota.', 'Awake now.': 'Jau pabudo.', 'Wakes at {0} life.': n => `Pabunda, kai lieka ${lives(n)}.`,
   // results
@@ -205,10 +205,11 @@ export const LT = {
   'They come back to the list when you share a room again.': 'Į sąrašą grįš, kai vėl būsite viename kambaryje.',
   'Keep': 'Palikti',
   'Remove': 'Pašalinti',
-  '<b>Hold a card to look at it closely.</b> And a card that does not match now says what it does, so you know what you swap or guard with.': '<b>Palaikyk kortą pirštu ir pamatysi ją iš arti.</b> O netinkanti korta dabar parodo, ką ji daro, tad žinai, ką keiti ar naudoji skydui.',
-  '<b>Two new relics.</b> Plague Doctor gives every rival a new hand, and Cursed Doll does it to one you choose.': '<b>Dvi naujos relikvijos.</b> Maro gydytojas pakeičia visų varžovų kortas, o Prakeikta lėlė – tavo pasirinkto.',
-  '<b>Updates explain the permission better.</b> If your phone has no switch for it, you can update through the browser with one tap.': '<b>Atnaujinti paprasčiau.</b> Jei telefone nerandi leidimo, vienu paspaudimu gali atnaujinti per naršyklę.',
-  '<b>A tidier home screen.</b> Everything fits without scrolling, and no label hides behind a picture.': '<b>Tvarkingesnis pradžios ekranas.</b> Viskas telpa be slinkimo, ir joks užrašas nebeslepiamas.',
+  '<b>Open Hands works as it should.</b> You see what every rival holds right on the table. Tap a player to look at their cards, and tap a card to read it.': '<b>„Atviros kortos“ veikia kaip priklauso.</b> Varžovų kortas matai tiesiai ant stalo. Paliesk žaidėją ir pamatysi jo ranką, paliesk kortą ir ją perskaitysi.',
+  '<b>Hold a player to read about them,</b> even while you choose a target.': '<b>Palaikyk žaidėją pirštu ir pamatysi viską apie jį,</b> net kai renkiesi taikinį.',
+  '<b>Fairer answers in the campaign.</b> If you passed and the hex is then changed by an arcana or a race power, you may answer again. So may the bosses.': '<b>Teisingesni atsakymai kampanijoje.</b> Jei pasavai, o kerus tada pakeičia arkana ar rasės galia, vėl gali atsakyti. Valdovai taip pat.',
+  '<b>No more dead ends.</b> Whoever opens a round can no longer swap away their last spell and be left with nothing to play.': '<b>Nebėra aklaviečių.</b> Pradėdamas raundą nebegali iškeisti paskutinio burto ir likti be nieko.',
+  'Tap a rival to see their open hand.': 'Paliesk varžovą ir pamatysi jo kortas.', 'Hold a rival to see their open hand first.': 'Palaikyk varžovą pirštu ir pirma pamatysi jo kortas.',
   'No match. As a guard it is destroyed, and you lose {0} life instead of {1}.': (a, b) => `Netinka. Panaudota skydui bus sunaikinta, ir prarasi ${lives(a)}, o ne ${b}.`, 'As a guard it blocks {0}.': 'Kaip skydas sulaiko {0}.', 'No rival has any cards to throw away.': 'Varžovai neturi kortų, kurias galėtų išmesti.',
   'No such switch on your phone?': 'Nerandi tokio jungiklio?', 'Look under Settings, Security and privacy, More security settings, Install unknown apps. If it is greyed out, switch off Auto Blocker on the same page first.': 'Ieškok čia: Nustatymai, Sauga ir privatumas, Daugiau saugos nustatymų, Diegti nežinomas programas. Jei jungiklis pilkas, pirma tame pačiame puslapyje išjunk „Auto Blocker“.', 'Look under Settings, Apps, Permissions, Special app access, Install unknown apps.': 'Ieškok čia: Nustatymai, Programos, Leidimai, Speciali prieiga, Diegti nežinomas programas.', 'Search the settings for “unknown apps”, or look under Apps, Special app access.': 'Nustatymų paieškoje įvesk „nežinomas“ arba ieškok čia: Programos, Speciali programų prieiga.',
   'Or update through the browser: it downloads the game, and you open the file. Your progress stays.': 'Arba atnaujink per naršyklę: ji atsiųs žaidimą, o tu atversi failą. Pažanga išliks.', 'Update through the browser': 'Atnaujinti per naršyklę', 'This phone:': 'Šis telefonas:',
@@ -241,7 +242,7 @@ export const LT = {
   'Fights lost here: {0}.': 'Čia pralaimėta kovų: {0}.',
   'At best you wore down {0}%.': 'Geriausiu atveju įveikei {0} % jėgų.',
   'Advice.': 'Patarimas.',
-  'Blight stops your healing.': 'Maras neleidžia tau gydytis.',
+  'Every rival already has Blight.': 'Visi varžovai jau serga Maru.', 'No rival has any life to spare.': 'Nė vienas varžovas nebeturi atliekamų gyvybių.', 'Blight stops your healing.': 'Maras neleidžia tau gydytis.',
   'You have lost too little life for it.': 'Praradai per mažai gyvybių.',
   'You cast this hex yourself.': 'Šiuos kerus metei tu.',
   'The hex already aims only at whoever cast it.': 'Kerai jau taiko tik į tą, kas juos metė.',
@@ -374,7 +375,7 @@ export function describeLT(e, { nm, Nm, is, cardName }) {
     case 'swap': return `${P} ${is(e.p, 'sumoka', 'sumoki')} ${livesA(e.n)}, ${is(e.p, 'išmeta', 'išmeti')} kortą (${cardName(e.card)}) ir ${is(e.p, 'paima', 'paimi')} naują.`;
     case 'rooted': return `${P} ${is(e.p, 'praleidžia', 'praleidi')} ėjimą: laiko šaknys.`;
     case 'arcana': return E.ARCANA[e.id].kind === 'seal' ? `${P} ${is(e.p, 'padeda', 'padedi')} užverstą antspaudą.`
-      : `${P} ${is(e.p, 'žaidžia', 'žaidi')} kortą <b>${E.ARCANA[e.id].name}</b>${e.n ? ` ir ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}` : ''}.${e.target !== undefined ? ` Taikinys: ${nm(e.target)}.` : ''}${e.id === E.ECHO ? ` Į ranką grįžta ${cardName(e.took)}.` : ''}${e.id === E.PLAGUE ? ' Visi varžovai gavo naujas kortas.' : e.id === E.DOLL ? ' Jo kortos pakeistos naujomis.' : ''}`;
+      : `${P} ${is(e.p, 'žaidžia', 'žaidi')} kortą <b>${E.ARCANA[e.id].name}</b>${e.n ? ` ir ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n}` : ''}.${e.target !== undefined ? ` Taikinys: ${nm(e.target)}.` : ''}${e.id === E.ECHO ? ` Į ranką grįžta ${cardName(e.took)}.` : ''}${e.id === E.PLAGUE ? ' Visi varžovai gavo naujas kortas.' : e.id === E.DOLL ? ` ${is(e.target, 'Jo', 'Tavo')} kortos pakeistos naujomis.` : ''}`;
     case 'toll': return `Mirties rinkliava: ${nm(e.p)} ${is(e.p, 'praranda', 'prarandi')} ${livesA(e.n)}.`;
     case 'broken': return `Sudaužytas antspaudas (${nm(e.p)}). Tai buvo ${E.ARCANA[e.id].name}.`;
     case 'seal': return `<b>${E.ARCANA[e.id].name}</b> (${nm(e.p)}): ${{ [E.PHOENIX]: `${is(e.p, 'atsistoja', 'atsistoji')} su ${R.phoenix} gyvybėmis`, [E.MIRROR]: e.victim === e.p ? 'pusė žalos išnyksta' : `pusė žalos tenka kitam. Auka: ${on}`, [E.THIEF]: `gydymas pavogtas. Jis buvo skirtas: ${on}`, [E.CUP]: `gydymas virsta nuodais. Auka: ${on}`, [E.THORNS]: `žala ${R.thorns} mažesnė, o ${on} ${is(e.victim, 'praranda', 'prarandi')} ${livesA(R.thorns)}`, [E.BREATH]: `${on} ${is(e.victim, 'praranda', 'prarandi')} ${livesA(R.lastBreath)}` }[e.id]}.`;

@@ -103,7 +103,8 @@ function tagsHTML(p, i) {
   if (p.burn) t.push(T('Burn {0}', p.burn));
   if (p.chill || p.chillNext) t.push(T('Chill'));
   if (p.rooted || p.rootNext) t.push(T('Root'));
-  if (p.dazzled || p.dazzleNext) t.push(T('Dazzle'));
+  if (p.dazzleNext) t.push(T('Dazzle'));
+  if (E.faceUp(v, i)) t.push(i === me ? T('Your hand is open') : `<span class="peek" aria-label="${T('Hand face up')}">${p.hand.map(id => E.isSpell(id) ? A.elemIcon(E.CARDS[id].el) : A.arcIcon(E.CARDS[id].arcana)).join('')}</span>`);
   return t.map(x => x.startsWith('<') ? x : `<span>${x}</span>`).join('');
 }
 function hitHTML(sp, i, maybe) {
@@ -135,30 +136,33 @@ const act = (id, extra = {}) => ({ type: E.isSpell(id) ? 'cast' : 'arcana', card
 
 const canSwap = () => sel !== null && E.isLegal(s, { type: 'swap', card: sel });
 
+// While hands lie open: how to see them.
+const openHands = () => canAct() && v.players.some((p, i) => i !== me && E.faceUp(v, i));
 function hint() {
   if (haunting()) return `<div>${T('<b>You are a ghost.</b> Tap a player to flip their omen, from warded to exposed or back.')}</div>`;
   if (v.phase === 'haunt') return `<div>${say || T('The ghosts are stirring.')}</div>`;
-  if (!v.spell) return `<div>${me === v.turn && canAct() ? T('<b>You open the round.</b> Any spell will do.') : say}</div>`;
+  if (!v.spell) return `<div>${me === v.turn && canAct() ? T('<b>You open the round.</b> Any spell will do.') + (openHands() ? `<br><span class="sub">${T('Tap a rival to see their open hand.')}</span>` : '') : say}</div>`;
   const sp = v.spell, n = E.impact(v, sp, me);
   const on = T('Match <b>{0}</b> or <b>{1}</b> to rewrite it.', E.ELEMENTS[sp.el].name, E.FORMS[sp.form].name);
   if (!canAct()) return `<div>${say}</div>`;
   const left = E.finalStrand(s) - sp.strands;
   if (s.players[me].nightfall) return `<div>${T('<b>Nightfall.</b> Your next spell is final.')}</div>`;
   if (aiming) return `<div>${T('<b>Slipstream.</b> Tap the rival who takes your place.')}</div>`;
-  return `<div>${say ? say + '<br>' : ''}<span class="sub">${n < 0 ? T('This costs you {0} life. ', -n) : n > 0 ? T('This heals you {0}. ', n) : ''}${on}${left === 1 ? T(' The next strand is final.') : ''}</span></div>`;
+  return `<div>${say ? say + '<br>' : ''}<span class="sub">${n < 0 ? T('This costs you {0} life. ', -n) : n > 0 ? T('This heals you {0}. ', n) : ''}${on}${left === 1 ? T(' The next strand is final.') : ''}${openHands() ? ' ' + T('Tap a rival to see their open hand.') : ''}</span></div>`;
 }
 function whyNot(id) {
   return ({
     used: T('You can play one arcana a round.'), still: T('Still Hall: nobody can play arcana this round.'), silence: T('Iron Silence: no arcana until the round ends.'), seal: T('You already have a seal in place.'),
     few: T('There are not enough players left for it.'), hex: T('There is no hex yet. Open the round with a spell first.'), weak: T('You need more than {0} life to pay for it.', E.RULES.veil), aim: T('The hex is not aimed at you, or it is your own.'),
     hands: T('No rival has any cards to throw away.'), all: T('The hex is already aimed at every rival.'), first: T('There is only one strand and no brand to undo.'), last: T('The next strand is already the final one.'), echo: T('That spell is no longer in the discards.'), crown: T('You open the next round anyway.'),
+    blight: T('Blight stops your healing.'), ill: T('Every rival already has Blight.'), poor: T('No rival has any life to spare.'),
   })[E.blocked(s, id)] || T("It can't be used right now.");
 }
 function preview() {
   const c = E.CARDS[sel];
   if (!E.isSpell(sel)) {
     const k = E.ARCANA[c.arcana];
-    return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? '' : `<br><span class="sub">${whyNot(sel)}</span>`}</div>`;
+    return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? needsTarget(sel) && openHands() ? `<br><span class="sub">${T('Hold a rival to see their open hand first.')}</span>` : '' : `<br><span class="sub">${whyNot(sel)}</span>`}</div>`;
   }
   const f = E.FORMS[c.form], text = (c.form === E.BRAND ? c.el2 === undefined ? brandsOf(c) : `${E.BRANDS[c.el].name}, ${E.BRANDS[c.el2].name}.` : f.text) + (c.el2 === undefined ? '' : ' ' + T('Match one of its elements and the hex becomes the other.'));
   if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T('No match. As a guard it is destroyed, and you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')}</span></div>`; }
@@ -329,8 +333,10 @@ sheet.addEventListener('click', e => {
   const set = e.target.closest('[data-set]'); if (set) { change1(set.dataset.set, set.dataset.v); return; }
   const go = e.target.closest('[data-turn]'); if (go) { turnPage(+go.dataset.turn); return; }
   const q = e.target.closest('[data-play]'); if (q) { const x = plays[q.dataset.play]; sheetDone?.(-1); if (x) cardSheet(x.card, x.line).then(showPlays); return; }
+  const k = e.target.closest('[data-peek]'); if (k) { const who = peeked; sfx('pick'); sheetDone?.(-1); cardSheet(+k.dataset.peek).then(i => { if (i === 0 && screen === 'table' && v?.players[who]?.alive) seatInfo(who); }); return; }
   const b = e.target.closest('[data-sheet]'); if (b) { sfx('tap'); sheetDone?.(+b.dataset.sheet); } });
 
+let peeked = 0;   // whose open hand is being looked at
 function seatInfo(i) {
   const p = v.players[i], r = E.RACES[p.race], o = p.omen, notes = [];
   if (o) notes.push(A.elemIcon(o.el) + (o.kind === 'warded' ? T('<b>Warded against {0}:</b> a hex of that element does nothing to them, harm or healing.', E.ELEMENTS[o.el].name) : T('<b>Exposed to {0}:</b> a hex of that element does {1} more, harm or healing.', E.ELEMENTS[o.el].name, E.RULES.exposed)));
@@ -346,8 +352,12 @@ function seatInfo(i) {
   if (p.burn) notes.push(T('<b>Burn:</b> loses {0} life when the next round starts.', p.burn));
   if (p.chill || p.chillNext) notes.push(T('<b>Chill:</b> {0}', E.BRANDS[1].text));
   if (p.rooted || p.rootNext) notes.push(T('<b>Root:</b> {0}', E.BRANDS[2].text));
-  if (p.dazzled && i !== me) notes.push(T('<b>Dazzled, hand face up:</b> {0}.', p.hand.map(cardName).join(', ')));
-  openSheet(`<div class="who">${face(p)}<div><h2>${esc(named(p.name))}</h2>${T('{0}, {1} life, started with {2}, {3} cards', r.name, p.life, p.max, p.hand.length)}</div></div><p><b>${T('Boon.')}</b> ${r.boon}</p><p><b>${T('Flaw.')}</b> ${r.flaw}</p><p><b>${T('Power, {0}.', E.POWERS[p.race].name)}</b> ${E.POWERS[p.race].text} ${p.spent ? T('Already used.') : E.awake(p) ? T('Awake now.') : T('Wakes at {0} life.', E.wakesAt(p))}</p>${s?.boss && i === s.boss.seat ? `<p><b>${T('Boss rule.')}</b> ${E.BOSSES[s.boss.k].text}</p>` : ''}${s?.boss && i === s.boss.seat && s.boss.night > 1 ? `<p><b>${E.NIGHTS[s.boss.night - 1].name}.</b> ${E.NIGHTS.slice(1, s.boss.night).map(n => n.text).join(' ')}</p>` : ''}${[p.charm, p.charm2].filter(c => c >= 0).map(c => `<p><b>${E.CHARMS[c].name}.</b> ${E.CHARMS[c].text}</p>`).join('')}${p.vows?.some(Boolean) ? `<p><b>${T('Vows')}.</b> ${p.vows.map((r, k) => r ? `${E.VOWS[k].name}${E.VOWS[k].cost.length > 1 ? ' ' + r : ''}` : '').filter(Boolean).join(', ')}</p>` : ''}<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>`);
+  const open = E.faceUp(v, i), why = v.event === E.OPEN ? E.EVENTS[E.OPEN].name : p.dazzled ? E.BRANDS[4].name : s?.eye >= 0 ? E.SECRETS[E.EYE].name : '';
+  if (open && i === me) notes.push(T('<b>Your hand is open:</b> your rivals can see it this round.'));
+  if (p.dazzleNext) notes.push(`<b>${E.BRANDS[4].name}:</b> ${E.BRANDS[4].text}`);
+  const hand = open && i !== me ? `<h3 class="shownh">${T('Hand face up')}<small>${why}</small></h3>${p.hand.length ? `<div class="shelf shownhand">${p.hand.map(id => `<button data-peek="${id}" aria-label="${E.CARDS[id].name}">${smallCard(id)}</button>`).join('')}</div>` : `<p class="soft">${T('No cards left in hand.')}</p>`}` : '';
+  peeked = i;
+  openSheet(`<div class="who">${face(p)}<div><h2>${esc(named(p.name))}</h2>${T('{0}, {1} life, started with {2}, {3} cards', r.name, p.life, p.max, p.hand.length)}</div></div>${hand}<p><b>${T('Boon.')}</b> ${r.boon}</p><p><b>${T('Flaw.')}</b> ${r.flaw}</p><p><b>${T('Power, {0}.', E.POWERS[p.race].name)}</b> ${E.POWERS[p.race].text} ${p.spent ? T('Already used.') : E.awake(p) ? T('Awake now.') : T('Wakes at {0} life.', E.wakesAt(p))}</p>${s?.boss && i === s.boss.seat ? `<p><b>${T('Boss rule.')}</b> ${E.BOSSES[s.boss.k].text}</p>` : ''}${s?.boss && i === s.boss.seat && s.boss.night > 1 ? `<p><b>${E.NIGHTS[s.boss.night - 1].name}.</b> ${E.NIGHTS.slice(1, s.boss.night).map(n => n.text).join(' ')}</p>` : ''}${[p.charm, p.charm2].filter(c => c >= 0).map(c => `<p><b>${E.CHARMS[c].name}.</b> ${E.CHARMS[c].text}</p>`).join('')}${p.vows?.some(Boolean) ? `<p><b>${T('Vows')}.</b> ${p.vows.map((r, k) => r ? `${E.VOWS[k].name}${E.VOWS[k].cost.length > 1 ? ' ' + r : ''}` : '').filter(Boolean).join(', ')}</p>` : ''}<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>`);
 }
 
 function describe(e) {   // one line for each event, used by the log and the result sheet
@@ -364,7 +374,7 @@ function describe(e) {   // one line for each event, used by the log and the res
     case 'rooted': return `${P()} ${verb(e.p, 'is', 'are')} rooted and can't reply.`;
     case 'arcana': { const k = E.ARCANA[e.id];
       if (k.kind === 'seal') return `${P()} ${verb(e.p, 'sets', 'set')} a seal face down.`;
-      return `${P()} ${verb(e.p, 'plays', 'play')} <b>${k.name}</b>${e.target !== undefined ? ' on ' + esc(nm(e.target)) : ''}${e.n ? ` and ${verb(e.p, 'heals', 'heal')} ${e.n}` : ''}${e.id === E.ECHO ? `, taking back ${cardName(e.took)}` : ''}.${e.id === E.PLAGUE ? ' Every rival has a new hand.' : e.id === E.DOLL ? ` ${Nm(e.target)} ${verb(e.target, 'has', 'have')} a new hand.` : ''}`; }
+      return `${P()} ${verb(e.p, 'plays', 'play')} <b>${k.name}</b>${e.target !== undefined ? ' on ' + esc(nm(e.target)) : ''}${e.n ? ` and ${verb(e.p, 'heals', 'heal')} ${e.n}` : ''}${e.id === E.ECHO ? `, taking back ${cardName(e.took)}` : ''}.${e.id === E.PLAGUE ? ' Every rival has a new hand.' : e.id === E.DOLL ? ` ${esc(Nm(e.target))} ${verb(e.target, 'has', 'have')} a new hand.` : ''}`; }
     case 'toll': return `The Death Toll takes ${e.n} life from ${esc(nm(e.p))}.`;
     case 'broken': return `The seal of ${esc(nm(e.p))} breaks. It was ${E.ARCANA[e.id].name}.`;
     case 'seal': return `<b>${E.ARCANA[e.id].name}</b> (${esc(nm(e.p))}): ${{ [E.PHOENIX]: `back up with ${E.RULES.phoenix} life`, [E.MIRROR]: e.victim === e.p ? 'half the harm is shrugged off' : `half the harm strikes ${esc(nm(e.victim))}`, [E.THIEF]: `steals the healing meant for ${esc(nm(e.victim))}`, [E.CUP]: `the healing for ${esc(nm(e.victim))} turns to poison`, [E.THORNS]: `blocks ${E.RULES.thorns}, and ${esc(nm(e.victim))} ${verb(e.victim, 'loses', 'lose')} ${E.RULES.thorns}`, [E.BREATH]: `${esc(nm(e.victim))} ${verb(e.victim, 'loses', 'lose')} ${E.RULES.lastBreath} life` }[e.id]}.`;
@@ -630,7 +640,8 @@ async function perform(a, told = false) {
 }
 
 const omenPic = k => `<img class="sign" src="art/event-${k}.webp" alt="">`;
-const eventHTML = now => `${now ? `<p class="evt on">${s.event >= 0 ? omenPic(s.event) : ''}<span>${now}</span></p>` : ''}${s.coming >= 0 ? `<p class="evt">${omenPic(s.coming)}<span>${T('Next round: {0}', `<b>${E.EVENTS[s.coming].name}.</b> ${E.EVENTS[s.coming].text}`)}</span></p>` : ''}`;
+// Rounds go by their number here: this is read between two rounds, when "next" could mean either.
+const eventHTML = (now, g = s) => `${now ? `<p class="evt on">${g.event >= 0 ? omenPic(g.event) : ''}<span><small>${T('Round {0}, now', g.round)}</small>${now}</span></p>` : ''}${g.coming >= 0 ? `<p class="evt">${omenPic(g.coming)}<span><small>${T('Later, in round {0}', g.round + 1)}</small><b>${E.EVENTS[g.coming].name}.</b> ${E.EVENTS[g.coming].text}</span></p>` : ''}`;
 function resultSheet(land, recap, before) {
   const notes = recap.filter(e => !['land', 'win', 'brand', 'event'].includes(e.t) && !(e.t === 'rest')).map(describe), ev = recap.find(e => e.t === 'event');
   const sp = land.spell;
@@ -811,10 +822,10 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Hold a card to look at it closely.</b> And a card that does not match now says what it does, so you know what you swap or guard with.',
-  '<b>Two new relics.</b> Plague Doctor gives every rival a new hand, and Cursed Doll does it to one you choose.',
-  '<b>Updates explain the permission better.</b> If your phone has no switch for it, you can update through the browser with one tap.',
-  '<b>A tidier home screen.</b> Everything fits without scrolling, and no label hides behind a picture.',
+  '<b>Open Hands works as it should.</b> You see what every rival holds right on the table. Tap a player to look at their cards, and tap a card to read it.',
+  '<b>Hold a player to read about them,</b> even while you choose a target.',
+  '<b>Fairer answers in the campaign.</b> If you passed and the hex is then changed by an arcana or a race power, you may answer again. So may the bosses.',
+  '<b>No more dead ends.</b> Whoever opens a round can no longer swap away their last spell and be left with nothing to play.',
 ];
 const ICON = {
   back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),
@@ -969,7 +980,7 @@ function showSetup() {
 
 // ---------- every card, with filters
 const KINDS = E.CARDS.map(c => c.id);
-const isRelic = c => c.arcana >= E.TITHE, seats = c => c.arcana === E.WIDDER || c.arcana >= E.SNARE;
+const isRelic = c => c.arcana >= E.TITHE, seats = c => c.arcana === E.WIDDER || c.arcana >= E.SNARE && c.arcana <= E.CROWN;
 const none = () => ({ type: 'all', els: [], forms: [], use: '', q: '' });
 let filter = none(), shown = [], look = 0;
 const USES = () => [['heal', T('Healing')], ['guard', T('Protection')], ['antiheal', T('Stops healing')], ['trick', T('Tricks')], ['order', T('Turn order')], ['seal', T('Seals')]];
@@ -1037,7 +1048,7 @@ function turnPage(d) {
   $('#sheet .viewer .big').animate([{ transform: `translateX(${d * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 let swipe = null;
-// Hold a card in your hand to look at it closely, whoever's turn it is.
+// Hold a card in your hand to look at it closely, whoever's turn it is, or a player to read about them even while you choose a target.
 let held = 0, holding = null;
 const letGo = () => { clearTimeout(holding?.timer); holding = null; };
 function closer(id) {
@@ -1045,13 +1056,13 @@ function closer(id) {
   openSheet(`${bigCard(id, spell ? E.powerOf(p, c) : 0)}<p class="soft">${E.guardValue(p, id) ? T('As a guard it blocks {0}.', E.guardValue(p, id)) + ' ' : ''}${guards}</p>`);
 }
 app.addEventListener('pointerdown', e => {
-  letGo(); const c = e.target.closest?.('.hand [data-card]'); if (!c) return;
-  holding = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { held = performance.now(); letGo(); buzz(15); sfx('pick'); closer(+c.dataset.card); }, 380) };
+  letGo(); const c = e.target.closest?.('.hand [data-card], .table [data-seat]'); if (!c || !sheet.hidden) return;
+  holding = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { held = performance.now(); letGo(); buzz(15); sfx('pick'); if (c.dataset.card !== undefined) closer(+c.dataset.card); else seatInfo(+c.dataset.seat); }, 380) };
 });
 app.addEventListener('pointermove', e => { if (holding && Math.hypot(e.clientX - holding.x, e.clientY - holding.y) > 12) letGo(); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { letGo(); if (held) held = performance.now(); });
 addEventListener('click', e => { if (held && performance.now() - held < 350) { e.stopPropagation(); e.preventDefault(); } held = 0; }, true);   // letting go is not a tap
-addEventListener('contextmenu', e => { if (e.target.closest?.('.card, .big')) e.preventDefault(); });
+addEventListener('contextmenu', e => { if (e.target.closest?.('.card, .big, .seat, .mine')) e.preventDefault(); });
 sheet.addEventListener('touchstart', e => { swipe = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
 sheet.addEventListener('touchend', e => { if (!swipe) return; const x = e.changedTouches[0].clientX - swipe[0], y = e.changedTouches[0].clientY - swipe[1]; swipe = null; if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) turnPage(x < 0 ? 1 : -1); });
 
@@ -1214,7 +1225,7 @@ const DO = {
     openSheet(`<div class="secret-card"><img src="art/${c.pic}.webp" alt=""><small>${T('Hidden card, once in a fight')}</small><h2>${c.name}</h2><p>${c.text}</p></div><p class="soft">${why ? text : T('Your turn continues afterwards.')}</p>`, why ? [[T('Close'), 'go']] : [[T('Play it'), 'go'], [T('Save it')]]).then(i => { if (i === 0 && !why && canAct()) perform({ type: 'secret' }); });
   },
   step() { stepping?.(); },
-  event() { openSheet(eventHTML(v.event >= 0 ? `<b>${E.EVENTS[v.event].name}.</b> ${E.EVENTS[v.event].text}` : '')); },
+  event() { openSheet(eventHTML(v.event >= 0 ? `<b>${E.EVENTS[v.event].name}.</b> ${E.EVENTS[v.event].text}` : '', v)); },
   strand(d) { const c = v.chain[d.k]; if (!c) return; const x = plays.findLast(y => y.card === c.card && y.by === c.by); cardSheet(c.card, x?.line, [[T('Everything this round')]]).then(i => { if (i === 1) showPlays(); }); }, results, rules: () => rules('home'),
   resume() { if (net && s) { v = s; busy = false; say = ''; screen = 'table'; next(); return; } const g = store.get('game', null); g ? resume(g) : home(); },
   ready() { me = s.turn; busy = false; screen = 'table'; render(); },

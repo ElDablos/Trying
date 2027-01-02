@@ -1,5 +1,5 @@
 // Bot players. They only use public information: hidden hands are guessed, never read.
-import { PLAGUE, DOLL, GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, shieldsOf, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave, swapBlocked } from './engine.js';
+import { faceUp, PLAGUE, DOLL, GOODS, DEBT, GLASS, MASS, SECOND, EYE, MOONLESS, allies, rivals as against, finalStrand, BANISH, BECKON, CAROUSEL, CROWN, QUICK, SNARE, LEECH, BREATH, ECHO, FATES, GOAT, RAIN, SILENCE, THORNS, TITHE, TOLL, VEIL, WIDDER, WILD, sides, unveil, ARCANA, AIR, BELL, BLIGHT, BLOOM, BOND, CARDS, CUP, HUSH, MIRROR, PHOENIX, PRICE, RULES, SHADOW, THIEF, UNRAVEL, WATER, WIND, apply, empower, guardValue, shieldsOf, impact, legalActions, isSpell, living, matches, powerOf, rand, relation, sealOf, shuffle, weave, swapBlocked } from './engine.js';
 
 // How good is it for `me` if this hex landed right now?
 function worth(s, sp, me) {
@@ -160,7 +160,7 @@ function copy(s) {
 // Deal the unseen cards at random to opponents, respecting what is public.
 function imagine(s, me, seed) {
   const g = copy(s); g.rng = seed | 0;
-  const pool = g.deck, rivals = g.players.filter((p, i) => i !== me), hidden = rivals.filter(p => !p.dazzled);
+  const pool = g.deck, rivals = g.players.filter((p, i) => i !== me), hidden = g.players.filter((p, i) => i !== me && !faceUp(g, i));
   for (const p of hidden) pool.push(...p.hand);
   for (const p of rivals) if (p.seal >= 0) pool.push(p.seal);
   shuffle(g, pool);

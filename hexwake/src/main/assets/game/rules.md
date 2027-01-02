@@ -88,16 +88,16 @@ When a twin opens the round, the hex also starts as its first element.
 
 The leader may play any spell. The hex starts at the card's power plus 3 (double the power for a Swell). It is harm, aimed at the next rival clockwise, unless the card says otherwise. An opening Invert starts as healing aimed at yourself, which everyone else will want to steal or spoil.
 
-If the leader holds no spells, they discard their hand and draw a new one.
+If the leader holds no spells, they discard their hand and draw a new one. If they swap away their last spell, they draw until they have another.
 
 ## Your turn
 
 1. You may play **one arcana**. This is once a round and does not use a strand.
 2. If your race power is awake, you may use it. This is once a game.
-3. Then weave **one spell** or **pass**. If you pass you are out until the next round, whatever happens to the hex, so be sure you can live with that. With two players a pass always makes the hex land at once. In the campaign a pass only lasts until the hex changes: if the boss or a servant weaves after you, you may answer again, and so may they.
+3. Then weave **one spell** or **pass**. If you pass you are out until the next round, whatever happens to the hex, so be sure you can live with that. With two players a pass always makes the hex land at once. In the campaign a pass only lasts until the hex changes: if a spell, an arcana or a power changes it after you passed, you may answer again. The boss and the servants may too.
 4. Draw back up to your hand size.
 
-When you pass you may also do **one** of these:
+Two more things can help a hand that doesn't match:
 
 - **Guard.** When a hex is about to harm you, you can set a card aside as your shield as you pass, even one that doesn't match. Half its power, rounded up, comes off harm the hex does to you this round, and its element adds an effect of its own. A twin spell brings both. An arcana guards for 2 and adds nothing. You can guard once a round, not against Pierce, and the card is a sacrifice: it is destroyed when the round ends, never reaches the discards, and is not replaced until then.
 
@@ -122,7 +122,7 @@ Every player has a seat and stays in it. The label under each one says when they
 
 Arrows point at everyone the hex is aimed at, and a dotted gold line comes from whoever cast it last. Small faces on the strands show who played each card. Tap a strand to see its card, or the text below the strands to see everything played this round. In the menu you can make the bots wait for your tap after every move.
 
-The number on the little card beside a portrait is how many cards that player holds.
+The number on the little card beside a portrait is how many cards that player holds. When a hand lies face up, its cards show as small signs under the name: tap the player to look at them. Hold a player to read about them while you choose a target.
 
 ### Changing the order
 

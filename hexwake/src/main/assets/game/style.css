@@ -318,3 +318,6 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 .hand .card{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .box a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
 .tiles:not(.small):not(.x) .tile:not(.wide) b{font-size:clamp(17px,5.1vw,22px);line-height:1.05}.tiles:not(.small) .tile:not(.wide) small{line-height:1.15}
+.peek{display:inline-flex!important;gap:1px;background:#2b1747!important;box-shadow:0 0 0 1px #d9a8ff;padding:1px 3px!important;border-radius:5px}.peek .sig{width:17px;height:17px;margin:0!important;flex:none}
+.shownh{display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;font-size:22px}.shownh small{font:500 15px/1 Alegreya,sans-serif;color:#d9a8ff}.shelf.shownhand{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.evt small{display:block;color:var(--soft);font-size:14px}
+.tags .peek{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,21px);justify-content:center;width:100%;box-sizing:border-box}.tags .peek .sig{width:100%;height:auto;aspect-ratio:1}

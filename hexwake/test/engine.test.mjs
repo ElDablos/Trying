@@ -116,6 +116,26 @@ test('swapping costs 2 life, shows the card, always gives a new one, and the tur
   s.players[3].life = 25; s.players[3].race = 2; assert.equal(E.swapBlocked(s), 'stone');
 });
 
+test('healing that Blight would stop, and Blight on top of Blight, cannot be wasted', () => {
+  const s = E.newGame([{ name: 'a', race: 0 }, { name: 'b', race: 1 }], 3), p = s.players[s.turn], q = s.players[1 - s.turn], card = a => E.CARDS.find(c => c.arcana === a).id;
+  for (const a of [E.WIND, E.HUSH, E.TITHE, E.BLIGHT]) { p.hand.push(card(a)); assert.equal(E.blocked(s, card(a)), ''); }
+  p.blight = q.blight = 2; for (const a of [E.WIND, E.HUSH]) assert.equal(E.blocked(s, card(a)), 'blight'); assert.equal(E.blocked(s, card(E.BLIGHT)), 'ill');
+  assert.ok(!E.isLegal(s, { type: 'arcana', card: card(E.BLIGHT), target: 1 - s.turn })); q.bloom = 2; assert.ok(E.isLegal(s, { type: 'arcana', card: card(E.BLIGHT), target: 1 - s.turn }));
+  q.seal = card(E.PHOENIX); assert.equal(E.blocked(s, card(E.HUSH)), ''); q.life = 1; assert.equal(E.blocked(s, card(E.TITHE)), 'poor');
+});
+
+test('whoever opens can never swap away their last spell and be stuck', () => {
+  for (let g = 0; g < 60; g++) { const s = E.newGame([{ name: 'a', race: 0 }, { name: 'b', race: 1 }, { name: 'c', race: 3 }], g); s.turn = s.leader; const p = s.players[s.turn], arcana = s.deck.filter(c => !E.isSpell(c)).slice(0, 4), mine = p.hand.find(E.isSpell);
+    s.deck = [...s.deck.filter(c => !arcana.includes(c)), ...p.hand.filter(c => c !== mine)]; p.hand = [mine, ...arcana]; const extra = s.deck.findIndex(c => !E.isSpell(c)); s.deck.push(...s.deck.splice(extra, 1));
+    E.apply(s, { type: 'swap', card: mine }); assert.ok(p.hand.some(E.isSpell)); assert.equal(p.hand.length, 5); assert.ok(E.legalActions(s).length); }
+});
+
+test('in the campaign whoever passed may answer a hex that was changed by an arcana or a power', () => {
+  const s = E.newFight(1, { name: 'x', race: 1 }, 4); s.players.forEach(p => { p.omen = null; p.seal = -1; }); const goat = E.CARDS.find(c => c.arcana === E.GOAT).id;
+  s.phase = 'weave'; s.spell = { el: 0, form: E.NOVA, amt: 9, heal: false, targets: [1], brands: [], last: 1, strands: 1 }; s.chain = [{ card: 0, by: 1 }]; s.turn = 1; s.players[0].passed = 3; s.players[1].used = false; s.players[1].hand.push(goat);
+  E.apply(s, { type: 'arcana', card: goat, target: 0 }); assert.deepEqual(s.spell.targets, [0, 1]); assert.equal(s.players[0].passed, 0); while (s.turn && s.phase === 'weave') E.apply(s, { type: 'pass' }); assert.equal(s.turn, 0, 'you are asked again'); assert.equal(s.phase, 'weave');
+});
+
 test('a swap comes back every round, and can be made before opening', () => {
   const s = E.newGame([{ name: 'a', race: 0 }, { name: 'b', race: 1 }], 5), i = s.turn;
   assert.equal(s.phase, 'open'); E.apply(s, { type: 'swap', card: s.players[i].hand[0] }); assert.equal(s.phase, 'open'); assert.equal(s.turn, i);
@@ -464,7 +484,8 @@ test('round events come every third round and are announced one round ahead', ()
 
 test('what each event does', () => {
   let s = untilEvent(E.ILL); assert.ok(E.living(s).every(i => s.players[i].omen.kind === 'exposed'));
-  s = untilEvent(E.OPEN); assert.ok(E.living(s).every(i => s.players[i].dazzled));
+  s = untilEvent(E.OPEN); assert.ok(E.living(s).every(i => E.faceUp(s, i)));
+  { const i = s.leader; s.players[i].dazzled = false; assert.ok(E.faceUp(s, i), 'nothing washes the event off'); }
   s = untilEvent(E.STILL); assert.ok(!E.legalActions(s).some(a => a.type === 'arcana'));
   s = untilEvent(E.FUSE); assert.equal(E.finalStrand(s), E.RULES.fuse);
   s = untilEvent(E.UPSIDE); { const a = E.legalActions(s).find(a => a.type === 'cast' && E.CARDS[a.card].form !== E.INVERT); assert.equal(E.weave(s, s.turn, a).heal, true); }
@@ -590,7 +611,7 @@ test('each hidden card does what it says, once', () => {
   s = at(E.GLASS); n = me(s).life; go(s); assert.deepEqual([s.spell.targets, me(s).life], [[1], n - 4]);
   s = at(E.MASS); go(s); assert.equal(s.spell.amt, 18);
   s = at(E.SECOND); me(s).spent = true; go(s); assert.ok(E.awake(me(s))); E.apply(s, { type: 'power' }); assert.ok(!E.awake(me(s)));
-  s = at(E.EYE); go(s); assert.ok(s.players[1].dazzled); passAll(s); assert.ok(s.players[1].dazzled && !me(s).dazzled);
+  s = at(E.EYE); go(s); assert.ok(E.faceUp(s, 1)); passAll(s); assert.ok(E.faceUp(s, 1) && !E.faceUp(s, 0));
   s = at(E.MOONLESS); n = [s.round, me(s).life]; go(s); assert.deepEqual([s.round, me(s).life, s.leader], [n[0] + 1, n[1], 0]);
   s = duel(0, { secret: E.MASS }); s.turn = 0; assert.equal(E.secretBlocked(s), 'hex'); assert.ok(!E.newGame([{ name: 'a', race: 0 }, { name: 'b', race: 1 }], 1).players.some(p => p.secret >= 0));
 });

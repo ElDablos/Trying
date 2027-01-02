@@ -88,16 +88,16 @@ Kai dvynys pradeda raundą, kerai taip pat prasideda nuo pirmosios jo stichijos.
 
 Pradedantis žaidėjas gali mesti bet kokį burtą. Kerų stiprumas prasideda nuo kortos stiprumo plius 3 (antplūdžio kortos stiprumas dvigubinamas). Tai žala, nutaikyta į kitą varžovą pagal laikrodžio rodyklę, nebent korta sako kitaip. Jei pradedi virsmu, kerai tampa gydymu, skirtu tau pačiam, ir visi kiti norės jį pavogti arba sugadinti.
 
-Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir gauna naują.
+Jei pradedantis žaidėjas neturi nė vieno burto, jis išmeta visą ranką ir gauna naują. Jei iškeičia paskutinį burtą, traukia tol, kol gauna kitą.
 
 ## Tavo ėjimas
 
 1. Gali žaisti **vieną arkaną**. Tai galima kartą per raundą, ir gijos ji nenaudoja.
 2. Jei tavo rasės galia pabudusi, gali ją panaudoti. Tai galima kartą per žaidimą.
-3. Tada mesk **vieną burtą** arba **pasuok**. Pasavęs nebežaidi iki kito raundo, kad ir kas nutiktų kerams, todėl pirma pagalvok, ar tai ištversi. Žaidžiant dviese po paso kerai suveikia iš karto. Kampanijoje pasas galioja tik tol, kol kerai pasikeičia: jei po tavęs juos pakeičia valdovas ar tarnas, vėl gali atsakyti. Jie taip pat.
+3. Tada mesk **vieną burtą** arba **pasuok**. Pasavęs nebežaidi iki kito raundo, kad ir kas nutiktų kerams, todėl pirma pagalvok, ar tai ištversi. Žaidžiant dviese po paso kerai suveikia iš karto. Kampanijoje pasas galioja tik tol, kol kerai pasikeičia: jei po tavo paso juos pakeičia burtas, arkana ar galia, vėl gali atsakyti. Valdovas ir tarnai taip pat.
 4. Pasipildyk ranką.
 
-Pasuodamas gali padaryti ir **vieną** iš šių dalykų:
+Kai kortos netinka, padeda dar du dalykai:
 
 - **Skydas.** Kai kerai tau tuoj pakenks, pasuodamas gali atidėti kortą kaip skydą, net netinkamą. Pusė jos stiprumo, suapvalinus į viršų, šį raundą sumažina kerų tau daromą žalą, o stichija prideda savo poveikį. Dvynių burtas prideda abu. Arkana duoda skydą 2 ir nieko neprideda. Gintis gali kartą per raundą, tik ne nuo Dūrio, o korta yra auka: raundui pasibaigus ji sunaikinama, prie išmestų nepatenka, ir tik tada gauni naują.
 
@@ -122,7 +122,7 @@ Kiekvienas žaidėjas turi savo vietą ir joje lieka. Užrašas po kiekvienu rod
 
 Rodyklės rodo į visus, į kuriuos taiko kerai, o taškuota auksinė linija eina nuo to, kas juos metė paskutinis. Maži veidai ant gijų rodo, kas kurią kortą žaidė. Paliesk giją ir pamatysi jos kortą. Palietęs tekstą po gijomis matysi viską, kas sužaista šį raundą. Meniu gali pasirinkti, kad botai po kiekvieno ėjimo lauktų tavo paspaudimo.
 
-Skaičius ant kortelės prie portreto rodo, kiek kortų žaidėjas turi rankoje.
+Skaičius ant kortelės prie portreto rodo, kiek kortų žaidėjas turi rankoje. Kai kortos atverstos, po vardu matai jų ženklus: paliesk žaidėją ir pamatysi pačias kortas. Palaikyk žaidėją pirštu ir perskaitysi apie jį, kol renkiesi taikinį.
 
 ### Eilės keitimas
 

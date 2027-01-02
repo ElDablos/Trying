@@ -63,6 +63,12 @@ jobs:
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: node hexwake/test/phone.mjs Hexwake.apk
 
+      - name: Show what the phone showed
+        if: always()
+        run: |
+          sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
+          for f in phone-*.png; do [ -f "$f" ] && echo "PIC $f $(convert "$f" -resize 300x -quality 55 jpg:- | base64 -w0)"; done || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -14,18 +14,20 @@ const until = async (what, test, s = 90) => { for (let t = Date.now(); Date.now(
 const check = (ok, what) => { if (!ok) { shot('failed'); throw new Error('wrong: ' + what); } console.log('ok  ' + what); };
 
 // Asks the page itself, through the door Android keeps open for developers.
-async function ask(code) {
+async function ask(code, method = 'Runtime.evaluate') {
   adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${app()}`);
   const list = await (await fetch('http://127.0.0.1:9333/json', { signal: AbortSignal.timeout(4000) })).json(), page = list.find(x => x.type === 'page' && x.url.includes('index.html'));
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   try {
     return await new Promise((done, fail) => {
       setTimeout(() => fail(new Error('no answer')), 20000); ws.onerror = () => fail(new Error('no line'));
-      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true, awaitPromise: true } }));
-      ws.onmessage = m => { const x = JSON.parse(m.data); if (x.id === 1) done(x.result.result.value); };
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params: code ? { expression: code, returnByValue: true, awaitPromise: true } : {} }));
+      ws.onmessage = m => { const x = JSON.parse(m.data); if (x.id === 1) done(x.result?.result?.value); };
     });
   } finally { ws.close(); }
 }
+// The app refuses to let the page leave itself, a reload included, so it is asked from outside.
+const reload = async () => { await ask('', 'Page.reload').catch(() => {}); await sleep(2); await until('the menu', () => ask(see('.home'))); };
 const see = q => `!!document.querySelector(${JSON.stringify(q)})`, press = q => `(() => { const b = document.querySelector(${JSON.stringify(q)}); b?.click(); return !!b; })()`;
 const saved = `(() => { const g = JSON.parse(localStorage['hexwake.game'] || 'null'); return g && g.s.round + ':' + g.s.players.map(p => p.life).join(); })()`;
 const sheetOpen = `!document.querySelector('#sheet').hidden && document.querySelector('#sheet').innerText`;
@@ -38,8 +40,8 @@ for (const p of ['com.google.android.gms', 'com.google.android.googlequicksearch
 await until('a quiet phone', () => +sh('cat /proc/loadavg').split(' ')[0] < 4, 150).catch(e => { if (gone()) throw e; });
 adb('install', '-r', process.argv[2]); open();
 await until('the menu', () => ask(see('.home')), 120); console.log('WebView', sh('dumpsys webviewupdate | grep "Current WebView package"')); shot('1-menu');
-await ask(`localStorage['hexwake.taught'] = 'true'; localStorage['hexwake.setup'] = JSON.stringify({ level: 1, pace: 0, sound: true, music: 2, lang: 'en', seats: [0, 1, 2, 3].map(i => ({ name: 'P' + i, race: -1, human: !i })) }); location.reload()`).catch(() => {});
-await sleep(3); await until('the menu again', () => ask(see('.home')));
+await ask(`localStorage['hexwake.taught'] = 'true'; localStorage['hexwake.setup'] = JSON.stringify({ level: 1, pace: 0, sound: true, music: 2, lang: 'en', seats: [0, 1, 2, 3].map(i => ({ name: 'P' + i, race: -1, human: !i })) })`);
+await reload();
 
 // Start a good number of games in a row, which is where a phone was lost once.
 const pid = app(), first = drawer();
@@ -48,7 +50,7 @@ for (let n = 0; n < 12; n++) {
   // One step at a time, looking first: a slow phone may still be busy with the last tap.
   await until('fate', async () => { if (await ask(see('#sheet:not([hidden]) .who'))) return true; await ask(`(${press('[data-do=start]')} || ${press('[data-do=setup]')})`); return false; }, 120); if (!n) { await sleep(3); shot('2-fate'); }
   await ask(press('#sheet [data-sheet]')); await sleep(n ? 1 : 4);
-  if (n < 11) await ask(`(() => { const g = localStorage['hexwake.game']; location.reload(); })()`).catch(() => {}), await until('the menu', () => ask(see('.home')));
+  if (n < 11) await reload();
 }
 check(app() === pid && drawer() === first, 'twelve games begun without a fall'); await sleep(2); shot('3-table');
 console.log(sh(`dumpsys meminfo ${APP} | grep -E "TOTAL PSS|Graphics"`)); console.log('drawing process', sh(`grep -E "VmRSS|VmHWM" /proc/${first}/status`));

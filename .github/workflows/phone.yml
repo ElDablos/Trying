@@ -2,9 +2,6 @@ name: Hexwake on a phone
 
 # Compares versions of the game on several Android phones. Releases nothing.
 on:
-  push:
-    paths:
-      - ".github/workflows/phone.yml"
   workflow_dispatch:
 
 permissions:
@@ -38,7 +35,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { apk: new, api: 34, gpu: swangle_indirect }
           - { apk: old, api: 34, gpu: swangle_indirect }
           - { apk: new, api: 35, gpu: swangle_indirect }
     name: ${{ matrix.apk }} ${{ matrix.api }} ${{ matrix.gpu }}

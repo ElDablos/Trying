@@ -21,7 +21,7 @@ export const ARC_HUE = { heal: '#1d9e5c', guard: '#2b6fd0', antiheal: '#c81e50',
 // Paintings live in art/*.webp. tools/art/render.mjs makes them.
 export const cardImage = id => { const c = CARDS[id]; return `art/${c.twin !== undefined ? 'twin-' + c.twin : isSpell(id) ? ELEMENTS[c.el].id + '-' + FORMS[c.form].id : 'arc-' + c.arcana}${id < 96 && id % 2 ? '-b' : ''}.webp`; };   // the second copy has its own picture
 // A race of -1 is one still to be drawn at random.
-export const portrait = race => typeof race === 'string' ? `<img class="face" src="art/${race}.webp" alt="" draggable="false">` : `<img class="face" src="art/race-${race < 0 ? 'x' : race}.webp" alt="" draggable="false">`;
+export const portrait = race => typeof race === 'string' ? `<img class="face" src="art/${race}.webp" alt="" draggable="false" decoding="sync">` : `<img class="face" src="art/race-${race < 0 ? 'x' : race}.webp" alt="" draggable="false" decoding="sync">`;
 export const logo = () => '<img class="logo" src="art/logo.webp" alt="" draggable="false">';
 
 // Load everything once so cards never pop in half painted.

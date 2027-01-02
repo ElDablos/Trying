@@ -9,7 +9,7 @@ const TAU = Math.PI * 2, { sin, cos, min, max, random, PI } = Math;
 const ease = t => 1 - (1 - t) ** 3, mix = (a, b, t) => a + (b - a) * t, fade = (t, a = .15, b = .6) => min(1, t / a) * min(1, (1 - t) / (1 - b));
 
 let cv = null, c = null, sheet = null, marks = null, list = [], on = false, now = 0, lag = 0, hold = 0, prev = 0;
-const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const still = () => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function preload() {
   sheet = new Image(); sheet.onload = () => { Z = sheet.naturalWidth / 6; tints.clear(); stands.clear(); }; sheet.src = 'art/sparks.webp'; marks = new Image(); marks.src = 'art/sigils.webp';
 }

@@ -74,9 +74,14 @@ await pg.evaluate(src => {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o);
   };
   const paint = (kind, shape, hue, w, h, seed) => { const X = 3; cv.width = w * X; cv.height = h * X; gl.viewport(0, 0, w * X, h * X); gl.uniform2f(U('res'), w * X, h * X); gl.uniform1f(U('kind'), kind); gl.uniform1f(U('shape'), shape); gl.uniform1f(U('seed'), seed); gl.uniform3f(U('hue'), ...hue); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); };
+  const middle = Z => {   // how far a plate has to move to lie exactly in the middle of its place
+    const t = document.createElement('canvas'); t.width = t.height = Z; const x = t.getContext('2d'); x.drawImage(cv, 0, 0, Z, Z); const d = x.getImageData(0, 0, Z, Z).data; let l = Z, r = 0, u = Z, b = 0;
+    for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) if (d[(j * Z + i) * 4 + 3] > 110) { l = Math.min(l, i); r = Math.max(r, i + 1); u = Math.min(u, j); b = Math.max(b, j + 1); }
+    return [(Z - l - r) / 2, (Z - u - b) / 2];
+  };
   window.sheet = async (all, COLS, ROWS, Z) => {
     const o = document.createElement('canvas'); o.width = COLS * Z; o.height = ROWS * Z; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high';
-    for (let i = 0; i < all.length; i++) { const a = all[i]; await glyph(a.g, a.shape === 8 ? .54 : a.shape === 6 ? .58 : a.shape === 9 ? .60 : .585, a.shape === 8 ? -.02 : 0); paint(0, a.shape, a.hue, Z, Z, i + 3); c.drawImage(cv, i % COLS * Z, Math.floor(i / COLS) * Z, Z, Z); }
+    for (let i = 0; i < all.length; i++) { const a = all[i]; await glyph(a.g, a.shape === 8 ? .54 : a.shape === 6 ? .58 : a.shape === 9 ? .60 : .585, a.shape === 8 ? -.02 : 0); paint(0, a.shape, a.hue, Z, Z, i + 3); const [dx, dy] = middle(Z); c.drawImage(cv, i % COLS * Z + dx, Math.floor(i / COLS) * Z + dy, Z, Z); }
     return o.toDataURL('image/webp', .9).split(',')[1];
   };
   window.frame = (kind, shape, hue, w, h) => { paint(kind, shape, hue, w, h, 5); const o = document.createElement('canvas'); o.width = w; o.height = h; const c = o.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, w, h); return o.toDataURL('image/webp', .92).split(',')[1]; };

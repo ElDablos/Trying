@@ -278,7 +278,7 @@ const up = () => {
   if (G.game) return G.game.up?.(); if (!D) return; const d = D, S = G.S; D = null; G.feather = null; if (!S.pet) return; const p = S.pet;
   if (d.k === 'ball') { Object.assign(G.ball, { held: false, vx: Math.max(-260, Math.min(260, d.vx)), vz: Math.max(-60, Math.min(260, -d.vy)), live: true }); fx('throw'); if (awake() && !A.held) setTimeout(() => G.ball && !G.ball.held && here() && (p.energy < 10 ? talk(BRAIN.say(p, 'sleep')) : A.act === 'carry' || !acting() ? fetchBall() : 0), 350); return; }
   if (A.held) { MOMENTS.cancel(); A.held = false; Object.assign(A, { vx: Math.max(-150, Math.min(150, d.vx * .6)), vz: Math.max(0, Math.min(190, -d.vy * .6)), act: 'catchUp', t: 0 }); if (!A.z && !A.vz) land(0); return; }
-  if (d.k === 'pet' && d.m < 7) { if (MOMENTS.busy()) return SND.voice(p, 'happy', 2); A.poke = performance.now(); if (acting()) WORLD.puff('heart', d.x, d.y - 8, 1); else react('giggle'); SND.voice(p, 'happy', 3); buzz(15); SIM.stroke(S, .7); if (Math.random() < .3) talk(any(['Hee hee!', 'Boop!', p.stage === 'teen' ? 'Oi.' : 'Tickles!'])); return changed(); }
+  if (d.k === 'pet' && d.m < 7) { if (MOMENTS.busy()) return SND.voice(p, 'happy', 2); A.poke = performance.now(); if (MOMENTS.knock(d.x, d.y)) return changed(); if (acting()) WORLD.puff('heart', d.x, d.y - 8, 1); else react('giggle'); SND.voice(p, 'happy', 3); buzz(15); SIM.stroke(S, .7); if (Math.random() < .3) talk(any(['Hee hee!', 'Boop!', p.stage === 'teen' ? 'Oi.' : 'Tickles!'])); return changed(); }
   if (d.k === 'bed') return p.asleep && talk(any(['Zzz...', 'Mmf... five more...', 'Zzz... soup...']), 2);
   if (d.m < 8 && d.k === 'none') UI.tap(d.x, d.y);
 };
@@ -344,7 +344,7 @@ function drawCine(dt) {
   WORLD.particles(cx, dt);
 }
 function frame(ms) {
-  requestAnimationFrame(frame); if (ms > G.last && ms - G.last < (G.S?.pet?.asleep && !D && !G.game && !G.cine ? 30 : 10)) return;   // saves the battery: half speed at night, never above 90 a second
+  requestAnimationFrame(frame); if (ms > G.last && ms - G.last < (!D && !G.game && !G.cine && (G.S?.pet?.asleep || G.sheet || G.t - Math.max(G.ptrT || 0, G.roomT || 0) > 25) ? 30 : 10)) return;   // saves the battery: half speed at night, behind a panel or when nobody has touched it for a while, never above 90 a second
   const gapMs = ms - G.last, dt = Math.min(.05, gapMs / 1000 || 0); G.last = ms; if (document.hidden || !G.scale) return; G.t += dt; if (!G.S?.pet?.asleep) cx.setTransform(1, 0, 0, 1, 0, 0); const S = G.S; START.step();
   if (!S || G.cine) drawCineSafe(dt); else if (G.game) { if (G.ending) { if ((G.ending.t -= dt) < 0) endGame(); } else G.game.update(dt); if (G.game) { if ((G.shake = Math.max(0, (G.shake || 0) - dt)) > 0) cx.translate(Math.round((Math.random() - .5) * 22 * G.shake), Math.round((Math.random() - .5) * 16 * G.shake)); G.game.draw(cx, G.t); cx.setTransform(1, 0, 0, 1, 0, 0); WORLD.particles(cx, dt); const b = $('#score b'); if (b.textContent !== '' + G.game.score) b.textContent = G.game.score; drawChange(dt); } }
   else {

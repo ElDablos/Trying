@@ -10,10 +10,10 @@
   // Points lost per waking hour (bladder fills instead).
   const RATE = {
     baby:  { food: 40, energy: 18, clean: 12, fun: 34, love: 30, bladder: 50 },
-    child: { food: 13, energy: 4.5, clean: 5, fun: 13, love: 9, bladder: 15 },
-    teen:  { food: 10.5, energy: 4.1, clean: 5, fun: 11, love: 7, bladder: 12 },
-    adult: { food: 8.5, energy: 3.9, clean: 4, fun: 8.5, love: 6.5, bladder: 10 },
-    elder: { food: 7.5, energy: 4.7, clean: 4, fun: 6, love: 7, bladder: 12 },
+    child: { food: 13, energy: 3.5, clean: 5, fun: 13, love: 9, bladder: 15 },
+    teen:  { food: 10.5, energy: 3.1, clean: 5, fun: 11, love: 7, bladder: 12 },
+    adult: { food: 8.5, energy: 2.9, clean: 4, fun: 8.5, love: 6.5, bladder: 10 },
+    elder: { food: 7.5, energy: 3.6, clean: 4, fun: 6, love: 7, bladder: 12 },
   };
   const STAGE_HOURS = { baby: 1, child: 47, teen: 72, adult: 13 * 24 };
 
@@ -368,7 +368,7 @@
     const night = isNight(p, now);
     if (z) {
       if (night) { if (p.nap && can(p, 'light')) S.light = false; p.nap = false; }
-      p.energy = clamp(p.energy + (p.stage === 'baby' ? 160 : 13.5) * (S.light && !p.nap ? .5 : 1) * h);
+      p.energy = clamp(p.energy + (p.stage === 'baby' ? 160 : 13.5) * (S.light && !p.nap ? .65 : 1) * h);
       p.litFor = S.light && !p.nap ? (p.litFor || 0) + 1 : 0;          // daytime naps are fine with the light on
       if (p.litFor) p.lit = (p.lit || 0) + 1; if (night && !p.bedAt) p.bedAt = { food: p.food, mood: mood(p) };
       if (p.litFor === 1) on && on('lights');
@@ -376,7 +376,7 @@
       if (night) p.early = 0; if (!night && !p.early && (p.energy >= 92 || (p.stage !== 'baby' && p.energy > 55 && !p.nap))) { const q = p.bedAt ? morning(S) : null; p.asleep = false; p.lightMiss = false; p.litFor = 0; S.light = true; on && on('wake', q); }
     } else if (!away) {
       p.energy = clamp(p.energy - R.energy * h * lazy * (heft(p) > HEAVY ? 1.15 : 1));
-      if ((night && now > p.awakeUntil) || p.energy < 4) fallAsleep(S, on, now);
+      if ((night && now > p.awakeUntil) || p.energy < 10) fallAsleep(S, on, now);
     } else p.energy = clamp(p.energy - R.energy * h * .5);
 
     settle(S); body(S, z);
@@ -397,7 +397,7 @@
       const c = p.crit[n] = (p.crit[n] || 0) + 1;
       if (c === 1) on && on('need', n);
       if (n === 'energy') continue;                                     // it will put itself to bed
-      if (c === (p.stage === 'baby' ? 25 : 100) || (c > 100 && (c - 100) % 300 === 0)) miss(S, on, { food: 'my tummy was empty', clean: 'I was all grubby', fun: 'I was so bored', love: 'I felt lonely' }[n]);
+      if (c === (p.stage === 'baby' ? 25 : 130) || (c > 130 && (c - 130) % 330 === 0)) miss(S, on, { food: 'my tummy was empty', clean: 'I was all grubby', fun: 'I was so bored', love: 'I felt lonely' }[n]);
     }
 
     // naughty moods: calling when nothing is wrong. Scolding builds discipline.
@@ -453,12 +453,18 @@
 
   // ---- pacing: closeness and character build over days, not in one sitting ----
   const DAILY = { bond: 10, disc: 22, smart: 12, fit: 12, charm: 12, wild: 14 };
+  // Getting to know each other is quick, getting really close takes time.
+  const room = (p, k) => k !== 'bond' || p.today[k] < 60 ? DAILY[k] : p.today[k] < 80 ? 6 : 3;
+  // The secret handshake: four touches on the head (h), tummy (t) or toes (f), made up together. It counts once a day.
+  const canShake = S => !!S.pet && !['baby'].includes(S.pet.stage) && S.pet.bond >= 60;
+  function newShake(S, q) { const p = S.pet; if (!/^[htf]{4}$/.test(q) || new Set(q).size < 2) return false; p.shake = { q, n: p.shake?.n || 0, d: p.shake?.d || '' }; remember(S, 'shake', 'love', 'we made up a handshake that nobody else knows'); note(S, 'love', 'We have a secret handshake now. I am not allowed to write it down.'); return true; }
+  function doShake(S) { const p = S.pet, k = p.shake, d = dayKey(S.last); if (!k) return null; k.n++; const first = k.d !== d; k.d = d; p.love = clamp(p.love + (first ? 10 : 1)); if (first) { p.fun = clamp(p.fun + 10); p.bond = clamp(p.bond + 1.5); } return { first, n: k.n }; }
   function settle(S) {
     const p = S.pet; if (!p) return; const day = new Date(S.last).getDate();
     if (!p.today || p.today.day !== day) { if (p.wary && p.today) { if (p.miss - (p.missMark || 0) < 1 && --p.wary <= 0) { p.wary = 0; p.madeUp = 1; p.bond = clamp(p.bond + 4); note(S, 'love', 'I was cross with you for a bit. I am not any more.'); remember(S, 'madeup', 'love', 'you let me down once, and then you made it right'); } p.missMark = p.miss; } p.today = { day }; for (const k in DAILY) p.today[k] = p[k]; }
-    for (const k in DAILY) { p[k] = Math.min(p[k], p.today[k] + DAILY[k]); if (p[k] < p.today[k]) p.today[k] = p[k]; }
+    for (const k in DAILY) { p[k] = Math.min(p[k], p.today[k] + room(p, k)); if (p[k] < p.today[k]) p.today[k] = p[k]; }
   }
-  const grown = (S, k) => S.pet.today && S.pet[k] >= S.pet.today[k] + DAILY[k] - .01;   // had enough of this for one day
+  const grown = (S, k) => S.pet.today && S.pet[k] >= S.pet.today[k] + room(S.pet, k) - .01;   // had enough of this for one day
   // Stars for a score, and what is still to come. New ones pay once.
   const starsFor = (id, sc) => (DATA.STARS[id] || []).filter(n => sc >= n).length, allStars = S => Object.keys(DATA.STARS).reduce((n, k) => n + starsFor(k, S.best[k] || 0), 0);
   function star(S, id, before, sc) { const n = Math.max(0, starsFor(id, sc) - starsFor(id, before)); S.coins += n * 15; if (allStars(S) >= 15) award(S, 'allstars'); return n; }
@@ -728,5 +734,5 @@
   function steps(S, n) { if (n <= 0) return 0; const a = S.count.steps; S.count.steps += n; const c = Math.floor(S.count.steps / 200) - Math.floor(a / 200); S.coins += c; if (S.pet && !S.pet.dead) { S.pet.fit += n / 1500; S.pet.fun = clamp(S.pet.fun + n / 200); S.pet.weight = Math.max(idealWeight(S.pet) * .7, S.pet.weight - n / 4000); } if (S.count.steps >= 10000) award(S, 'walk'); return c; }
   function buy(S, kind, id, price) { if (S.coins < price) return false; S.coins -= price; if (kind === 'food') S.inv[id] = (S.inv[id] || 0) + 1; else if (kind === 'seed') S.seeds[id] = (S.seeds[id] || 0) + 1; else S.own[kind].push(id); if (kind in DATA.DECOR || kind === 'wall' || kind === 'floor') { S.count.home = (S.count.home || 0) + 1; if (S.count.home >= 12) award(S, 'homely'); } return true; }
 
-  globalThis.SIM = { sagaNext, sagaPick, temper, tall, treat, risks, fallIll, mild, allergy, learn, oldEnough, sleepScore, workout, heft, fat, HEAVY, LIGHT, SKILLS, can, drill, sweets, firstNext, firstDone, crush, toothTo, callMade, callLevel, callIdeas, callNext, callPick, callTitle, callWork, callDoubt, callShow, callOrder, orderText, orderDone, mateDay, mateJoy, youWord, mateTeach, mateKnows, mateHelp, mateNext, mateWear, mateFits, mateNaps, starsFor, allStars, star, town, folk, townWord, about, marketDay, befriend, greet, caller, mayCall, invite, shift, treeTime, giveTo, takeOffer, wishWell, jobReady, jobDone, sell, offer, outfit, wear, slotOf, fits, newWear, sayGoodbye, relWord, favOf, playdate, guestSnack, guestGift, caught, canStroll, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
+  globalThis.SIM = { canShake, newShake, doShake, sagaNext, sagaPick, temper, tall, treat, risks, fallIll, mild, allergy, learn, oldEnough, sleepScore, workout, heft, fat, HEAVY, LIGHT, SKILLS, can, drill, sweets, firstNext, firstDone, crush, toothTo, callMade, callLevel, callIdeas, callNext, callPick, callTitle, callWork, callDoubt, callShow, callOrder, orderText, orderDone, mateDay, mateJoy, youWord, mateTeach, mateKnows, mateHelp, mateNext, mateWear, mateFits, mateNaps, starsFor, allStars, star, town, folk, townWord, about, marketDay, befriend, greet, caller, mayCall, invite, shift, treeTime, giveTo, takeOffer, wishWell, jobReady, jobDone, sell, offer, outfit, wear, slotOf, fits, newWear, sayGoodbye, relWord, favOf, playdate, guestSnack, guestGift, caught, canStroll, canWalk, beginWalk, meetWild, endWalk, friendly, mateWord, share, shareOdds, taughtShare, canHouse, doorstep, moveIn, feedMate, remember, recall, upgrade, chapter, turnPage, canCook, cook, festival, meteorNight, catchStar, occasion, tripCard, answerCard, settle, grown, earn, PAID_GAMES, MIN, HOUR, DAY, NEEDS, TRAITS, clamp, rnd, hash01, randomGenome, cross, encodeFriend, decodeFriend, newGame, hatch, note, award, pending, granted, isNight, bedWindow, dayKey, weather, mood, moodName, want, advance, forecast, care, lifespan, idealWeight, nextForm, foodLove, feed, stroke, play, scrub, rinse, brush, toilet, medicine, cleanMess, setLight, wakeUp, tuckIn, scold, plant, water, ripeIn, harvest, startTrip, endTrip, stranger, addFriend, canPair, pair, nextGeneration, newDay, wish, gift, present, steps, buy, STAGE_HOURS };
 })();

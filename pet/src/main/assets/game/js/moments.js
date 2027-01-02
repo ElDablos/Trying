@@ -5,7 +5,7 @@
   const say = (b, k, o) => talk(VOICE.line(b, k, o));
   const cheer = (n = 5) => WORLD.puff('heart', A.x, V.ground - 50, n, { w: 34 });
   const M = { cur: null, wait: 22, last: '' };
-  const LABEL = { hide: 'Hide and seek', five: 'High fives', hic: 'Curing hiccups', itch: 'Finding the itch', stare: 'Staring contests', gift: 'Little presents', bug: 'Butterfly watching', duet: 'Singing together', cook: 'Cooking together' };
+  const LABEL = { hide: 'Hide and seek', five: 'High fives', hic: 'Curing hiccups', itch: 'Finding the itch', stare: 'Staring contests', gift: 'Little presents', bug: 'Butterfly watching', duet: 'Singing together', cook: 'Cooking together', shake: 'The secret handshake' };
 
   // ---- learning which moments you enjoy ----
   function record(k, ok) {
@@ -46,7 +46,31 @@
   // Follow it out of the front door.
   function chase(c) { G.seek = { tries: c.tries, lvl: lvl() }; M.cur = null; M.wait = 60; A.x = W() / 2; A.z = 0; ACTOR.setAct('idle'); play('town'); G.seek = null; }
 
+  // ---- the secret handshake: four touches you make up together, and it knows them from then on ----
+  const SPOT = { h: ['Head', .3, 76], t: ['Tummy', .68, 72], f: ['Toes', .95, 67] }, zone = y => { const top = G.petTop || V.ground - 50, k = (y - top) / (V.ground - top); return k < .52 ? 'h' : k < .84 ? 't' : 'f'; }, words = q => [...q].map(k => SPOT[k][0].toLowerCase()).join(', ');
+  const bop = k => { SND.note(SPOT[k][2], .3, { type: 'triangle', v: .4 }); buzz(12); const top = G.petTop || V.ground - 50; WORLD.puff('spark', A.x, top + (V.ground - top) * SPOT[k][1], 5, { w: 22 }); }, MOVE = { h: 'boop', t: 'giggle', f: 'feet' };
+  function shaken() {
+    const r = SIM.doShake(G.S); if (!r) return; fx(r.first ? 'win' : 'good'); buzz(40); react(r.first ? 'adore' : 'celebrate', { d: 1.6, then: () => react('five', { d: .8, then: () => WORLD.puff('spark', A.x, V.ground - 46, 10, { w: 24, vx: 60 }) }) }); cheer(r.first ? 9 : 4);
+    say('Nyaa!', ['Our secret!', 'You did it! You did it!'], r.n % 10 === 0 ? [`That is ${r.n} times. Still nobody knows.`] : ['Nobody saw. Good.', 'Flawless. As agreed.', 'And that is how we do it.', 'Identity confirmed.', 'You may enter.']); changed();
+  }
+  let seq = [];
+  // Every touch is listened to, so the handshake works at any time.
+  function knock(x, y) { const k = P().shake; if (!k) return false; const t = performance.now(); seq = seq.filter(q => t - q[1] < 4500); seq.push([zone(y), t]); if (seq.slice(-4).map(q => q[0]).join('') !== k.q) return false; seq = []; bop(k.q[3]); if (A.held || A.z || ['eat', 'potty', 'bath'].includes(A.act)) { cheer(3); return true; } shaken(); return true; }
+
   const MO = {
+    shake: {
+      w: () => !SIM.canShake(G.S) ? 0 : P().shake ? .45 : 2.5,
+      start(c) { c.q = ''; c.old = !c.fresh && P().shake?.q; A.x = Math.max(24, Math.min(W() - 24, A.x)); ACTOR.setAct('idle', { d: 99 }); if (c.old) say('Shake?', 'Secret handshake?', ['Halt. Secret handshake, please.', 'Who goes there? Prove it.', 'You know what to do.']); else { talk(kid() ? 'Secret handshake! You make it!' : 'We need a secret handshake. You start. Four moves.', 4); tip('love', `Press ${P().name}'s head, tummy or toes, four times, in any order you like.`, 'A secret handshake'); } },
+      step(c, dt) { if (c.show !== undefined) { const i = Math.floor((c.show += dt) / .55); if (i !== c.i && i >= 0 && i < 4) { c.i = i; bop(c.q[i]); ACTOR.setAct(MOVE[c.q[i]], { d: 99 }); } if (i > 4) { const f = c.fresh; end(true); SIM.newShake(G.S, c.q); shaken(); tip('love', `${words(c.q).replace(/^./, q => q.toUpperCase())}. Do it whenever you like, it will always know.`, f ? 'The new handshake' : 'Your secret handshake'); } return; } if (A.act !== 'idle' && !A.busy) ACTOR.setAct('idle', { d: 99 }); if (c.t > (c.old ? 14 : 30)) { end(false); ACTOR.setAct('idle'); say('Buh.', 'Later, then.', ['Another time. It stays secret.', 'You forgot. I forgive you. Slowly.']); } },
+      tap(c, x, y, on) {
+        if (!on) return false; if (c.show !== undefined) return true; const k = zone(y); c.t = Math.min(c.t, 4);
+        if (c.old && c.old[c.q.length] !== k) { c.q = ''; c.bad = (c.bad || 0) + 1; fx('nope'); react('tilt', { d: .8 }); if (c.bad > 1) tip('love', `It goes ${words(c.old)}.`, 'A little reminder'); else talk(kid() ? 'Nuh uh!' : 'That is what an impostor would do.'); return true; }
+        c.q += k; bop(k); ACTOR.setAct(MOVE[k], { busy: true, d: .5 }); talk(SPOT[k][0] + '!', .8); if (c.q.length < 4) return true;
+        if (c.old) { end(true); shaken(); return true; }
+        if (new Set(c.q).size < 2) { c.q = c.q.slice(0, 3); talk(kid() ? 'Other place too!' : 'All the same? Anybody could guess that.', 2); return true; } c.show = -.6; c.i = -1; talk(kid() ? 'Now me!' : 'Got it. Watch.', 1.2); return true;
+      },
+      draw(c) { const n = c.show !== undefined ? Math.max(0, Math.min(4, c.i + 1)) : c.q.length, X = W() / 2 - 22, Y = V.ground + 12 | 0; for (let i = 0; i < 4; i++) { const on = i < n; cx.fillStyle = '#4a2f5e'; cx.fillRect(X + i * 12, Y, 9, 9); cx.fillStyle = on ? { h: '#ffd84a', t: '#ff9ec0', f: '#8fd3ff' }[c.q[i]] : '#fff6dc'; cx.fillRect(X + i * 12 + 1, Y + 1, 7, 7); } },
+    },
     hide: {
       w: () => .9 + P().g.brave / 200,
       start(c) {
@@ -195,7 +219,7 @@
   function duet(x, y) { if (A.act !== 'sing' || !G.song) return false; G.song.n++; SND.harmony(P(), G.song.n); WORLD.puff('note', x, y - 8, 2); buzz(8); A.d = Math.min(9, Math.max(A.d, A.t + 1.6)); if (G.song.n === 6) { record('duet', true); SIM.play(G.S, 6, 'charm', .8); cheer(6); A.then = () => { react('adore'); say('Nyaa!', 'We sing good!', ['We should start a band.', 'Same time tomorrow?']); }; changed(); } return true; }
 
   globalThis.MOMENTS = {
-    LABEL, begin, cancel, due, thing, things: all, explore, dig, treasure, get cur() { return M.cur; }, hidden: () => !!(M.cur && M.cur.on), busy: () => !!M.cur, hold: s => { M.wait = Math.max(M.wait, s); }, soon: () => { M.wait = 0; },
+    knock, words, reshake() { if (!begin('shake')) return; const c = M.cur; c.fresh = 1; c.old = ''; MO.shake.start(c); }, LABEL, begin, cancel, due, thing, things: all, explore, dig, treasure, get cur() { return M.cur; }, hidden: () => !!(M.cur && M.cur.on), busy: () => !!M.cur, hold: s => { M.wait = Math.max(M.wait, s); }, soon: () => { M.wait = 0; },
     step(dt) { const c = M.cur; if (!c) { if (here() && !G.sheet) M.wait -= dt; return; } if (!here() || (G.sheet && !c.on)) return cancel(); if (G.sheet) return; c.t += dt; MO[c.k].step?.(c, dt); },
     tap(x, y, on) { if (duet(x, y) && on) return true; const c = M.cur; return !!(c && MO[c.k].tap?.(c, x, y, on)); },
     rub(x, y) { const c = M.cur; if (c) MO[c.k].rub?.(c, x, y); },

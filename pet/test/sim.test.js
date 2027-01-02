@@ -310,3 +310,14 @@ test('stories: one day at a time, a rest between them, none twice, every ending 
   const S = start(3), p = S.pet; p.stage = 'baby'; let t = +new Date(2027, 5, 1, 12); assert.equal(SIM.sagaNext(S, t), null); p.stage = 'child'; p.stageAge = 7 * SIM.HOUR; for (let i = 0; i < 3; i++) { const d = SIM.sagaNext(S, t); assert.ok(d && d.i === i && DATA.SAGAS[d.k].ages[0] === 'child'); SIM.sagaPick(S, d.k, i, 2, t); assert.equal(SIM.sagaNext(S, t + SIM.HOUR), null); t += 4.5 * SIM.HOUR; if (i === 1) t = +new Date(2027, 5, 2, 9); } assert.ok(!p.saga && p.sagas.length === 1); t += 5 * SIM.DAY; p.stage = 'adult'; p.stageAge = 30 * SIM.HOUR; const seen = []; let days = 0;
   while (seen.length < ks.length && days++ < 90) { const d = SIM.sagaNext(S, t); if (d) { if (d.i === 0) { assert.ok(!seen.includes(d.k)); seen.push(d.k); } SIM.sagaPick(S, d.k, d.i, 2, t); assert.equal(SIM.sagaNext(S, t + SIM.HOUR), null, 'once a day'); } t += SIM.DAY; } assert.equal(seen.length, ks.length); for (let i = 0; i < 6 && p.saga; i++) { SIM.sagaPick(S, p.saga.k, p.saga.n, 2, t); t += SIM.DAY; } assert.equal(Object.keys(S.tales).length, ks.length + 1); assert.ok(S.ach.tales); assert.equal(SIM.sagaNext(S, t + 5 * SIM.DAY), null);
 });
+
+test('evenings: after an ordinary day there is still energy left to play', () => {
+  const S = start(5), p = S.pet; SIM.settle(S); p.stage = 'adult'; p.stageAge = 0; const d = new Date(S.last); d.setHours(8, 0, 0, 0); S.last = d.getTime(); p.asleep = false; for (const k of ['food', 'energy', 'clean', 'fun', 'love']) p[k] = 100; p.g.energy = 50;
+  for (let h = 8; h < 19; h++) { SIM.advance(S, S.last + SIM.HOUR); p.food = p.fun = 90; } assert.ok(!p.asleep && p.energy > 50, 'energy ' + p.energy);
+});
+test('bond: quick at first, slower when you are close, and the handshake is theirs alone', () => {
+  const S = start(2), p = S.pet; p.stage = 'child'; p.bond = 85; p.today = null; SIM.settle(S); p.bond = 100; SIM.settle(S); assert.equal(p.bond, 88);
+  assert.ok(SIM.canShake(S)); assert.equal(SIM.newShake(S, 'hhhh'), false); assert.equal(SIM.newShake(S, 'hxt'), false); assert.equal(SIM.doShake(S), null); assert.ok(SIM.newShake(S, 'hthf'));
+  assert.equal(SIM.doShake(S).first, true); const love = p.love; const r = SIM.doShake(S); assert.equal(r.first, false); assert.equal(r.n, 2); assert.ok(p.love <= love + 1); SIM.advance(S, S.last + SIM.DAY); assert.equal(SIM.doShake(S).first, true);
+  p.bond = 30; assert.equal(SIM.canShake(S), false);
+});

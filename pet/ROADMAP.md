@@ -41,6 +41,8 @@ Settings, Phone check shows most of these inside the game and ticks them off as 
 | Updates | Settings, Check for updates. Does the new version open with your pet just as it was? | Confirmed on the phone |
 | Poorly | When he is ill, look at the sign on him, then bathroom, What helps? Can you guess it? Too often, too rare? | Waiting |
 | Stories | Press the blue bubble, with a child, a teenager and an adult. Do you look forward to the next part? | Waiting |
+| Evening energy (1.34) | After a normal day, is there still enough energy left in the evening for a few games before bed? | Waiting |
+| Secret handshake (1.34) | From a bond of 60: make one up, then press it at any time. Does it always notice? | Waiting |
 | Sound balance | Scrub, run water, open a door, chop: can you hear each one over the music without it being too loud? | Waiting |
 | Height chart | Bedroom, press the ruler on the wall. Again a day later: has he grown? | Waiting |
 | Doctor | When he is ill: What helps?, Call Dr Hoot. Is 15 coins fair? | Waiting |

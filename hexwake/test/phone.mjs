@@ -9,7 +9,8 @@ const shot = n => writeFileSync(`phone-${n}.png`, execFileSync('adb', ['exec-out
 const app = () => sh(`pidof ${APP}`);
 // The page is drawn by a process of its own, which belongs to this app through its name or its parent's package.
 const drawer = () => sh('ps -A -o PID,NAME').split('\n').filter(l => /webview.*sandboxed_process/.test(l)).map(l => l.trim().split(/\s+/)[0]).pop();
-const until = async (what, test, s = 40) => { for (let t = Date.now(); Date.now() - t < s * 1000; await sleep(1)) { try { const x = await test(); if (x) return x; } catch { /* not yet */ } } shot('failed'); console.log(sh('logcat -d -t 300 *:W')); throw new Error('never happened: ' + what); };
+const gone = () => { try { return adb('get-state') !== 'device'; } catch { return true; } };
+const until = async (what, test, s = 40) => { for (let t = Date.now(); Date.now() - t < s * 1000; await sleep(1)) { if (gone()) { await sleep(5); if (gone()) throw new Error('THE PHONE ITSELF IS GONE while waiting for ' + what); } try { const x = await test(); if (x) return x; } catch { /* not yet */ } } shot('failed'); console.log(sh('logcat -d -t 300 *:W')); throw new Error('never happened: ' + what); };
 const check = (ok, what) => { if (!ok) { shot('failed'); throw new Error('wrong: ' + what); } console.log('ok  ' + what); };
 
 // Asks the page itself, through the door Android keeps open for developers.
@@ -28,6 +29,7 @@ async function ask(code) {
 const see = q => `!!document.querySelector(${JSON.stringify(q)})`, press = q => `(() => { const b = document.querySelector(${JSON.stringify(q)}); b?.click(); return !!b; })()`;
 const saved = `(() => { const g = JSON.parse(localStorage['hexwake.game'] || 'null'); return g && g.s.round + ':' + g.s.players.map(p => p.life).join(); })()`;
 const sheetOpen = `!document.querySelector('#sheet').hidden && document.querySelector('#sheet').innerText`;
+const note = x => console.log(new Date().toISOString().slice(14, 19), x);
 const open = () => sh(`am start -W -n ${APP}/.MainActivity`);
 
 adb('root'); await sleep(3); adb('wait-for-device');
@@ -39,6 +41,7 @@ await sleep(3); await until('the menu again', () => ask(see('.home')));
 // Start a good number of games in a row, which is where a phone was lost once.
 const pid = app(), first = drawer();
 for (let n = 0; n < 12; n++) {
+  note('game ' + (n + 1));
   await until('a new game', () => ask(`(${press('#sheet:not([hidden]) [data-sheet]')}, ${press('[data-do=setup]')}, new Promise(r => setTimeout(() => r(${press('[data-do=start]')}), 400)))`));
   await until('fate', () => ask(sheetOpen)); if (!n) shot('2-fate');
   await ask(press('#sheet [data-sheet]')); await sleep(n ? 1 : 4);

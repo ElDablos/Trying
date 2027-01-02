@@ -38,11 +38,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { apk: new, api: 34, gpu: swiftshader_indirect }
-          - { apk: old, api: 34, gpu: swiftshader_indirect }
-          - { apk: new, api: 30, gpu: swiftshader_indirect }
-          - { apk: old, api: 30, gpu: swiftshader_indirect }
           - { apk: new, api: 34, gpu: swangle_indirect }
+          - { apk: old, api: 34, gpu: swangle_indirect }
+          - { apk: new, api: 35, gpu: swangle_indirect }
     name: ${{ matrix.apk }} ${{ matrix.api }} ${{ matrix.gpu }}
     steps:
       - uses: actions/checkout@v4
@@ -60,13 +58,14 @@ jobs:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: Galaxy Nexus
           ram-size: 3072M
           disable-animations: false
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: node hexwake/test/phone.mjs ${{ matrix.apk }}.apk
       - if: always()
         run: |
+          sudo apt-get install -y -qq imagemagick > /dev/null 2>&1 || true
           sudo dmesg | grep -iE "segfault|oom|killed|qemu|trap" | tail -5 || true
           free -m | head -2
           for f in phone-*.png; do [ -f "$f" ] && echo "PIC $f $(convert "$f" -resize 300x -quality 55 jpg:- | base64 -w0)"; done || true

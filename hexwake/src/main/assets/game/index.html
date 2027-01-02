@@ -11,5 +11,13 @@
 <main id="app"></main>
 <div id="sheet" hidden></div>
 <script type="module" src="ui.js"></script>
+<script>
+// The part of Android that draws the game can be years old on some phones. Then the game cannot start, and this says what to do.
+setTimeout(function () {
+  var app = document.getElementById('app'); if (app.firstChild) return;
+  var lt = /^lt/.test(navigator.language), v = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || '?';
+  app.innerHTML = '<div style="padding:30vh 28px 0;text-align:center;color:#efe6d4;font-size:19px;line-height:1.5"><h1>Hexwake</h1><p>' + (lt ? 'Šiam žaidimui reikia naujesnės „Android System WebView“ versijos. Atnaujink ją „Google Play“ parduotuvėje ir atidaryk žaidimą iš naujo.' : 'The game needs a newer Android System WebView. Update it in the Google Play store, then open the game again.') + '</p><p style="opacity:.6">WebView ' + v + '</p></div>';
+}, 6000);
+</script>
 </body>
 </html>

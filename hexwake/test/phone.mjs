@@ -10,7 +10,7 @@ const app = () => sh(`pidof ${APP}`);
 // The page is drawn by a process of its own, which belongs to this app through its name or its parent's package.
 const drawer = () => sh('ps -A -o PID,NAME').split('\n').filter(l => /webview.*sandboxed_process/.test(l)).map(l => l.trim().split(/\s+/)[0]).pop();
 const gone = () => { try { return adb('get-state') !== 'device'; } catch { return true; } };
-const until = async (what, test, s = 40) => { for (let t = Date.now(); Date.now() - t < s * 1000; await sleep(1)) { if (gone()) { await sleep(5); if (gone()) throw new Error('THE PHONE ITSELF IS GONE while waiting for ' + what); } try { const x = await test(); if (x) return x; } catch { /* not yet */ } } shot('failed'); console.log(sh('logcat -d -t 300 *:W')); throw new Error('never happened: ' + what); };
+const until = async (what, test, s = 90) => { for (let t = Date.now(); Date.now() - t < s * 1000; await sleep(1)) { if (gone()) { await sleep(5); if (gone()) throw new Error('THE PHONE ITSELF IS GONE while waiting for ' + what); } try { const x = await test(); if (x) return x; } catch { /* not yet */ } } shot('failed'); console.log(sh('logcat -d -t 3000 | grep -iE "chromium|eldablos|webview|lowmemory|libc  |DEBUG" | tail -60')); throw new Error('never happened: ' + what); };
 const check = (ok, what) => { if (!ok) { shot('failed'); throw new Error('wrong: ' + what); } console.log('ok  ' + what); };
 
 // Asks the page itself, through the door Android keeps open for developers.
@@ -20,7 +20,7 @@ async function ask(code) {
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   try {
     return await new Promise((done, fail) => {
-      setTimeout(() => fail(new Error('no answer')), 6000); ws.onerror = () => fail(new Error('no line'));
+      setTimeout(() => fail(new Error('no answer')), 20000); ws.onerror = () => fail(new Error('no line'));
       ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true, awaitPromise: true } }));
       ws.onmessage = m => { const x = JSON.parse(m.data); if (x.id === 1) done(x.result.result.value); };
     });
@@ -33,8 +33,11 @@ const note = x => console.log(new Date().toISOString().slice(14, 19), x);
 const open = () => sh(`am start -W -n ${APP}/.MainActivity`);
 
 adb('root'); await sleep(3); adb('wait-for-device');
+// Google's own services keep a fresh emulator busy for minutes.
+for (const p of ['com.google.android.gms', 'com.google.android.googlequicksearchbox', 'com.google.android.apps.messaging']) sh(`pm disable-user --user 0 ${p}`);
+await until('a quiet phone', () => +sh('cat /proc/loadavg').split(' ')[0] < 4, 150).catch(e => { if (gone()) throw e; });
 adb('install', '-r', process.argv[2]); open();
-await until('the menu', () => ask(see('.home')), 120); console.log('WebView', sh('dumpsys webviewupdate | grep -m1 "Current WebView"')); shot('1-menu');
+await until('the menu', () => ask(see('.home')), 120); console.log('WebView', sh('dumpsys webviewupdate | grep "Current WebView package"')); shot('1-menu');
 await ask(`localStorage['hexwake.taught'] = 'true'; localStorage['hexwake.setup'] = JSON.stringify({ level: 1, pace: 0, sound: true, music: 2, lang: 'en', seats: [0, 1, 2, 3].map(i => ({ name: 'P' + i, race: -1, human: !i })) }); location.reload()`).catch(() => {});
 await sleep(3); await until('the menu again', () => ask(see('.home')));
 
@@ -42,8 +45,8 @@ await sleep(3); await until('the menu again', () => ask(see('.home')));
 const pid = app(), first = drawer();
 for (let n = 0; n < 12; n++) {
   note('game ' + (n + 1));
-  await until('a new game', () => ask(`(${press('#sheet:not([hidden]) [data-sheet]')}, ${press('[data-do=setup]')}, new Promise(r => setTimeout(() => r(${press('[data-do=start]')}), 400)))`));
-  await until('fate', () => ask(sheetOpen)); if (!n) shot('2-fate');
+  // One step at a time, looking first: a slow phone may still be busy with the last tap.
+  await until('fate', async () => { if (await ask(see('#sheet:not([hidden]) .who'))) return true; await ask(`(${press('[data-do=start]')} || ${press('[data-do=setup]')})`); return false; }, 120); if (!n) { await sleep(3); shot('2-fate'); }
   await ask(press('#sheet [data-sheet]')); await sleep(n ? 1 : 4);
   if (n < 11) await ask(`(() => { const g = localStorage['hexwake.game']; location.reload(); })()`).catch(() => {}), await until('the menu', () => ask(see('.home')));
 }

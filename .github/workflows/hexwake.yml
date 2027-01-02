@@ -57,10 +57,10 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: Galaxy Nexus
           ram-size: 3072M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: node hexwake/test/phone.mjs Hexwake.apk
 
       - uses: actions/upload-artifact@v4

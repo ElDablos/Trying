@@ -545,7 +545,7 @@ function games() {
     <div class="strip kinds">${[['all', T('All')], ...Object.entries(MODES()).filter(([k]) => all.some(g => g.m === k))].map(([k, name]) => `<button class="chip" aria-pressed="${gameKind === k}" data-do="which1" data-v="${k}">${name}</button>`).join('')}</div>
     <div class="sums">${box(wins, T('Won'), 'good')}${box(told.length - wins, T('Lost'), 'bad')}${box(told.length ? Math.round(wins / told.length * 100) + '%' : '–', T('Win rate'))}${box(streak, told[0]?.[0].won === false ? T('Losses in a row') : T('Wins in a row'))}</div>
     ${told.length ? `<i class="winbar"><i style="width:${wins / told.length * 100}%"></i></i>` : ''}
-    <div class="past">${list.map(([g, i]) => `<button class="${g.won === null ? '' : g.won ? 'won' : 'lost'}" data-do="past" data-i="${i}">${face(g.p[g.won === null ? g.w : g.me])}<span><b>${verdict(g)}</b><small>${MODES()[g.m]}. ${g.r === 1 ? T('1 round') : T('{0} rounds', g.r)}</small><small>${dayOf(g.t)}</small></span><span class="foes">${g.p.map((p, j) => j === (g.won === null ? g.w : g.me) ? '' : face(p)).join('')}</span></button>`).join('')}</div>`}`, 'history');
+    <div class="past">${list.map(([g, i]) => `<button class="${g.won === null ? '' : g.won ? 'good1' : 'bad1'}" data-do="past" data-i="${i}">${face(g.p[g.won === null ? g.w : g.me])}<span><b>${verdict(g)}</b><small>${MODES()[g.m]}. ${g.r === 1 ? T('1 round') : T('{0} rounds', g.r)}</small><small>${dayOf(g.t)}</small></span><span class="foes">${g.p.map((p, j) => j === (g.won === null ? g.w : g.me) ? '' : face(p)).join('')}</span></button>`).join('')}</div>`}`, 'history');
 }
 const LINES = ['#ff6a3c', '#4aa3ff', '#86c440', '#6fe0dc', '#ffcf4a', '#b57bff'];
 let replay = { i: 0, k: 0, tab: 'replay', who: -1 };   // the game being looked at, the move on show, and whose hand
@@ -952,6 +952,7 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
+  '<b>Game history works for won games too.</b> They were missing from the list. Tap any game to go through it turn by turn or read its full log.',
   '<b>A clear table.</b> Your rivals wait under the rail at the top, and only the one whose turn it is steps forward. Tap anyone to read everything about them.',
   '<b>Signs instead of words.</b> A blue circle is a ward, a red diamond is a weakness, and a violet sign is a seal. The round, storm and darkness share one line.',
   '<b>Stronger magic.</b> Cards turn in the air and burn into the hex, heavy blows shake the hall, and every element leaves its mark on whoever it hits.',

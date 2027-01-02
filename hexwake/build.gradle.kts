@@ -11,8 +11,8 @@ android {
         applicationId = "com.eldablos.hexwake"
         minSdk = 26
         targetSdk = 35
-        versionCode = 30
-        versionName = "0.30"
+        versionCode = 31
+        versionName = "0.31"
     }
 
     signingConfigs {

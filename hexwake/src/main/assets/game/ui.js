@@ -178,7 +178,7 @@ function preview() {
     return `<div><b>${k.name}.</b> ${k.text}${usable(sel) ? needsTarget(sel) && openHands() ? `<br><span class="sub">${T('Hold a rival to see their open hand first.')}</span>` : '' : `<br><span class="sub">${whyNot(sel)}</span>`}</div>`;
   }
   const f = E.FORMS[c.form], text = (c.form === E.BRAND ? c.el2 === undefined ? brandsOf(c) : `${E.BRANDS[c.el].name}, ${E.BRANDS[c.el2].name}.` : f.text) + (c.el2 === undefined ? '' : ' ' + T('Match one of its elements and the hex becomes the other.'));
-  if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T('No match. As a guard it is destroyed, and you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.toAnswer(s).every(i => i === me || s.players[i].rooted) ? '' : T('If the hex changes after that, you may answer again.') + ' '}${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')}</span></div>`; }
+  if (!usable(sel) && E.canGuard(s, me)) { const lose = -E.impact(s, s.spell, me), o = s.players[me].omen, free = E.shieldsOf(sel).includes(E.LIGHT) && o?.kind === 'exposed' && o.el === s.spell.el ? E.RULES.exposed : 0; return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T('No match. As a guard it is destroyed, and you lose {0} life instead of {1}.', Math.max(0, lose - free - E.guardValue(s.players[me], sel)), lose)} ${E.toAnswer(s).every(i => i === me || s.players[i].rooted) || !learning() ? '' : T('If the hex changes after that, you may answer again.') + ' '}${E.shieldsOf(sel).filter(el => el !== E.EARTH).map(el => E.SHIELDS[el].text).join(' ')}</span></div>`; }
   if (!usable(sel)) return `<div><b>${c.name}.</b> ${text}<br><span class="sub">${T("It doesn't match {0} or {1}.", E.ELEMENTS[s.spell.el].name, E.FORMS[s.spell.form].name)}</span></div>`;
   const sp = E.weave(s, me, act(sel, { target: me, dir: 1 })), from = s.spell ? s.spell.amt : null;
   const rel = s.spell ? { fuel: T('Same element'), quench: T('Opposite element'), neutral: T('New element') }[E.relation(s.spell, c)] : T('Opens'), spark = E.SPARKS[E.sides(s.spell, c)[0]];
@@ -271,9 +271,10 @@ function faceHTML(p, i) {
 const digits = n => n > 9999 ? ' d5' : n > 999 ? ' d4' : n > 99 ? ' d3' : '';   // healing has no limit, so the number may need to shrink
 // Seats stand still. When a card makes players change places, they glide there.
 // Whoever's turn it is drops out from under the rail, and slips back when it is over. The hex makes room for them.
+const sizes = new Map();
 function glide(was) {
   if (!was.size || fast || still()) return;
-  for (const el of document.querySelectorAll('.rivals .seat,.hex')) {
+  for (const el of document.querySelectorAll('.rivals .seat,.mine,.hex')) {
     const hex = el.matches('.hex'), a = was.get(hex ? 'hex' : el.dataset.seat), b = restBox(el); if (!a) continue;
     const dx = a.x - b.x, dy = a.y - b.y, k = a.width / b.width; if (Math.abs(dx) < 2 && Math.abs(dy) < 2 || !b.width) continue;
     el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px)${hex ? ` scale(${k})` : ''}` }, { transformOrigin: '0 0', transform: 'none' }], { duration: hex ? 420 : Math.abs(dx) > 2 ? pace() ? 900 : 450 : dy < 0 ? 520 : 340, easing: !hex && dy < 0 && Math.abs(dx) < 2 ? 'cubic-bezier(.2,1.35,.4,1)' : 'cubic-bezier(.3,.7,.3,1)' });
@@ -351,7 +352,7 @@ function render() {
   // Rivals sit where they sit at the table, clockwise from you. Only the labels move, unless a card moves the players.
   const at = v.ring.indexOf(me), line = queue();
   const order = [...v.ring.slice(at + 1), ...v.ring.slice(0, at)];
-  const was = new Map([...document.querySelectorAll('.rivals .seat,.table .hex')].map(el => [el.dataset.seat ?? 'hex', el.getBoundingClientRect()]));
+  const was = new Map([...document.querySelectorAll('.rivals .seat,.mine,.table .hex')].map(el => [el.dataset.seat ?? 'hex', el.getBoundingClientRect()]));
   if (!canAct()) aiming = false;
   const next = foresee(), picking = aiming || canAct() && sel !== null && usable(sel) && needsTarget(sel), haunt = haunting(), self = picking && !aiming && E.isLegal(s, act(sel, { target: me }));
   const sp = v.spell, shown = next || sp, p = v.players[me], storm = E.stormBonus(v);
@@ -363,13 +364,14 @@ function render() {
   const hue = sp ? A.HUE[sp.el] : null, aimed = i => shown && shown.targets.includes(i) && v.players[i].alive ? shown.heal ? 'aided' : 'aimed' : '';
   scene(s?.boss ? s.boss.k : -1); app.classList.remove('front');
   let words = sel !== null && canAct() ? preview() : hint(); if (words === '<div></div>' && canAct()) words = `<div class="sub">${T('Tap a card to see what it does.')}</div>`;
+  const wide = innerWidth + 'x' + innerHeight + words;
   paint(`<div class="table ${down ? 'waiting' : ''}${sel !== null && canAct() ? ' told' : ''}">${E.darkness(v) ? `<div class="gloom" style="--d:${Math.min(3, E.darkness(v))}"></div>` : ''}${embers}
     <div class="top"><button class="round" data-do="menu" aria-label="${T('Menu')}">${ICON.gear}</button><span class="evs"><b>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}</b>${storm ? `<button class="ev storm" data-do="dark" aria-label="${T('Storm +{0}', storm)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1L4 14h6l-2 9 12-14h-7z"/></svg>+${storm}</button>` : ''}${darkHTML()}${v.event >= 0 || v.coming >= 0 ? `<button class="ev ${v.event >= 0 ? 'on' : ''}" data-do="event" aria-label="${v.event >= 0 ? E.EVENTS[v.event].name : T('Next: {0}', E.EVENTS[v.coming].name)}"><img src="art/event-${v.event >= 0 ? v.event : v.coming}.webp" alt=""><span>${v.event >= 0 ? E.EVENTS[v.event].name : T('Next: {0}', E.EVENTS[v.coming].name)}</span></button>` : ''}</span><button class="round" data-do="log" aria-label="${T('Log')}"><img src="art/menu-5.webp" alt=""></button></div>
     <div class="rivals${order.length === 1 ? ' solo' : ''}">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${out(i) ? 'out' : ''} ${q.alive ? '' : 'dead'} ${aimed(i)} ${may(i) ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="tags">${tagsHTML(q, i)}</span><span class="num life${digits(q.life)}">${q.life}</span>${marksHTML(q)}<span class="nm">${esc(named(q.name))}</span>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
     <div class="mid">${sp ? `<div class="hex" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt="" decoding="sync"><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${!shown.heal && E.surge(v) ? ` <b class="surge">+${E.surge(v)}</b>` : ''}${next ? T(', was {0}', sp.amt) : ''}</span><div class="kin"><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
       : `<div class="hex idle"><img class="rim" src="art/hex.webp" alt="" decoding="sync"><div class="none" style="position:relative;color:var(--soft);max-width:60%">${T('No hex yet.')}<br>${esc(Nm(v.leader))} ${lang === 'lt' ? verb(v.leader, 'pradeda', 'pradedi') : verb(v.leader, 'opens', 'open')}.</div></div>`}${turnsHTML()}</div>
     <div class="chain">${Array.from({ length: E.finalStrand(v) }, (_, k) => { const c = v.chain[k]; if (!c) return `<div class="${k === E.finalStrand(v) - 1 ? 'end' : ''}"></div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0">${A.arcIcon(E.BELL, '#fff')}</div>`; const d = E.CARDS[c.card]; return `<button class="on" data-do="strand" data-k="${k}" style="--g:${GEM[d.el]};background-image:url(${A.cardImage(c.card)})" aria-label="${esc(named(v.players[c.by].name))}: ${d.name}">${A.elemIcon(d.el, '#fff')}</button>`; }).join('')}</div>
-    <div class="say${words.length > 175 ? ' long' : ''}" aria-live="polite" ${sel !== null ? 'data-do="zoom"' : plays.length ? 'data-do="plays"' : ''}>${words}</div>
+    <div class="say size${sizes.get(wide) ?? 0}" aria-live="polite" ${sel !== null ? 'data-do="zoom"' : plays.length ? 'data-do="plays"' : ''}>${words}</div>
     <div><button class="mine ${v.turn === me && v.phase !== 'over' ? 'turn' : ''} ${aimed(me)} ${self ? 'pick' : ''}" data-seat="${me}">${placeHTML(line, me)}${faceHTML(p, me)}<span class="num life${digits(p.life)}">${p.life}</span><span class="r">${humans().length > 1 && !net ? `<b>${esc(named(p.name))}</b>` : ''}${omenHTML(p)}<span class="tags">${tagsHTML(p, me)}</span></span>${hitHTML(shown, me, next)}</button>${canAct() && p.secret >= 0 && !p.told ? `<button class="gem ${E.secretBlocked(s) ? 'dim' : ''}" data-do="hidden" aria-label="${E.SECRETS[p.secret].name}"><img src="art/${E.SECRETS[p.secret].pic}.webp" alt=""></button>` : ''}${canAct() && E.legalActions(s).some(a => a.type === 'power') ? `<button class="power" data-do="power">${E.POWERS[p.race].name}</button>` : ''}
     <div class="hand${p.hand.length > 5 ? ' many' : ''}${down ? ' down' : ''}${moved ? ' moved' : ''}">${p.hand.map(id => cardHTML(id, down || usable(id))).join('')}</div></div>
     <div class="acts">${actions()}</div><svg id="beams"></svg></div>`);
@@ -380,6 +382,8 @@ function render() {
   if (turned && canAct()) yourTurn();
   Sound.scene(v.phase === 'over' ? 'quiet' : s.boss ? 'boss' + s.boss.k : Sound.TABLE[(lesson < 0 ? store.get('tune', 0) + ((v.round - 1) / 5 | 0) : 0) % 3]);   // another piece each game, and every fifth round
   Sound.danger(peril());
+  // The panel never changes its height. The words take the largest size that fits into it, and that size is remembered.
+  if (!sizes.has(wide)) { const el = $('.say'), box = el.firstElementChild; let k = 0; while (k < 5 && box && box.scrollHeight > el.clientHeight) el.className = 'say size' + ++k; if (sizes.size > 400) sizes.clear(); sizes.set(wide, k); }
   beams();   // drawn to where the seats will end up
   glide(was);
 }
@@ -399,7 +403,7 @@ function beams() {
     const a = Math.atan2(ty - sy, tx - sx), L = Math.min(20, Math.hypot(tx - sx, ty - sy) * .7), p = (r, t) => `${(tx - r * Math.cos(a) - t * Math.sin(a)).toFixed(1)} ${(ty - r * Math.sin(a) + t * Math.cos(a)).toFixed(1)}`;
     // A dark casing keeps it clear of whatever lies behind, and light runs along it towards the target.
     const d = `M${sx.toFixed(1)} ${sy.toFixed(1)}L${p(L - 3, 0)}`, tip = `M${p(-1, 0)}L${p(L + 3, 13)}L${p(L - 3, 0)}L${p(L + 3, -13)}Z`;
-    return mine ? `<g class="me">${shaft(d, tip)}</g>` : shaft(d, tip);
+    return shaft(d, tip);
   };
   el.style.setProperty('--a', hue);
   const art = (sp.targets.includes(sp.last) ? '' : line(sp.last, true)) + sp.targets.map(i => line(i)).join('');
@@ -1006,11 +1010,11 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
+  '<b>Your life card moves with your hand.</b> While others play it slides down onto your cards, so no room is wasted, and it rises again when it is your turn.',
   '<b>When it is aimed at you.</b> All the text now stands over the buttons, so nothing covers the arrow. Your row pulses, and the number stays bright even after you have passed.',
   '<b>The hex stands still.</b> It keeps its place in the middle, with the strand of cards right under it. Left and Right stand on their own sides of the hex.',
   '<b>Every game in the history.</b> Won games were missing from the list. Now all of them are there, you can show only the won or the lost ones, and older results are never deleted.',
   '<b>No more flashing.</b> The bots wait while you read the log or a card, and the table changes only where something has happened.',
-  '<b>Signs instead of words.</b> A blue ring is a ward, a broken red ring is a weakness, and a violet ring is a seal. The round, storm and darkness share one line.',
   '<b>Stronger magic.</b> Cards turn in the air and burn into the hex, heavy blows shake the hall, and every element leaves its mark on whoever it hits.',
 ];
 const ICON = {

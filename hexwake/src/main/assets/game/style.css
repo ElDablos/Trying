@@ -180,8 +180,8 @@ svg,img{display:block}.ic{width:1.15em;height:1.15em;flex:none}
 .viewer .big{width:min(72%,270px,40vh);margin:0 auto 8px}
 
 /* whose turn it is */
-.hand{clip-path:inset(-60px -14px -60px)}.hand.down{clip-path:inset(-14px -14px 0)}.hand.down .card{transform:translateY(60%);filter:grayscale(.85) brightness(.55);box-shadow:none}.hand.down .gem.num{opacity:.85}
-.hand.down.moved .card{animation:sink .4s ease-in}.hand:not(.down).moved .card{animation:risen .42s cubic-bezier(.2,1.3,.4,1)}@keyframes sink{from{transform:none;filter:none}}@keyframes risen{from{transform:translateY(60%);filter:grayscale(.85) brightness(.55)}}
+.hand{clip-path:inset(-60px -14px -60px)}.hand.down{height:60px;align-items:start;clip-path:inset(-90px -14px 0)}.hand.down .card{filter:grayscale(.85) brightness(.55);box-shadow:none}.hand.down .gem.num{opacity:.85}
+.hand.down.moved .card{animation:sink .4s ease-in}.hand:not(.down).moved .card{animation:risen .42s cubic-bezier(.2,1.3,.4,1)}@keyframes sink{from{transform:translateY(-55%);filter:none}}@keyframes risen{from{transform:translateY(60%);filter:grayscale(.85) brightness(.55)}}
 .hand.moved .card:nth-child(2){animation-delay:.03s}.hand.moved .card:nth-child(3){animation-delay:.06s}.hand.moved .card:nth-child(4){animation-delay:.09s}.hand.moved .card:nth-child(n+5){animation-delay:.12s}.hand.moved .card{animation-fill-mode:backwards}
 .waiting .mine:not(.pick,.aimed,.aided){filter:brightness(.72)}.waiting .mine:is(.aimed,.aided)>:not(.hit,.place){filter:brightness(.72)}.waiting .seat.turn{animation:think 1.5s ease-in-out infinite}@keyframes think{50%{filter:drop-shadow(0 0 15px #ffcf6b) brightness(1.4)}}
 .waits{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;border-top:1px solid #ffffff1f;color:var(--paper);line-height:1.15}.waits .face{width:38px;height:38px;object-fit:cover;border-radius:50%;border:1.5px solid #ffcf6b}.waits b{font-size:17px;font-weight:700}.waits small{display:block;font-size:14px;color:var(--soft)}
@@ -479,8 +479,11 @@ button.gem{position:absolute;right:8px;top:7px;z-index:5;width:48px;height:48px;
 
 /* everything that is said stands in one place over the buttons, and that place never changes its size */
 .table{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}.say{grid-row:5;align-self:stretch;min-height:60px!important;padding:0;font-size:16px;line-height:1.2}.acts{grid-row:6;margin-top:0}
-.say>div{box-sizing:border-box;width:100%;min-height:100%;display:block;align-content:center;padding:3px 10px 4px}.say .sub{font-size:15px}.say.long{font-size:13.5px!important;line-height:1.14}.say.long .sub{font-size:13px}
-#beams .me .case{stroke-width:17}#beams .me .case.tipc{stroke-width:9}#beams .me .shaft{stroke-width:10}#beams .me .halo{stroke-width:24}#beams .me .run{stroke-width:3.4}
-@media(max-height:720px){.say{min-height:50px!important;font-size:14px;line-height:1.15}.say .sub{font-size:13.5px}.say.long{font-size:12.5px!important}.say.long .sub{font-size:12.5px}}
-@media(min-height:721px) and (max-height:820px){.table{--full:132px;--gap:16px}.say{min-height:54px!important;font-size:15px;line-height:1.16}.say .sub{font-size:14px}.say.long{font-size:13px!important}}
+.say>div{box-sizing:border-box;width:100%;min-height:100%;display:block;align-content:center;padding:3px 10px 4px}.say .sub{font-size:15px}
+@media(max-height:720px){.say{min-height:50px!important;font-size:14px;line-height:1.15}.say .sub{font-size:13.5px}}
+@media(min-height:721px) and (max-height:820px){.table{--full:132px;--gap:16px}.say{min-height:54px!important;font-size:15px;line-height:1.16}.say .sub{font-size:14px}}
 .say{align-content:stretch!important;align-items:stretch}.say>div{min-height:0}
+@media(max-height:720px){.hand.down{height:50px}}
+.say{height:64px;min-height:0!important;grid-template-rows:minmax(0,1fr)}.say>div{padding:2px 9px 3px}
+.say.size1,.say.size1 .sub{font-size:14.5px!important;line-height:1.16}.say.size2,.say.size2 .sub{font-size:13.5px!important;line-height:1.13}.say.size3,.say.size3 .sub{font-size:12.8px!important;line-height:1.1}.say.size4,.say.size4 .sub{font-size:12px!important;line-height:1.08}.say.size5,.say.size5 .sub{font-size:11.2px!important;line-height:1.06}
+@media(max-height:820px){.say{height:62px}}

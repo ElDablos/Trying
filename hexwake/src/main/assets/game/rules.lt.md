@@ -248,6 +248,17 @@ Iškritęs žaidėjas lieka vaiduokliu. Kiekvieno raundo pradžioje kiekvienas v
 
 Nuo 4 raundo pirmieji burtai prasideda 1 stipresni, ir kiekvieną kitą raundą dar 1 stipresni. Nuo 8 raundo audra įsisiautėja ir kas raundą sustiprėja 3. Kad ir kiek gyvybių sukaupsi, amžinai jų neužteks.
 
+## Tamsa
+
+Pilname žaidime po kas 5 raundų vis labiau temsta: 6 raunde, tada 11 raunde ir taip toliau. Kiekviena pakopa daro du dalykus, ir pakopos sudedamos.
+
+- Kiekvienas žalingų kerų smūgis **4 stipresnis**.
+- Kiekvieno raundo pradžioje visi praranda **po 1 gyvybę už kiekvieną prie stalo sėdusį žaidėją**: 2 žaidžiant dviese, 5 prie pilno stalo. Paskutinės gyvybės tamsa neatima.
+
+Juoda saulė stalo viršuje rodo, kaip tamsu, ir įspėja prieš raundą. Gydymas lieka toks pat stiprus, tad pasitaupyk jo tamsai. Trumpuose žaidimuose ir kampanijoje tamsos nėra.
+
+## Trumpi žaidimai
+
 **Trumpame žaidime** visi pradeda su 60 % įprastų gyvybių, o audra ateina 4 raundais anksčiau. Pasirink jį kurdamas naują žaidimą.
 
 ## Įvykiai

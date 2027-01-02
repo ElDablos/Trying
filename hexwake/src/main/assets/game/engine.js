@@ -10,6 +10,8 @@ export const RULES = {
   strands: 7,        // the 7th strand can't be answered
   stormRound: 4,     // from this round on, openings gain +1 per round
   short: { life: .6, storm: 4 },   // a short game: this share of the life, and the storm this many rounds sooner
+  darkEvery: 5,      // a full game grows darker after every 5 rounds: every hit is this much harder, and every round costs everyone life
+  darkHarm: 4, darkBite: 1,   // the life is this much for each player who sat down, so big tables feel it most
   galeRound: 8,      // and from this one the storm grows by 3 a round, because healing has no limit
   exposed: 4,        // extra harm or healing from the element you're exposed to
   umbralHeal: 3,
@@ -249,6 +251,10 @@ export const EVENTS = [
 export const MOON = 0, SPRING = 1, TABLES = 2, STILL = 3, ILL = 4, FUSE = 5, OPEN = 6, SCALES = 7, UPSIDE = 8;
 // The strand that can't be answered.
 export const finalStrand = s => s.event === FUSE ? RULES.fuse : RULES.strands;
+// Darkness falls on a full game after every five rounds, so it cannot drag on. Short games have an early storm instead, and bosses their own rules.
+export const surge = s => (s.event === MOON ? RULES.moon : 0) + RULES.darkHarm * darkness(s);   // what every harmful hit gains on top
+export const bite = s => RULES.darkBite * s.players.length * darkness(s);   // what a round in the dark costs everyone
+export const darkness = s => s.short || s.boss ? 0 : Math.max(0, Math.floor((s.round - 1) / RULES.darkEvery));
 
 // The campaign: you against a boss, who breaks one rule and may bring servants. Beat the boss to win.
 // life is the boss's own, servant what each servant gets, extra what you get on top of your usual life. Beating a boss earns the charm with the same number.
@@ -446,6 +452,7 @@ function startRound(s, ev) {
   const order = [s.leader];
   for (let i = nextSeat(s, s.leader); i !== s.leader; i = nextSeat(s, i)) order.push(i);
   const els = shuffle(s, [0, 1, 2, 3, 4, 5]);
+  if (darkness(s)) ev.push({ t: 'dark', step: darkness(s), n: bite(s), fresh: darkness(s) > darkness({ ...s, round: s.round - 1 }) });
   order.forEach((i, j) => {
     const p = s.players[i];
     p.haunted = false;
@@ -464,6 +471,10 @@ function startRound(s, ev) {
       const lost = Math.min(p.burn, p.life - 1);   // burn never finishes anyone
       p.life -= lost; p.burn = 0;
       if (lost) ev.push({ t: 'burn', p: i, n: lost });
+    }
+    if (darkness(s)) {
+      const n = Math.min(bite(s), p.life - 1);   // it never finishes anyone either
+      p.life -= n;
     }
     if (p.bloom) { p.bloom--; const n = mend(s, i, RULES.bloom); if (n) ev.push({ t: 'bloom', p: i, n }); }
     const rest = (k === ABBESS && i === boss ? RULES.bossHeal : 0) + (wears(p, TEAR) ? RULES.charmHeal : 0);
@@ -590,7 +601,7 @@ export function impact(s, spell, i) {
     if (p.race === UMBRAL) n = Math.floor(n / 2);
     return s.event === SPRING ? n * 2 : n;
   }
-  if (s.event === MOON) n += RULES.moon;
+  n += surge(s);
   if (p.race === EMBER && spell.el === WATER) n += 1;
   if (p.race === TIDE && spell.el === AIR) n += 2;
   if (p.race === DAWN && spell.el === SHADOW) n += 1;

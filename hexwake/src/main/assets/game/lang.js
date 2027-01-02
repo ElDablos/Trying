@@ -205,10 +205,11 @@ export const LT = {
   'They come back to the list when you share a room again.': 'Į sąrašą grįš, kai vėl būsite viename kambaryje.',
   'Keep': 'Palikti',
   'Remove': 'Pašalinti',
-  '<b>Open Hands works as it should.</b> You see what every rival holds right on the table. Tap a player to look at their cards, and tap a card to read it.': '<b>„Atviros kortos“ veikia kaip priklauso.</b> Varžovų kortas matai tiesiai ant stalo. Paliesk žaidėją ir pamatysi jo ranką, paliesk kortą ir ją perskaitysi.',
-  '<b>Hold a player to read about them,</b> even while you choose a target.': '<b>Palaikyk žaidėją pirštu ir pamatysi viską apie jį,</b> net kai renkiesi taikinį.',
-  '<b>Fairer answers in the campaign.</b> If you passed and the hex is then changed by an arcana or a race power, you may answer again. So may the bosses.': '<b>Teisingesni atsakymai kampanijoje.</b> Jei pasavai, o kerus tada pakeičia arkana ar rasės galia, vėl gali atsakyti. Valdovai taip pat.',
-  '<b>No more dead ends.</b> Whoever opens a round can no longer swap away their last spell and be left with nothing to play.': '<b>Nebėra aklaviečių.</b> Pradėdamas raundą nebegali iškeisti paskutinio burto ir likti be nieko.',
+  '<b>Darkness falls on full games.</b> After every 5 rounds all harm hits harder, and everyone loses life each round. The more players, the more it takes.': '<b>Pilną žaidimą apgaubia tamsa.</b> Po kas 5 raundų visa žala stipresnė, o kiekvieną raundą visi netenka gyvybių. Kuo daugiau žaidėjų, tuo daugiau ji atima.',
+  '<b>You see it coming.</b> A black sun at the top of the table warns you a round ahead. Tap it to read what changes.': '<b>Matai ją ateinant.</b> Juoda saulė stalo viršuje įspėja prieš raundą. Paliesk ją ir perskaitysi, kas pasikeis.',
+  '<b>Short games and the campaign stay as they were.</b>': '<b>Trumpi žaidimai ir kampanija nepasikeitė.</b>',
+  'Darkness': 'Tamsa', 'It grows darker after every {0} rounds, so a full game cannot go on forever.': 'Temsta po kas {0} raundų, todėl pilnas žaidimas nesitęsia amžinai.',
+  '<b>Darkness {0}.</b> Every hit is {1} harder, and everyone loses {2} life at the start of each round, but never their last.': (a, b, c) => `<b>Tamsa ${a}.</b> Kiekvienas smūgis ${b} stipresnis, o kiekvieno raundo pradžioje visi praranda ${livesA(c)}, tik ne paskutinę.`,
   'Tap a rival to see their open hand.': 'Paliesk varžovą ir pamatysi jo kortas.', 'Hold a rival to see their open hand first.': 'Palaikyk varžovą pirštu ir pirma pamatysi jo kortas.',
   'No match. As a guard it is destroyed, and you lose {0} life instead of {1}.': (a, b) => `Netinka. Panaudota skydui bus sunaikinta, ir prarasi ${lives(a)}, o ne ${b}.`, 'As a guard it blocks {0}.': 'Kaip skydas sulaiko {0}.', 'No rival has any cards to throw away.': 'Varžovai neturi kortų, kurias galėtų išmesti.',
   'No such switch on your phone?': 'Nerandi tokio jungiklio?', 'Look under Settings, Security and privacy, More security settings, Install unknown apps. If it is greyed out, switch off Auto Blocker on the same page first.': 'Ieškok čia: Nustatymai, Sauga ir privatumas, Daugiau saugos nustatymų, Diegti nežinomas programas. Jei jungiklis pilkas, pirma tame pačiame puslapyje išjunk „Auto Blocker“.', 'Look under Settings, Apps, Permissions, Special app access, Install unknown apps.': 'Ieškok čia: Nustatymai, Programos, Leidimai, Speciali prieiga, Diegti nežinomas programas.', 'Search the settings for “unknown apps”, or look under Apps, Special app access.': 'Nustatymų paieškoje įvesk „nežinomas“ arba ieškok čia: Programos, Speciali programų prieiga.',
@@ -256,7 +257,7 @@ export const LT = {
   'Sound and vibration': 'Garsas ir vibracija', 'On': 'Įjungta', 'Off': 'Išjungta', 'Bot speed': 'Botų greitis', 'Fast': 'Greitas', 'Relaxed': 'Ramus', 'Wait for my tap': 'Laukia paspaudimo', 'Language': 'Kalba', 'Settings': 'Nustatymai',
   'Two to five players, people or bots': '2–5 žaidėjai: žmonės ar botai', '{0} of 7 bosses beaten': 'Įveikta valdovų: {0} iš 7', 'Cards': 'Kortos',
   '{0} different cards': n => count(n, 'skirtinga korta', 'skirtingos kortos', 'skirtingų kortų'), '{0} cards': n => count(n, 'korta', 'kortos', 'kortų'), '{0} quick puzzles': n => count(n, 'trumpas galvosūkis', 'trumpi galvosūkiai', 'trumpų galvosūkių'),
-  'Every rule, by chapter': 'Visos taisyklės, suskirstytos', 'Choose a race': 'Pasirink rasę', 'Your hero': 'Tavo herojus', 'A surprise': 'Staigmena', 'Person': 'Žmogus', 'Bot': 'Botas', 'Length': 'Trukmė', 'About {0} life each': n => `Po maždaug ${livesA(n)}`,
+  'Every rule, by chapter': 'Visos taisyklės, suskirstytos', 'Choose a race': 'Pasirink rasę', 'Your hero': 'Tavo herojus', 'A surprise': 'Staigmena', 'Person': 'Žmogus', 'Bot': 'Botas', 'Length': 'Trukmė', 'About {0} life each, and darker every {1} rounds': (n, k) => `Po maždaug ${livesA(n)}, kas ${k} raundus vis tamsiau`,
   'Short game': 'Trumpas žaidimas', 'Less life, and the storm comes sooner': 'Mažiau gyvybių, audra ateina anksčiau', 'Extras': 'Priedai', 'Round events': 'Įvykiai', 'Every third round has its own rule': 'Kas trečias raundas turi savo taisyklę', 'Ghosts': 'Vaiduokliai', 'Fallen players keep haunting': 'Kritę žaidėjai toliau kenkia',
   'Healing': 'Gydymas', 'Protection': 'Apsauga', 'Stops healing': 'Prieš gydymą', 'Tricks': 'Gudrybės', 'Turn order': 'Ėjimų eilė', 'Seals': 'Antspaudai', 'All': 'Visos', 'Spells': 'Burtai', 'Rite': 'Apeiga',
   'No card fits all of these filters.': 'Nė viena korta neatitinka visų filtrų.', 'Clear the filters': 'Išvalyti filtrus', 'Clear': 'Išvalyti', 'Large': 'Didelės', 'Name or effect': 'Pavadinimas ar poveikis',
@@ -390,6 +391,7 @@ export function describeLT(e, { nm, Nm, is, cardName }) {
     case 'stand': return `<b>Paskutinė gynyba: ${nm(e.p)} ${is(e.p, 'išsilaiko', 'išsilaikai')}! Gyvybės: ${e.n}.</b>`;
     case 'rise': return `<b>${P} ${is(e.p, 'atsikelia', 'atsikeli')}! Gyvybės: ${e.n}.</b>`;
     case 'event': return `<b>${E.EVENTS[e.id].name}.</b> ${E.EVENTS[e.id].text}${e.n ? ` ${Nm(e.from)} ${is(e.from, 'atiduoda', 'atiduodi')} ${livesA(e.n)}. Gauna ${nm(e.to)}.` : ''}`;
+    case 'dark': return e.fresh ? `<b>Nusileidžia tamsa (${e.step}).</b> Visi praranda ${livesA(e.n)}.` : `Tamsa iš visų atima ${livesA(e.n)}.`;
     case 'bloom': return `${P} ${is(e.p, 'pasigydo', 'pasigydai')} ${e.n} dėl žydėjimo.`;
     case 'cling': return `Nebūtų likę nė vieno, todėl ${nm(e.p)} ${is(e.p, 'išlieka', 'išlieki')} su 1 gyvybe.`;
     case 'fall': return `<b>${P} ${is(e.p, 'krinta', 'krenti')}.</b>`;

@@ -223,7 +223,7 @@ function yourTurn() {
 // How close the end is for you, from 0 to 1. The music follows it.
 function peril() {
   const p = v.players[me], sp = v.spell, n = sp && p.alive ? -E.impact(v, sp, me) : 0;
-  return Math.min(1, (E.stormBonus(v) ? .3 : 0) + (p.alive && E.awake(p) ? .35 : 0) + (n > 0 ? Math.min(.6, n / Math.max(1, p.life) * .8) : 0) + (E.living(v).length === 2 && v.players.length > 2 ? .2 : 0));
+  return Math.min(1, (E.stormBonus(v) ? .3 : 0) + Math.min(.3, E.darkness(v) * .15) + (p.alive && E.awake(p) ? .35 : 0) + (n > 0 ? Math.min(.6, n / Math.max(1, p.life) * .8) : 0) + (E.living(v).length === 2 && v.players.length > 2 ? .2 : 0));
 }
 const embers = `<div class="embers"><b></b><b></b><b></b>${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 9) % 97}%;animation-duration:${9 + i * 5 % 8}s;animation-delay:-${i * 2.3}s"></i>`).join('')}</div>`;
 // Who plays when, starting from whoever is playing now: first everyone who still has to answer the hex,
@@ -257,6 +257,12 @@ function glide(was) {
   }
 }
 
+// Darkness: how deep it is, or that it deepens next round. A tap tells the rest.
+const deeper = g => E.darkness({ ...g, round: g.round + 1 }) > E.darkness(g);
+const darkHTML = () => E.darkness(v) || deeper(v) ? `<button class="ev dusk ${E.darkness(v) ? 'on' : ''}" data-do="dark" aria-label="${T('Darkness')} ${E.darkness(v)}"><img src="art/dark.webp" alt="">${E.darkness(v) || ''}${deeper(v) ? '<i>▲</i>' : ''}</button>` : '';
+const darkText = (g, round = g.round) => { const x = { ...g, round }; return T('<b>Darkness {0}.</b> Every hit is {1} harder, and everyone loses {2} life at the start of each round, but never their last.', E.darkness(x), E.RULES.darkHarm * E.darkness(x), E.bite(x)); };
+const darkRow = (text, when, on) => `<p class="evt dusk ${on ? 'on' : ''}"><img class="sign" src="art/dark.webp" alt=""><span><small>${when}</small>${text}</span></p>`;
+const darkSoon = g => deeper(g) ? darkRow(darkText(g, g.round + 1), T('Later, in round {0}', g.round + 1)) : '';
 function render() {
   if (screen !== 'table') return;
   if (sel !== null && !s.players[me].hand.includes(sel)) sel = null;   // it has been played or lost
@@ -273,10 +279,10 @@ function render() {
   const key = sp ? sp.strands + ':' + sp.amt + ':' + v.round : '';
   const hue = sp ? A.HUE[sp.el] : null, aimed = i => shown && shown.targets.includes(i) && v.players[i].alive ? shown.heal ? 'aided' : 'aimed' : '';
   scene(s?.boss ? s.boss.k : -1); app.classList.remove('front');
-  app.innerHTML = `<div class="table ${down ? 'waiting' : ''}">${embers}
-    <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.toAnswer(v).length > 1 ? T(', lands in {0} passes', E.toAnswer(v).length) : T(', lands in 1 pass') : ''}${v.event >= 0 || v.coming >= 0 ? `<button class="ev ${v.event >= 0 ? 'on' : ''}" data-do="event">${v.event >= 0 ? E.EVENTS[v.event].name : T('Next round: {0}', E.EVENTS[v.coming].name)}</button>` : ''}</span><button data-do="log">${T('Log')}</button></div>
+  app.innerHTML = `<div class="table ${down ? 'waiting' : ''}">${E.darkness(v) ? `<div class="gloom" style="--d:${Math.min(3, E.darkness(v))}"></div>` : ''}${embers}
+    <div class="top"><button data-do="menu">${T('Menu')}</button><span>${T('Round {0}', v.round)}${v.dir < 0 ? ' ↺' : ''}${storm ? T(', storm +{0}', storm) : ''}${v.landing ? T(', lands now') : sp && v.phase === 'weave' ? E.toAnswer(v).length > 1 ? T(', lands in {0} passes', E.toAnswer(v).length) : T(', lands in 1 pass') : ''}<span class="evs">${darkHTML()}${v.event >= 0 || v.coming >= 0 ? `<button class="ev ${v.event >= 0 ? 'on' : ''}" data-do="event">${v.event >= 0 ? E.EVENTS[v.event].name : T('Next round: {0}', E.EVENTS[v.coming].name)}</button>` : ''}</span></span><button data-do="log">${T('Log')}</button></div>
     <div class="rivals">${order.map(i => { const q = v.players[i]; return `<button class="seat ${v.turn === i && v.phase !== 'over' ? 'turn' : ''} ${q.alive ? '' : 'dead'} ${aimed(i)} ${((picking && (aiming || E.isLegal(s, act(sel, { target: i })))) || (haunt && !q.haunted)) && q.alive ? 'pick' : ''}" data-seat="${i}">${placeHTML(line, i)}${faceHTML(q, i)}${q.alive ? `<span class="held num" aria-label="${T('{0} cards in hand', q.hand.length)}">${q.hand.length}</span>` : ''}<span class="nm">${esc(named(q.name))}</span><div class="num life${digits(q.life)}">${q.life}</div>${omenHTML(q)}<div class="tags">${tagsHTML(q, i)}</div>${hitHTML(shown, i, next)}</button>`; }).join('')}</div>
-    <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${next ? T(', was {0}', sp.amt) : ''}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
+    <div class="mid">${sp ? `<div class="hex ${key !== lastKey ? 'pop' : ''}" style="--g:${GEM[sp.el]}"><div class="pic" style="background-image:url(${A.cardImage(v.chain.findLast(c => !c.bell).card)})"></div><img class="rim" src="art/hex.webp" alt=""><div class="core ${shown.heal ? 'heal' : ''} ${next ? 'maybe' : ''}"><span class="num">${shown.amt}</span><span class="what">${shown.heal ? T('healing') : T('harm')}${!shown.heal && E.surge(v) ? ` <b class="surge">+${E.surge(v)}</b>` : ''}${next ? T(', was {0}', sp.amt) : ''}</span><span class="what" style="color:${hue[2]}">${A.elemIcon(sp.el)}${E.ELEMENTS[sp.el].name}</span><span class="what" style="color:${hue[2]}">${A.formIcon(sp.form)}${E.FORMS[sp.form].name}</span></div><div class="brands">${sp.brands.map(b => `<span>${E.BRANDS[b].name}</span>`).join('')}</div></div>`
       : `<div class="hex idle"><img class="rim" src="art/hex.webp" alt=""><div class="none" style="position:relative;color:var(--soft);max-width:60%">${T('No hex yet.')}<br>${esc(Nm(v.leader))} ${lang === 'lt' ? verb(v.leader, 'pradeda', 'pradedi') : verb(v.leader, 'opens', 'open')}.</div></div>`}</div>
     <div class="chain">${Array.from({ length: E.finalStrand(v) }, (_, k) => { const c = v.chain[k]; if (!c) return `<div>${k === E.finalStrand(v) - 1 ? T('Final') : ''}</div>`; if (c.bell) return `<div class="on" style="--g:#7d3fd0;background:#2b1747">${A.arcIcon(E.BELL, '#fff')}${by(c)}</div>`; const d = E.CARDS[c.card]; return `<button class="on" data-do="strand" data-k="${k}" style="--g:${GEM[d.el]};background-image:linear-gradient(#0006,#0009),url(${A.cardImage(c.card)})" aria-label="${esc(named(v.players[c.by].name))}: ${d.name}">${A.elemIcon(d.el, '#fff')}${d.el2 === undefined ? A.formIcon(d.form, '#fff') : A.elemIcon(d.el2, '#fff')}${by(c)}</button>`; }).join('')}</div>
     <div class="say" aria-live="polite" ${sel !== null ? 'data-do="zoom"' : plays.length ? 'data-do="plays"' : ''}>${sel !== null && canAct() ? preview() : hint()}</div>
@@ -389,6 +395,7 @@ function describe(e) {   // one line for each event, used by the log and the res
     case 'stand': return `<b>Last Stand: ${esc(nm(e.p))} ${verb(e.p, 'stays', 'stay')} up with ${e.n} life!</b>`;
     case 'rise': return `<b>${P()} rises again with ${e.n} life!</b>`;
     case 'event': return `<b>${E.EVENTS[e.id].name}.</b> ${E.EVENTS[e.id].text}${e.n ? ` ${esc(Nm(e.from))} ${verb(e.from, 'gives', 'give')} ${e.n} life to ${esc(nm(e.to))}.` : ''}`;
+    case 'dark': return e.fresh ? `<b>Darkness ${e.step} falls.</b> Everyone loses ${e.n} life.` : `The darkness takes ${e.n} life from everyone.`;
     case 'bloom': return `${P()} ${verb(e.p, 'blooms', 'bloom')} for ${e.n}.`;
     case 'cling': return `Nobody would be left standing, so ${esc(nm(e.p))} ${verb(e.p, 'clings', 'cling')} on with 1 life.`;
     case 'fall': return `<b>${P()} ${verb(e.p, 'falls', 'fall')}.</b>`;
@@ -643,15 +650,15 @@ const omenPic = k => `<img class="sign" src="art/event-${k}.webp" alt="">`;
 // Rounds go by their number here: this is read between two rounds, when "next" could mean either.
 const eventHTML = (now, g = s) => `${now ? `<p class="evt on">${g.event >= 0 ? omenPic(g.event) : ''}<span><small>${T('Round {0}, now', g.round)}</small>${now}</span></p>` : ''}${g.coming >= 0 ? `<p class="evt">${omenPic(g.coming)}<span><small>${T('Later, in round {0}', g.round + 1)}</small><b>${E.EVENTS[g.coming].name}.</b> ${E.EVENTS[g.coming].text}</span></p>` : ''}`;
 function resultSheet(land, recap, before) {
-  const notes = recap.filter(e => !['land', 'win', 'brand', 'event'].includes(e.t) && !(e.t === 'rest')).map(describe), ev = recap.find(e => e.t === 'event');
+  const notes = recap.filter(e => !['land', 'win', 'brand', 'event', 'dark'].includes(e.t) && !(e.t === 'rest')).map(describe), ev = recap.find(e => e.t === 'event'), dusk = recap.find(e => e.t === 'dark');
   const sp = land.spell;
   const marks = i => [...new Set(recap.filter(e => e.t === 'brand' && e.p === i && e.el !== E.SHADOW).map(e => E.BRANDS[e.el].name))].join(', ');
   const rows = before.players.map((p, i) => ({ i, p, was: p.life, now: s.players[i].life })).filter(x => x.p.alive)
-    .map(x => `<li>${face(x.p)}<span>${esc(Nm(x.i))}<br><small>${T('{0} to {1} life', x.was, x.now)}${marks(x.i) ? '. ' + marks(x.i) : ''}</small></span><span class="num ${x.now < x.was ? 'bad' : x.now > x.was ? 'good' : ''}">${x.now > x.was ? '+' : ''}${x.now - x.was || '0'}</span></li>`).join('');
+    .map(x => `<li>${face(x.p)}<span>${esc(Nm(x.i))}<br><small>${T('{0} to {1} life', x.was, x.now)}${marks(x.i) ? '. ' + marks(x.i) : ''}${dusk && x.now > 1 ? `. ${T('Darkness')} −${dusk.n}` : ''}</small></span><span class="num ${x.now < x.was ? 'bad' : x.now > x.was ? 'good' : ''}">${x.now > x.was ? '+' : ''}${x.now - x.was || '0'}</span></li>`).join('');
   const over = s.phase === 'over';
   if (!over) sfx(ev ? 'event' : 'round', { at: .9, vol: .7 });
-  if (!over && E.stormBonus(s) && !E.stormBonus(before)) sfx('storm', { at: .3 });
-  return brief(`<h2>${sp ? T(sp.heal ? '{0} {1} healing lands' : '{0} {1} harm lands', sp.amt, E.ELEMENTS[sp.el].name) : T('The hex fizzles out')}</h2>${sp ? `<p>${T('Aimed at {0}.', esc(who(sp.targets)))}</p>` : ''}<ul>${rows}</ul>${notes.length ? `<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${over ? '' : eventHTML(ev ? describe(ev) : '')}`, [[lesson >= 0 ? T('Continue') : over ? T('See who won') : T('Next round'), 'go']]);
+  if (!over && (dusk?.fresh || E.stormBonus(s) && !E.stormBonus(before))) sfx('storm', { at: .3 });
+  return brief(`<h2>${sp ? T(sp.heal ? '{0} {1} healing lands' : '{0} {1} harm lands', sp.amt, E.ELEMENTS[sp.el].name) : T('The hex fizzles out')}</h2>${sp ? `<p>${T('Aimed at {0}.', esc(who(sp.targets)))}</p>` : ''}<ul>${rows}</ul>${notes.length ? `<ul class="notes">${notes.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${over ? '' : (dusk?.fresh ? darkRow(darkText(s), T('Round {0}, now', s.round), true) : '') + eventHTML(ev ? describe(ev) : '') + darkSoon(s)}`, [[lesson >= 0 ? T('Continue') : over ? T('See who won') : T('Next round'), 'go']]);
 }
 
 async function next() {
@@ -822,10 +829,9 @@ window.hexwakeUpdate = (state, percent, why = '', detail = '') => {
   if (state === 'failed') { home(); whyFailed(); } else if (was === 'failed') home(); else if ($('#update')) $('#update').textContent = updateText();
 };
 const NEWS = [   // rewrite this list for every release
-  '<b>Open Hands works as it should.</b> You see what every rival holds right on the table. Tap a player to look at their cards, and tap a card to read it.',
-  '<b>Hold a player to read about them,</b> even while you choose a target.',
-  '<b>Fairer answers in the campaign.</b> If you passed and the hex is then changed by an arcana or a race power, you may answer again. So may the bosses.',
-  '<b>No more dead ends.</b> Whoever opens a round can no longer swap away their last spell and be left with nothing to play.',
+  '<b>Darkness falls on full games.</b> After every 5 rounds all harm hits harder, and everyone loses life each round. The more players, the more it takes.',
+  '<b>You see it coming.</b> A black sun at the top of the table warns you a round ahead. Tap it to read what changes.',
+  '<b>Short games and the campaign stay as they were.</b>',
 ];
 const ICON = {
   back: A.sign('back'), next: A.sign('next'), gear: A.sign('gear'), find: A.sign('find'),
@@ -973,7 +979,7 @@ function showSetup() {
     <div class="duo"><button class="which" data-do="race" data-i="${i}"><b>${x.race < 0 ? T('Random') : E.RACES[x.race].name}</b><small>${x.race < 0 ? T('A surprise') : T('{0} life', life(x.race))}</small></button>${choice(!!x.human, [[true, T('Person')], [false, T('Bot')]], v => `data-do="kind" data-i="${i}" data-v="${v ? 1 : ''}"`)}</div></div>`).join('')}</div>
   ${n < 5 ? `<button class="more" data-do="add">+ ${T('Add a player')}</button>` : ''}
   ${setup.seats.every(x => x.human) ? '' : `<h3>${T('Bot skill')}</h3>${choice(setup.level, LEVELS.map((l, i) => [i, l.name, l.text]), v => `data-do="level" data-i="${v}"`)}`}
-  <h3>${T('Length')}</h3>${choice(!!setup.short, [[false, T('Full game'), T('About {0} life each', E.RULES.life[n])], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="length" data-v="${v ? 1 : ''}"`)}
+  <h3>${T('Length')}</h3>${choice(!!setup.short, [[false, T('Full game'), T('About {0} life each, and darker every {1} rounds', E.RULES.life[n], E.RULES.darkEvery)], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="length" data-v="${v ? 1 : ''}"`)}
   <h3>${T('Extras')}</h3>${toggle(setup.events !== false, T('Round events'), T('Every third round has its own rule'), 'data-do="events"')}${toggle(setup.ghosts !== false, T('Ghosts'), T('Fallen players keep haunting'), 'data-do="ghosts"')}
   <div class="dock"><button class="btn go" data-do="start">${T('Deal the cards')}</button></div>`, 'setup');
 }
@@ -1194,7 +1200,7 @@ function showRoom() {
     <p class="soft">${n < 2 ? T('Waiting for somebody to join. You can also add bots.') : n === 2 ? T('One on one: the cards that move seats or need a third player are left out of the deck.') : T('A full table: the whole deck is in play, with the cards that change seats and the turn order.')}</p>
     ${friendsHere ? `<h3>${T('Friends')}</h3><div class="seats">${friendsHere}</div>` : ''}
     ${host ? `${r.seats.some(x => x.bot) ? `<h3>${T('Bot skill')}</h3>${choice(o.level, LEVELS.map((l, i) => [i, l.name, l.text]), v => `data-do="roomset" data-k="level" data-v="${v}"`)}` : ''}
-    <h3>${T('Length')}</h3>${choice(!!o.short, [[false, T('Full game'), T('About {0} life each', E.RULES.life[Math.max(2, n)])], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="roomset" data-k="short" data-v="${+v}"`)}
+    <h3>${T('Length')}</h3>${choice(!!o.short, [[false, T('Full game'), T('About {0} life each, and darker every {1} rounds', E.RULES.life[Math.max(2, n)], E.RULES.darkEvery)], [true, T('Short game'), T('Less life, and the storm comes sooner')]], v => `data-do="roomset" data-k="short" data-v="${+v}"`)}
     <h3>${T('Extras')}</h3>${toggle(o.events !== false, T('Round events'), T('Every third round has its own rule'), 'data-do="roomset" data-k="events"')}${n > 2 ? toggle(o.ghosts !== false, T('Ghosts'), T('Fallen players keep haunting'), 'data-do="roomset" data-k="ghosts"') : ''}`
     : `<p class="soft">${[o.short ? T('Short game') : T('Full game'), ...(o.events !== false ? [T('Round events')] : []), ...(o.ghosts !== false && n > 2 ? [T('Ghosts')] : [])].join(', ')}</p>`}
     <div class="dock">${host ? `<button class="btn go" data-do="deal" ${n < 2 || r.seats.some(x => x.off) ? 'disabled' : ''}>${T('Deal the cards')}</button>` : `<div class="waits"><span><b>${Net.hostLost ? T('Waiting for the phone of {0}', esc(r.seats.find(y => y.pid === r.host)?.name || '?')) : playing ? T('The cards are on their way') : T('Waiting for the host to deal')}<i class="dots"><i></i><i></i><i></i></i></b></span></div>`}</div>`);
@@ -1225,6 +1231,7 @@ const DO = {
     openSheet(`<div class="secret-card"><img src="art/${c.pic}.webp" alt=""><small>${T('Hidden card, once in a fight')}</small><h2>${c.name}</h2><p>${c.text}</p></div><p class="soft">${why ? text : T('Your turn continues afterwards.')}</p>`, why ? [[T('Close'), 'go']] : [[T('Play it'), 'go'], [T('Save it')]]).then(i => { if (i === 0 && !why && canAct()) perform({ type: 'secret' }); });
   },
   step() { stepping?.(); },
+  dark() { openSheet((E.darkness(v) ? darkRow(darkText(v), T('Round {0}, now', v.round), true) : '') + darkSoon(v) + `<p class="soft">${T('It grows darker after every {0} rounds, so a full game cannot go on forever.', E.RULES.darkEvery)}</p>`); },
   event() { openSheet(eventHTML(v.event >= 0 ? `<b>${E.EVENTS[v.event].name}.</b> ${E.EVENTS[v.event].text}` : '', v)); },
   strand(d) { const c = v.chain[d.k]; if (!c) return; const x = plays.findLast(y => y.card === c.card && y.by === c.by); cardSheet(c.card, x?.line, [[T('Everything this round')]]).then(i => { if (i === 1) showPlays(); }); }, results, rules: () => rules('home'),
   resume() { if (net && s) { v = s; busy = false; say = ''; screen = 'table'; next(); return; } const g = store.get('game', null); g ? resume(g) : home(); },

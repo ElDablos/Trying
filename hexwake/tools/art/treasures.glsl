@@ -1,5 +1,5 @@
 // Objects seen close by, standing where a portrait's face would be: FORM 200-206 charms, 210-216 vows, 220-226 hidden cards,
-// 230-238 round events, 240-243 the home buttons, 250 the emblem of the game. Helpers and materials come from busts.glsl.
+// 230-238 round events, 239 darkness, 240-243 the home buttons, 250 the emblem of the game. Helpers and materials come from busts.glsl.
 float ring(vec3 p,float R,float r){return length(vec2(length(p.xy)-R,p.z))-r;}
 float band(vec3 p,float y,float R,float r){return length(vec2(length(p.xz)-R,p.y-y))-r;}
 float heart(vec3 p){p.y-=.10;p.x=abs(p.x);p.xy=rot(-.62)*(p.xy-vec2(.30,.18));return ell(p-vec3(0.,-.10,0.),vec3(.52,.84,.46));}
@@ -94,6 +94,11 @@ float hero(vec3 p){float d=1e3;G=1e3;MAT=0.;vec3 h=p-HEART;h.xz=rot(-.28*side)*h
   {vec3 q=h-vec3(0.,.10,0.);q.xy=rot(.26*side)*q.xy;float y=q.y,r=length(q.xz);float w=.10+.50*sqrt(clamp(abs(y)/.72,0.,1.))*smoothstep(1.05,.55,abs(y)*1.0);float o=max(r-w,abs(y)-.84);put(d,max(o,-(o+.03))*.0+9.,0.);for(int i=0;i<2;i++){vec3 z=vec3(q.x,abs(q.y)-.95,q.z);put(d,max(length(z.xz)-.66,abs(z.y)-.075)-.02,4.);put(d,band(z,.09,.58,.045),2.);}
    float an=atan(q.z,q.x),s=PI*.5,k=(mod(an,s)-s*.5)*r;put(d,max(length(vec2(k,r-.60))-.055-.03*pow(abs(sin(y*7.)),8.),abs(y)-.92)*.7,2.);G=max(r-w+.04,max(y-.80,.18-y))*.55;G=min(G,max(r-.03,abs(y)-.5));G=min(G,max(r-(.48*clamp((-y-.0-.55)*-2.5+.0,0.,1.)),abs(y+.72)-.09)*.5);float gl=max(abs(o+.01)-.012,-max(r-.0,0.));if(y<0.)put(d,max(gl,.72-abs(sin(y*9.))*.9)*.5+.01,6.);
    put(d,skull(vec3(h.x,-(h.y+.0)+0.,h.z)*0.+9.),3.);}
+#elif FORM==239   // darkness: a black sun, eaten by a skull, with its fire only at the rim
+  {vec3 q=h;q.xy=rot(.10*side)*q.xy;float an=atan(q.y,q.x),r=length(q.xy);put(d,ell(q-vec3(0.,0.,-.02),vec3(.80,.80,.34)),6.);
+   G=max(abs(r-.86-.035*sin(an*9.+1.)-.02*sin(an*23.))-.065,abs(q.z-.06)-.05)*.7;float s=PI/8.,k=(mod(an+s*.5,s)-s*.5)*r,L=mod(floor((an+s*.5)/s),2.)<.5?1.46:1.20;put(d,max(abs(k)*.9+abs(q.z-.14)*1.1-.13*clamp((L-r)/(L-.92),0.,1.),.92-r)*.7,2.);
+   put(d,ring(q-vec3(0.,0.,-.02),.99,.040),2.);put(d,skull((q-vec3(0.,-.04,-.36))/.52)*.52,6.);G=min(G,length(vec3(abs(q.x)-.145,q.y-.02,q.z+.80))-.055);
+   for(int i=0;i<2;i++){float e=i==0?1.:-1.;put(d,chain(h,vec3(e*.72,.72,.1),vec3(e*1.35,1.60,.3)),2.);}}
 #elif FORM==240
   {vec3 q=h-vec3(0.,.10,0.);put(d,cup(q,.66),2.);put(d,band(q,.90,.64,.06),2.);put(d,length(vec2(length((a-vec3(.72,.58,0.)).xy*vec2(1.,.8))-.28,a.z))-.055,2.);put(d,band(q,-1.05,.58,.08),4.);for(int i=0;i<7;i++){float f=float(i),g=-1.25+.33*f;vec3 o=vec3(cos(g)*1.10,sin(g)*1.05+.0,.12);vec3 v=normalize(vec3(-sin(g)*.9+.35,cos(g),-.15));put(d,plume(a,o-v*.05,o+v*.42,.10),2.);}put(d,skull((h-vec3(0.,.46,-.56))/.27)*.27,3.);G=length(vec3(a.x-.066,h.y-.435,h.z+.70))-.035;G=min(G,max(length(q.xz)-.58,abs(q.y-.84)-.03));for(int i=0;i<3;i++)G=min(G,flameS(h-vec3(-.26+.26*float(i),.98,0.),.42+.16*(1.-abs(float(i)-1.))));}
 #elif FORM==241

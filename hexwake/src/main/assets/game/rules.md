@@ -248,6 +248,17 @@ If you are knocked out, you stay as a ghost. At the start of every round, before
 
 From round 4, opening spells start 1 higher, and 1 higher again each round after that. From round 8 the storm rages and grows by 3 every round. However much life you have saved up, it will not last forever.
 
+## Darkness
+
+A full game grows darker after every 5 rounds: in round 6, again in round 11, and so on. Each step does two things, and the steps add up.
+
+- Every hit of a harmful hex is **4 harder**.
+- At the start of every round everyone loses **1 life for each player who sat down**, so 2 in a duel and 5 at a full table. It never takes your last life.
+
+A black sun at the top of the table shows how dark it is, and warns you one round ahead. Healing is as strong as ever, so save some for the dark. There is no darkness in short games or in the campaign.
+
+## Short games
+
 In a **short game** everyone starts with 60% of the usual life, and the storm comes 4 rounds sooner. Choose it when you set up a game.
 
 ## Round events

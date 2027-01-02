@@ -472,6 +472,21 @@ test('a short game starts with less life and an earlier storm', () => {
 const seats5 = [0, 1, 2, 3, 4].map(r => ({ name: 'x', race: r }));
 const untilEvent = id => { for (let g = 0; g < 400; g++) { const s = E.newGame(seats5, g, { events: true }); while (s.phase !== 'over' && s.event !== id) E.apply(s, quickMove(s, 2)); if (s.event === id) return s; } throw Error('never came'); };
 
+test('darkness falls on full games after every five rounds, and never finishes anyone', () => {
+  const R = E.RULES, mk = (n, o = {}) => E.newGame(Array.from({ length: n }, (_, i) => ({ name: 'x' + i, race: 4 })), 5, { events: false, ...o });
+  for (const n of [2, 3, 4, 5]) {
+    const s = mk(n); assert.equal(E.darkness({ ...s, round: R.darkEvery }), 0); assert.equal(E.darkness({ ...s, round: R.darkEvery + 1 }), 1); assert.equal(E.darkness({ ...s, round: 2 * R.darkEvery + 1 }), 2);
+    const sp = { el: 1, form: E.BOLT, amt: 9, heal: false, targets: [0], brands: [], last: 1, strands: 1 }, far = { ...s, round: 2 * R.darkEvery + 1 }; s.players[0].omen = null;
+    assert.equal(E.impact(far, sp, 0), E.impact(s, sp, 0) - 2 * R.darkHarm); assert.equal(E.impact(far, { ...sp, heal: true }, 0), E.impact(s, { ...sp, heal: true }, 0), 'healing stays');
+    // The fifth round ends without harm, and the sixth starts in the dark.
+    s.round = R.darkEvery; s.phase = 'weave'; s.turn = s.leader = 0; s.players.forEach((p, i) => { p.passed = i > 1 ? 1 : 0; p.life = 30; p.seal = -1; p.burn = p.bloom = 0; }); s.players[n - 1].life = 2; s.spell = { ...sp, amt: 0 }; s.chain = [{ card: 0, by: 1 }];
+    const e = E.apply(s, { type: 'pass' }).find(x => x.t === 'dark'); assert.deepEqual([e.step, e.n, e.fresh], [1, n * R.darkBite, true]); assert.equal(s.players[0].life, 30 - n); assert.equal(s.players[n - 1].life, 1); assert.ok(s.players.every(p => p.alive));
+  }
+  assert.equal(E.darkness({ ...mk(3, { short: true }), round: 20 }), 0); assert.equal(E.darkness({ ...E.newFight(0, { name: 'x', race: 0 }, 1), round: 20 }), 0);
+  const md = f => readFileSync(new URL('../src/main/assets/game/' + f, import.meta.url), 'utf8');
+  assert.ok(md('rules.md').includes(`after every ${R.darkEvery} rounds`) && md('rules.md').includes(`**${R.darkHarm} harder**`)); assert.ok(md('rules.lt.md').includes(`po kas ${R.darkEvery} raundų`) && md('rules.lt.md').includes(`**${R.darkHarm} stipresnis**`));
+});
+
 test('round events come every third round and are announced one round ahead', () => {
   const s = E.newGame(seats5, 8, { events: true }); let told = -1, round = 0;
   while (s.phase !== 'over') {
